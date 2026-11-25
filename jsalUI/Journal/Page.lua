@@ -39,17 +39,6 @@ local function Gold(copper)
     return ("%dg"):format(math.floor((copper or 0) / 10000))
 end
 
--- Coins in short: "2g 48s", "83s 52c", "5c", with a minus when spent.
-local function Coins(copper)
-    copper = math.floor(copper or 0)
-    local sign = copper < 0 and "-" or ""
-    copper = math.abs(copper)
-    local g, s, c = math.floor(copper / 10000), math.floor(copper % 10000 / 100), copper % 100
-    if g > 0 then return s > 0 and ("%s%dg %ds"):format(sign, g, s) or ("%s%dg"):format(sign, g) end
-    if s > 0 then return c > 0 and ("%s%ds %dc"):format(sign, s, c) or ("%s%ds"):format(sign, s) end
-    return ("%s%dc"):format(sign, c)
-end
-
 -- "today", "yesterday" or "2 Nov".
 local function Day(t)
     local now = Compat.ServerTime()
@@ -1122,7 +1111,7 @@ Window.Page("journal", function(page)
             card.level:SetText(held.level and tostring(held.level) or "–")
             card.level:SetTextColor(Style.Color(held.level and "text" or "muted"))
             card.value:SetText(not held.level and "" or (i == 1 and L.Pace(n)) or (i == 2 and Hours(n)) or (i == 3 and ("%d death%s"):format(n, n == 1 and "" or "s"))
-                or ("+" .. Coins(n)))
+                or ("+" .. Compat.Coins(n)))
         end
         -- The page's lines: a line a ten, and under an open one its levels.
         -- With levels in one ten only, there's nothing to fold.

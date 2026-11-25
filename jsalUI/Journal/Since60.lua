@@ -136,16 +136,6 @@ end
 ---------------------------------------------------------------------------
 local MUTED, SECONDARY = "|cff9a9688", "|cffc4bfb0"
 
--- Coins in short: "31g 40s", "52s", "8c".
-local function Coins(copper)
-    copper = math.floor(copper or 0)
-    local g, s, c = math.floor(copper / 10000), math.floor(copper % 10000 / 100), copper % 100
-    if g > 0 then return s > 0 and ("%dg %02ds"):format(g, s) or ("%dg"):format(g) end
-    if s > 0 then return ("%ds"):format(s) end
-    return ("%dc"):format(c)
-end
-S60.Coins = Coins
-
 -- A night's record, by the time it began.
 local function NightOf(e)
     local N = ns.Journal and ns.Journal.Nights
@@ -182,6 +172,6 @@ function S60.StoryMore(e)
     if with then parts[#parts + 1] = "with " .. with end
     parts[#parts + 1] = S60.Wipes(n.wipes)
     parts[#parts + 1] = S60.Died(n.deaths)
-    if (n.gold or 0) > 0 then parts[#parts + 1] = Coins(n.gold) .. " looted" end
+    if (n.gold or 0) > 0 then parts[#parts + 1] = Compat.Coins(n.gold) .. " looted" end
     return table.concat(parts, "  ·  ")
 end

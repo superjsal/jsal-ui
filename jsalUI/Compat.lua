@@ -143,6 +143,18 @@ function Compat.Hours(seconds)
     return ("%dm"):format(m)
 end
 
+-- Coins in short, as the Journal writes them: "2g 5s", "1s 5c", "5c", with a minus when
+-- spent; with signed, a plus on zero and above ("+2g 5s").
+function Compat.Coins(copper, signed)
+    copper = math.floor(copper or 0)
+    local sign = copper < 0 and "-" or (signed and "+" or "")
+    copper = math.abs(copper)
+    local g, s, c = math.floor(copper / 10000), math.floor(copper % 10000 / 100), copper % 100
+    if g > 0 then return s > 0 and ("%s%dg %ds"):format(sign, g, s) or ("%s%dg"):format(sign, g) end
+    if s > 0 then return c > 0 and ("%s%ds %dc"):format(sign, s, c) or ("%s%ds"):format(sign, s) end
+    return ("%s%dc"):format(sign, c)
+end
+
 function Compat.SendChat(text, channel)
     if C_ChatInfo and C_ChatInfo.SendChatMessage then
         C_ChatInfo.SendChatMessage(text, channel)
