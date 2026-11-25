@@ -558,12 +558,21 @@ function Window.Toggle()
 end
 
 -- The fight's first moment is the last chance to close a window holding a
--- secure button, so the dashboard closes here.
+-- secure button, so the dashboard closes here. It is asked to open again, silently, on the
+-- page it was on once the fight is over; closing or opening anything meanwhile forgets that
+-- (the same door as a window asked for in a fight).
 local combat = CreateFrame("Frame")
 combat:RegisterEvent("PLAYER_REGEN_DISABLED")
 combat:SetScript("OnEvent", Guard(function()
     -- At once, not faded: once the fight has begun it can't be hidden.
-    if frame and frame:IsShown() then (frame.HideNow or frame.Hide)(frame) end
+    if frame and frame:IsShown() then
+        local back = current or "home"
+        local hide = frame.HideNow or frame.Hide
+        hide(frame)
+        if ns.OpenAfterCombat then
+            ns.OpenAfterCombat(back, "The dashboard", function() OpenPage(back, nil, false) end, true)
+        end
+    end
 end))
 
 -- Whether a page is on screen: the dashboard's current page, or a page's
