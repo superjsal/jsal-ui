@@ -709,7 +709,9 @@ end
 
 -- Where else an item comes from, from jsal.ui's own data: the profession
 -- that makes it, and the dungeon boss that drops it. Built once, when first
--- asked.
+-- asked. A piece several bosses drop is named by the likeliest (the first in
+-- the guide's order on a tie), and how many more drop it: "Hazzas +3 · The
+-- Temple of Atal'Hakkar", as At 60's Run next names them.
 local madeBy, droppedBy, instance
 local function OtherSources()
     -- Read once, and again only if the data it was read from is replaced.
@@ -727,17 +729,34 @@ local function OtherSources()
             end
         end
     end
+    local bosses = {}
     for _, d in ipairs(ns.DungeonData or {}) do
         for _, b in ipairs(d.bosses or {}) do
             for _, drop in ipairs(ns.DungeonLoot and ns.DungeonLoot[b[1]] or {}) do
-                if not droppedBy[drop[1]] then droppedBy[drop[1]] = (b[3] or b[2]) .. " · " .. d.name end
+                local id, chance, had = drop[1], drop[2] or 0, bosses[drop[1]]
+                if not had then
+                    bosses[id] = { boss = b[3] or b[2], place = d.name, chance = chance, more = 0 }
+                else
+                    had.more = had.more + 1
+                    if chance > had.chance then had.boss, had.place, had.chance = b[3] or b[2], d.name, chance end
+                end
             end
         end
         -- A piece that drops all over a dungeon, from no one boss, names the dungeon alone, as a creature's drop does.
         for _, id in ipairs(ns.DungeonTrash and ns.DungeonTrash[d.id] or {}) do
-            if not droppedBy[id] then droppedBy[id] = d.name end
+            if not (droppedBy[id] or bosses[id]) then droppedBy[id] = d.name end
         end
     end
+    for id, b in pairs(bosses) do
+        if not droppedBy[id] then droppedBy[id] = b.boss .. (b.more > 0 and (" +" .. b.more) or "") .. " · " .. b.place end
+    end
+end
+
+-- Who drops an item in a dungeon or raid, as its source names them ("Hazzas +3 · The Temple of
+-- Atal'Hakkar"); nil for one no boss or dungeon of the guide drops.
+function Gear.DroppedBy(id)
+    OtherSources()
+    return droppedBy[id]
 end
 
 -- How an item's source reads: "Leatherworking · Crafted, or Gelihast ·
