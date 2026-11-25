@@ -212,14 +212,13 @@ function Today.NextLevel()
     if training then
         local visits = {}
         for _, spell in ipairs(training.spells) do
-            if not spell.known and not spell.skipped and spell.level > level then
+            if not spell.known and not spell.skipped and spell.level > level
+                and spell.via ~= "quest" and spell.via ~= "book" then
                 local stop = Stop(spell.level)
                 local visit = visits[stop] or { level = stop, count = 0, cost = 0, unpriced = 0 }
                 visits[stop] = visit
                 visit.count = visit.count + 1
-                if spell.via ~= "quest" and spell.via ~= "book" then
-                    if spell.cost then visit.cost = visit.cost + spell.cost else visit.unpriced = visit.unpriced + 1 end
-                end
+                if spell.cost then visit.cost = visit.cost + spell.cost else visit.unpriced = visit.unpriced + 1 end
             end
         end
         info.visit = visits[info.level]

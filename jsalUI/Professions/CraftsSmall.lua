@@ -150,7 +150,12 @@ local function SmallForYou(list)
         SmallHead(list, "waiting", "WAITING FOR A CRAFTER", #me.waiting)
         for _, o in ipairs(me.waiting) do
             local id = o.id
-            Line(list, o, "waiting", Second(o), { "Accept", function() Do(O.Accept, id) end, true })
+            -- One that binds to whoever makes it can't be accepted (it would bind to you): it says so, no button.
+            if O.Binds(o.spell) then
+                Line(list, o, "waiting", Second(o) .. SMALL_DOT .. "binds to whoever makes it")
+            else
+                Line(list, o, "waiting", Second(o), { "Accept", function() Do(O.Accept, id) end, true })
+            end
         end
     end
     if #me.sent > 0 then

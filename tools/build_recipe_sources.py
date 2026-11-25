@@ -163,6 +163,7 @@ def main():
         sellers.setdefault(item, []).extend(more)
 
     recipes, used, unmatched = {}, set(), 0
+    pooled = {}
     counts = {"vendor": 0, "quest": 0, "mob": 0, "world": 0}
     for prof, items in data["lists"].items():
         for item, name, _skill, source, more in items:
@@ -173,6 +174,12 @@ def main():
                 continue
             entry = recipes.setdefault(spell, {})
             vendors = sorted(sellers.get(item, []))
+            # A recipe taught by two pattern items keeps the vendors of both.
+            pool = pooled.setdefault(spell, [])
+            pool_ids = {npc_id for npc_id, _, _ in pool}
+            pool += [(npc_id, sale, item) for npc_id, sale in vendors if npc_id not in pool_ids]
+            pool.sort(key=lambda row: (row[0], row[1]))
+            vendors = [(npc_id, sale) for npc_id, sale, _ in pool]
             if vendors:
                 flat = []
                 for npc_id, sale in vendors:
@@ -190,10 +197,10 @@ def main():
                 # its own vendor's: a standing (4 to 7) and the faction it is with (the pattern item's
                 # own), or 1 for another currency.
                 asks = []
-                for npc_id, sale in vendors:
+                for npc_id, sale, pattern in pool:
                     code = 1 if sale[2] else (sale[3] if sale[3] >= 4 else 0)
                     if code:
-                        asks += [npc_id, code, faction_of.get(item, 0) if code >= 4 else 0]
+                        asks += [npc_id, code, faction_of.get(pattern, 0) if code >= 4 else 0]
                 if any(code >= 4 for code in asks[1::3]):
                     entry["s"] = asks
                 else:
