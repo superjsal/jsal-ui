@@ -104,35 +104,6 @@ end
 ---------------------------------------------------------------------------
 local holder, tile, row, glow
 
-local function Glow(frame)
-    local overlay = CreateFrame("Frame", nil, frame)
-    overlay:SetAllPoints()
-    local OUT, THICK = 3, 2
-    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
-        local t = overlay:CreateTexture(nil, "OVERLAY", nil, 7)
-        t:SetColorTexture(Style.Color("gold"))
-        if side == "TOP" or side == "BOTTOM" then
-            local y = side == "TOP" and OUT or -OUT
-            t:SetPoint(side .. "LEFT", -OUT, y)
-            t:SetPoint(side .. "RIGHT", OUT, y)
-            t:SetHeight(THICK)
-        else
-            local x = side == "LEFT" and -OUT or OUT
-            t:SetPoint("TOP" .. side, x, OUT)
-            t:SetPoint("BOTTOM" .. side, x, -OUT)
-            t:SetWidth(THICK)
-        end
-    end
-    local pulse = overlay:CreateAnimationGroup()
-    pulse:SetLooping("BOUNCE")
-    local fade = pulse:CreateAnimation("Alpha")
-    fade:SetFromAlpha(1)
-    fade:SetToAlpha(0.3)
-    fade:SetDuration(0.9)
-    overlay.pulse = pulse
-    return overlay
-end
-
 -- Points a secure button at a food: cast Feed Pet, then use the food in
 -- that bag slot. Nil clears it. Never in a fight.
 local function Aim(button, food)
@@ -304,7 +275,7 @@ local function Build()
         self.fill:Paint("well")
         if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
     end))
-    glow = Glow(tile)
+    glow = Style.Glow(tile)
 
     row = CreateFrame("Frame", "jsalUIPetFoodRow", UIParent)
     row:SetFrameStrata("DIALOG")

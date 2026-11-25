@@ -12,12 +12,7 @@ ns.Recap = Recap
 
 local WIDTH, HEIGHT = 420, 272
 
-local function Hours(seconds)
-    seconds = math.floor(seconds or 0)
-    local h, m = math.floor(seconds / 3600), math.floor(seconds % 3600 / 60)
-    if h > 0 then return ("%dh %02dm"):format(h, m) end
-    return ("%dm"):format(m)
-end
+local Hours = Compat.Hours
 
 local function Coins(copper)
     copper = math.floor(copper or 0)
