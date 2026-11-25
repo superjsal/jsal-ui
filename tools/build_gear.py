@@ -450,7 +450,7 @@ WING_NPC = {
         9596, 9718, 10376,         # Bannok Grimaxe (the Firebrand Legion's champion), Ghok Bashguud (the Bloodaxe's), Crystal Fang
         9217, 9218, 9219,          # Spirestone Lord Magus, Spirestone Battle Lord, Spirestone Butcher
         10263,                     # Burning Felguard, brought by the Bloodaxe Summoners
-        16080,                     # Mor Grayhoof, summoned in Halycon's den
+        16080,                     # Mor Grayhoof, summoned in War Master Voone's room
         # Its clans and creatures: the Scarshield, Smolderthorn, Spirestone, Firebrand and Bloodaxe, and the spiders.
         9045, 9097, 9098, 9257, 9258, 9416,          # Scarshield Acolyte, Legionnaire, Spellbinder, Warlock, Raider, Worg
         9239, 9240, 9241, 9265, 9266, 9267, 9268, 9269,  # Smolderthorn Mystic, Shadow Priest, Headhunter, Shadow Hunter,
@@ -476,7 +476,7 @@ WING_NPC = {
 }
 # The same for what is looted from an object, by its object ID.
 WING_OBJECT = {
-    LOWER_SPIRE: {175245},         # Father Flame
+    UPPER_SPIRE: {175245},         # Father Flame, in the Rookery
     MAUL_NORTH: {179564},          # Gordok Tribute, the chest the ogres leave King Gordok's heir
 }
 _wings = None
