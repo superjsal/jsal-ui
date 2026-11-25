@@ -266,6 +266,28 @@ Professions.Selling = Selling
 -- auction house takes a few of one thing, not forty. The rest count at a vendor's price.
 Professions.AUCTION_COPIES = 10
 
+-- What a vendor pays for each item a recipe makes (`Data.sells`, in copper) and the ones that can't go
+-- to the auction house (`Data.bound`) ship as one string, `Data.sellsPacked`, and become those two
+-- tables the first time either is read. Only a road counting sales reads them, so with the switch off
+-- they cost that string and no table. By item ID, each entry is the step from the item before in base
+-- 36, then "." and the price in base 36 where a vendor pays anything, then "!" for one that's bound.
+local function Unpack(data, key)
+    if key ~= "sells" and key ~= "bound" then return nil end
+    local packed = rawget(data, "sellsPacked")
+    if type(packed) ~= "string" then return nil end
+    local sells, bound, item = {}, {}, 0
+    for step, price, mark in packed:gmatch("(%w+)%.?(%w*)(!?)") do
+        item = item + tonumber(step, 36)
+        if price ~= "" then sells[item] = tonumber(price, 36) end
+        if mark ~= "" then bound[item] = true end
+    end
+    rawset(data, "sells", sells)
+    rawset(data, "bound", bound)
+    rawset(data, "sellsPacked", nil)
+    return rawget(data, key)
+end
+if Data then setmetatable(Data, { __index = Unpack }) end
+
 -- While a road counts sales (Plan sets these): whether it does, what each item it makes sells for
 -- (looked up once a road), and every material a recipe it could take uses, which it would use up
 -- itself rather than sell (a bolt, Heavy Leather, a bar).

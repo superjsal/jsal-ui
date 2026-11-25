@@ -20,9 +20,10 @@ guess from its item level where the table has none (dusts and essences), and fiv
 that for a hide, which comes from only a few skinnings in a hundred.
 
 And, for Crafting profit's "Count what your crafts sell for", what a vendor pays for each item a
-recipe makes (`sells`, ItemSparse's SellPrice, where it is above nothing) and which of those can't
-be sold at the auction house (`bound`: bound when picked up, or a quest's, ItemSparse's Bonding 1
-and 4).
+recipe makes (ItemSparse's SellPrice, where it is above nothing) and which of those can't be sold
+at the auction house (bound when picked up, or a quest's, ItemSparse's Bonding 1 and 4), packed in
+one string, `sellsPacked`, that Professions.lua turns into the tables `sells` and `bound` only when
+a road first counts sales: until then they cost the string alone.
 
 Run: python -I tools/build_professions.py 1.60.1.70790
 """
@@ -151,6 +152,31 @@ TOOL_LINES = {333}
 # ItemSparse's Bonding for an item that can't be sold at the auction house: bound when picked up (1),
 # or a quest's (4). 2 is bound when worn, which can be sold until then.
 BOUND = {"1", "4"}
+
+
+def base36(n):
+    digits = "0123456789abcdefghijklmnopqrstuvwxyz"
+    out = ""
+    while True:
+        n, d = divmod(n, 36)
+        out = digits[d] + out
+        if not n:
+            return out
+
+
+def pack_sales(sells, bound):
+    """Items in ID order, joined by commas: each the step from the item before in base 36, then "."
+    and what a vendor pays in base 36 where it pays anything, then "!" for one that's bound."""
+    out, last = [], 0
+    for item in sorted(set(sells) | set(bound)):
+        entry = base36(item - last)
+        if item in sells:
+            entry += "." + base36(sells[item])
+        if item in bound:
+            entry += "!"
+        out.append(entry)
+        last = item
+    return ",".join(out)
 
 
 def worth(item):
@@ -384,12 +410,13 @@ def main():
     # What each item a recipe makes brings back from a vendor, and which can't go to the auction house.
     crafted = sorted({flat[5] for flat in every if flat[5] and flat[5] in items})
     sells = {i: int(items[i].get("SellPrice") or 0) for i in crafted if int(items[i].get("SellPrice") or 0) > 0}
-    bound = [i for i in crafted if (items[i].get("Bonding") or "0") in BOUND]
+    bound = {i for i in crafted if (items[i].get("Bonding") or "0") in BOUND}
     lines.append("    -- What a vendor pays for each item a recipe makes, in copper, where it pays anything; and the ones")
     lines.append("    -- bound to you when made, or a quest's, which can't be sold at the auction house. For counting what")
-    lines.append("    -- your crafts sell for, an option of Crafting profit's.")
-    lines.append("    sells = { " + ", ".join(f"[{i}] = {sells[i]}" for i in sorted(sells)) + " },")
-    lines.append("    bound = { " + ", ".join(f"[{i}] = true" for i in bound) + " },")
+    lines.append("    -- your crafts sell for, an option of Crafting profit's. Packed: by item ID, the step from the item")
+    lines.append("    -- before in base 36, \".\" and the price in base 36, \"!\" for bound; Professions.lua unpacks it into")
+    lines.append("    -- `sells` and `bound` the first time a road reads either.")
+    lines.append(f'    sellsPacked = "{pack_sales(sells, bound)}",')
     lines += ["}", ""]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(lines), encoding="utf-8", newline="\n")
