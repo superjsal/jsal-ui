@@ -20,7 +20,8 @@ local SentWhen, FillOrder, Done, Note = P.SentWhen, P.FillOrder, P.Done, P.Note
 ---------------------------------------------------------------------------
 -- Every recipe by its name, for the card's search. A recipe's spell is named
 -- for what it makes, and the game always has a spell's name, where an item's
--- may need asking for.
+-- may need asking for. One that binds to whoever makes it is kept (`bound`),
+-- to be shown greyed: it can't be asked for (Orders.Binds).
 local SKIP = { [129] = true }   -- First Aid is everyone's
 local function Names()
     if C.names then return C.names end
@@ -31,7 +32,7 @@ local function Names()
                 local name = Compat.SpellInfo(recipe.spell)
                 if name then
                     list[#list + 1] = { spell = recipe.spell, name = name, lower = name:lower(), line = line, learn = recipe.learn,
-                                        reagents = recipe.reagents }
+                                        reagents = recipe.reagents, bound = ns.Orders.Binds(recipe.spell) }
                 end
             end
         end
@@ -113,9 +114,12 @@ local function IsEnchant(spell)
     return recipe ~= nil and recipe.item == nil and line == ENCHANTING
 end
 
--- Picks what to ask for. An enchant starts on what you wear in its slot.
+-- Picks what to ask for. An enchant starts on what you wear in its slot. A craft that binds to
+-- whoever makes it isn't picked (the Crafters tab's Order can bring one here): the card says why.
 function C.Pick(spell)
     local a = C.ask
+    local why
+    if spell and ns.Orders.Binds(spell) then why, spell = ns.Orders.BindsWhy(spell), nil end
     a.spell, a.on, a.worn = spell, nil, nil
     if spell and IsEnchant(spell) then
         local slot, word = SlotFor(spell)
@@ -128,7 +132,7 @@ function C.Pick(spell)
         C.card.what:SetText(spell and (Compat.SpellInfo(spell) or "") or "")
         C.card.what:ClearFocus()
         C.card.drop:Hide()
-        C.card.message:SetText("")
+        C.card.message:SetText(why or "")
     end
 end
 
@@ -301,9 +305,16 @@ local function PaintDrop()
         local entry = found[i]
         row:SetShown(entry ~= nil)
         if entry then
-            row.spell = entry.spell
-            row.text:SetText(entry.name .. "   " .. Style.Tint("muted") .. (ns.Professions.Name(entry.line) or "")
-                .. (entry.twin and (" · " .. (Takes(entry) or ("skill " .. (entry.learn or "?")))) or "") .. "|r")
+            row.spell, row.bound = entry.spell, entry.bound
+            -- One that binds to whoever makes it is greyed, why in place of its profession, and
+            -- takes no pointer: it can't be picked.
+            row:EnableMouse(not entry.bound)
+            if entry.bound then
+                row.text:SetText(Style.Tint("muted") .. entry.name .. "   Binds to whoever makes it|r")
+            else
+                row.text:SetText(entry.name .. "   " .. Style.Tint("muted") .. (ns.Professions.Name(entry.line) or "")
+                    .. (entry.twin and (" · " .. (Takes(entry) or ("skill " .. (entry.learn or "?")))) or "") .. "|r")
+            end
         end
     end
 end
@@ -489,6 +500,7 @@ local function BuildCard(view, width)
         row.text:SetWidth(320)
         row.text:SetWordWrap(false)
         row:SetScript("OnClick", Guard(function(self)
+            if self.bound then return end
             C.Pick(self.spell)
             PaintAsk()
         end))
@@ -516,11 +528,21 @@ local function BuildCard(view, width)
         end)
     end))
     card.what:SetScript("OnEnterPressed", Guard(function(self)
-        local first = C.Find(self:GetText(), 1)[1]
+        -- The first name found that can be asked for.
+        local first
+        for _, entry in ipairs((C.Find(self:GetText(), #Names()))) do
+            if not entry.bound then first = entry; break end
+        end
         if first and not C.ask.spell then C.Pick(first.spell) end
         self:ClearFocus()
         PaintAsk()
     end))
+end
+
+-- An order already out for a craft that binds to whoever makes it (posted before that was
+-- refused, or by an older jsal.ui) stays, and its line says so.
+local function Binds(order)
+    return ns.Orders.Binds(order.spell) and (DOT .. "binds to whoever makes it") or ""
 end
 
 local function PaintYours()
@@ -561,7 +583,7 @@ local function PaintYours()
                 who = "nobody sharing recipes makes this yet"
             end
             -- The cost before who makes it: if the line runs out of room, the number isn't what's cut.
-            local second = "Ordered " .. Ago(o.t) .. CostNote(o) .. DOT .. who .. (o.note and ("   “" .. o.note .. "”") or "")
+            local second = "Ordered " .. Ago(o.t) .. CostNote(o) .. Binds(o) .. DOT .. who .. (o.note and ("   “" .. o.note .. "”") or "")
             local id = o.id
             waiting = FillOrder(Take(list, "order", MakeOrder, ROW), o, "waiting", second, true, {
                 plain = maker and { "Whisper " .. (maker:match("^%S+") or maker), function() Whisper(maker, Roster()) end } or nil,
@@ -572,7 +594,7 @@ local function PaintYours()
     if #mine.making > 0 then
         Head(list, "making", "BEING MADE", #mine.making)
         for _, o in ipairs(mine.making) do
-            local second = Who(o.c, roster) .. " is making it" .. DOT .. "accepted " .. Ago(o.e) .. (o.note and ("   “" .. o.note .. "”") or "")
+            local second = Who(o.c, roster) .. " is making it" .. Binds(o) .. DOT .. "accepted " .. Ago(o.e) .. (o.note and ("   “" .. o.note .. "”") or "")
             local id, crafter = o.id, o.c
             waiting = FillOrder(Take(list, "order", MakeOrder, ROW), o, "making", second, true, {
                 main = { "Mark received", function() Do(O.GotIt, id) end },

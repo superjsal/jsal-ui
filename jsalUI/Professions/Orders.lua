@@ -69,6 +69,21 @@ function Orders.Recipe(spell)
     if found then return found.recipe, found.line end
 end
 
+-- Whether what a recipe makes binds to whoever makes it (`ProfessionData.bound`, by the item's
+-- ID): a guildmate who made one could never hand it over, so it can't be ordered. An enchant
+-- makes no item, so none binds.
+function Orders.Binds(spell)
+    local recipe = Orders.Recipe(spell)
+    local bound = recipe and recipe.item and ns.ProfessionData and ns.ProfessionData.bound
+    return type(bound) == "table" and bound[recipe.item] == true
+end
+
+-- Why one can't be ordered, in words for whoever asked. Apart from Binds, which the ask card's
+-- search reads for every recipe and which mustn't ask the game for hundreds of items' names.
+function Orders.BindsWhy(spell)
+    return ("%s binds to whoever makes it, so a guildmate couldn't hand it to you."):format(Orders.Name({ spell = spell }) or "That")
+end
+
 -- Whether this character knows a recipe, as its profession window last showed.
 function Orders.CanMake(spell)
     local all = type(ns.char.professions) == "table" and ns.char.professions or {}
@@ -352,6 +367,7 @@ function Orders.Post(spell, count, have, on, note)
     local book = IsInGuild and IsInGuild() and Book()
     if not book then return false, "Orders go to your guild: join one to order something." end
     if not Orders.Recipe(spell) then return false, "Pick something a profession makes." end
+    if Orders.Binds(spell) then return false, Orders.BindsWhy(spell) end
     local me, now = Compat.MyName(), Compat.ServerTime()
     if MineOpen(book, me, now) >= MINE_MAX then
         return false, ("You already have %d open orders. Cancel one, or wait until one is sent."):format(MINE_MAX)
