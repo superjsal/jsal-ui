@@ -14,16 +14,6 @@ local WIDTH, HEIGHT = 420, 272
 
 local Hours = Compat.Hours
 
-local function Coins(copper)
-    copper = math.floor(copper or 0)
-    local sign = copper < 0 and "-" or "+"
-    copper = math.abs(copper)
-    local g, s, c = math.floor(copper / 10000), math.floor(copper % 10000 / 100), copper % 100
-    if g > 0 then return s > 0 and ("%s%dg %ds"):format(sign, g, s) or ("%s%dg"):format(sign, g) end
-    if s > 0 then return c > 0 and ("%s%ds %dc"):format(sign, s, c) or ("%s%ds"):format(sign, s) end
-    return ("%s%dc"):format(sign, c)
-end
-
 -- What this session added up to, from the Journal: a table the card and
 -- the tests read.
 function Recap.Summary()
@@ -140,7 +130,7 @@ function Recap.Show()
     end
     local data = { { tostring(s.kills), s.kills == 1 and "kill" or "kills" },
                    { tostring(s.quests), s.quests == 1 and "quest" or "quests" },
-                   { s.net ~= 0 and Coins(s.net) or "0", "gold" } }
+                   { s.net ~= 0 and Compat.Coins(s.net, true) or "0", "gold" } }
     for i, t in ipairs(tiles) do
         t.n:SetText(data[i][1])
         t.label:SetText(data[i][2])
