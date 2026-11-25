@@ -716,6 +716,61 @@ function Road.RankLine(parent, width, craftX, right)
     return r
 end
 
+-- Getting a step's pattern first, as a slim line like the rank's just above the step (Crafting profit's
+-- Leveling tab): "at 281" in gold where the skills are, what to do in gold, where it's got and what it
+-- costs muted after it, and "show on map" where the vendor's spot is known. A click pins that vendor.
+function Road.GetLine(parent, width, craftX, right)
+    local r = Road.RankLine(parent, width, craftX, right)
+    r:SetScript("OnClick", Guard(function(self)
+        if self.vendor and ns.RecipeSourceText then ns.RecipeSourceText.Pin(self.vendor, self.faction) end
+    end))
+    return r
+end
+
+-- The standing a vendor asks for, by the data's number for it. Which faction's it is isn't in the data,
+-- so the line names the standing alone.
+local STANDING = { [4] = "Friendly", [5] = "Honored", [6] = "Revered", [7] = "Exalted" }
+
+-- Paints the line for a step whose pattern is got before it (its `pattern`: the copper it's counted at, or
+-- false where no price is known): from a vendor of your side, by name, with the zone, the standing it
+-- asks and the price; else at the auction house, a world drop or a mob's, at the price last seen there.
+function Road.PaintGetLine(r, step)
+    local recipe = step.recipe
+    local sources = ns.RecipeSourceText
+    local faction = Compat.Faction() or nil
+    local data = ns.RecipeSources
+    local entry = data and data.recipes and data.recipes[recipe.spell]
+    local v = sources and sources.Vendors and sources.Vendors(recipe.spell, faction)[1]
+    local cost = step.pattern
+    local title
+    local parts = {}
+    if v then
+        title = "Buy the pattern from " .. v.name
+        parts[#parts + 1] = sources.Area and sources.Area(v.area) or nil
+        local standing = entry and entry.n and STANDING[entry.n]
+        if standing then parts[#parts + 1] = "needs " .. standing end
+        if v.stock and v.stock > 0 then parts[#parts + 1] = "limited stock" end
+        if cost then parts[#parts + 1] = Compat.Money(cost) end
+    else
+        if entry and entry.d then
+            local zone = sources and sources.Area and sources.Area(entry.d[2])
+            title = "Get the pattern"
+            parts[#parts + 1] = "drops from " .. entry.d[1] .. (zone and (", " .. zone) or "")
+            parts[#parts + 1] = "or at the auction house"
+        else
+            title = "Buy the pattern at the auction house"
+            parts[#parts + 1] = (entry and entry.w) and "a world drop" or "a drop"
+        end
+        parts[#parts + 1] = cost and ("about " .. Compat.Money(cost)) or "no price seen yet"
+    end
+    local pin = v and v.map and v.map > 0 and v.x and recipe.spell or nil
+    r.vendor, r.faction = pin, faction
+    r.level:SetText(("at %d"):format(step.from))
+    r.title:SetText(title)
+    r.link:SetShown(pin ~= nil)
+    Fit(r.sub, table.concat(parts, " · "), r.width - r.craftX - Style.Wide(r.title, #title * 7) - 8 - (pin and (84 + r.right) or 0))
+end
+
 -- Says what the next rank takes and who teaches it. Some ranks aren't a
 -- trainer's to teach: a book, or a quest.
 function Road.PaintRankStop(r, line, rank, rankIndex, rankAt, skill)
