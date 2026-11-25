@@ -78,10 +78,13 @@ function Orders.Binds(spell)
     return type(bound) == "table" and bound[recipe.item] == true
 end
 
--- Why one can't be ordered, in words for whoever asked. Apart from Binds, which the ask card's
--- search reads for every recipe and which mustn't ask the game for hundreds of items' names.
-function Orders.BindsWhy(spell)
-    return ("%s binds to whoever makes it, so a guildmate couldn't hand it to you."):format(Orders.Name({ spell = spell }) or "That")
+-- Why one can't be ordered, in words for whoever asked; with `maker`, why a guildmate's order for one
+-- can't be accepted, in words for the crafter. Apart from Binds, which the ask card's search reads for
+-- every recipe and which mustn't ask the game for hundreds of items' names.
+function Orders.BindsWhy(spell, maker)
+    local name = Orders.Name({ spell = spell }) or "That"
+    if maker then return ("%s binds to whoever makes it, so you couldn't hand it over."):format(name) end
+    return ("%s binds to whoever makes it, so a guildmate couldn't hand it to you."):format(name)
 end
 
 -- Whether this character knows a recipe, as its profession window last showed.
@@ -275,11 +278,12 @@ local function Label(order)
     return (order.n or 1) > 1 and ("%d %s"):format(order.n, name) or name
 end
 
--- A line in chat for what changes things for you.
+-- A line in chat for what changes things for you. None for an order you could make but couldn't
+-- accept, one that binds to whoever makes it (heard from an older jsal.ui).
 local function Tell(new, old)
     local me = Compat.MyName()
     if not old then
-        if new.s == "o" and new.by ~= me and Orders.CanMake(new.spell)
+        if new.s == "o" and new.by ~= me and Orders.CanMake(new.spell) and not Orders.Binds(new.spell)
             and Compat.ServerTime() - new.t <= FRESH then
             ns.Print(("%s ordered %s from the guild, and you can make it. Accept it in /jsal crafts."):format(new.by, Label(new)))
         end
@@ -395,6 +399,8 @@ function Orders.Accept(id)
     if not order then return false, why end
     local me = Compat.MyName()
     if order.by == me then return false, "You can't accept your own order." end
+    -- One that binds to whoever makes it (asked for by an older jsal.ui) would bind to you, never to them.
+    if Orders.Binds(order.spell) then return false, Orders.BindsWhy(order.spell, true) end
     if Orders.State(order) ~= "waiting" then return false, "Someone else has already accepted it." end
     if not Orders.CanMake(order.spell) then return false, "You don't know that recipe. If you've just learned it, open your profession window first." end
     return Step(order, "t", me)
