@@ -552,11 +552,12 @@ function Gear.Top(plan, skip)
 end
 
 -- Whether a plan has a better piece and every better piece is one only a raid drops (`raid`), so
--- Gear.Top names none: the slot's better pieces are all for the raids.
+-- Gear.Top names none: the slot's better pieces are all for the raids. A better piece with no known
+-- source (`unknown`) is left out of the count: the raid piece is the only one there is to point at.
 function Gear.OnlyRaidsBetter(plan)
     local found = false
     for _, o in ipairs(plan and plan.options or {}) do
-        if o.better then
+        if o.better and not o.unknown then
             if not o.raid then return false end
             found = true
         end
