@@ -122,19 +122,31 @@ local function Recipe(spell)
     return ns.ProfWindow and ns.ProfWindow.RecipeFor(spell)
 end
 
+-- Whether you know a recipe of one of your professions. A skill a beta pretends knows what its trainers
+-- teach up to it, and nothing else.
+local function Knows(p, recipe)
+    local seen = not p.pretend and Professions.Remembered(p.line)
+    return (p.pretend and recipe.how == 1 and recipe.learn <= p.skill)
+        or (type(seen) == "table" and type(seen.known) == "table" and seen.known[recipe.spell] and true)
+        or (not p.pretend and Compat.KnowsRecipe and Compat.KnowsRecipe(recipe.spell) and true)
+        or false
+end
+
 -- A recipe you know in one of your own professions that makes an item, where
 -- making it is how you'd come by it (not a leather that's skinned as it is);
--- `gathered`: any that makes it, a leather from the one below it too.
+-- `gathered`: any that makes it, a leather from the one below it too. Any of
+-- the recipes that make it will do, the first you know: an Essence of Earth is
+-- transmuted two ways, and knowing the second is knowing how to make it.
 local function KnownMaker(mine, item, gathered)
     for _, p in ipairs(mine) do
-        local recipe = (gathered and Professions.MadeBy or Professions.Makes)(p.line, item)
-        if recipe then
-            -- A skill a beta pretends knows what its trainers teach up to it, and nothing else.
-            local seen = not p.pretend and Professions.Remembered(p.line)
-            if (p.pretend and recipe.how == 1 and recipe.learn <= p.skill)
-                or (type(seen) == "table" and type(seen.known) == "table" and seen.known[recipe.spell])
-                or (not p.pretend and Compat.KnowsRecipe and Compat.KnowsRecipe(recipe.spell)) then
-                return recipe
+        local first = (gathered and Professions.MadeBy or Professions.Makes)(p.line, item)
+        if first then
+            local all = Professions.MadeByAll and Professions.MadeByAll(p.line, item) or { first }
+            for _, recipe in ipairs(all) do
+                -- One made with a tool you don't hold isn't how you'd make it, as Makes says of the first.
+                if (recipe == first or gathered or Professions.HasTools(recipe)) and Knows(p, recipe) then
+                    return recipe
+                end
             end
         end
     end

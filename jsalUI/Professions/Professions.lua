@@ -134,16 +134,27 @@ local function Chance(recipe, skill)
 end
 Professions.Chance = Chance
 
--- What makes an item within a profession (a bolt from cloth, a bar from ore).
+-- What makes an item within a profession (a bolt from cloth, a bar from ore): every recipe that does, in
+-- the data's order, as an Essence of Earth is transmuted two ways. MadeBy is the first of them.
 local madeBy = {}
-local function MadeBy(line, item)
+local NONE = {}
+local function MadeByAll(line, item)
     if not madeBy[line] then
-        madeBy[line] = {}
+        local all = {}
         for _, recipe in ipairs(Professions.Recipes(line) or {}) do
-            if recipe.item and not madeBy[line][recipe.item] then madeBy[line][recipe.item] = recipe end
+            if recipe.item then
+                local list = all[recipe.item] or {}
+                all[recipe.item] = list
+                list[#list + 1] = recipe
+            end
         end
+        madeBy[line] = all
     end
-    return madeBy[line][item]
+    return madeBy[line][item] or NONE
+end
+Professions.MadeByAll = MadeByAll
+local function MadeBy(line, item)
+    return MadeByAll(line, item)[1]
 end
 Professions.MadeBy = MadeBy
 
