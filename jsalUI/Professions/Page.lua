@@ -332,12 +332,7 @@ Window.Page("professions", function(page)
         return c
     end
     local COUNT = { "one", "two", "three", "four", "five", "six" }
-    -- How wide a line's words are, unwrapped and uncut.
-    local function TextWide(t)
-        local w = t.GetUnboundedStringWidth and t:GetUnboundedStringWidth()
-        if type(w) == "number" and w > 0 then return w end
-        return Style.Wide(t, #(t:GetText() or "") * 6)
-    end
+    local TextWide = Road.TextWide
     -- The fork as drawn, from its list of ways (cheapest first) and the place in it of the way taken: a card
     -- each, in the list's order, starting `signX` along the road (the left of the sign where the ways part),
     -- and the words after the heading. The only part of the page that reads the list.

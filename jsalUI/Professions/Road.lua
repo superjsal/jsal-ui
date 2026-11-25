@@ -233,7 +233,8 @@ end
 -- Where a step's pattern is got and what it asks, for a quiet line under its stop, where that's past a
 -- trainer and a vendor who sells it for coin alone (the ways of a fork in the road): the vendor and the
 -- standing they ask, "Meilosh · needs Honored", or "at auction · about 9g 80s" for a dropped pattern bought
--- there ("at auction" alone while no price has been seen). Nil for any other step.
+-- there ("at auction" alone while no price has been seen). Nil for any other step. The second result is
+-- what the line keeps where the whole doesn't fit: the standing alone, "Needs Honored", or "at auction".
 function Road.Where(step)
     if not step.buy then return nil end
     local recipe = step.recipe
@@ -243,12 +244,22 @@ function Road.Where(step)
         local asks = { sources.Asks(recipe.spell, Compat.Faction() or nil) }
         least, who = asks[1], asks[3]
     end
-    if least and who then return who.name .. " · needs " .. sources.StandingWord(least) end
+    if least and who then
+        local standing = sources.StandingWord(least) or ""
+        return who.name .. " · needs " .. standing, "Needs " .. standing
+    end
     if recipe.how == 3 then
         local cost = Professions.PatternCost and Professions.PatternCost(recipe)
-        return cost and ("at auction · about " .. Compat.Money(cost)) or "at auction"
+        return cost and ("at auction · about " .. Compat.Money(cost)) or "at auction", "at auction"
     end
     return nil
+end
+
+-- How wide a line's words are, unwrapped and uncut.
+function Road.TextWide(t)
+    local w = t.GetUnboundedStringWidth and t:GetUnboundedStringWidth()
+    if type(w) == "number" and w > 0 then return w end
+    return Style.Wide(t, #(t:GetText() or "") * 6)
 end
 
 -- A step that counts no point: a tool the road makes where it's past orange.
@@ -643,10 +654,16 @@ function Road.PaintStop(s, step, trainer, skill)
         s.name:SetText(Road.RecipeName(recipe))
         s.count:ClearAllPoints()
         s.count:SetPoint("TOP", s, "TOP", word and -(s.tag.wide + 6) / 2 or 0, -(Road.SIGN + 12 + 36 + 6 + 34))
-        -- Under them, quietly, where a pattern past a trainer and a coin vendor is got.
-        local where = Road.Where(step)
+        -- Under them, quietly, where a pattern past a trainer and a coin vendor is got. Where the whole line
+        -- doesn't fit, the standing alone (never cut, never a name cut short), and the line in the tooltip.
+        local where, short = Road.Where(step)
         s.where:SetShown(where ~= nil)
         s.where:SetText(where or "")
+        s.whereCut = nil
+        if where and short and Road.TextWide(s.where) > s.width + 8 then
+            s.where:SetText(short)
+            s.whereCut = where
+        end
         s:SetHeight(Road.ACROSS_H + (where and Road.WHERE_H or 0))
     else
         Fit(s.name, Road.RecipeName(recipe), s.width - (Road.SIGN + 48) - 44 - ADD_W - (word and s.tag.wide + 8 or 0))
@@ -654,6 +671,7 @@ function Road.PaintStop(s, step, trainer, skill)
     -- In its tooltip: the skill it covers, what to do first, and what a
     -- point costs.
     local facts = Facts(step, trainer)
+    if s.whereCut then facts[#facts + 1] = { s.whereCut, tone = "muted" } end
     if NoPoint(step) then
         ToolFacts(step, facts)
     else
