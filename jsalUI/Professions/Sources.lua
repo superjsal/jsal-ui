@@ -48,15 +48,27 @@ function Sources.FactionName(id)
     return data and data.factions and data.factions[id] or nil
 end
 
--- What the easiest vendor of a recipe asks besides coin, in a few words: "needs Honored with Cenarion
--- Circle", or the standing alone where the faction isn't known. Nil for coin alone, or another currency.
-function Sources.Standing(spell)
+-- What the easiest of your side's vendors of a recipe asks besides coin, in a few words: "needs Honored
+-- with Cenarion Circle", or the standing alone where the faction isn't known. Nil when one of them sells it
+-- for coin alone, when they all want another currency, and when your side has none (an Alliance vendor's
+-- standing is nothing a Horde player can use).
+function Sources.Standing(spell, faction)
     local data = Data()
     local entry = data and data.recipes[spell]
-    local standing = entry and entry.n and STANDING[entry.n]
+    if not (entry and entry.s) then return nil end
+    local at = {}
+    for i = 1, #entry.s, 3 do at[entry.s[i]] = i end
+    local least, with
+    for _, v in ipairs((Sources.Vendors(spell, faction))) do
+        local i = at[v.id]
+        local asks = i and entry.s[i + 1] or 0
+        if asks == 0 then return nil end
+        if asks >= 4 and (not least or asks < least) then least, with = asks, entry.s[i + 2] end
+    end
+    local standing = least and STANDING[least]
     if not standing then return nil end
-    local faction = Sources.FactionName(entry.f)
-    return faction and ("needs %s with %s"):format(standing, faction) or ("needs " .. standing)
+    local name = with and with > 0 and Sources.FactionName(with) or nil
+    return name and ("needs %s with %s"):format(standing, name) or ("needs " .. standing)
 end
 
 -- The vendors that sell a recipe to your side, the ones that never run out

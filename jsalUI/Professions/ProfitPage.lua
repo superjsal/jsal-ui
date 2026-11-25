@@ -102,7 +102,7 @@ local function LearnNote(recipe)
         local sources = ns.RecipeSourceText
         local vendor = sources and sources.Vendors and sources.Vendors(recipe.spell, Compat.Faction() or nil)[1]
         local note = vendor and vendor.copper and vendor.copper > 0 and ("pattern, " .. Money(vendor.copper)) or "pattern"
-        local standing = sources and sources.Standing and sources.Standing(recipe.spell)
+        local standing = sources and sources.Standing and sources.Standing(recipe.spell, Compat.Faction() or nil)
         return standing and (note .. " · " .. standing) or note
     end
     return HOW[recipe.how] or "other"

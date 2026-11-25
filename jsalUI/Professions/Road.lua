@@ -744,7 +744,7 @@ function Road.PaintGetLine(r, step)
     if v then
         title = "Buy the pattern from " .. v.name
         parts[#parts + 1] = sources.Area and sources.Area(v.area) or nil
-        local standing = sources.Standing and sources.Standing(recipe.spell)
+        local standing = sources.Standing and sources.Standing(recipe.spell, faction)
         if standing then parts[#parts + 1] = standing end
         if v.stock and v.stock > 0 then parts[#parts + 1] = "limited stock" end
         if cost then parts[#parts + 1] = Compat.Money(cost) end

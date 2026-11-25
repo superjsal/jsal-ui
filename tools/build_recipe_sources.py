@@ -7,7 +7,8 @@ players opened on Forever who sells a pattern Wowhead's pages don't give them, f
 (data/vendors/eglink-vendors.json: data from Efficient Games, https://efficient.games, CC BY 4.0),
 matched by the pattern's item ID. Wowhead's vendor pages miss many of a side's sellers, and a
 pattern sold on both sides read as one side's only. The faction a vendor's standing is with is the
-pattern item's own, from the game's ItemSparse table (MinFactionID).
+pattern item's own, from the game's ItemSparse table (MinFactionID), kept vendor by vendor, as a
+side's vendor may ask what the other side's doesn't.
 
 Run: python -I tools/build_recipe_sources.py
 """
@@ -41,8 +42,8 @@ STANDING_SHARE = {"4": 1.0, "5": 1.0, "6": 0.9}
 OUT = ROOT / "jsalUI" / "Professions" / "RecipeSources.lua"
 SPARSE = ROOT / "data" / "professions" / "ItemSparse.csv"
 # The factions whose standing a pattern's vendor asks, by the game's ID, in English: the addon asks the game for
-# the name in the player's language and falls back on these. Read on Wowhead's Forever faction links
-# (25 Nov 2026); the game's tables here carry the ID but not the name.
+# the name in the player's language and falls back on these. From Wowhead's Forever faction links: the game's
+# tables here carry the ID but not the name.
 FACTION_NAMES = {59: "Thorium Brotherhood", 270: "Zandalar Tribe", 529: "Argent Dawn", 576: "Timbermaw Hold",
                  609: "Cenarion Circle", 2740: "Kirin Tor", 2758: "Nightclaw Druids", 2787: "Earthen Ring"}
 
@@ -185,9 +186,18 @@ def main():
                 least = min(for_coin) if for_coin else 1
                 if least:
                     entry["n"] = least
-                # The faction that standing is with: the pattern item's own.
-                if least >= 4 and faction_of.get(item):
-                    entry["f"] = faction_of[item]
+                # Where any vendor asks a standing, what each one asks besides coin, so a side is told
+                # its own vendor's: a standing (4 to 7) and the faction it is with (the pattern item's
+                # own), or 1 for another currency.
+                asks = []
+                for npc_id, sale in vendors:
+                    code = 1 if sale[2] else (sale[3] if sale[3] >= 4 else 0)
+                    if code:
+                        asks += [npc_id, code, faction_of.get(item, 0) if code >= 4 else 0]
+                if any(code >= 4 for code in asks[1::3]):
+                    entry["s"] = asks
+                else:
+                    entry.pop("s", None)
             vendor_ids = {npc_id for npc_id, _ in vendors}
             for n, kind, ident, zone, category in more:
                 if kind == 5 and n and "q" not in entry:
@@ -241,9 +251,10 @@ def main():
         "    -- A recipe, by its spell: v its vendors (vendor, price in copper, how many",
         "    -- in stock or 0 for always), n what the easiest of them asks besides coin (a",
         "    -- standing, 4 friendly to 7 exalted, or 1 for another currency; none when coin",
-        "    -- is enough), f the faction that standing is with (factions, below), q its",
-        "    -- quest, zone and side, d the one mob or chest that drops it and its zone, w",
-        "    -- when it drops from many.",
+        "    -- is enough), s what each vendor asks besides coin (vendor, standing 4 to 7 or",
+        "    -- 1 for another currency, the faction of that standing or 0; a vendor not in it",
+        "    -- asks coin alone), q its quest, zone and side, d the one mob or chest that",
+        "    -- drops it and its zone, w when it drops from many.",
         "    recipes = {",
     ]
     for spell in sorted(recipes):
@@ -252,8 +263,8 @@ def main():
             parts.append("v = { " + ", ".join(str(x) for x in entry["v"]) + " }")
         if "n" in entry:
             parts.append(f"n = {entry['n']}")
-        if "f" in entry:
-            parts.append(f"f = {entry['f']}")
+        if "s" in entry:
+            parts.append("s = { " + ", ".join(str(x) for x in entry["s"]) + " }")
         if "q" in entry:
             parts.append(f"q = {{ {lua_string(entry['q'][0])}, {entry['q'][1]}, {entry['q'][2]} }}")
         if "d" in entry:
@@ -261,7 +272,7 @@ def main():
         if "w" in entry:
             parts.append("w = true")
         lines.append(f"        [{spell}] = {{ " + ", ".join(parts) + " },")
-    used_factions = sorted({entry["f"] for entry in recipes.values() if "f" in entry})
+    used_factions = sorted({f for entry in recipes.values() for f in entry.get("s", [])[2::3] if f})
     lines += [
         "    },",
         "    -- A faction a standing is with, by the game's ID: its English name, for when the",
@@ -278,7 +289,7 @@ def main():
     print(f"-> {OUT.relative_to(ROOT)} ({OUT.stat().st_size // 1024} KB)")
     print(f"  {len(recipes)} recipes, {len(used)} vendors; {unmatched} list items matched no recipe")
     print("  " + ", ".join(f"{k} {v}" for k, v in counts.items()))
-    print(f"  {sum(1 for e in recipes.values() if 'f' in e)} recipes with a faction, {len(used_factions)} factions")
+    print(f"  {sum(1 for e in recipes.values() if any(e.get('s', [])[2::3]))} recipes with a faction, {len(used_factions)} factions")
 
 
 if __name__ == "__main__":

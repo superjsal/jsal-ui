@@ -139,15 +139,8 @@ end
 -- transmuted two ways, and knowing the second is knowing how to make it.
 local function KnownMaker(mine, item, gathered)
     for _, p in ipairs(mine) do
-        local first = (gathered and Professions.MadeBy or Professions.Makes)(p.line, item)
-        if first then
-            local all = Professions.MadeByAll and Professions.MadeByAll(p.line, item) or { first }
-            for _, recipe in ipairs(all) do
-                -- One made with a tool you don't hold isn't how you'd make it, as Makes says of the first.
-                if (recipe == first or gathered or Professions.HasTools(recipe)) and Knows(p, recipe) then
-                    return recipe
-                end
-            end
+        for _, recipe in ipairs((gathered and Professions.MadeByAll or Professions.MakesAll)(p.line, item)) do
+            if Knows(p, recipe) then return recipe end
         end
     end
 end

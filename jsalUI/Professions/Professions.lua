@@ -530,6 +530,20 @@ local function Makes(line, item)
 end
 Professions.Makes = Makes
 
+-- Every recipe that makes an item as you'd come by it, in the data's order: Makes's rule for each one, so a
+-- first one made with a tool you don't hold leaves the next to make it. None for a leather that's skinned.
+function Professions.MakesAll(line, item)
+    if Data.gathered and Data.gathered[item] then return NONE end
+    local out
+    for _, recipe in ipairs(MadeByAll(line, item)) do
+        if not (every and LongWait(recipe)) and Professions.HasTools(recipe) then
+            out = out or {}
+            out[#out + 1] = recipe
+        end
+    end
+    return out or NONE
+end
+
 -- Where a rank comes from when it isn't a trainer: First Aid's Expert is a
 -- book a vendor sells, and its Artisan a quest. Cooking's are the same two
 -- ways: its trainers teach Apprentice and Journeyman and no more, and the
