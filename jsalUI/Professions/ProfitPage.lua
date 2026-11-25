@@ -381,6 +381,9 @@ local function Chip(i)
         if not self.why then return end
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:AddLine(self.why, Style.Color("muted"))
+        -- A tooltip's first line is drawn in the larger header font; this one is a plain note, so it takes the body's.
+        local first, body = _G.GameTooltipTextLeft1, _G.GameTooltipText
+        if first and body and first.SetFontObject then first:SetFontObject(body) end
         GameTooltip:Show()
     end))
     c:HookScript("OnLeave", Guard(function() GameTooltip:Hide() end))
@@ -430,6 +433,8 @@ local function PaintChips(v, counts, total)
             c:SetLabel(n and (name .. tail .. n .. "|r") or name)
             c.line, c.why = line, why
             c:SetEnabled(why == nil)
+            -- One that can't be picked is dimmed (its words stay muted) so beside a lit one it reads as off.
+            c:SetAlpha(why and 0.55 or 1)
             c:SetWidth(w)
             if x > 0 and x + w > P.width then x, row = 0, row + 1 end
             c:ClearAllPoints()
