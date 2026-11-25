@@ -11,7 +11,7 @@ the other sources. None of this is needed to use jsal.ui. `wowhead\README.md` be
 - `Style.lua`, `Window.lua`: the shared look and the dashboard. `Home.lua`, `Settings.lua`: its first page and its switches. `Onboarding.lua`: the welcome.
 - `Profile.lua`, `Installer.lua`: for a look to install. No version ships one yet, so nothing offers it.
 - `Games\`: Daily Word, Icon Guess, Pal run, the flight bar, and chess (put away for now). `Guild.lua`: the Guild tab. `Pet\`: Jsal's Pals.
-- `Talents\`, `Training\`, `Professions\`: the Build Planner and talent helper, the Training Planner and its panel, the profession roads, the shopping list, Crafting profit and Guild Crafts. `Trainers.lua`: where trainers stand.
+- `Talents\`, `Training\`, `Professions\`: the Build Planner and talent helper, the Training Planner and its panel, the profession roads, the shopping list, Crafting profit and Guild Crafts. `Training\Trainers.lua`: where trainers stand.
 - `Gear\`, `Dungeons\`, `Quests\`: the gear plan, the dungeon guide, and the quest tags with the drop log.
 - `Journal\`: the Journal's counting, its page and the session recap.
 - `Helpers\`: vendor, level-up, warnings, the minimap button, the quick buttons, Unlock Mode, the waypoint label, the bag button, the menu bar look, the food and pet-feeding tiles, the range check and Report a problem.
@@ -87,7 +87,7 @@ trainer can sell a class spell under another ID than SpellData has (Slam Rank 2 
 trainer and 1310197 at another); the game's own tables, which give both the same name and rank, join
 them, so the addon matches by ID alone. Not checked: a race-only rank (a trainer shows it only to that
 race) and a spell SpellData says comes from a quest, a book or a portal trainer. Each class's list in
-`TrainerData.lua` gets `sells`, the spells most of its trainers sell, and each trainer with a list gets
+`Training\TrainerData.lua` gets `sells`, the spells most of its trainers sell, and each trainer with a list gets
 `lacks`, what of those (up to its `top`) it doesn't; a spell only a few trainers list isn't held against
 the rest. `Trainers.Nearest` passes over a trainer lacking a spell you need for one who sells them all.
 A fresh read is one NPC page at a time in the app's browser, a page a minute; one page's row replaces

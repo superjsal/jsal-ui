@@ -50,7 +50,7 @@ Quests new to Forever, quest item drop counts, trainer prices and vendors come p
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). jsal.ui keeps only what it needs (each quest's level,
 next quest, races and items; each trainer's name, spot, services, levels and costs; each vendor's wares), in
 `data/quests/eglink.json`, `data/quests/eglink-drops.json`, `data/trainers/eglink-trainers.json` and
-`data/vendors/eglink-vendors.json`, built into `jsalUI/Quests/QuestScoreData.lua`, `jsalUI/TrainerData.lua`,
+`data/vendors/eglink-vendors.json`, built into `jsalUI/Quests/QuestScoreData.lua`, `jsalUI/Training/TrainerData.lua`,
 `jsalUI/Training/SpellData.lua` and `jsalUI/Professions/ProfessionData.lua`.
 
 ## Word lists: ENABLE

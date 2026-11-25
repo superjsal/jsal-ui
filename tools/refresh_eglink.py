@@ -8,7 +8,7 @@ Downloads them into a temporary folder (read as data, never run), updates data/q
 data/quests/eglink-drops.json, data/trainers/eglink-trainers.json and data/vendors/eglink-vendors.json,
 and rebuilds
 jsalUI/Quests/QuestScoreData.lua; then runs tools/build_spells.py and tools/build_trainers.py, which read
-the trainers file (Training/SpellData.lua's prices, TrainerData.lua's weapon masters and pet trainers),
+the trainers file (Training/SpellData.lua's prices, Training/TrainerData.lua's weapon masters and pet trainers),
 and tools/build_professions.py, which reads the vendors file (ProfessionData.lua's sellers and shops,
 for the shopping list's "who sells it").
 

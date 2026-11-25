@@ -1,4 +1,4 @@
-"""Builds jsalUI/TrainerData.lua: where each class, pet, portal and profession trainer stands.
+"""Builds jsalUI/Training/TrainerData.lua: where each class, pet, portal and profession trainer stands.
 
 From Wowhead Forever (data/trainers.txt): each class's and profession's trainers (from its page's
 Trainers tab) and each trainer's first spot on the game's own maps (uiMapID and x, y, from its NPC
@@ -123,7 +123,7 @@ def weapon_masters(seen_lines):
         if m["a"] or m["h"]:
             out.append((name, m))
     return out
-OUT = ROOT / "jsalUI" / "TrainerData.lua"
+OUT = ROOT / "jsalUI" / "Training" / "TrainerData.lua"
 # Who a trainer on a map with no side trains (a shared zone, Moonglade, Ashenvale), from Wowhead
 # Forever's NPC pages.
 SIDES = ROOT / "data" / "trainers" / "wowhead-sides.txt"

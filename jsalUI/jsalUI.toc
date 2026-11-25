@@ -24,8 +24,8 @@ Style.lua
 Window.lua
 Pretend.lua
 # Where trainers stand, and the nearest one.
-TrainerData.lua
-Trainers.lua
+Training\TrainerData.lua
+Training\Trainers.lua
 
 # The look and its installer.
 Profile.lua
