@@ -5,6 +5,15 @@ It compares each source the data comes from with what jsal.ui ships, and reads n
     named at the top of each generated file (SpellData, TalentData, DungeonData, FlightData). When
     one is behind, the newest build's tables are downloaded (as data, into a temporary folder) and
     compared with data/: new dungeons, new bosses, new trainer spells.
+  - The talent trees, every run: the newest build's talent tables, laid out the way build_talents.py
+    lays them, against data/talents talent by talent (removed, added, ranks, row or column, arrow,
+    spell), with every ready-made build in SuggestedBuilds.lua that spends a point on one that moved.
+  - Hotfixes (wago.tools/hotfixes, which lists every product's; only its Forever regions are read):
+    the newest rows for the talent tables and the spell and item tables jsal.ui ships rows of, each
+    compared with the shipped row; only the ones that differ are named.
+  - Wowhead's Forever news (its RSS feed, which holds about four days): the stories since the last
+    run, flagged when a title has a word that means the game's data may have moved (NEWS_WORDS in
+    tools/forever_watch.py, which does the comparing for these three).
   - Blizzard's UI code (github.com/Gethe/wow-ui-source, branch forever), which the private tests'
     lists of game functions are built from: its newest commit against data/sources.json.
   - EG Link (github.com/JIVESCORP/eg-link-output-wowf): its newest commit against the revision
@@ -12,7 +21,8 @@ It compares each source the data comes from with what jsal.ui ships, and reads n
   - WoWSims Forever (github.com/wowsims/forever): its newest commit against
     data/gear/wowsims-forever/COMMIT, which the stat weights were worked out from, and which the
     Endgame page's consumables (data/gear/wowsims-forever/consumables, tools/build_consumables.py)
-    were read at.
+    were read at; and against the commit in data/talents/wowsims_raid.json, which the builds for 60
+    were read at, for the files that carry talents.
 And what's still missing in what ships (not a change, a to-do): bosses with no loot, gear with no
 known source. Those come from Wowhead Forever, which is read by hand in the browser.
 
@@ -20,7 +30,13 @@ Run: python -I tools/what_changed.py              the report, as text
      python -I tools/what_changed.py --markdown   the same, for a GitHub issue
      python -I tools/what_changed.py --accept-ui  after rebuilding the private tests' function lists
                                                   (forever_names_build.lua): records Gethe's commit
-Exit code: 0 when nothing has changed, 10 when something has (the weekly job opens an issue then).
+Exit code: 0 when nothing has changed, 10 when something has (the daily job opens an issue then). A
+news story counts as a change only when it is flagged. A hotfix page or feed that can't be read or
+isn't shaped as expected is said in the report and never fails the check.
+"Since the last run" is kept in a small file: WHAT_CHANGED_STATE if set, or else
+.jsal-ui-what-changed.json in the home folder (one for every copy of the repo on a computer). With no
+file it reaches back FALLBACK_DAYS (8) days, which is more than the feed holds.
+In --markdown (the issue), lines that say what to run are left out: the issue says what changed.
 A token in GITHUB_TOKEN or GH_TOKEN is used for GitHub's API when there is one (more requests).
 """
 
@@ -32,11 +48,19 @@ import pathlib
 import re
 import sys
 import tempfile
+import time
 import urllib.request
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import forever_watch as watch  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCES = ROOT / "data" / "sources.json"
 AGENT = "jsal.ui data check (github.com/superjsal/jsal-ui)"
+NEWS_AGENT = "feedcheck/1.0"   # a generic client name, for Wowhead
+NEWS_FEED = "https://www.wowhead.com/news/rss/forever"
+STATE = pathlib.Path(os.environ.get("WHAT_CHANGED_STATE") or pathlib.Path.home() / ".jsal-ui-what-changed.json")
+HOW = "-> "   # a line that says what to run: in the text report, not in the issue
 
 # What each generated file was built from: the build number at its top.
 GENERATED = {
@@ -47,12 +71,22 @@ GENERATED = {
 }
 
 
-def fetch(url, token=None):
-    request = urllib.request.Request(url, headers={"User-Agent": AGENT})
+_last_request = [0.0]
+
+
+def fetch(url, token=None, agent=AGENT):
+    """One download, a second at least after the one before it."""
+    wait = _last_request[0] + 1.0 - time.monotonic()
+    if wait > 0:
+        time.sleep(wait)
+    request = urllib.request.Request(url, headers={"User-Agent": agent})
     if token:
         request.add_header("Authorization", "Bearer " + token)
-    with urllib.request.urlopen(request, timeout=60) as response:
-        return response.read()
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            return response.read()
+    finally:
+        _last_request[0] = time.monotonic()
 
 
 def github(path):
@@ -70,9 +104,13 @@ def number(build):
     return tuple(int(x) for x in build.split("."))
 
 
-def latest_forever_build():
+def forever_builds():
     builds = json.loads(fetch("https://wago.tools/api/builds")).get("wowf") or []
-    versions = [b["version"] for b in builds if re.fullmatch(r"\d+\.\d+\.\d+\.\d+", b.get("version", ""))]
+    return [b["version"] for b in builds if re.fullmatch(r"\d+\.\d+\.\d+\.\d+", b.get("version", ""))]
+
+
+def latest_forever_build(versions=None):
+    versions = forever_builds() if versions is None else versions
     return max(versions, key=number) if versions else None
 
 
@@ -126,14 +164,106 @@ def gaps():
     return lines
 
 
+def talent_section(latest, builds):
+    """The newest build's talent trees against what ships, talent by talent: ([lines], changed)."""
+    shipped_build = build_of(GENERATED["Talents"]) or "unknown"
+    with tempfile.TemporaryDirectory() as folder:
+        for name in watch.TALENT_TABLES:
+            table(name, latest, folder)
+        old = watch.talents_of(watch.build_talents.read_trees()[0])
+        new = watch.talents_of(watch.build_talents.read_trees(folder)[0])
+        lines, changed = watch.talent_lines(old, new, builds, watch.spell_names(), shipped_build, latest)
+        if not changed:
+            differ = watch.tables_differ(watch.build_talents.SRC, folder)
+            if differ:
+                lines.append(f"(its {', '.join(differ)} rows differ from data/talents, but not in any talent "
+                             "jsal.ui's trees show)")
+    if changed:
+        lines.append(f"{HOW}Run tools/fetch_tables.py {latest} (the tables and TalentData), then "
+                     "tools/build_suggested.py: it says which ready-made builds no longer fit")
+    return lines, changed
+
+
+def hotfix_section(state, versions, builds):
+    """wago.tools' hotfix rows for Forever first seen since the last run, against what ships: ([lines], changed).
+    A page that can't be read or isn't understood is said, never raised."""
+    since = state.get("hotfix_seen") or watch.fallback_since().strftime("%Y-%m-%d %H:%M:%S")
+    rows, notes, newest, capped = [], [], since, []
+    for search, pages in watch.HOTFIX_SEARCHES:
+        for page in range(1, pages + 1):
+            try:
+                text = fetch(f"https://wago.tools/hotfixes?search={search}&page={page}").decode("utf-8", "replace")
+                got, total = watch.parse_hotfix_page(text)
+            except watch.NotUnderstood as e:
+                notes.append(f"hotfix page not understood ({search}: {e})")
+                break
+            except Exception as e:  # a download that fails is said, not hidden
+                notes.append(f"hotfix page couldn't be read ({search}: {e})")
+                break
+            rows += got
+            newest = max([newest] + [str(r["created_at"]) for r in got if r.get("region_id") in watch.FOREVER_REGIONS])
+            if not got or min(str(r["created_at"]) for r in got) <= since:
+                break
+            if page == pages and total and total > pages * 25:
+                capped.append(f"{search} {pages * 25}")
+    try:
+        talents = watch.talents_of(watch.build_talents.read_trees()[0])
+        found, counts = watch.hotfix_findings(rows, since, watch.Shipped(ROOT),
+                                              watch.talent_index(watch.build_talents.SRC), talents)
+        lines, changed = watch.hotfix_lines(found, counts, talents, builds, watch.spell_names())
+    except Exception as e:  # rows shaped some other way: said, not raised
+        lines, changed = [f"hotfix page not understood ({e})"], False
+    lines.insert(0, f"Rows first seen since {since[:16]} (wago's time), Forever regions only:")
+    if capped:
+        notes.append(f"Read the newest rows only ({', '.join(capped)}); older rows since {since[:16]} weren't read, "
+                     "and wago lists the same row again for each region and language")
+    wowf = {int(v.split(".")[-1]) for v in versions}
+    odd = sorted({r["build"] for r in rows if r.get("region_id") in watch.FOREVER_REGIONS and r["build"] not in wowf})
+    if odd:
+        notes.append(f"Forever rows on builds wago doesn't list for wowf: {', '.join(str(b) for b in odd[:5])}")
+    if changed:
+        lines.append(f"{HOW}A hotfixed row is the live game's: the build's tables (fetch_tables.py) don't carry it. "
+                     "Check it in game or on Wowhead before changing the data or a build")
+    state["hotfix_seen"] = newest
+    return lines + notes, changed
+
+
+def news_section(state):
+    """Wowhead's Forever stories since the last run: ([lines], changed). A feed that can't be read is said."""
+    try:
+        items = watch.parse_feed(fetch(NEWS_FEED, agent=NEWS_AGENT))
+    except watch.NotUnderstood as e:
+        return [f"news feed not understood ({e})"], False
+    except Exception as e:  # a download that fails is said, not hidden
+        return [f"news feed couldn't be read ({e})"], False
+    lines, newest, flagged = watch.news_lines(items, state.get("news_seen"), watch.fallback_since())
+    state["news_seen"] = newest
+    return lines, flagged > 0
+
+
+def wowsims_files(have, head):
+    """The files that differ between two WoWSims commits, and how many commits apart they are."""
+    compare = github(f"repos/wowsims/forever/compare/{have}...{head}")
+    files = [f["filename"] for f in compare.get("files", [])]
+    if len(files) >= 300:
+        # A compare lists at most 300 files: past that, the two commits' whole trees are compared.
+        trees = [{t["path"]: t["sha"] for t in github(f"repos/wowsims/forever/git/trees/{sha}?recursive=1")["tree"]
+                  if t["type"] == "blob"} for sha in (have, head)]
+        files = sorted(p for p in set(trees[0]) | set(trees[1]) if trees[0].get(p) != trees[1].get(p))
+    return files, compare.get("ahead_by", "?")
+
+
 def main():
     markdown = "--markdown" in sys.argv
     known = json.loads(SOURCES.read_text(encoding="utf-8")) if SOURCES.exists() else {}
+    state = watch.load_state(STATE)
     changed, sections = [], []
+    builds = watch.read_builds((ROOT / "jsalUI/Talents/SuggestedBuilds.lua").read_text(encoding="utf-8"))
 
     # The game's tables.
     game = []
-    latest = latest_forever_build()
+    versions = forever_builds()
+    latest = latest_forever_build(versions)
     if not latest:
         game.append("wago.tools listed no Forever build (product wowf): check it by hand")
     behind = []
@@ -150,19 +280,41 @@ def main():
             except Exception as e:  # a download that fails is said, not hidden
                 found = [f"couldn't compare the new build's tables: {e}"]
         game += ["  " + f for f in found] or ["  (no new dungeons, bosses or trainer spells in its tables)"]
-        game.append(f"  Run tools/fetch_tables.py {latest}: the tables, then the four builds; then the tests")
+        game.append(f"{HOW}Run tools/fetch_tables.py {latest}: the tables, then the four builds; then the tests")
         changed.append("game build")
     elif latest:
         game.append(f"Up to date with the newest Forever build, {latest}")
     sections.append(("The game's own tables", game))
+
+    # The talent trees, talent by talent.
+    if latest:
+        try:
+            talents, moved = talent_section(latest, builds)
+        except Exception as e:  # a download that fails is said, not hidden
+            talents, moved = [f"couldn't compare the talent tables: {e}"], False
+        if moved:
+            changed.append("talents")
+        sections.append(("Talent trees", talents))
+
+    # Hotfixes.
+    hotfixes, hotfixed = hotfix_section(state, versions, builds)
+    if hotfixed:
+        changed.append("hotfixes")
+    sections.append(("Hotfixes (wago.tools)", hotfixes))
+
+    # Wowhead's Forever news.
+    news, flagged = news_section(state)
+    if flagged:
+        changed.append("Forever news")
+    sections.append(("Forever news (Wowhead)", news))
 
     # Blizzard's UI code.
     ui = []
     head = github("repos/Gethe/wow-ui-source/commits/forever")
     sha, title = head["sha"], head["commit"]["message"].splitlines()[0]
     if known.get("gethe") != sha:
-        ui.append(f"New commit on Gethe/wow-ui-source forever: {title} ({sha[:7]}). Rebuild the private "
-                  "tests' function lists (forever_names_build.lua, forever_bare_build.lua, "
+        ui.append(f"New commit on Gethe/wow-ui-source forever: {title} ({sha[:7]})")
+        ui.append(f"{HOW}Rebuild the private tests' function lists (forever_names_build.lua, forever_bare_build.lua, "
                   "forever_api_build.lua), run the tests, then: what_changed.py --accept-ui")
         changed.append("UI code")
     else:
@@ -177,45 +329,57 @@ def main():
     sha = commits[0]["sha"] if commits else None
     if sha and sha != have:
         eg.append(f"New EG Link data ({sha[:7]}, {commits[0]['commit']['committer']['date'][:10]}); "
-                  f"jsal.ui has {str(have)[:7]}. Run tools/refresh_eglink.py: quest drops, trainers, vendors")
+                  f"jsal.ui has {str(have)[:7]}")
+        eg.append(f"{HOW}Run tools/refresh_eglink.py: quest drops, trainers, vendors")
         changed.append("EG Link")
     else:
         eg.append("No change")
     sections.append(("EG Link (players' quest drops, trainers, vendors)", eg))
 
-    # WoWSims Forever.
+    # WoWSims Forever: the weights and consumables at one commit, the talents for 60 at another.
     sims = []
     have = (ROOT / "data/gear/wowsims-forever/COMMIT").read_text(encoding="utf-8").strip()
+    raid_at = json.loads((ROOT / "data/talents/wowsims_raid.json").read_text(encoding="utf-8")).get("commit") or have
     head = github("repos/wowsims/forever/commits?per_page=1")[0]
     if head["sha"] != have:
-        compare = github(f"repos/wowsims/forever/compare/{have}...{head['sha']}")
-        files = [f["filename"] for f in compare.get("files", [])]
-        if len(files) >= 300:
-            # A compare lists at most 300 files: past that, the two commits' whole trees are compared.
-            trees = [{t["path"]: t["sha"] for t in github(f"repos/wowsims/forever/git/trees/{sha}?recursive=1")["tree"]
-                      if t["type"] == "blob"} for sha in (have, head["sha"])]
-            files = sorted(p for p in set(trees[0]) | set(trees[1]) if trees[0].get(p) != trees[1].get(p))
+        files, ahead = wowsims_files(have, head["sha"])
         # The presets (talents, gear, rotations) the weights were worked out on.
         weighty = [f for f in files if re.search(r"/presets/|/apls?/|preset", f, re.I)]
-        sims.append(f"{compare.get('ahead_by', '?')} new commits since the weights were worked out "
+        sims.append(f"{ahead} new commits since the weights were worked out "
                     f"({have[:7]} to {head['sha'][:7]}), {len(files)} files changed"
                     + (f", {len(weighty)} of them presets or rotations: {', '.join(weighty[:5])}"
                        if weighty else ", none of them presets or rotations"))
         if weighty:
-            sims.append("Worth re-running its Stat Weights tool for the trees whose presets changed")
+            sims.append(f"{HOW}Worth re-running its Stat Weights tool for the trees whose presets changed")
             changed.append("WoWSims")
         # Each spec's consumables, which the Endgame page's RAID NIGHT lists.
         consumed = [f for f in files if re.search(r"defaults\.siml$|presets\.ts$|consumables_auto_gen\.ts$|/builds/default\.build\.json$", f)]
         if consumed:
-            sims.append(f"{len(consumed)} files that name consumables changed: {', '.join(consumed[:5])}. Fetch them into "
-                        "data/gear/wowsims-forever/consumables and run tools/build_consumables.py")
+            sims.append(f"{len(consumed)} files that name consumables changed: {', '.join(consumed[:5])}")
+            sims.append(f"{HOW}Fetch them into data/gear/wowsims-forever/consumables and run tools/build_consumables.py")
             if "WoWSims" not in changed:
                 changed.append("WoWSims")
     else:
-        sims.append("No change")
-    sections.append(("WoWSims Forever (stat weights)", sims))
+        sims.append("No change since the weights were worked out")
+    if head["sha"] != raid_at:
+        if raid_at != have or head["sha"] == have:
+            files = wowsims_files(raid_at, head["sha"])[0]
+        # The files a build for 60's talents are read from (data/talents/wowsims_raid.json's "source").
+        talented = [f for f in files if re.search(r"/presets\.ts$|/builds/[^/]*\.build\.json$", f)]
+        if talented:
+            sims.append(f"{len(talented)} files that carry the builds for 60's talents changed since they were read "
+                        f"({raid_at[:7]} to {head['sha'][:7]}): {', '.join(talented[:5])}")
+            sims.append(f"{HOW}Compare their talent strings with data/talents/wowsims_raid.json, then run "
+                        "tools/build_suggested.py")
+            if "WoWSims" not in changed:
+                changed.append("WoWSims")
+        else:
+            sims.append(f"No file with the builds for 60's talents changed since they were read ({raid_at[:7]})")
+    sections.append(("WoWSims Forever (stat weights, builds for 60)", sims))
 
-    sections.append(("Still missing (from Wowhead Forever, read by hand)", gaps()))
+    sections.append(("Still missing in what ships", gaps()))
+    if not watch.save_state(STATE, state):
+        sections.append(("Since when", [f"couldn't keep the last run in {STATE}"]))
 
     out = []
     if markdown:
@@ -223,7 +387,8 @@ def main():
         for title, lines in sections:
             out.append("")
             out.append("### " + title)
-            out += ["- " + line.strip() if not line.startswith("  ") else "  - " + line.strip() for line in lines]
+            out += ["- " + line.strip() if not line.startswith("  ") else "  - " + line.strip()
+                    for line in lines if not line.startswith(HOW)]
     else:
         out.append("Changed: " + (", ".join(changed) if changed else "nothing"))
         for title, lines in sections:

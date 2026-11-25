@@ -1,13 +1,16 @@
-# Once a week, what changed upstream since jsal.ui's data was last built: the game's own tables
-# (a new Forever build), Blizzard's UI code, EG Link's player data and WoWSims Forever's presets
-# (tools/what_changed.py). When something has, one issue, "Forever data check", says what, and is
-# updated each week while it stands; GitHub emails the repo's owner about it. Once nothing has
-# changed, the issue is closed. It changes no file: a session reads the issue and does the work.
+# Once a day, what changed upstream since jsal.ui's data was last built: the game's own tables
+# (a new Forever build, and its talent trees talent by talent), the hotfixes for Forever, Wowhead's
+# Forever news, Blizzard's UI code, EG Link's player data and WoWSims Forever's presets
+# (tools/what_changed.py). Daily because the news feed holds only about four days of stories. When
+# something has changed, one issue, "Forever data check", says what, and each day's report is added
+# to it while it stands; GitHub emails the repo's owner about it. Once nothing has changed, the issue
+# is closed. It changes no file in the repo. "Since the last run" (the newest hotfix row and story
+# seen) is kept between runs in the Actions cache; with none, the check reaches back 8 days.
 name: Forever data check
 
 on:
   schedule:
-    - cron: "17 14 * * 1"     # Mondays, 14:17 UTC (8:17 AM Central)
+    - cron: "17 14 * * *"     # every day, 14:17 UTC (8:17 AM Central)
   workflow_dispatch:          # "Run workflow" button to check now
 
 permissions:
@@ -26,10 +29,17 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+      - name: Since the last run
+        uses: actions/cache@v4
+        with:
+          path: .what-changed-state.json
+          key: data-check-state-${{ github.run_id }}
+          restore-keys: data-check-state-
       - name: What changed
         id: report
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          WHAT_CHANGED_STATE: ${{ github.workspace }}/.what-changed-state.json
         run: |
           set +e
           python -I tools/what_changed.py --markdown > report.md
@@ -47,7 +57,8 @@ jobs:
           number=$(gh issue list --state open --search "Forever data check in:title" --json number --jq '.[0].number')
           if [ -n "$number" ]; then
             gh issue edit "$number" --body-file report.md
-            gh issue comment "$number" --body "Checked again on $(date -u +%Y-%m-%d): still to do, the body is current."
+            { echo "Checked again on $(date -u +%Y-%m-%d):"; echo; cat report.md; } > comment.md
+            gh issue comment "$number" --body-file comment.md
           else
             gh issue create --title "Forever data check" --body-file report.md
           fi
