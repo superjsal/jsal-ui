@@ -51,6 +51,10 @@ so it comes from Wowhead too: data/gear/wowhead-shields.json, read by tools/wowh
 every shield in the game's Item table, white ones as well. GearData's `block` keeps the ones with
 block, and Gear.lua adds it to a shield's stats as Block Value.
 
+What a bought piece's tooltip says is read by tools/wowhead/requires.py for every piece sold by a
+vendor or for PvP (data/gear/wowhead-requires.json). A piece whose tooltip says it was added in Season
+of Discovery, which Forever may not have, is left out of GearData altogether.
+
 Run: python -I tools/build_gear.py [--places <file>] [--out <file>]
 """
 
@@ -66,6 +70,12 @@ SRC = ROOT / "data" / "gear"
 OUT = ROOT / "jsalUI" / "Gear" / "GearData.lua"
 PLACES = SRC / "wowhead-places.json"
 SHIELDS = SRC / "wowhead-shields.json"
+REQUIRES = SRC / "wowhead-requires.json"
+# The honor vendors, whose epic pieces are upgrades that take an Emboldened Seal, and each seal by the
+# inventory types it upgrades (the seal's own words: "Used by high-ranking veterans to upgrade Wrist armor.").
+RANK_VENDORS = {"Captain Dirgehammer", "Lady Palanseer"}
+SEALS = {275240: (9,), 275244: (6,), 275243: (8,), 275239: (10,), 275242: (7,), 275229: (3,), 275238: (5, 20),
+         275241: (1,)}
 
 STAMINA_SHARE = 0.1
 MAIN_STATS = ("ITEM_MOD_STRENGTH_SHORT", "ITEM_MOD_AGILITY_SHORT", "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT",
@@ -797,6 +807,29 @@ def twins(items):
     return ";".join(sorted(out))
 
 
+def requirements(items):
+    """What wowhead-requires.json says the pieces ask: ({item ID: rank}, {item ID: seal ID},
+    {item ID: (faction ID, standing)}, the IDs of Season of Discovery pieces). All empty without the file."""
+    if not REQUIRES.exists():
+        return {}, {}, {}, set()
+    read = {int(i): v for i, v in json.loads(REQUIRES.read_text(encoding="utf-8"))["items"].items()}
+    nameless = sorted(i for i, v in read.items() if "fn" in v)
+    if nameless:
+        raise SystemExit("no faction ID for " + "; ".join(f"{i} ({read[i]['fn']})" for i in nameless)
+                         + ": read them again (tools/wowhead/requires.py)")
+    rank = {i: v["r"] for i, v in read.items() if "r" in v and i not in SEALS}
+    standing = {i: (v["f"], v["s"]) for i, v in read.items() if "f" in v}
+    seasonal = {i for i, v in read.items() if v.get("sod")}
+    seal_of = {t: s for s, types in SEALS.items() for t in types if read.get(s, {}).get("r")}
+    seal = {}
+    for x in items:
+        vendors = {m[0] for m in x[11] or [] if m and m[1] == 1}
+        if x[2] == 4 and vendors & RANK_VENDORS and x[5] in seal_of and x[0] not in rank:
+            seal[x[0]] = seal_of[x[5]]
+            rank[x[0]] = read[seal_of[x[5]]]["r"]
+    return rank, seal, standing, seasonal
+
+
 def percents(pct):
     """An item's crit and hit given as a percent by an "Equip:" line, which the game's item stats
     leave out, in GearData's short form: "c" a weapon's crit (melee or ranged, the larger), "sc" a
@@ -835,30 +868,37 @@ def main():
     block, lost = {}, []
     if SHIELDS.exists():
         block = {int(i): v for i, v in json.loads(SHIELDS.read_text(encoding="utf-8"))["block"].items() if v}
+    _rank, _seal, _standing, seasonal = requirements(data["items"])
+    # A Season of Discovery piece is left out, but its place keeps its number, so no other line's moves.
+    dropped = sorted(x for x in data["items"] if x[0] in seasonal)
     for item in sorted(data["items"], key=lambda i: i[0]):
         item_id, _name, quality, req, ilvl, slot, cls, sub, side, reqclass = item[:10]
+        gone = item_id in seasonal
         side = side or quartermaster_side(item)
         short = percents(item[12] if len(item) > 12 else None)
-        if short:
+        if short and not gone:
             pct[item_id] = short
-        if len(item) > 13 and item[13]:
+        if len(item) > 13 and item[13] and not gone:
             unique.append(item_id)
-        kind, place = where(item, zones, lost)
+        kind, place = where(item, zones, None if gone else lost)
         if kind == "Drop" and place == "" and item_id in dungeons_of:
             place, *others = dungeons_of[item_id]
-            placed += 1
-            if " · " in place:
-                to_boss += 1
+            if not gone:
+                placed += 1
+                if " · " in place:
+                    to_boss += 1
             if others:
                 more[item_id] = others
         quest = only_quest(item)
-        if kind != "Drop" and raid_only(item, reagents):
+        if kind != "Drop" and raid_only(item, reagents) and not gone:
             raid.append(item_id)
-        if quest:
+        if quest and not gone:
             quests[item_id] = quest
         if place not in place_index:
             place_index[place] = len(places)
             places.append(place)
+        if gone:
+            continue
         by_slot.setdefault(slot, []).append(
             f"{item_id},{req},{ilvl},{cls},{sub},{side},{reqclass},{quality},{kinds[kind]},{place_index[place] + 1}")
     # The other dungeons' places by number; one not already named goes at the end, so no line's moves.
@@ -868,7 +908,11 @@ def main():
                 place_index[other] = len(places)
                 places.append(other)
         more[item_id] = [place_index[o] + 1 for o in others]
+    for item_id in seasonal:
+        more.pop(item_id, None)
     rows = [f"[{slot}] = {lua_string(';'.join(entries))}" for slot, entries in sorted(by_slot.items())]
+    kept = {x[0] for x in data["items"]} - seasonal
+    data["items"] = [x for x in data["items"] if x[0] in kept]
     spec_lines = []
     for class_file, trees in SPECS.items():
         parts = []
@@ -944,6 +988,8 @@ def main():
     print(f"{sum(len(v) for v in by_slot.values())} items in {len(rows)} slots, {len(places)} places, {len(quests)} quest rewards, {len(pct)} with a percent, {len(unique)} unique, {len(block)} shields' block ->{OUT.name} ({OUT.stat().st_size // 1024} KB)")
     if dungeons_of:
         print(f"{placed} drops placed in a dungeon from {places_file.name} ({to_boss} on a boss), {len(more)} in more than one")
+    print(f"{len(dropped)} from Season of Discovery left out"
+          + (": " + "; ".join(f"{x[0]} {x[1]}" for x in sorted(dropped)) if dropped else ""))
     if lost:
         print(f"{len(lost)} drops in a zone of wings whose wing isn't known (WING_NPC): "
               + "; ".join(f"{i} from {who} at {at or 'no name'}" for i, who, at in lost))
