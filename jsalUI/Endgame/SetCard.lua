@@ -245,7 +245,7 @@ function ns.EndgameSet(parent, width)
             local n = #run.pieces
             local pieceWords = ("%d piece%s for you"):format(n, n == 1 and "" or "s")
             local level = LevelOf(run.name)
-            local extra = at60 and (run.any and (" · one in %d%% of runs"):format(math.max(1, math.floor(run.any * 100 + 0.5))) or "")
+            local extra = at60 and (run.any and (" · a piece in %d%% of runs"):format(math.max(1, math.floor(run.any * 100 + 0.5))) or "")
                 or (level and (" · from level %d"):format(level) or "")
             Fits(runLine, { pieceWords .. extra, pieceWords }, inner)
         elseif piece then

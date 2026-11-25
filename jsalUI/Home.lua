@@ -916,7 +916,7 @@ local function Hero(page, width)
         elseif run then
             local n = #run.pieces
             local pieces = (" \194\183 %d piece%s"):format(n, n == 1 and "" or "s")
-            local share = run.any and (" \194\183 one in %d%% of runs"):format(math.max(1, math.floor(run.any * 100 + 0.5))) or ""
+            local share = run.any and (" \194\183 a piece in %d%% of runs"):format(math.max(1, math.floor(run.any * 100 + 0.5))) or ""
             Fits(nextRow.line, { { run.name, pieces .. share }, { run.name, pieces }, { run.name, "" } }, lineRoom)
             nextRow.title = run.name .. pieces .. share
             nextRow.lines = {}

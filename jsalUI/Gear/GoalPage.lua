@@ -867,7 +867,7 @@ local function RunCard(parent, width)
         local left = 14 + Style.Wide(self.name, 150) + (first and (10 + (self.tag:GetWidth() or 90)) or 0) + 10
         local right = 14 + (guide and (Style.Wide(self.open.text, 70) + 18) or 0) + Style.Wide(self.count, 60) + 8
         local room = width - left - right
-        local long, short = pct and ("one in %d%% of runs"):format(pct) or "", pct and ("%d%% of runs"):format(pct) or ""
+        local long, short = pct and ("a piece in %d%% of runs"):format(pct) or "", pct and ("%d%% of runs"):format(pct) or ""
         self.share:SetText(long)
         if Style.Wide(self.share, 120) > room then self.share:SetText(short) end
         if Style.Wide(self.share, 80) > room then self.share:SetText("") end
