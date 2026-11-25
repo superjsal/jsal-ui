@@ -69,18 +69,23 @@ local function ItemInfo(item)
     return name, quality
 end
 
--- A row's name, coloured by the item's quality.
+-- A row's name.
 local function Name(row)
-    if row.name then return row.name, row.colour end
-    local name, quality
-    if row.item then name, quality = ItemInfo(row.item) end
+    if row.name then return row.name end
+    local name
+    if row.item then name = ItemInfo(row.item) end
     -- Kept only once it's the item's own (or there's no item): the spell's name stands in
     -- while the item loads, and kept, it held the item's name and colour back for good.
     local own = name ~= nil or not row.item
     if not name then name = Compat.SpellInfo(row.spell) end
-    local colour = Style.Quality(quality)
-    if name and own then row.name, row.colour = name, colour end
-    return name or "...", colour
+    if name and own then row.name = name end
+    return name or "..."
+end
+
+-- A row's colour, its item's quality's: looked up as it's drawn, so a row keeps no more than its name.
+local function Colour(row)
+    local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    return Style.Quality(row.item and select(3, get(row.item)) or nil)
 end
 
 local function ItemName(item)
@@ -107,16 +112,21 @@ local function Value(row, key)
     return row[key]
 end
 
+-- Each row's name is looked up once a sort, not at each comparison: a few thousand rows whose
+-- items are still loading would otherwise ask the game for them some forty thousand times.
 local function SortRows(rows, s)
+    local names = {}
+    for _, row in ipairs(rows) do names[row] = (Name(row)):lower() end
     table.sort(rows, function(a, b)
-        local x, y = Value(a, s.key), Value(b, s.key)
+        local x, y
+        if s.key == "name" then x, y = names[a], names[b] else x, y = Value(a, s.key), Value(b, s.key) end
         if x == nil or y == nil then
             if x ~= nil or y ~= nil then return x ~= nil end
         elseif x ~= y then
             if s.desc then return x > y end
             return x < y
         end
-        return (Name(a)):lower() < (Name(b)):lower()
+        return names[a] < names[b]
     end)
 end
 
@@ -140,13 +150,14 @@ local function Tooltip(self)
         GameTooltip:AddLine("No price seen yet for " .. ItemName(row.missing) .. ": search for it at the auction house.", 0.94, 0.48, 0.4, true)
     end
     GameTooltip:AddLine("To make one:", 0.89, 0.69, 0.29)
-    for _, part in ipairs(row.parts or {}) do
+    for _, part in ipairs(ns.CraftProfit.Parts(row.recipe)) do
         local how = part.how == "craft" and "you make it" or part.how
         local right = part.each and (Money(math.floor(part.each * part.count + 0.5)) .. "  " .. how) or "not seen"
         GameTooltip:AddDoubleLine(part.count .. " " .. ItemName(part.item), right, 0.93, 0.9, 0.84, 0.6, 0.59, 0.53)
     end
-    if row.who and #row.who > 0 then
-        GameTooltip:AddLine("Known by " .. table.concat(row.who, ", "), 0.6, 0.59, 0.53, true)
+    local who = ns.CraftProfit.KnownBy(row.spell)
+    if #who > 0 then
+        GameTooltip:AddLine("Known by " .. table.concat(who, ", "), 0.6, 0.59, 0.53, true)
     end
     if ns.Shopping and ns.Shopping.running then
         GameTooltip:AddLine("+ adds one to your shopping list; Shift-click, five.", 0.6, 0.59, 0.53, true)
@@ -243,8 +254,7 @@ local function PaintRow(r, row)
     r.note:Hide()
     r.icon:Show()
     r.icon:SetTexture(row.item and Compat.ItemIcon(row.item) or select(2, Compat.SpellInfo(row.spell)))
-    local name, colour = Name(row)
-    local text = ("|cff%s%s|r"):format(colour, name)
+    local text = ("|cff%s%s|r"):format(Colour(row), Name(row))
     if row.known == false then text = text .. ("  |cff%s· %s|r"):format(Style.hex.muted, LearnNote(row.recipe)) end
     r.cells[1]:SetText(text)
     PaintProfitCells(r, row)
@@ -274,12 +284,6 @@ local function Rows(v, keep)
     if v.all then rows, names = CP.AllRows() else rows, names = CP.ProfitRows() end
     P.cache = { key = key, rows = rows, names = names, count = count, stamp = stamp, at = now }
     return rows, names, count
-end
-
--- Works the rows out ahead, for the list the page will open on, so that open only draws
--- them. Nothing is drawn, and nothing is worked out while the kept rows still hold.
-function P.Warm()
-    Rows(View(), false)
 end
 
 -- The rows for the profession chosen and the search.
@@ -418,6 +422,17 @@ P.level = L
 
 local function LevelOn()
     return ns.OptionOn ~= nil and ns.OptionOn("craftprofit", "level") == true
+end
+
+-- Works the rows out ahead, for the list the page will open on, so that open only draws
+-- them. Nothing is drawn, and nothing is worked out while the kept rows still hold, nor for a
+-- page that opens on Leveling, which draws no list. With the window shut, the list it last drew
+-- is let go, or it would hold a second set of rows beside the new ones until the next open.
+function P.Warm()
+    local v = View()
+    if v.tab == "level" and LevelOn() then return end
+    if not (ns.Window.IsOpen and ns.Window.IsOpen("craftprofit")) then P.entries = nil end
+    Rows(v, false)
 end
 
 -- Down from the page's heading: the cards, the lines under them, the column headings, the rows.

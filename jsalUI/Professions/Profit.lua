@@ -149,21 +149,37 @@ end
 ---------------------------------------------------------------------------
 -- Costing.
 ---------------------------------------------------------------------------
--- Every recipe in the data, by its spell.
-local bySpell
-local function RecipeBySpell(spell)
-    if not bySpell then
-        bySpell = {}
-        for line, source in pairs(Data) do
-            if type(source) == "table" and type(source.recipes) == "table" then
-                for _, recipe in ipairs(Professions.Recipes(line) or {}) do
-                    recipe.line = recipe.line or line
-                    bySpell[recipe.spell] = recipe
+-- The recipes by their spell, and each one's profession, a profession at a time: only those
+-- your characters have are made into tables (the Professions' own, shared by every page), not
+-- every profession's few thousand. The profession is kept here, not written on the recipe: one
+-- more field on each would double the room each takes.
+local bySpell, lineOf, indexed, absent = {}, {}, {}, {}
+local function Index(line)
+    indexed[line] = true
+    for _, recipe in ipairs(Professions.Recipes(line) or {}) do
+        lineOf[recipe] = lineOf[recipe] or line
+        bySpell[recipe.spell] = recipe
+    end
+end
+-- `line`, where it's known, is the profession to look in first.
+local function RecipeBySpell(spell, line)
+    if line ~= nil and not indexed[line] and type(Data[line]) == "table" and type(Data[line].recipes) == "table" then
+        Index(line)
+    end
+    local found = bySpell[spell]
+    if found == nil and spell ~= nil and not absent[spell] then
+        -- Found in the data's own lists, which cost nothing to read, and that profession made into tables.
+        for other, source in pairs(Data) do
+            if not indexed[other] and type(source) == "table" and type(source.recipes) == "table" then
+                for _, flat in ipairs(source.recipes) do
+                    if flat[1] == spell then Index(other) break end
                 end
             end
         end
+        found = bySpell[spell]
+        if found == nil then absent[spell] = true end
     end
-    return bySpell[spell]
+    return found
 end
 CraftProfit.RecipeBySpell = RecipeBySpell
 
@@ -212,8 +228,8 @@ CraftProfit.Cost = Cost
 -- costed by either, and not always the same one.
 local function Makers(known)
     local makers = {}
-    for spell in pairs(known) do
-        local recipe = RecipeBySpell(spell)
+    for spell, k in pairs(known) do
+        local recipe = RecipeBySpell(spell, k.line)
         if recipe and recipe.item then
             local list = makers[recipe.item] or {}
             makers[recipe.item] = list
@@ -226,28 +242,35 @@ local function Makers(known)
     return makers
 end
 
+-- What a row's recipe already says, the row reads from it rather than keeping: its profession
+-- (`line`), what it makes (`item`), and whether its prices are old (`old`, from `age`).
+local ROW = { __index = function(row, key)
+    local recipe = rawget(row, "recipe")
+    if key == "line" then return recipe and lineOf[recipe] end
+    if key == "item" then return recipe and recipe.item end
+    if key == "old" then return (rawget(row, "age") or 0) > ns.ItemPrices.OLD end
+end }
+
 -- A recipe as a row of the page: what it makes, what that costs and sells
 -- for, the profit after the cut, how old its prices are, and what's missing.
+-- A page keeps a row for every recipe, a few thousand with All recipes, so a row holds only what
+-- the list is drawn and sorted by; what its tooltip says is worked out when it's asked for
+-- (CraftProfit.Parts, CraftProfit.KnownBy).
 local function Row(spell, recipe, makers)
-    local row = { spell = spell, recipe = recipe, line = recipe.line, item = recipe.item, parts = {} }
-    row.cost, row.missing, row.age = Cost(recipe, makers, 0)
-    -- Each material, for the row's tooltip: how many, and each one's cost and how.
-    for _, reagent in ipairs(recipe.reagents) do
-        local each, how = ItemCost(reagent.item, makers, 0)
-        row.parts[#row.parts + 1] = { item = reagent.item, count = reagent.count, each = each, how = each and how or nil }
-    end
+    local row = setmetatable({ spell = spell, recipe = recipe }, ROW)
+    local cost, missing, age = Cost(recipe, makers, 0)
+    row.cost, row.missing = not missing and cost or nil, missing
     if recipe.item then
-        local unit, age = ns.ItemPrices.Auction(recipe.item)
+        local unit, sold = ns.ItemPrices.Auction(recipe.item)
         if unit then
             row.sells = unit * math.max(1, recipe.makes or 1)
-            row.age = math.max(row.age, age)
+            age = math.max(age, sold)
         end
     end
-    if row.missing then row.cost = nil end
+    row.age = age
     if row.cost and row.sells then
         row.profit = math.floor(row.sells * (1 - ns.ItemPrices.CUT)) - row.cost
     end
-    row.old = row.age > ns.ItemPrices.OLD
     return row
 end
 
@@ -257,13 +280,45 @@ end
 --
 -- Who makes what is kept for the one paint: the panel asks for each step of its road, and each
 -- ask read every character's every recipe over again.
-function CraftProfit.CraftPrice(recipe)
+local function PriceMakers()
     local now = GetTime and GetTime()
     if not priceMakers or not now or priceMakers.at ~= now then
         priceMakers = { at = now, makers = Makers((CraftProfit.Known())) }
     end
-    local row = Row(recipe.spell, recipe, priceMakers.makers)
+    return priceMakers.makers
+end
+
+function CraftProfit.CraftPrice(recipe)
+    local row = Row(recipe.spell, recipe, PriceMakers())
     return row.cost, row.sells, row.missing
+end
+
+-- What goes into one craft, for a row's tooltip: each material, how many, what one costs and how
+-- ("vendor", "auction" or "craft"), by the same reckoning as the row.
+function CraftProfit.Parts(recipe)
+    local makers, parts = PriceMakers(), {}
+    for _, reagent in ipairs(recipe.reagents) do
+        local each, how = ItemCost(reagent.item, makers, 0)
+        parts[#parts + 1] = { item = reagent.item, count = reagent.count, each = each, how = each and how or nil }
+    end
+    return parts
+end
+
+-- Who on this realm knows a recipe, in the order CraftProfit.Known lists them.
+function CraftProfit.KnownBy(spell)
+    local who = {}
+    for name, lines in pairs(Characters()) do
+        if type(lines) == "table" then
+            for _, list in pairs(lines) do
+                if type(list) == "table" then
+                    for _, known in ipairs(list) do
+                        if known == spell then who[#who + 1] = name end
+                    end
+                end
+            end
+        end
+    end
+    return who
 end
 
 -- Every recipe your characters know, one row each.
@@ -272,19 +327,15 @@ function CraftProfit.ProfitRows()
     local makers = Makers(known)
     local rows = {}
     for spell, k in pairs(known) do
-        local recipe = RecipeBySpell(spell)
-        if recipe then
-            local row = Row(spell, recipe, makers)
-            row.who, row.known = k.who, true
-            rows[#rows + 1] = row
-        end
+        local recipe = RecipeBySpell(spell, k.line)
+        if recipe then rows[#rows + 1] = Row(spell, recipe, makers) end
     end
     return rows, names
 end
 
 -- Every recipe of the professions your characters have, known or not, so the
 -- most profitable one to learn can be found. Each player sees their own
--- professions'. A row's `known` says whether any of your characters has it.
+-- professions'. A row's `known` is false for one none of your characters has.
 function CraftProfit.AllRows()
     local known, names = CraftProfit.Known()
     local makers = Makers(known)
@@ -295,9 +346,8 @@ function CraftProfit.AllRows()
         if lines[line] and type(source) == "table" and type(source.recipes) == "table" then
             for _, recipe in ipairs(Professions.Recipes(line) or {}) do
                 local spell = recipe.spell
-                local mine = RecipeBySpell(spell) and known[spell]
-                local row = Row(spell, RecipeBySpell(spell) or recipe, makers)
-                row.known, row.who = mine ~= nil, mine and mine.who or nil
+                local row = Row(spell, RecipeBySpell(spell, line) or recipe, makers)
+                if not known[spell] then row.known = false end
                 rows[#rows + 1] = row
             end
         end

@@ -574,7 +574,7 @@ if mem then
     -- copied, it's cleaned up again, and what it grew by is the table's size
     -- (with its words added, which a copy shares and so doesn't count).
     -- Functions and the game's own frames aren't followed, nor the tables in
-    -- `stop`: jsal.ui's other parts, each weighed on its own.
+    -- `stop`: what another part keeps, weighed with that part.
     local function Walk(root, stop, copying)
         local seen, words, count = {}, 0, 0
         local function Word(s)
@@ -616,27 +616,77 @@ if mem then
         copy = nil
         return kb
     end
-    -- The largest of a table's own tables, weighed: first counted, which is
-    -- quick, so that only the few largest are copied.
-    local function Largest(owner, skip, limit)
-        local stop, found = { [ns] = true, [_G] = true }, {}
-        for _, v in pairs(ns) do if type(v) == "table" then stop[v] = true end end
-        for key, v in pairs(owner) do
-            if type(v) == "table" and not skip[key] and type(rawget(v, 0)) ~= "userdata" then
-                stop[v] = nil
-                local ok, _, words, count = pcall(Walk, v, stop, false)
-                stop[v] = owner == ns or nil
-                if ok then found[#found + 1] = { tostring(key), count * 40 + words, v } end
+    -- A list of tables weighed together: the list's own room taken off.
+    local function WeighList(list, stop)
+        local blank = {}
+        for i = 1, #list do blank[i] = i end
+        return Weigh(list, stop) - Weigh(blank, stop)
+    end
+    -- Which of a table's own tables reach each table under them, each walk
+    -- stopping at the others' own tables as the weighing does. A table only one
+    -- reaches is weighed with it. One that two or more reach, a recipe the
+    -- professions keep that a page's row names, is weighed once, as theirs
+    -- together: weighed with each, it would count two or three times over.
+    local function Reach(owner)
+        local own = { [ns] = true, [_G] = true }
+        for _, v in pairs(ns) do if type(v) == "table" then own[v] = true end end
+        for _, v in pairs(owner) do if type(v) == "table" then own[v] = true end end
+        local first, shared = {}, {}
+        for key, root in pairs(owner) do
+            if type(root) == "table" and type(rawget(root, 0)) ~= "userdata" then
+                local name, seen = tostring(key), {}
+                local function Go(t)
+                    seen[t] = true
+                    if first[t] == nil then first[t] = name
+                    else shared[t] = (shared[t] or first[t]) .. " and " .. name end
+                    for _, v in pairs(t) do
+                        if type(v) == "table" and not seen[v] and not own[v] and type(rawget(v, 0)) ~= "userdata" then Go(v) end
+                    end
+                end
+                pcall(Go, root)
             end
         end
-        table.sort(found, function(a, b) return a[2] > b[2] end)
+        return own, shared
+    end
+    -- The largest of a table's own tables, and of what two or more of them
+    -- share, weighed: first counted, which is quick, so that only the few
+    -- largest are copied.
+    local function Largest(owner, skip, limit)
+        local own, shared = Reach(owner)
+        -- Weighing `root` (or the shared `group`): not another's own tables, nor
+        -- what's shared but not this group.
+        local function Elsewhere(root, group)
+            return setmetatable({}, { __index = function(_, t)
+                if t == root then return false end
+                if shared[t] then return shared[t] ~= group end
+                return own[t] == true
+            end })
+        end
+        local found, groups = {}, {}
+        for key, v in pairs(owner) do
+            if type(v) == "table" and not skip[key] and type(rawget(v, 0)) ~= "userdata" then
+                found[#found + 1] = { tostring(key), v }
+            end
+        end
+        for t, group in pairs(shared) do
+            local list = groups[group]
+            if not list then
+                list = {}
+                groups[group] = list
+                found[#found + 1] = { group .. ", shared", list, group }
+            end
+            list[#list + 1] = t
+        end
+        for _, f in ipairs(found) do
+            local ok, _, words, count = pcall(Walk, f[2], Elsewhere(f[2], f[3]), false)
+            f[4] = ok and count * 40 + words or 0
+        end
+        table.sort(found, function(a, b) return a[4] > b[4] end)
         local rows = {}
         for i = 1, math.min(limit, #found) do
-            local v = found[i][3]
-            stop[v] = nil
-            local ok, kb = pcall(Weigh, v, stop)
-            stop[v] = owner == ns or nil
-            if ok then rows[#rows + 1] = { found[i][1], kb } end
+            local f = found[i]
+            local ok, kb = pcall(f[3] and WeighList or Weigh, f[2], Elsewhere(f[2], f[3]))
+            if ok then rows[#rows + 1] = { f[1], kb } end
         end
         return rows
     end

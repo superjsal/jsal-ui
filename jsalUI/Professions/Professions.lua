@@ -29,7 +29,11 @@ local function Recipe(flat)
     return r
 end
 
+-- Each profession's recipes as tables, made the first time any page asks. Held on the module
+-- too, so /jsal mem weighs them with the Professions that keep them, not with each page whose
+-- rows name one.
 local cache = {}
+Professions.recipeTables = cache
 function Professions.Recipes(line)
     if cache[line] then return cache[line] end
     local source = Data[line]
