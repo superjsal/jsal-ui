@@ -335,13 +335,44 @@ local function Ceiling(ctx)
     return top or (Goal.LEVEL + Gear.ABOVE)
 end
 
--- Whether you have a profession at all: its gear is a goal for you alone.
-local function Have(name)
+-- The professions that make an item, as the skill line IDs ("," .. 202 .. ","), from ProfessionData's
+-- recipes. Read once.
+local makers
+local function Makers(id)
+    local data = ns.ProfessionData
+    if not (makers and makers.data == data) then
+        makers = { data = data, by = {} }
+        for line, source in pairs(data or {}) do
+            if type(line) == "number" and type(source) == "table" and type(source.recipes) == "table" then
+                for _, r in ipairs(source.recipes) do
+                    local item = r[6]
+                    if item then
+                        local had = makers.by[item] or ","
+                        if not had:find("," .. line .. ",", 1, true) then makers.by[item] = had .. line .. "," end
+                    end
+                end
+            end
+        end
+    end
+    return makers.by[id]
+end
+
+-- Whether you have a profession at all: its gear is a goal for you alone. The profession is told by its
+-- skill line ID: the lines of the professions that make the piece (`id`) against your professions' lines,
+-- so it holds when the game words "Engineering" in another language. A piece no recipe names falls back
+-- to the tooltip's `name` against your professions' names, the data's and the game's own.
+function Goal.Have(name, id)
     local P = ns.Professions
     if not (name and P and P.Mine) then return false end
     local ok, mine = pcall(P.Mine)
+    local lines = id and Makers(id)
+    local want = name:lower()
     for _, p in ipairs(ok and mine or {}) do
-        if p.name and p.name:lower() == name:lower() then return true end
+        if lines then
+            if p.line and lines:find("," .. p.line .. ",", 1, true) then return true end
+        elseif (p.name and p.name:lower() == want) or (type(p.game) == "string" and p.game:lower() == want) then
+            return true
+        end
     end
     return false
 end
@@ -366,7 +397,7 @@ local function Piece(e, slot, ctx, upTo)
         if not Gear.GivenUp(e.id) then Owe(ctx, e.id, stage) end
         return nil
     end
-    if (need and not Have(need.name)) or (e.kind == "Quest" and Gear.RewardTaken(e.id)) then return nil end
+    if (need and not Goal.Have(need.name, e.id)) or (e.kind == "Quest" and Gear.RewardTaken(e.id)) then return nil end
     if not Goal.CanGet(e) then return nil end
     local stats = Gear.Stats(e.id)
     if not stats then
