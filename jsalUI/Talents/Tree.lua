@@ -465,9 +465,10 @@ end
 -- 2): a build's order is cut to what the plan's rules keep of it now, the
 -- points past a talent's ranks and the ones after them that no longer open,
 -- so what its share code and Wowhead link carry is what the planner shows,
--- and those points are free to plan again. Saved builds are cut where they're
--- loaded, imported ones as they're added; each order is looked at once a
--- session, and cutting it again changes nothing.
+-- and those points are free to plan again. An entry that's no talent of the
+-- class stays where it is (neither the code nor the link carries one). Saved
+-- builds are cut where they're loaded, imported ones as they're added; each
+-- order is looked at once a session, and cutting it again changes nothing.
 local trimmed = setmetatable({}, { __mode = "k" })
 function Tree.Trim(build)
     local order = type(build) == "table" and build.order
@@ -476,9 +477,17 @@ function Tree.Trim(build)
     if not data then return end
     trimmed[order] = true
     local kept = Tree.Replay(data, order)
-    if #kept == #order then return end
-    for i = 1, #kept do order[i] = kept[i] end
-    for i = #order, #kept + 1, -1 do order[i] = nil end
+    local cut, n, j = {}, 0, 1
+    for _, id in ipairs(order) do
+        if not data.nodes[id] or kept[j] == id then
+            n = n + 1
+            cut[n] = id
+            if data.nodes[id] then j = j + 1 end
+        end
+    end
+    if n == #order then return end
+    for i = 1, n do order[i] = cut[i] end
+    for i = #order, n + 1, -1 do order[i] = nil end
 end
 
 -- Builds are saved for the whole account, so any character can plan any
