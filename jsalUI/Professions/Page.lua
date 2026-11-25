@@ -347,6 +347,14 @@ Window.Page("professions", function(page)
         end
     end
 
+    -- The fork as drawn, from its list of ways (cheapest first) and the place of the one taken in it: the
+    -- two lanes shown, the cheapest way and the one taken (else the next cheapest), and which lane is taken.
+    -- Nothing else of the page reads the list: the drawing reads these two.
+    local function ForkLanes(ways, taken)
+        if taken and taken > 1 and ways[taken] then return { ways[1], ways[taken] }, 2 end
+        return { ways[1], ways[2] }, 1
+    end
+
     local legend = Style.Text(page, 11, "muted")
     legend:SetPoint("BOTTOMLEFT", 0, 0)
     legend:SetWidth(width)
@@ -387,11 +395,11 @@ Window.Page("professions", function(page)
                 local left, right = road.Span(item)
                 if road.spread or (right >= lo and left <= hi) then
                     for way = 1, 2 do
-                        local list = item.fork.ways[way].steps
+                        local list = item.lanes[way].steps
                         for i, step in ipairs(list) do
                             used = used + 1
                             local stop = Step(used)
-                            PaintStep(stop, step, o, way ~= o.taken, false, item.cap and i == #list)
+                            PaintStep(stop, step, o, way ~= road.taken, false, item.cap and i == #list)
                             stop:ClearAllPoints()
                             stop:SetPoint("TOPLEFT", road.LaneX(item, way, i) - STOP_W / 2, way == 2 and -DROP or 0)
                             stop:Show()
@@ -461,10 +469,12 @@ Window.Page("professions", function(page)
         end
         local fork = o.fork
         local forkFirst, forkLast, forkSpan = 0, -1, 0
+        local lanes, taken
         if fork then
+            lanes, taken = ForkLanes(fork.ways, o.taken)
             forkFirst = #fork.before + 1
-            forkLast = #fork.before + #fork.ways[o.taken].steps
-            forkSpan = math.max(#fork.ways[1].steps, #fork.ways[2].steps) + 1
+            forkLast = #fork.before + #lanes[taken].steps
+            forkSpan = math.max(#lanes[1].steps, #lanes[2].steps) + 1
         end
         local places = math.max(1, #passed + #plan - (forkLast - forkFirst + 1) + forkSpan + ranks + ends)
         -- Six or more stand a PITCH apart, and the wheel moves along them.
@@ -497,7 +507,7 @@ Window.Page("professions", function(page)
                     ranked = true
                 end
                 Add("fork", step, forkSpan)
-                items[#items].fork = fork
+                items[#items].fork, items[#items].lanes = fork, lanes
             end
         end
         if not ranked and o.ahead then Add("rank") end
@@ -517,15 +527,16 @@ Window.Page("professions", function(page)
         end
         local function LaneX(item, lane, i)
             local left, right = Span(item)
-            return left + i * (right - left) / (#item.fork.ways[lane].steps + 1)
+            return left + i * (right - left) / (#item.lanes[lane].steps + 1)
         end
-        road = { items = items, Middle = Middle, Span = Span, LaneX = LaneX, o = o, spread = places < ACROSS, view = road and road.view }
+        road = { items = items, Middle = Middle, Span = Span, LaneX = LaneX, o = o, taken = taken, spread = places < ACROSS,
+                 view = road and road.view }
         -- You: between the sign behind you (or the road's start, the rank's first point) and
         -- the next, by your skill between their numbers; clear of both signs.
         local P = #passed
         local nextItem = items[P + 1]
         local forkNext = nextItem and nextItem.kind == "fork"
-        local nextAt = nextItem and ((nextItem.kind == "step" and nextItem.step.to) or (forkNext and fork.ways[o.taken].steps[1].to)
+        local nextAt = nextItem and ((nextItem.kind == "step" and nextItem.step.to) or (forkNext and lanes[taken].steps[1].to)
             or (nextItem.kind == "rank" and o.rankAt) or o.cap)
         -- The road's start: the rank's first point, or lower where your skill is (a rank can be
         -- learned before its first point), from where the step in hand began.
@@ -534,8 +545,8 @@ Window.Page("professions", function(page)
         local aheadX = nextItem and (Middle(P) - SIGN / 2 - 10) or backX
         -- A fork next: toward the first stop of the way taken, and never past where the lower one leaves.
         if forkNext then
-            aheadX = road.LaneX(nextItem, o.taken, 1) - SIGN / 2 - 10
-            if o.taken == 2 then aheadX = math.min(aheadX, road.Span(nextItem) - 10) end
+            aheadX = road.LaneX(nextItem, taken, 1) - SIGN / 2 - 10
+            if taken == 2 then aheadX = math.min(aheadX, road.Span(nextItem) - 10) end
         end
         local along = nextAt and math.max(0, math.min(1, (o.skill - backAt) / math.max(1, nextAt - backAt))) or 1
         local youX = backX + along * math.max(0, aheadX - backX)
@@ -554,7 +565,7 @@ Window.Page("professions", function(page)
         for _, step in ipairs(plan) do
             if Road.Where(step) then quiet = true end
         end
-        for _, way in ipairs(fork and fork.ways or {}) do
+        for _, way in ipairs(lanes or {}) do
             for _, step in ipairs(way.steps) do
                 if Road.Where(step) then quiet = true end
             end
@@ -573,21 +584,21 @@ Window.Page("professions", function(page)
             local left, right = Span(item)
             local mid, low = SIGN / 2, SIGN / 2 + DROP
             -- Off the band's edge, the lower lane where it isn't the road; from its middle where it is.
-            local lip = o.taken == 2 and 0 or BAND_H / 2
+            local lip = taken == 2 and 0 or BAND_H / 2
             local lower = { { left, mid + lip }, { left + RUN, low }, { right - RUN, low }, { right, mid + lip } }
-            cover:SetShown(o.taken == 2)
-            if o.taken == 2 then
+            cover:SetShown(taken == 2)
+            if taken == 2 then
                 -- The band's stretch along the fork is the thin way not taken.
                 cover:ClearAllPoints()
                 cover:SetPoint("TOPLEFT", lane, "TOPLEFT", left, -(mid - BAND_H / 2 - 1))
                 cover:SetSize(right - left, BAND_H + 2)
                 Lane({ { left, mid }, { right, mid } }, false)
             end
-            Lane(lower, o.taken == 2)
+            Lane(lower, taken == 2)
             for i = segsUsed + 1, #segs do segs[i].edge:Hide(); segs[i].fill:Hide() end
             -- Each way's words: what it costs to where they meet and what it needs; the way taken's in gold.
             local function Cost(way)
-                local cost = way.cost and Compat.Money(math.floor(way.cost / 10000 + 0.5) * 10000)
+                local cost = not way.unseen and Compat.Money(math.floor(way.cost / 10000 + 0.5) * 10000)
                 return (cost and (cost .. " ") or "") .. ("to %d"):format(fork.to)
             end
             local function Needs(way)
@@ -596,26 +607,26 @@ Window.Page("professions", function(page)
                 return n == 1 and "needs a standing" or (n == 2 and "needs two standings") or ("needs %d standings"):format(n)
             end
             local gold = "|cff" .. Style.hex.gold
-            local function Pick(taken)
+            local function Pick(way)
                 return function()
                     local all = ns.Pretend and ns.Pretend.Kept and ns.Pretend.Kept("roadFork")
                     if not all then
                         all = type(ns.char.roadFork) == "table" and ns.char.roadFork or {}
                         ns.char.roadFork = all
                     end
-                    all[o.line] = { key = fork.key, taken = taken }
+                    all[o.line] = { key = fork.key, way = way.id }
                     if page.Refresh then page.Refresh() end
                 end
             end
-            local one, two = fork.ways[1], fork.ways[2]
-            if o.taken == 2 then
+            local one, two = lanes[1], lanes[2]
+            if taken == 2 then
                 forkUp:SetText(("Or the easier way · %s"):format(Cost(one)))
-                forkUpGo.pick = Pick(1)
+                forkUpGo.pick = Pick(one)
                 forkLow:SetText(("%sYour way|r · %s, %s"):format(gold, Cost(two), Needs(two)))
             else
                 forkUp:SetText(("%sThis way|r · %s, %s"):format(gold, Cost(one), Needs(one)))
                 forkLow:SetText(("Or this way · %s, %s"):format(Cost(two), Needs(two)))
-                forkLowGo.pick = Pick(2)
+                forkLowGo.pick = Pick(two)
             end
             forkAt = left
             -- Beside the lower lane's mouth, under the stop before the fork; never off the road's start.
@@ -815,12 +826,10 @@ Window.Page("professions", function(page)
             local picks = ns.Pretend and ns.Pretend.Kept and ns.Pretend.Kept("roadFork")
             if not picks then picks = type(ns.char.roadFork) == "table" and ns.char.roadFork or nil end
             local pick = picks and picks[line]
+            local same
+            taken, same = Professions.ForkPick(fork, pick)
             -- A pick for another stretch is dropped.
-            if pick ~= nil and not (type(pick) == "table" and pick.key == fork.key) then
-                picks[line] = nil
-                pick = nil
-            end
-            taken = (pick and pick.taken == 2) and 2 or 1
+            if pick ~= nil and not same then picks[line] = nil end
             road, totals, stuck = Professions.ForkRoad(line, fork, taken)
         end
         local crafts = 0
