@@ -537,11 +537,13 @@ end
 
 -- A plan's best upgrade for you: the option better than what you wear that
 -- adds the most, the first of those in the list on a tie. The one tagged
--- "best for you", wherever the list puts it.
+-- "best for you", wherever the list puts it. Never one with no known source
+-- (about one item in seven on Wowhead's lists): there's nowhere to send you for
+-- it. It stays in the slot's list, where its source reads "Not known yet".
 function Gear.Top(plan, skip)
     local top
     for _, o in ipairs(plan and plan.options or {}) do
-        if o.better and o.id ~= skip and (not top or (o.share or 0) > (top.share or 0)) then top = o end
+        if o.better and not o.unknown and o.id ~= skip and (not top or (o.share or 0) > (top.share or 0)) then top = o end
     end
     return top
 end
