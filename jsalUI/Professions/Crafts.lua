@@ -83,11 +83,15 @@ local function PaintForYou()
         Head(list, "waiting", "WAITING FOR A CRAFTER", #me.waiting)
         for _, o in ipairs(me.waiting) do
             local where = roster[o.by] and roster[o.by].online and (roster[o.by].zone or "online") or "offline"
+            -- One that binds to whoever makes it (asked for by an older jsal.ui) can't be accepted: it would
+            -- bind to you. It stays, saying so, with no Accept.
+            local bound = O.Binds(o.spell)
             local second = "ordered by " .. Who(o.by, roster) .. DOT .. where .. DOT .. Ago(o.t) .. CostNote(o)
+                .. (bound and (DOT .. "binds to whoever makes it") or "")
                 .. (o.note and ("   “" .. o.note .. "”") or "")
             local id, by = o.id, o.by
             waiting = FillOrder(Take(list, "order", MakeOrder, ROW), o, "waiting", second, false, {
-                main = { "Accept", function() Do(O.Accept, id) end },
+                main = not bound and { "Accept", function() Do(O.Accept, id) end } or nil,
                 plain = { "Whisper", function() Whisper(by, Roster()) end },
             }) or waiting
         end
