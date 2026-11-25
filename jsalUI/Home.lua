@@ -35,16 +35,18 @@ end
 
 -- The next trainer visit, counted as the Training Planner counts it: the
 -- spells you can learn at your level and haven't skipped, a hunter's pet
--- abilities ready to teach, and the gold the trainer will ask for.
+-- abilities ready to teach, and the gold the trainer will ask for. A quest or
+-- book spell isn't sold by a trainer, so it is neither counted nor priced.
 function Today.Training()
     local data = ns.Training and ns.Training.Read()
     if not data then return nil end
     local level = UnitLevel("player") or 1
     local count, cost = 0, 0
     for _, spell in ipairs(data.spells) do
-        if not spell.known and not spell.skipped and spell.level <= level then
+        if not spell.known and not spell.skipped and spell.level <= level
+            and spell.via ~= "quest" and spell.via ~= "book" then
             count = count + 1
-            if spell.cost and spell.via ~= "quest" and spell.via ~= "book" then cost = cost + spell.cost end
+            if spell.cost then cost = cost + spell.cost end
         end
     end
     local pet = ns.Training.Pet()
