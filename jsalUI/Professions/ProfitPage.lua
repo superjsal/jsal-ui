@@ -388,8 +388,8 @@ local function Chip(i)
         if not self.why then return end
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:AddLine(self.why, Style.Color("muted"))
-        -- A first line is drawn in the larger header font; this one is a plain note, so it takes the body's.
-        local first, body = _G.GameTooltipTextLeft1, _G.GameTooltipText
+        -- A first line is drawn in the larger header font; this one is a quiet note, so it takes the small font, a step under the body's.
+        local first, body = _G.GameTooltipTextLeft1, _G.GameTooltipTextSmall
         if first and body and first.SetFontObject and first.GetFontObject and GameTooltip:GetOwner() == self then
             GiveBack(self)
             self.fontWas = first:GetFontObject()
