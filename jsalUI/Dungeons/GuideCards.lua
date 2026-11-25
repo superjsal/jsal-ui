@@ -152,10 +152,36 @@ function ns.DungeonGuide.Cards(guide, Kit)
         it.tag:SetPoint("LEFT", it.name, "RIGHT", 8, 0)
         -- A piece you starred in your Gear plan has the plan's own star
         -- after its name (the game's yellow one), and its tag after that.
-        it.star = it:CreateTexture(nil, "ARTWORK")
+        -- It answers a click as the Gear plan's star does, by the plan's own
+        -- toggle, which saves it and repaints the guide; pointing at it says
+        -- what the plan's star says.
+        it.star = CreateFrame("Button", nil, it)
         it.star:SetSize(14, 14)
         it.star:SetPoint("LEFT", it.name, "RIGHT", 6, 0)
-        it.star:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_1")
+        -- As much room to click as the Gear plan's star has (26 across), round the small picture.
+        it.star:SetHitRectInsets(-6, -6, -6, -6)
+        it.star.tex = it.star:CreateTexture(nil, "ARTWORK")
+        it.star.tex:SetAllPoints()
+        it.star.tex:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_1")
+        it.star:SetScript("OnClick", Guard(function(self)
+            local line = self:GetParent()
+            if line.item and ns.Gear and ns.Gear.ToggleStar then ns.Gear.ToggleStar(line.item) end
+        end))
+        it.star:SetScript("OnEnter", Guard(function(self)
+            -- Its line stays lit while the pointer is on its star.
+            B.hover = self:GetParent()
+            B.Glow()
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(self.on and "Starred" or "Star it")
+            GameTooltip:AddLine(self.on and "Click to take the star off."
+                or "Keeps it on top here, and marks it wherever it turns up.", 1, 1, 1, true)
+            GameTooltip:Show()
+        end))
+        it.star:SetScript("OnLeave", Guard(function(self)
+            GameTooltip:Hide()
+            if B.hover == self:GetParent() then B.hover = nil end
+            B.Glow()
+        end))
         it.slot = Style.Text(it, 12, "muted")
         it.slot:SetPoint("BOTTOMLEFT", it.line, "BOTTOMRIGHT", 12, 0)
         it.slot:SetWidth(cardW - 58 - 14 - METER_W - 12)
@@ -427,6 +453,7 @@ function ns.DungeonGuide.Cards(guide, Kit)
             end
             local tagW = SetTag(it, kind, words)
             it.starred = entry.starred
+            it.star.on = entry.starred
             it.star:SetShown(entry.starred)
             it.tag:ClearAllPoints()
             it.tag:SetPoint("LEFT", entry.starred and it.star or it.name, "RIGHT", 8, 0)
