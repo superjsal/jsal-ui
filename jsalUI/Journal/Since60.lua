@@ -8,12 +8,7 @@ local Style, Compat = ns.Style, ns.Compat
 local S60 = { DAYS = 60 }
 ns.JournalSince60 = S60
 
-local function Hours(seconds)
-    seconds = math.floor(seconds or 0)
-    local h, m = math.floor(seconds / 3600), math.floor(seconds % 3600 / 60)
-    if h > 0 then return ("%dh %02dm"):format(h, m) end
-    return ("%dm"):format(m)
-end
+local Hours = Compat.Hours
 S60.Hours = Hours
 
 -- "1 boss", "13 bosses".

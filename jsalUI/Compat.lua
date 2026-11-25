@@ -134,6 +134,15 @@ function Compat.DaysAgo(days)
     return days .. " days ago"
 end
 
+-- A length of time in hours and minutes, as the Journal writes it: "1h 05m", or the minutes
+-- alone under an hour ("42m"); the seconds are dropped.
+function Compat.Hours(seconds)
+    seconds = math.floor(seconds or 0)
+    local h, m = math.floor(seconds / 3600), math.floor(seconds % 3600 / 60)
+    if h > 0 then return ("%dh %02dm"):format(h, m) end
+    return ("%dm"):format(m)
+end
+
 function Compat.SendChat(text, channel)
     if C_ChatInfo and C_ChatInfo.SendChatMessage then
         C_ChatInfo.SendChatMessage(text, channel)

@@ -638,6 +638,38 @@ function Style.Hover(frame, pad, radius)
     return glow
 end
 
+-- A gold frame round a tile, three pixels out and two thick, over everything on it, for the
+-- food and pet-feeding reminders. Its `pulse` fades it to 0.3 and back, over and over, while
+-- its owner plays it.
+function Style.Glow(frame)
+    local overlay = CreateFrame("Frame", nil, frame)
+    overlay:SetAllPoints()
+    local OUT, THICK = 3, 2
+    for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
+        local t = overlay:CreateTexture(nil, "OVERLAY", nil, 7)
+        t:SetColorTexture(Style.Color("gold"))
+        if side == "TOP" or side == "BOTTOM" then
+            local y = side == "TOP" and OUT or -OUT
+            t:SetPoint(side .. "LEFT", -OUT, y)
+            t:SetPoint(side .. "RIGHT", OUT, y)
+            t:SetHeight(THICK)
+        else
+            local x = side == "LEFT" and -OUT or OUT
+            t:SetPoint("TOP" .. side, x, OUT)
+            t:SetPoint("BOTTOM" .. side, x, -OUT)
+            t:SetWidth(THICK)
+        end
+    end
+    local pulse = overlay:CreateAnimationGroup()
+    pulse:SetLooping("BOUNCE")
+    local fade = pulse:CreateAnimation("Alpha")
+    fade:SetFromAlpha(1)
+    fade:SetToAlpha(0.3)
+    fade:SetDuration(0.9)
+    overlay.pulse = pulse
+    return overlay
+end
+
 -- A talent's ranks as a row of small squares, five at most: the ranks you
 -- already have are dim gold, the ones being taken are gold, the rest are
 -- dark. Set(had, of, taking) paints it; `wide` is the room it takes.
