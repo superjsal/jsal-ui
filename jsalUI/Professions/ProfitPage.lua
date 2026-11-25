@@ -492,6 +492,19 @@ local function FirstName()
     return type(name) == "string" and name:match("^(%S+)") or "This character"
 end
 
+-- The line under the tab's title: where the road leaves you once what it makes is sold, and,
+-- where some of it sells at auction, that the house's cut is already counted.
+local function Outcome(net, auction, cut)
+    local sold = auction and "after selling what you make" or "after selling what you make to a vendor"
+    local n = math.floor(net + 0.5)
+    local words
+    if n < 0 then words = ("You'd end up about %s ahead %s."):format(Rough(-n), sold)
+    elseif n > 0 then words = ("It would cost you about %s, even %s."):format(Rough(n), sold)
+    else words = ("You'd come out about even %s."):format(sold) end
+    if auction then words = words .. (" The auction house's %d%% cut is already taken off."):format(cut) end
+    return words
+end
+
 -- A recipe's name and its quality's colour.
 local function RecipeLabel(recipe)
     if recipe.item then
@@ -935,7 +948,7 @@ function L.Paint()
         .. "A craft counts at its auction price less the %d%% cut for the first %d of each item, the rest at what a vendor pays; "
         .. "not what the road uses itself, nor what's bound to you.\n%s"):format(cut, Copies(), PricesFrom(ns.ItemPrices.Counting()))
     if not picked then
-        P.title:SetText("Leveling")
+        P.title:SetText("Nothing to level yet")
         P.sub:SetText("")
         L.empty:SetText(who .. " has no crafting profession yet. Learn one at a trainer and it shows here.")
         L.empty:Show()
@@ -944,18 +957,19 @@ function L.Paint()
     end
     if picked.skill >= picked.cap then
         local rank = ns.Professions.Rank(picked.cap)
-        P.title:SetText(("%s is at %d, as far as it goes%s."):format(picked.name, picked.skill,
-            rank.next and (" until you learn " .. rank.next) or ""))
-        P.sub:SetText("")
+        P.title:SetText(("%s is at %d, its cap"):format(picked.name, picked.skill))
+        P.sub:SetText(rank.next and ("Nothing left to level until you learn %s."):format(rank.next)
+            or "Nothing left to level: that's as far as it goes.")
         L.PaintRows()
         return
     end
     local o = L.Roads(picked)
     local cheap, mineSums = Sums(o.cheap, o.cheapSale), Sums(o.road, o.sale)
     local net = mineSums.spent - mineSums.back
-    P.title:SetText(net > 0 and ("%s to %d for about %s, once they sell"):format(picked.name, picked.cap, Rough(net))
-        or ("%s to %d, and about %s up once they sell"):format(picked.name, picked.cap, Rough(-net)))
-    P.sub:SetText(("From %d, counting what your crafts bring back after the auction house takes %d%%."):format(picked.skill, cut))
+    P.title:SetText(("Level %s %d to %d"):format(picked.name, picked.skill, picked.cap))
+    -- A road with no step (nothing known gives skill from here) has nothing to sell: the line under the
+    -- cards says why.
+    P.sub:SetText(#o.road > 0 and Outcome(net, mineSums.auction, cut) or "")
     PaintCard(L.cheapCard, cheap)
     PaintCard(L.sellCard, mineSums)
     L.cheapCard.side:SetText("")
