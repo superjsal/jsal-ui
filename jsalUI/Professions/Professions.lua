@@ -261,9 +261,9 @@ local function Selling()
 end
 Professions.Selling = Selling
 
--- How many copies of one item the road counts at its auction price: the first ten made, over the
--- whole road. A road that counted every copy went through 41 pieces of Turtle Scale armour, and an
--- auction house takes a few of one thing, not forty. The rest count at a vendor's price.
+-- How many copies of one item a road counting sales counts at its auction price: the first ten made,
+-- over the whole road, unless the road is asked for another number. A road that counted every copy went through 41 pieces of Turtle Scale armour,
+-- and an auction house takes a few of one thing, not forty. The rest count at a vendor's price.
 Professions.AUCTION_COPIES = 10
 
 -- What a vendor pays for each item a recipe makes (`Data.sells`, in copper) and the ones that can't go
@@ -288,10 +288,11 @@ local function Unpack(data, key)
 end
 if Data then setmetatable(Data, { __index = Unpack }) end
 
--- While a road counts sales (Plan sets these): whether it does, what each item it makes sells for
--- (looked up once a road), and every material a recipe it could take uses, which it would use up
--- itself rather than sell (a bolt, Heavy Leather, a bar).
-local selling, sales, inside = false, nil, nil
+-- While a road counts sales, or adds up what its crafts would bring back (Plan sets these): whether it
+-- picks by them, what each item it makes sells for (looked up once a road), every material a recipe
+-- it could take uses, which it would use up itself rather than sell (a bolt, Heavy Leather, a bar),
+-- and how many copies of one item count at the auction price.
+local selling, sales, inside, copies = false, nil, nil, Professions.AUCTION_COPIES
 
 -- What one of an item a recipe makes sells for: the auction price less the house's cut, where one
 -- was seen in the last few days (ItemPrices.OLD) and it beats the vendor's, else false; and what a
@@ -316,31 +317,32 @@ end
 
 -- What one more copy of an item you make brings back, in copper, and how: "auction" for one of the
 -- first AUCTION_COPIES when an auction price beats the vendor's, else "vendor". `made` is how many
--- copies were counted before it. Nil for one that can't be sold (bound when made, a quest's) or
--- that nobody pays for.
-function Professions.Back(item, made)
+-- copies were counted before it, `n` how many count at the auction price (AUCTION_COPIES when left
+-- out). Nil for one that can't be sold (bound when made, a quest's) or that nobody pays for.
+function Professions.Back(item, made, n)
     if not item or (Data.bound and Data.bound[item]) then return nil end
     local net, vendor = SaleOf(item)
-    if net and (made or 0) < Professions.AUCTION_COPIES then return net, "auction" end
+    if net and (made or 0) < (n or Professions.AUCTION_COPIES) then return net, "auction" end
     if vendor > 0 then return vendor, "vendor" end
 end
 
 -- What `crafts` crafts of a recipe bring back on the road, `made` copies of its item counted before
--- them: the first AUCTION_COPIES at the auction price, the rest at a vendor's. Nothing for a recipe
+-- them: the road's first `copies` at the auction price, the rest at a vendor's. Nothing for a recipe
 -- that makes no item (an enchant, a vein), one the road uses itself (a material of a recipe it could
--- take, or a tool: a rod), or one that can't be sold. Also whether any copy was at the auction price.
+-- take, or a tool: a rod), or one that can't be sold. Also how many copies were counted at the
+-- auction price, and that price after the cut (false where none beats a vendor's).
 local function Credit(recipe, made, crafts)
     local item = recipe.item
     if not item or recipe.vein or (inside and inside[item]) or (Data.toolItems and Data.toolItems[item])
         or (Data.bound and Data.bound[item]) then
-        return 0, false
+        return 0, 0, false
     end
     local net, vendor = SaleOf(item)
-    local copies = crafts * math.max(1, recipe.makes or 1)
-    local first = net and math.max(0, math.min(copies, Professions.AUCTION_COPIES - (made or 0))) or 0
-    local back = (copies - first) * vendor
+    local count = crafts * math.max(1, recipe.makes or 1)
+    local first = net and math.max(0, math.min(count, copies - (made or 0))) or 0
+    local back = (count - first) * vendor
     if first > 0 then back = back + first * net end
-    return back, first > 0
+    return back, first, net
 end
 
 -- What a pattern costs at the cheapest vendor who sells it to your side, in
@@ -801,18 +803,27 @@ end
 -- stopped short if it did, and the materials added for bolts and bars
 -- you're short of. A tool a step needs (an enchant's rod) is a step of its own (AddTools).
 --
--- `sell` counts what the crafts sell for (true), or doesn't (false); left out, Crafting profit's
--- option says. Only on a priced road. Counting, each step also has `spent` (what its crafts'
--- materials cost, as Crafting profit prices a craft; nil while one has no price), `back` (what its
--- crafts bring back when sold) and `auction` (whether any of that is at the auction price, not
--- only a vendor's); and a fifth result has the road's `spent` and `back` added up, with `unpriced`,
--- how many steps had no cost.
-function Professions.Plan(line, skill, target, known, breakAt, sell)
-    local pricing = Priced()
+-- `sell` true counts what the crafts sell for and picks by it, false doesn't; left out, Crafting
+-- profit's option says. Only on a priced road. `how`,
+-- for Crafting profit's Leveling tab, may hold: `priced`, to price the road whatever "Price the road"
+-- says; `copies`, how many of one item count at the auction price (AUCTION_COPIES when left out);
+-- `tally`, to add up what the crafts would bring back on a road that doesn't pick by it (the cheapest
+-- road, so the two can be weighed); and `keep` false, to leave the step in hand as it was, so the tab
+-- never moves the Professions page's road. Counting or adding up, each step also has `spent` (what
+-- its crafts' materials cost, as Crafting profit prices a craft; nil while one has no price), `back`
+-- (what its crafts bring back when sold), `auction` (whether any of that is at the auction price, not
+-- only a vendor's), `atAuction` (how many copies are) and `net` (its item's auction price after the
+-- cut, false where none beats a vendor's); and a fifth result has the road's `spent` and `back` added
+-- up, with `unpriced`, how many steps had no cost.
+function Professions.Plan(line, skill, target, known, breakAt, sell, how)
+    how = type(how) == "table" and how or {}
+    local pricing = Priced() or (how.priced == true and ns.ItemPrices ~= nil)
     priced, seen, whole = pricing, pricing and {} or nil, {}
     if sell == nil then sell = Selling() end
-    selling = pricing and sell and true or false
-    sales, inside = selling and {} or nil, nil
+    selling = pricing and sell == true
+    local tally = selling or (pricing and how.tally == true)
+    copies = math.max(0, math.floor(tonumber(how.copies) or Professions.AUCTION_COPIES))
+    sales, inside = tally and {} or nil, nil
     -- Only the recipes that could be a step of this road: one still short of a few points a craft at
     -- the skill it starts from (a recipe only gets less likely to give a point as you go), and one
     -- you know or could learn before the cap. At 158 most of Leatherworking's are neither, and
@@ -824,7 +835,7 @@ function Professions.Plan(line, skill, target, known, breakAt, sell)
             recipes[#recipes + 1] = recipe
         end
     end
-    if selling then
+    if tally then
         inside = {}
         for _, recipe in ipairs(recipes) do
             for _, reagent in ipairs(recipe.reagents) do inside[reagent.item] = true end
@@ -1073,9 +1084,10 @@ function Professions.Plan(line, skill, target, known, breakAt, sell)
         end
     end
     for item, need in pairs(made) do totals[item] = (totals[item] or 0) + need end
-    -- Counting sales: each step's two numbers, gold spent on materials and gold back, and the road's.
+    -- Counting sales, or adding them up: each step's two numbers, gold spent on materials and gold
+    -- back, and the road's.
     local sale
-    if selling then
+    if tally then
         sale = { spent = 0, back = 0, unpriced = 0 }
         local counted = {}
         local price = ns.CraftProfit and ns.CraftProfit.CraftPrice
@@ -1083,8 +1095,8 @@ function Professions.Plan(line, skill, target, known, breakAt, sell)
             local recipe = step.recipe
             local cost = price and not recipe.vein and price(recipe) or nil
             step.spent = cost and cost * step.crafts or nil
-            local back, auction = Credit(recipe, recipe.item and counted[recipe.item] or 0, step.crafts)
-            step.back, step.auction = math.floor(back + 0.5), auction
+            local back, first, net = Credit(recipe, recipe.item and counted[recipe.item] or 0, step.crafts)
+            step.back, step.auction, step.atAuction, step.net = math.floor(back + 0.5), first > 0, first, net
             if recipe.item then counted[recipe.item] = (counted[recipe.item] or 0) + step.crafts * math.max(1, recipe.makes or 1) end
             if step.spent then sale.spent = sale.spent + step.spent else sale.unpriced = sale.unpriced + 1 end
             sale.back = sale.back + step.back
@@ -1100,12 +1112,42 @@ function Professions.Plan(line, skill, target, known, breakAt, sell)
         end
     end
     local inHand = first and first.recipe.spell and { spell = first.recipe.spell, to = first.to } or nil
-    if pretendHands then
+    local keep = how.keep ~= false
+    if keep and pretendHands then
         pretendHands[slot] = inHand
-    elseif type(ns.char) == "table" then
+    elseif keep and type(ns.char) == "table" then
         ns.char.roadHand = hands or {}
         ns.char.roadHand[slot] = inHand
     end
-    selling, sales, inside = false, nil, nil
+    selling, sales, inside, copies = false, nil, nil, Professions.AUCTION_COPIES
     return steps, totals, s < target and s or nil, made, sale
+end
+
+-- Where two roads over the same skills part (the one counting sales, `road`, against the cheapest,
+-- `other`): for each step of `road`, what of `other` it takes the place of. A list a step, empty
+-- where `other` takes the same recipe over those skills; each entry is `other`'s recipe over the
+-- skills the two share (`from`, `to`), with `whole` and `crafts` where all of that step of `other`
+-- falls inside this one, so it can be named by its count, and part of one by its skills. A step
+-- that gives no point (a rod made past orange) takes nothing's place. Also whether the two are the
+-- same road throughout: the same steps, recipes and skills.
+local function RecipeKey(recipe) return recipe and (recipe.spell or recipe.label) end
+function Professions.InPlaceOf(road, other)
+    road, other = road or {}, other or {}
+    local marks, same = {}, #road == #other
+    for i, step in ipairs(road) do
+        local list = {}
+        for _, o in ipairs(other) do
+            local from, to = math.max(step.from, o.from), math.min(step.to, o.to)
+            if to > from and RecipeKey(o.recipe) ~= RecipeKey(step.recipe) then
+                local all = o.from >= step.from and o.to <= step.to
+                list[#list + 1] = { recipe = o.recipe, from = from, to = to, whole = all, crafts = all and o.crafts or nil }
+            end
+        end
+        marks[i] = list
+        local twin = other[i]
+        if not (twin and RecipeKey(twin.recipe) == RecipeKey(step.recipe) and twin.from == step.from and twin.to == step.to) then
+            same = false
+        end
+    end
+    return marks, same
 end
