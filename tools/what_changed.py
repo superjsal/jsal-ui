@@ -178,8 +178,11 @@ def talent_section(latest, builds):
         for name in watch.TALENT_TABLES:
             table(name, latest, folder)
         old = watch.talents_of(watch.build_talents.read_trees()[0])
-        new = watch.talents_of(watch.build_talents.read_trees(folder)[0])
+        new_trees, new_notes = watch.build_talents.read_trees(folder)
+        new = watch.talents_of(new_trees)
         lines, changed = watch.talent_lines(old, new, builds, watch.spell_names(), shipped_build, latest)
+        # A hotfix correction the newest build carries, or one it changes some other way.
+        lines += [note for note in new_notes if note.startswith("correction,") and ": applied (" not in note]
         if not changed:
             differ = watch.tables_differ(watch.build_talents.SRC, folder)
             if differ:

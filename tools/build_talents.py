@@ -10,10 +10,17 @@ still carry the classic Talent and TalentTab tables, but some of their
 talents were replaced; they're used only to name and order each tree and to
 line up the columns.
 
+A talent Blizzard changed by hotfix, which no build's tables carry yet, is
+corrected from data/talents/hotfix_corrections.json: each entry names the
+node, the value the tables have and the one the game has now, and how that
+was confirmed. Where the tables already say the new value, the build says
+the entry can be removed.
+
 Run: python -I tools/build_talents.py 1.60.1.70790
 """
 
 import csv
+import json
 import pathlib
 import statistics
 import sys
@@ -22,6 +29,7 @@ from collections import Counter, defaultdict
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "data" / "talents"
 OUT = ROOT / "jsalUI" / "Talents" / "TalentData.lua"
+CORRECTIONS = SRC / "hotfix_corrections.json"
 REQUIRED_EDGE = "2"   # an arrow: the left talent is needed for the right one
 
 
@@ -50,10 +58,47 @@ def on_grid(members, nodes, step, top, bottom):
             and top - step / 2 <= float(nodes[n]["PosY"]) <= bottom + step / 2]
 
 
-def read_trees(src=SRC):
+def read_corrections(path=CORRECTIONS):
+    """The confirmed hotfix corrections (hotfix_corrections.json), or none when there's no file."""
+    try:
+        text = pathlib.Path(path).read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return []
+    return json.loads(text)["corrections"]
+
+
+def correct(corrections, tables):
+    """Per node, the values the corrections put over the tables' (`tables[field](node)`, ranks or spell), and a
+    line per correction saying what it did. A correction is applied only where the tables still say its "from":
+    where they say its "to" they carry it now, and anything else is a change it wasn't written for, so the
+    tables' value stands and the line says to check it."""
+    fixed, notes = defaultdict(dict), []
+    for c in corrections:
+        node = int(c["node"])
+        for field in ("ranks", "spell"):
+            if field not in c:
+                continue
+            was, now = int(c[field]["from"]), int(c[field]["to"])
+            have = tables[field](node)
+            said = f"correction, node {node} {field} {was} to {now}"
+            if have == now:
+                notes.append(f"{said}: now in the tables, remove it from {CORRECTIONS.name}")
+            elif have == was:
+                fixed[node][field] = now
+                notes.append(f"{said}: applied ({c['confirmed']})")
+            else:
+                notes.append(f"{said}: NOT applied, the tables say {have if have is not None else 'no such node'}; "
+                             f"check it, then change or remove the entry")
+    return fixed, notes
+
+
+def read_trees(src=SRC, corrections=None):
     """Every class's trees from the talent tables in `src`: per class ID, (order, name, talents) per tree, each
     talent (row, column, node, ranks, spell, needed node, its ranks); and a line per tree saying how it was laid
-    out. tools/what_changed.py reads a newer build's tables with it, to compare them talent by talent."""
+    out, then a line per hotfix correction. The corrections (read_corrections() unless given) are put over the
+    tables where they still say the old value. tools/what_changed.py reads a newer build's tables with it, to
+    compare them talent by talent: with the corrections on both sides, a build that now carries one isn't a
+    change."""
     def table(name):
         return rows(name, src)
 
@@ -69,6 +114,21 @@ def read_trees(src=SRC):
     def spell_of(node):
         e = node_entry.get(node)
         return definition_spell.get(int(e["TraitDefinitionID"]), 0) if e else 0
+
+    def table_ranks(node):
+        e = node_entry.get(node)
+        return int(e["MaxRanks"]) if e else None
+
+    fixed, notes = correct(read_corrections() if corrections is None else corrections,
+                           {"ranks": table_ranks, "spell": lambda n: spell_of(n) if n in node_entry else None})
+
+    # The ranks and spell a talent shows: the tables', or a correction's. The layout keeps to the tables'
+    # spells, which are the ones the classic tables match.
+    def ranks_now(node):
+        return fixed[node].get("ranks", table_ranks(node)) if node in fixed else table_ranks(node)
+
+    def spell_now(node):
+        return fixed[node].get("spell", spell_of(node)) if node in fixed else spell_of(node)
 
     # The classic tables, matched by spell, for names, order and columns.
     tabs = {int(r["ID"]): r for r in table("TalentTab")}
@@ -128,12 +188,11 @@ def read_trees(src=SRC):
             offset = round(statistics.median(shift)) if shift else 0
             talents = []
             for n in members:
-                e = node_entry[n]
                 row, col = cell(n)
                 col += offset
                 need = needs.get(n, 0) if needs.get(n, 0) in members else 0
-                need_ranks = int(node_entry[need]["MaxRanks"]) if need else 0
-                talents.append((row, col, n, int(e["MaxRanks"]), spell_of(n), need, need_ranks))
+                need_ranks = ranks_now(need) if need else 0
+                talents.append((row, col, n, ranks_now(n), spell_now(n), need, need_ranks))
             talents.sort()
             trees.append((int(tab["OrderIndex"]), tab["Name_lang"], talents))
             rows_used = max(t[0] for t in talents) + 1
@@ -142,7 +201,7 @@ def read_trees(src=SRC):
                           f"{rows_used} rows, {cols_used} columns (shift {offset})")
         trees.sort()
         out[mask.bit_length()] = trees
-    return out, report
+    return out, report + notes
 
 
 def main():

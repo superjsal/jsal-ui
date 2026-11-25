@@ -440,6 +440,37 @@ watcher:SetScript("OnEvent", Guard(function()
     end)
 end))
 
+-- A talent's ranks can come down (a hotfix took Improved Starfire from 5 to
+-- 2): a saved build's points past a talent's ranks now are taken off where
+-- the build is loaded, so its order, share code and Wowhead link keep to what
+-- the game takes, and those points are free to plan again. Each order is
+-- looked at once a session; taking them off again changes nothing.
+local maxRanks
+local trimmed = setmetatable({}, { __mode = "k" })
+local function Trim(build)
+    local order = type(build) == "table" and build.order
+    if type(order) ~= "table" or trimmed[order] then return end
+    trimmed[order] = true
+    if not maxRanks then
+        maxRanks = {}
+        for _, trees in pairs(ns.TalentData or {}) do
+            for _, tree in ipairs(trees) do
+                for _, talent in ipairs(tree.talents) do maxRanks[talent[1]] = talent[4] end
+            end
+        end
+    end
+    local seen, n = {}, 0
+    for i = 1, #order do
+        local id = order[i]
+        seen[id] = (seen[id] or 0) + 1
+        if not (maxRanks[id] and seen[id] > maxRanks[id]) then
+            n = n + 1
+            order[n] = id
+        end
+    end
+    for i = #order, n + 1, -1 do order[i] = nil end
+end
+
 -- Builds are saved for the whole account, so any character can plan any
 -- class: each has an ID, a name, a class and an order. The build selected
 -- for a class is remembered per class; for your own class, it's the one the
@@ -458,6 +489,7 @@ function Tree.AllBuilds()
         end
         ns.char.builds = nil
     end
+    for _, build in ipairs(all) do Trim(build) end
     return all
 end
 
