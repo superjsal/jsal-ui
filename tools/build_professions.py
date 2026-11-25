@@ -204,7 +204,7 @@ SCARCE = re.compile(r"\bHide$")
 # below: a road that needs Heavy Leather asks for that, not for the Medium to make it.
 GATHERED = re.compile(r"^(Light|Medium|Heavy|Thick|Rugged) Leather$")
 # The slot an enchant goes on, as the words in its English name that say so; the same words, in
-# the same order, as the addon's own list in Professions/Crafts.lua (SLOTS), so "2H Weapon" is
+# the same order, as the addon's own list in Professions/CraftsAsk.lua (SLOTS), so "2H Weapon" is
 # found before "Weapon". Shipped by spell, so a client in another language, whose enchant names
 # are translated, knows the slot too.
 ENCHANT_SLOTS = ["2H Weapon", "Weapon", "Shield", "Bracer", "Chest", "Cloak", "Boots", "Gloves"]
