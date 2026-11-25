@@ -539,11 +539,13 @@ end
 -- adds the most, the first of those in the list on a tie. The one tagged
 -- "best for you", wherever the list puts it. Never one with no known source
 -- (about one item in seven on Wowhead's lists): there's nowhere to send you for
--- it. It stays in the slot's list, where its source reads "Not known yet".
+-- it. It stays in the slot's list, where its source reads "Not known yet". Nor
+-- one only a raid drops (`raid`): Run next near your level sends you to
+-- dungeons alone, and the slot would have nothing there.
 function Gear.Top(plan, skip)
     local top
     for _, o in ipairs(plan and plan.options or {}) do
-        if o.better and not o.unknown and o.id ~= skip and (not top or (o.share or 0) > (top.share or 0)) then top = o end
+        if o.better and not o.unknown and not o.raid and o.id ~= skip and (not top or (o.share or 0) > (top.share or 0)) then top = o end
     end
     return top
 end
@@ -891,6 +893,13 @@ end
 function Gear.NotYet(e)
     local Goal = ns.GearGoal
     return Goal and Goal.From(e).notYet or false
+end
+
+-- Whether a piece drops in raids alone, by the goal's own rule (Goal.InRaids): Run next near your
+-- level, like At 60's before raids, has only dungeons to send you to.
+function Gear.InRaids(e)
+    local Goal = ns.GearGoal
+    return Goal and Goal.InRaids and Goal.InRaids(e) or false
 end
 
 function Gear.Candidates(slot, level, classFile, classID, side)
@@ -1365,6 +1374,8 @@ function Gear.Plan(slot, spec, only)
     local total = Gear.WornTotal(weights)
     for _, o in ipairs(options) do
         o.unknown = Gear.Source(o) == ""
+        -- One in your bags is had already, wherever it drops.
+        o.raid = not o.held and Gear.InRaids(o) or nil
         anyMain = anyMain or Main(o.stats)
         o.share = (total > 0 and o.score > worn.score + 0.01) and (o.score - worn.score) / total or nil
     end

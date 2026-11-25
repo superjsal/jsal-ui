@@ -165,6 +165,18 @@ local function OtherSides(id, side)
     return its ~= 0 and its ~= side
 end
 
+-- Whether every place a piece drops in a run is a raid: a goal of the raids' stage alone, and no
+-- run before raids (Goal.Runs). The near-level plan asks the same (Gear.InRaids), so its best for
+-- you is a piece its Run next can send you for.
+function Goal.InRaids(e)
+    local from = Goal.From(e)
+    if from.kind ~= "run" then return false end
+    for _, r in ipairs(from.runs) do
+        if not r.raid then return false end
+    end
+    return true
+end
+
 -- The first stage a piece can be a goal in, nil for never. A boss the guide lists outside a
 -- raid is before raids; one in a raid waits for the raids, and so does a piece that needs a
 -- raid first by another road (up to the same item level: past it, it's a raid's still to
@@ -176,12 +188,7 @@ function Goal.Stage(e, ceiling)
     local from = Goal.From(e)
     if from.notYet then return nil end
     if RaidOnly(e.id) then return (e.ilvl or 0) <= ceiling and Goal.RAIDS or nil end
-    if from.kind == "run" then
-        for _, r in ipairs(from.runs) do
-            if not r.raid then return Goal.BEFORE end
-        end
-        return Goal.RAIDS
-    end
+    if from.kind == "run" then return Goal.InRaids(e) and Goal.RAIDS or Goal.BEFORE end
     return (e.ilvl or 0) <= ceiling and Goal.BEFORE or nil
 end
 
