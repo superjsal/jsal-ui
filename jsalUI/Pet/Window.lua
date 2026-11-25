@@ -2,6 +2,8 @@
 -- with you), every part of it built the first time it opens, and /jsal pet
 -- that opens and closes it.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Rules, Pet = ns.Style, ns.Compat, ns.PetRules, ns.Pet
 local inner = Pet.inner
 local ui = inner.ui
@@ -114,11 +116,11 @@ end
 local function BuildPen()
     ui.window = Style.Panel("jsalUIPetWindow", WIN_W, WIN_H, "Jsal's Pals")
     ui.title = ui.window.title
-    ui.window.bar:SetScript("OnDragStop", Dropped)
+    ui.window.bar:SetScript("OnDragStop", Guard(Dropped))
     -- Shown or not is kept too, so the pen you left out is there next time.
     -- (Hidden along with the whole interface, it still counts as shown.)
-    ui.window:SetScript("OnShow", function() ns.db.petShown = true end)
-    ui.window:SetScript("OnHide", function() ns.db.petShown = ui.window:IsShown() and true or nil end)
+    ui.window:SetScript("OnShow", Guard(function() ns.db.petShown = true end))
+    ui.window:SetScript("OnHide", Guard(function() ns.db.petShown = ui.window:IsShown() and true or nil end))
 
     ui.pen = CreateFrame("Frame", nil, ui.window)
     ui.pen:SetSize(PEN_W, PEN_H)
@@ -151,11 +153,11 @@ local function BuildPen()
     -- The pen can be dragged too: with only the pen showing, it's all there is to hold.
     ui.pen:EnableMouse(true)
     ui.pen:RegisterForDrag("LeftButton")
-    ui.pen:SetScript("OnDragStart", function()
+    ui.pen:SetScript("OnDragStart", Guard(function()
         ui.pen.dragged = true
         ui.window:StartMoving()
-    end)
-    ui.pen:SetScript("OnDragStop", Dropped)
+    end))
+    ui.pen:SetScript("OnDragStop", Guard(Dropped))
     -- A click on the grass (not the end of a drag) is for the creature.
     ui.pen:SetScript("OnMouseUp", ns.Safe(Pet, function(_, button)
         if ui.pen.dragged then
@@ -174,7 +176,7 @@ local function BuildPen()
         pile:SetTexture(Art("dropping"), "CLAMP", "CLAMP", "NEAREST")
         Compat.Crisp(pile)
         heap.pile = pile
-        heap:SetScript("OnClick", function() Do(Rules.Scoop, nil, nil, nil, "scoop") end)
+        heap:SetScript("OnClick", Guard(function() Do(Rules.Scoop, nil, nil, nil, "scoop") end))
         heap:Hide()
         ui.heaps[i] = heap
     end
@@ -188,11 +190,11 @@ local function BuildPen()
     ui.sprite:SetAllPoints()
     Compat.Crisp(ui.sprite)
     ui.body:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    ui.body:SetScript("OnClick", function(_, button) Pet.Petted(button) end)
+    ui.body:SetScript("OnClick", Guard(function(_, button) Pet.Petted(button) end))
     -- Out with you, the creature is all there is to hold: drag it to move it.
     ui.body:RegisterForDrag("LeftButton")
-    ui.body:SetScript("OnDragStart", function() if ui.window.out then ui.window:StartMoving() end end)
-    ui.body:SetScript("OnDragStop", function() if ui.window.out then Dropped() end end)
+    ui.body:SetScript("OnDragStart", Guard(function() if ui.window.out then ui.window:StartMoving() end end))
+    ui.body:SetScript("OnDragStop", Guard(function() if ui.window.out then Dropped() end end))
     -- And it has a small shadow under its feet, so it stands on something.
     ui.ground = ui.pen:CreateTexture(nil, "BACKGROUND")
     ui.ground:SetSize(40, 10)
@@ -361,7 +363,7 @@ local function BuildPen()
     ui.fold:SetPoint("TOPRIGHT", -4, -4)
     ui.fold:SetFrameLevel(50)
     ui.fold:SetAlpha(0.75)
-    ui.fold:SetScript("OnClick", function() Pet.Fold() end)
+    ui.fold:SetScript("OnClick", Guard(function() Pet.Fold() end))
 
     -- Beside it: the companion's sounds off, or on again.
     ui.mute = Style.Button(ui.pen, "", "plain", 20)
@@ -373,13 +375,13 @@ local function BuildPen()
     ui.mute.icon:SetSize(16, 16)
     ui.mute.icon:SetPoint("CENTER")
     Compat.Crisp(ui.mute.icon)
-    ui.mute:SetScript("OnClick", function() Pet.Mute() end)
+    ui.mute:SetScript("OnClick", Guard(function() Pet.Mute() end))
 
     -- In the middle of the pen, only while it's ready to grow: it waits for this.
     ui.growButton = Style.Button(ui.pen, "Grow", "primary", 96)
     ui.growButton:SetPoint("TOP", 0, -30)
     ui.growButton:SetFrameLevel(50)
-    ui.growButton:SetScript("OnClick", function() Pet.GrowNow() end)
+    ui.growButton:SetScript("OnClick", Guard(function() Pet.GrowNow() end))
     ui.growButton:Hide()
 
     -- And beside that: out of its window, to walk about with you as you play.
@@ -388,7 +390,7 @@ local function BuildPen()
     ui.outButton:SetPoint("TOPRIGHT", -52, -4)
     ui.outButton:SetFrameLevel(50)
     ui.outButton:SetAlpha(0.75)
-    ui.outButton:SetScript("OnClick", function() Pet.Out() end)
+    ui.outButton:SetScript("OnClick", Guard(function() Pet.Out() end))
 
     -- Out with you, in that button's place while the pointer is over it: how
     -- large it's drawn, once, twice or three times its art. A click goes round them.
@@ -397,7 +399,7 @@ local function BuildPen()
     ui.sizeButton:SetPoint("TOPRIGHT", -52, -4)
     ui.sizeButton:SetFrameLevel(50)
     ui.sizeButton:SetAlpha(0.75)
-    ui.sizeButton:SetScript("OnClick", function() Pet.Resize() end)
+    ui.sizeButton:SetScript("OnClick", Guard(function() Pet.Resize() end))
     ui.sizeButton:Hide()
 
     -- In the pen's other corner: over to the paddock, and back.
@@ -406,7 +408,7 @@ local function BuildPen()
     ui.yardToggle:SetPoint("TOPLEFT", 4, -4)
     ui.yardToggle:SetFrameLevel(50)
     ui.yardToggle:SetAlpha(0.85)
-    ui.yardToggle:SetScript("OnClick", function() Pet.Paddock() end)
+    ui.yardToggle:SetScript("OnClick", Guard(function() Pet.Paddock() end))
 
 end
 
@@ -447,7 +449,7 @@ local function BuildYard()
     ui.bookToggle:SetPoint("TOPLEFT", 100, -4)
     ui.bookToggle:SetFrameLevel(50)
     ui.bookToggle:SetAlpha(0.85)
-    ui.bookToggle:SetScript("OnClick", function() Pet.Album() end)
+    ui.bookToggle:SetScript("OnClick", Guard(function() Pet.Album() end))
     ui.bookToggle:Hide()
     ui.yardBook = CreateFrame("Frame", nil, ui.yardParts)
     ui.yardBook:SetAllPoints()
@@ -460,13 +462,13 @@ local function BuildYard()
     ui.bookTurn.on = Style.Button(ui.yardBook, ">", "plain", 24)
     ui.bookTurn.on:SetHeight(20)
     ui.bookTurn.on:SetPoint("TOPRIGHT", 0, -6)
-    ui.bookTurn.on:SetScript("OnClick", function() Pet.AlbumPage(1) end)
+    ui.bookTurn.on:SetScript("OnClick", Guard(function() Pet.AlbumPage(1) end))
     ui.bookTurn.count = Style.Text(ui.yardBook, 12, "secondary")
     ui.bookTurn.count:SetPoint("RIGHT", ui.bookTurn.on, "LEFT", -6, 0)
     ui.bookTurn.back = Style.Button(ui.yardBook, "<", "plain", 24)
     ui.bookTurn.back:SetHeight(20)
     ui.bookTurn.back:SetPoint("RIGHT", ui.bookTurn.count, "LEFT", -6, 0)
-    ui.bookTurn.back:SetScript("OnClick", function() Pet.AlbumPage(-1) end)
+    ui.bookTurn.back:SetScript("OnClick", Guard(function() Pet.AlbumPage(-1) end))
     for i, kind in ipairs(Rules.KINDS) do
         local slot = (i - 1) % BOOK_PAGE
         ui.book[i] = { page = math.floor((i - 1) / BOOK_PAGE) + 1 }
@@ -509,7 +511,7 @@ local function BuildPicks()
         -- Which egg it is, and so its picture and name, is said when it's shown (Refresh).
         pick.name = Style.Text(pick, 12, "text", nil, true)
         pick.name:SetPoint("TOP", 0, 0)
-        pick:SetScript("OnClick", function() Pet.Choose(i) end)
+        pick:SetScript("OnClick", Guard(function() Pet.Choose(i) end))
         pick:Hide()
         ui.picks[i] = pick
     end
@@ -611,9 +613,9 @@ local function BuildParts()
         local b = Style.Button(ui.parts, "", "plain", CARE_W)
         b:SetHeight(CARE_H)
         b:SetPoint("TOPLEFT", count * (CARE_W + CARE_GAP), -CARE_Y)
-        b:SetScript("OnClick", function()
+        b:SetScript("OnClick", Guard(function()
             if Do(act, show, thing, over, sound) then Pet.Hearts(b) end
-        end)
+        end))
         b.name = name
         -- Its own words ("Feed · 3") would sit across its middle: they stay
         -- for anything that reads them, out of sight, and the word and the
@@ -652,17 +654,17 @@ local function BuildParts()
         -- game's own animation sent it up out of the window and out of sight.
         b.bobbing = false
         -- Pressed, its picture dips, like a key going down.
-        b:HookScript("OnMouseDown", function(self) self.pressed = true; self.art:SetPoint("TOP", 0, -14) end)
-        b:HookScript("OnMouseUp", function(self) self.pressed = nil; self.art:SetPoint("TOP", 0, -11) end)
-        b:HookScript("OnEnter", function(self)
+        b:HookScript("OnMouseDown", Guard(function(self) self.pressed = true; self.art:SetPoint("TOP", 0, -14) end))
+        b:HookScript("OnMouseUp", Guard(function(self) self.pressed = nil; self.art:SetPoint("TOP", 0, -11) end))
+        b:HookScript("OnEnter", Guard(function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:SetText(self.word:GetText() or name)
             GameTooltip:AddLine(tip, 1, 1, 1, true)
             -- Why it's greyed just now, when that isn't for want of supplies.
             if self.why then GameTooltip:AddLine(self.why, 0.89, 0.69, 0.29, true) end
             GameTooltip:Show()
-        end)
-        b:HookScript("OnLeave", function() GameTooltip:Hide() end)
+        end))
+        b:HookScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         ui.care[key] = b
         count = count + 1
     end
@@ -692,18 +694,18 @@ local function BuildParts()
         Compat.Crisp(slot.picture)
         -- A click hatches it; a right-click lets it go.
         slot:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-        slot:SetScript("OnClick", function(_, button)
+        slot:SetScript("OnClick", Guard(function(_, button)
             if button == "RightButton" then Pet.LetEggGo(i) else Pet.HatchEgg(i) end
-        end)
-        slot:SetScript("OnEnter", function(self)
+        end))
+        slot:SetScript("OnEnter", Guard(function(self)
             if not self.egg then return end
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:SetText(self.egg)
             GameTooltip:AddLine("Click: your pal looks after it in a nest, once it's fully grown. When it hatches, your pal settles in the paddock.", 1, 1, 1, true)
             GameTooltip:AddLine("Right-click: let it go.", 0.6, 0.59, 0.53, true)
             GameTooltip:Show()
-        end)
-        slot:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end))
+        slot:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         slot:Hide()
         ui.eggSlots[i] = slot
     end
@@ -717,13 +719,13 @@ local function BuildParts()
     ui.nameBox.well:SetPoint("TOPLEFT", 149, -389)
     ui.nameBox.well:Hide()
     ui.nameBox:SetMaxLetters(16)
-    ui.nameBox:SetScript("OnEnterPressed", TakeName)
-    ui.nameBox:SetScript("OnEscapePressed", function()
+    ui.nameBox:SetScript("OnEnterPressed", Guard(TakeName))
+    ui.nameBox:SetScript("OnEscapePressed", Guard(function()
         -- Escape keeps the name it has, and that settles it for a new hatchling too.
         Pet.State().unnamed = nil
         NameBox(false)
-    end)
-    ui.renameButton:SetScript("OnClick", TakeName)
+    end))
+    ui.renameButton:SetScript("OnClick", Guard(TakeName))
     ui.renameButton:Hide()
 end
 

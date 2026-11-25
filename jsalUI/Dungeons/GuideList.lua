@@ -1,5 +1,7 @@
 -- The Dungeon guide's list down its left: every dungeon in its level group, a click shows it at the right.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat = ns.Style, ns.Compat
 
 -- The list of dungeons, as the dashboard's menu is: the rows' width inside it, a
@@ -78,11 +80,11 @@ function ns.DungeonGuide.List(guide, Kit)
         h.note = Style.Text(h, 11, "muted")
         h.note:SetPoint("RIGHT", -4, 0)
         h.note:SetJustifyH("RIGHT")
-        h:SetScript("OnClick", function()
+        h:SetScript("OnClick", Guard(function()
             List.open[g] = not List.open[g] or nil
             List.Paint()
             List.Fit(List.content or 0)
-        end)
+        end))
         Style.Hover(h, 0, 5)
         List.heads[g] = h
         return h
@@ -111,9 +113,9 @@ function ns.DungeonGuide.List(guide, Kit)
         r.name:SetJustifyH("LEFT")
         r.name:SetWordWrap(false)
         r.size = select(2, r.name:GetFont())
-        r:SetScript("OnClick", List.Click)
-        r:SetScript("OnEnter", List.Enter)
-        r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        r:SetScript("OnClick", Guard(List.Click))
+        r:SetScript("OnEnter", Guard(List.Enter))
+        r:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         Style.Hover(r, 0, 5)
         List.rows[i] = r
         return r

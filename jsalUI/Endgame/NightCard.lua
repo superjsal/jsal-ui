@@ -7,6 +7,8 @@
 -- What you have enough of is small pictures; then the total, and a switch that keeps it all on
 -- the shopping list. What it works out is RaidNight's.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat = ns.Style, ns.Compat
 
 -- A row is 26 tall, or 42 for a name that takes two lines; the count's column is 40 wide (its - and + inside
@@ -33,8 +35,8 @@ local function Sign(parent, glyph)
     b.text = Style.Text(b, 14, "secondary", nil, true)
     b.text:SetPoint("CENTER")
     b.text:SetText(glyph)
-    b:SetScript("OnEnter", function(self) self.text:SetTextColor(Style.Color("gold")) end)
-    b:SetScript("OnLeave", function(self) self.text:SetTextColor(Style.Color("secondary")) end)
+    b:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
+    b:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("secondary")) end))
     return b
 end
 
@@ -49,8 +51,8 @@ local function Stepper(parent, get, set)
     s.minus:SetPoint("LEFT", 4, 0)
     s.plus = Sign(s, "+")
     s.plus:SetPoint("RIGHT", -4, 0)
-    s.minus:SetScript("OnClick", function() set(get() - 1) end)
-    s.plus:SetScript("OnClick", function() set(get() + 1) end)
+    s.minus:SetScript("OnClick", Guard(function() set(get() - 1) end))
+    s.plus:SetScript("OnClick", Guard(function() set(get() + 1) end))
     function s:Paint() self.count:SetText(get()) end
     return s
 end
@@ -87,12 +89,12 @@ function ns.EndgameNight(parent, width, changed)
     hide.text:SetText("Hide ‹")
     hide:SetSize(Style.Wide(hide.text, 40), 20)
     hide:SetPoint("TOPRIGHT", -PAD, -10)
-    hide:SetScript("OnEnter", function(self) self.text:SetTextColor(Style.Color("text")) end)
-    hide:SetScript("OnLeave", function(self) self.text:SetTextColor(Style.Color("gold")) end)
-    hide:SetScript("OnClick", function()
+    hide:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("text")) end))
+    hide:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
+    hide:SetScript("OnClick", Guard(function()
         RN.Saved().open = nil
         Changed()
-    end)
+    end))
     hide:Hide()
     local rule = card:CreateTexture(nil, "ARTWORK")
     rule:SetColorTexture(Style.Color("line"))
@@ -219,25 +221,25 @@ function ns.EndgameNight(parent, width, changed)
         -- pointer). The row hidden clears every mark on it, so a button that missed its own leave can't light
         -- the row when it's shown again.
         local function Hold(f)
-            f:HookScript("OnEnter", function() under[f] = true Light() end)
-            f:HookScript("OnLeave", function() under[f] = nil Light() end)
-            f:HookScript("OnHide", function()
+            f:HookScript("OnEnter", Guard(function() under[f] = true Light() end))
+            f:HookScript("OnLeave", Guard(function() under[f] = nil Light() end))
+            f:HookScript("OnHide", Guard(function()
                 if f == r then
                     for k in pairs(under) do under[k] = nil end
                 else
                     under[f] = nil
                 end
                 Light()
-            end)
+            end))
         end
         for _, f in ipairs({ r, r.minus, r.plus, r.x }) do Hold(f) end
         -- − and + are unseen on a row that isn't lit, so a click there does nothing; the x is always seen
         -- and always takes its line off.
-        r.minus:SetScript("OnClick", function() if r.lit and r.line then RN.SetCount(r.line, r.per - 1) Changed() end end)
-        r.plus:SetScript("OnClick", function() if r.lit and r.line then RN.SetCount(r.line, r.per + 1) Changed() end end)
-        r.x:SetScript("OnClick", function() if r.line and r.item then RN.TakeOff(r.item, true) Changed() end end)
+        r.minus:SetScript("OnClick", Guard(function() if r.lit and r.line then RN.SetCount(r.line, r.per - 1) Changed() end end))
+        r.plus:SetScript("OnClick", Guard(function() if r.lit and r.line then RN.SetCount(r.line, r.per + 1) Changed() end end))
+        r.x:SetScript("OnClick", Guard(function() if r.line and r.item then RN.TakeOff(r.item, true) Changed() end end))
         -- A line taken off: a click puts it back.
-        r:SetScript("OnClick", function(self) if self.back then RN.TakeOff(self.item, false) Changed() end end)
+        r:SetScript("OnClick", Guard(function(self) if self.back then RN.TakeOff(self.item, false) Changed() end end))
         Live(false)
         Light()
         rows[i] = r
@@ -249,9 +251,9 @@ function ns.EndgameNight(parent, width, changed)
     local offLink = CreateFrame("Button", nil, card)
     offLink.text = Style.Text(offLink, 12, "muted")
     offLink.text:SetPoint("LEFT")
-    offLink:SetScript("OnClick", function() showOff = not showOff Changed() end)
-    offLink:SetScript("OnEnter", function(self) self.text:SetTextColor(Style.Color("text")) end)
-    offLink:SetScript("OnLeave", function(self) self.text:SetTextColor(Style.Color("muted")) end)
+    offLink:SetScript("OnClick", Guard(function() showOff = not showOff Changed() end))
+    offLink:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("text")) end))
+    offLink:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("muted")) end))
 
     local enoughLabel = Style.Text(card, 12, "muted")
     enoughLabel:SetText("You have enough of")

@@ -4,6 +4,8 @@
 -- draws just above the icon; nothing of the game's window is changed, so
 -- learning talents there works as always.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Tree = ns.Style, ns.Compat, ns.TalentTree
 
 local Glow = {}
@@ -53,14 +55,14 @@ end
 local function HookTooltip(button)
     if hooked[button] then return end
     hooked[button] = true
-    button:HookScript("OnEnter", function(self)
+    button:HookScript("OnEnter", Guard(function(self)
         local id = self.GetNodeID and self:GetNodeID()
         if id and id == nextID and GameTooltip:IsOwned(self) then
             GameTooltip:AddLine(" ")
             GameTooltip:AddLine(("Next in your jsal.ui plan: rank %d of %d"):format(nextRank, nextMax), 0.89, 0.69, 0.29)
             GameTooltip:Show()
         end
-    end)
+    end))
 end
 
 function Glow.Update()
@@ -98,10 +100,10 @@ local function Watch()
     local frame = TalentsFrame()
     if watching or not frame then return end
     watching = true
-    frame:HookScript("OnShow", Soon)
-    frame:HookScript("OnHide", function() if overlay then overlay:Hide() end end)
+    frame:HookScript("OnShow", Guard(Soon))
+    frame:HookScript("OnHide", Guard(function() if overlay then overlay:Hide() end end))
     if EventRegistry then
-        EventRegistry:RegisterCallback("PlayerSpellsFrame.TalentTab.Show", Soon, Glow)
+        EventRegistry:RegisterCallback("PlayerSpellsFrame.TalentTab.Show", Guard(Soon), Glow)
     end
 end
 
@@ -109,9 +111,9 @@ function Glow.Start()
     Watch()
     local events = CreateFrame("Frame")
     events:RegisterEvent("ADDON_LOADED")
-    events:SetScript("OnEvent", function(_, _, name)
+    events:SetScript("OnEvent", Guard(function(_, _, name)
         if name == "Blizzard_PlayerSpells" then Watch() end
-    end)
+    end))
     -- Learning a talent, here or in the game's window, moves the mark on.
     Tree.OnChange(Soon)
 end

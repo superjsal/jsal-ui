@@ -4,6 +4,8 @@
 -- stands as a picture, the guild, today's games and the Journal.
 -- ns.Today works out what's waiting; the side menu's badges ask it too.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Window = ns.Style, ns.Compat, ns.Window
 
 -- What's new in this version, two or three things, written with each
@@ -610,9 +612,9 @@ local function PageCard(parent, key, label, icon, width, height)
     c.empty = Style.Text(c, 12, "muted")
     c.empty:SetPoint("TOPLEFT", PAD, -52)
     c.empty:SetWidth(width - PAD * 2)
-    c:SetScript("OnClick", function() Window.Open(key) end)
-    c:SetScript("OnEnter", function(self) Style.SetBorder(self.edges, "gold") end)
-    c:SetScript("OnLeave", function(self) Style.SetBorder(self.edges, "cardLine") end)
+    c:SetScript("OnClick", Guard(function() Window.Open(key) end))
+    c:SetScript("OnEnter", Guard(function(self) Style.SetBorder(self.edges, "gold") end))
+    c:SetScript("OnLeave", Guard(function(self) Style.SetBorder(self.edges, "cardLine") end))
     Style.Hover(c, 0, 6)
     return c
 end
@@ -668,17 +670,17 @@ local function Hero(page, width)
     pal.sub:SetPoint("BOTTOMRIGHT", -11, 11)
     pal.sub:SetJustifyH("RIGHT")
     pal.sub:SetWordWrap(false)
-    pal:SetScript("OnClick", function() Window.Open("pet") end)
+    pal:SetScript("OnClick", Guard(function() Window.Open("pet") end))
     Style.Hover(pal)
     -- Both lines whole, for when the second has no room beside the first.
-    pal:HookScript("OnEnter", function(self)
+    pal:HookScript("OnEnter", Guard(function(self)
         if not self.said then return end
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(self.said)
         if self.more and self.more ~= "" then GameTooltip:AddLine(self.more, 0.6, 0.59, 0.53, true) end
         GameTooltip:Show()
-    end)
-    pal:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    pal:HookScript("OnLeave", Guard(function() GameTooltip:Hide() end))
 
     -- This level: how far through it you are, the rested part in blue, and
     -- how long the rest takes at your pace.
@@ -741,7 +743,7 @@ local function Hero(page, width)
     soon.tile:SetSize(24, 24)
     soon.tile:SetPoint("RIGHT", soon.spells, "LEFT", -8, 0)
     soon:EnableMouse(true)
-    soon:SetScript("OnEnter", function(self)
+    soon:SetScript("OnEnter", Guard(function(self)
         if not self.rows then return end
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(self.title or "")
@@ -749,8 +751,8 @@ local function Hero(page, width)
             GameTooltip:AddLine(row.label .. (row.detail and row.detail ~= "" and ("  |cff9a9688" .. row.detail .. "|r") or ""), 1, 1, 1)
         end
         GameTooltip:Show()
-    end)
-    soon:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    soon:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
 
     -- At the last level, with the gear goal on: where your pre-raid set stands in the level bar's
     -- place (how many slots, a pip a slot, which set), and in the next level's, what to run next
@@ -779,9 +781,9 @@ local function Hero(page, width)
         goal.open.text:SetText("Open Gear plan")
         goal.open:SetSize(Style.Wide(goal.open.text, 100), 20)
         goal.open:SetPoint("TOPRIGHT", 0, -4)
-        goal.open:SetScript("OnEnter", function(self) self.text:SetTextColor(Style.Color("text")) end)
-        goal.open:SetScript("OnLeave", function(self) self.text:SetTextColor(Style.Color("gold")) end)
-        goal.open:SetScript("OnClick", OpenGoal)
+        goal.open:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("text")) end))
+        goal.open:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
+        goal.open:SetScript("OnClick", Guard(OpenGoal))
         goal.pips = {}
         for i = 1, 17 do
             local t = goal:CreateTexture(nil, "ARTWORK")
@@ -805,28 +807,28 @@ local function Hero(page, width)
             local icon = GameIcon(nextRow, 24, "window")
             icon:SetPoint("LEFT", nextRow.head, "RIGHT", 14 + (i - 1) * 28, 0)
             icon:EnableMouse(true)
-            icon:SetScript("OnEnter", function(self)
+            icon:SetScript("OnEnter", Guard(function(self)
                 if not self.item then return end
                 GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
                 GameTooltip:SetItemByID(self.item)
                 GameTooltip:Show()
-            end)
-            icon:SetScript("OnLeave", function() GameTooltip:Hide() end)
-            icon:SetScript("OnMouseUp", OpenGoal)
+            end))
+            icon:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
+            icon:SetScript("OnMouseUp", Guard(OpenGoal))
             nextRow.icons[i] = icon
         end
         nextRow.line = Style.Text(nextRow, 13, "text")
         nextRow.line:SetWordWrap(false)
         nextRow:EnableMouse(true)
-        nextRow:SetScript("OnEnter", function(self)
+        nextRow:SetScript("OnEnter", Guard(function(self)
             if not self.title then return end
             GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
             GameTooltip:SetText(self.title)
             for _, line in ipairs(self.lines or {}) do GameTooltip:AddLine(line, 1, 1, 1) end
             GameTooltip:Show()
-        end)
-        nextRow:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        nextRow:SetScript("OnMouseUp", OpenGoal)
+        end))
+        nextRow:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
+        nextRow:SetScript("OnMouseUp", Guard(OpenGoal))
         goal.next = nextRow
         return goal
     end
@@ -1120,20 +1122,20 @@ local function ReadyCards(page, width)
             xpcall(c.click, ns.Report)
             Window.Refresh()
         end
-        c:SetScript("OnClick", Click)
-        c.button:SetScript("OnClick", Click)
-        c:SetScript("OnEnter", function(self)
+        c:SetScript("OnClick", Guard(Click))
+        c.button:SetScript("OnClick", Guard(Click))
+        c:SetScript("OnEnter", Guard(function(self)
             Style.SetBorder(self.edges, "gold")
             if self.tip then
                 GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
                 GameTooltip:SetText(self.tip, 1, 1, 1, 1, true)
                 GameTooltip:Show()
             end
-        end)
-        c:SetScript("OnLeave", function(self)
+        end))
+        c:SetScript("OnLeave", Guard(function(self)
             Style.SetBorder(self.edges, "cardLine")
             GameTooltip:Hide()
-        end)
+        end))
         Style.Hover(c, 0, 6)
         cards[i] = c
         return c
@@ -1528,11 +1530,11 @@ local function GamesCard(parent, width)
         t.state = Style.Text(t, 12, "gold", nil, true)
         t.state:SetPoint("TOP", 0, -57)
         t.state:SetJustifyH("CENTER")
-        t:SetScript("OnClick", function(self)
+        t:SetScript("OnClick", Guard(function(self)
             if self.game and self.game.Open then xpcall(self.game.Open, ns.Report) end
-        end)
-        t:SetScript("OnEnter", function(self) Style.SetBorder(self.edges, "gold") end)
-        t:SetScript("OnLeave", function(self) Style.SetBorder(self.edges, "line") end)
+        end))
+        t:SetScript("OnEnter", Guard(function(self) Style.SetBorder(self.edges, "gold") end))
+        t:SetScript("OnLeave", Guard(function(self) Style.SetBorder(self.edges, "line") end))
         c.tiles[i] = t
     end
 
@@ -1649,7 +1651,7 @@ local function News(page, width, onAway)
         b.action:SetWordWrap(false)
         b.action:SetText(item[2])
         b.target = item[3]
-        b:SetScript("OnClick", function() NewsGo(item[3]) end)
+        b:SetScript("OnClick", Guard(function() NewsGo(item[3]) end))
         Style.Hover(b)
     end
     Style.CloseButton(news, 32, function()

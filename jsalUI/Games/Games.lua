@@ -1,6 +1,8 @@
 -- What the games share: today's puzzle number, a random sequence that comes
 -- out the same on every player's game, the Today card and the Games page.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Window = ns.Style, ns.Compat, ns.Window
 
 local Games = {}
@@ -130,9 +132,9 @@ function Games.SetWord()
                 said:SetTextColor(Style.Color("red"))
             end
         end
-        set:SetScript("OnClick", Set)
-        box:SetScript("OnEnterPressed", Set)
-        box:SetScript("OnEscapePressed", function() setter:Hide() end)
+        set:SetScript("OnClick", Guard(Set))
+        box:SetScript("OnEnterPressed", Guard(Set))
+        box:SetScript("OnEscapePressed", Guard(function() setter:Hide() end))
         setter.box, setter.said = box, said
     end
     setter.said:SetText("Guildmates with jsal.ui get it at once. Escape closes this.")
@@ -445,18 +447,18 @@ Window.Page("games", function(page)
         c.play = Style.Button(c, "Play", "plain", 100)
         c.play:SetHeight(30)
         c.play:SetPoint("BOTTOMRIGHT", -PAD, 16)
-        c.play:SetScript("OnClick", function() entry.game().Open() end)
+        c.play:SetScript("OnClick", Guard(function() entry.game().Open() end))
         if entry.practice then
             c.practice = Style.Button(c, "Practice", "plain", 100)
             c.practice:SetHeight(30)
             c.practice:SetPoint("RIGHT", c.play, "LEFT", -8, 0)
-            c.practice:SetScript("OnClick", function() entry.game().Practice() end)
+            c.practice:SetScript("OnClick", Guard(function() entry.game().Practice() end))
         end
         if entry.setword then
             c.set = Style.Button(c, "Set word", "plain", 100)
             c.set:SetHeight(30)
             c.set:SetPoint("RIGHT", c.play, "LEFT", -8, 0)
-            c.set:SetScript("OnClick", function() Games.SetWord() end)
+            c.set:SetScript("OnClick", Guard(function() Games.SetWord() end))
         end
         cards[i] = c
     end
@@ -581,8 +583,8 @@ Window.Page("games", function(page)
             r.cells[k] = t
         end
         r:EnableMouse(true)
-        r:SetScript("OnEnter", function(self) if self.entry then Games.ShowDay(self, self.entry) end end)
-        r:SetScript("OnLeave", function() Games.HideDay() end)
+        r:SetScript("OnEnter", Guard(function(self) if self.entry then Games.ShowDay(self, self.entry) end end))
+        r:SetScript("OnLeave", Guard(function() Games.HideDay() end))
         Style.Hover(r)
         guildRows[i] = r
     end

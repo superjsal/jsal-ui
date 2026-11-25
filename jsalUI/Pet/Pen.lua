@@ -3,6 +3,8 @@
 -- on its mind, its bond and hearts, and the paddock where the settled ones
 -- wander.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Rules, Pet = ns.Style, ns.Compat, ns.PetRules, ns.Pet
 local inner = Pet.inner
 local ui = inner.ui
@@ -662,7 +664,7 @@ function Pet.Hearts(from)
                 f.fade:SetFromAlpha(1)
                 f.fade:SetToAlpha(0)
                 f.fade:SetDuration(0.4)
-                f.group:SetScript("OnFinished", function() f:Hide() end)
+                f.group:SetScript("OnFinished", Guard(function() f:Hide() end))
             end
             f:Hide()
             ui.floaters[i] = f

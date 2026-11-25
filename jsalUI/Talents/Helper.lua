@@ -3,6 +3,8 @@
 -- point can't be taken back, and the note comes up unasked where a player may
 -- already be clicking. The point is spent on the Build page, which it opens.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Tree = ns.Style, ns.Compat, ns.TalentTree
 
 local Helper = ns.NewModule("talents", {
@@ -61,14 +63,14 @@ local function Build()
     local open = Style.Button(toast, "Open plan", "primary", 96)
     open:SetHeight(26)
     open:SetPoint("BOTTOMLEFT", 14, 12)
-    open:SetScript("OnClick", function()
+    open:SetScript("OnClick", Guard(function()
         toast:Hide()
         ns.Window.Open("build")
-    end)
+    end))
     local later = Style.Button(toast, "Not now", "plain", 86)
     later:SetHeight(26)
     later:SetPoint("LEFT", open, "RIGHT", 6, 0)
-    later:SetScript("OnClick", function() toast:Hide() end)
+    later:SetScript("OnClick", Guard(function() toast:Hide() end))
 end
 
 local function Show()

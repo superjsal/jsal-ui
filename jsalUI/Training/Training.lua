@@ -5,6 +5,8 @@
 -- weapon master's list gives each weapon skill's price and who teaches it.
 -- A warlock's demons and a hunter's pet trainer add their own abilities.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Compat = ns.Compat
 
 local Training = {}
@@ -507,7 +509,7 @@ for _, event in ipairs({ "SPELLS_CHANGED", "SKILL_LINES_CHANGED", "PLAYER_LEVEL_
     "UNIT_LEVEL", "UNIT_PET_TRAINING_POINTS", "PET_STABLE_UPDATE", "LOCALPLAYER_PET_RENAMED" }) do
     forget:RegisterEvent(event)
 end
-forget:SetScript("OnEvent", Training.Forget)
+forget:SetScript("OnEvent", Guard(Training.Forget))
 
 -- The pet out now's family, as the spell list keys it: by the family's ID,
 -- which is the same in every language, else by the name the game gives it,
@@ -565,7 +567,7 @@ local function NoteAll()
     kept, keptPet = nil, nil
 end
 
-watcher:SetScript("OnEvent", function(_, event, unit)
+watcher:SetScript("OnEvent", Guard(function(_, event, unit)
     unit = ns.Compat.Plain(unit)
     if event == "UNIT_PET" and unit ~= "player" then return end
     if event == "UNIT_LEVEL" and unit ~= "pet" then return end
@@ -574,7 +576,7 @@ watcher:SetScript("OnEvent", function(_, event, unit)
     if noting then return end
     noting = true
     Compat.After(1, function() xpcall(NoteAll, ns.Report) end)
-end)
+end))
 
 -- What a hunter's pet can learn, one row per ability: the next rank to teach
 -- and where it stands. Ready (in Beast Training, the pet is high enough),

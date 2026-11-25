@@ -15,6 +15,8 @@
 -- dungeon's starred loot and the quests in your log for it. The window is as
 -- tall as the dungeon needs, and never shorter than the list.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Window = ns.Style, ns.Compat, ns.Window
 
 -- The line over the content: the dungeon's name and the tabs.
@@ -588,11 +590,11 @@ Window.Page("dungeons", function(page)
         local range = LevelRange(d)
         key:SetText(Fits(d, level) and (GREEN .. range .. "|r") or range)
     end
-    page:HookScript("OnShow", function() page:RegisterEvent("QUEST_LOG_UPDATE") end)
-    page:HookScript("OnHide", function()
+    page:HookScript("OnShow", Guard(function() page:RegisterEvent("QUEST_LOG_UPDATE") end))
+    page:HookScript("OnHide", Guard(function()
         page:UnregisterEvent("QUEST_LOG_UPDATE")
         List.held = nil
-    end)
+    end))
 
     -----------------------------------------------------------------
     -- Below: the chosen dungeon, the rest of the page's width.
@@ -798,12 +800,12 @@ Window.Page("dungeons", function(page)
         if B.hover and not (B.hover:IsShown() and B.hover:GetParent().drawn) then B.hover = nil end
         if B.mark then B.Light() else B.Glow() end
     end
-    bossScroll:HookScript("OnVerticalScroll", function() B.Bind() end)
-    bossScroll:HookScript("OnScrollRangeChanged", function(self)
+    bossScroll:HookScript("OnVerticalScroll", Guard(function() B.Bind() end))
+    bossScroll:HookScript("OnScrollRangeChanged", Guard(function(self)
         if not (B.aim and tab == "bosses") then return end
         B.Aim(self:GetVerticalScrollRange() or 0)
         self:Place()
-    end)
+    end))
     -- Why no boss was brought to the top: a piece asked for that drops from a creature of the dungeon that
     -- isn't one of its bosses (`B.whyNext` until the bosses' tab is drawn with it, then `B.why`). One line in
     -- the secondary colour, the item's name in its quality's, above the cards; the cards move down by its
@@ -835,15 +837,15 @@ Window.Page("dungeons", function(page)
     end
     -- A turn of the wheel lets the boss go, and the line: the list is drawn again without it, the view
     -- moved up by the line's room so the cards stay where they were on screen.
-    bossScroll:HookScript("OnMouseWheel", function()
+    bossScroll:HookScript("OnMouseWheel", Guard(function()
         B.Let()
         local shown = B.whyShown
         if not shown then return end
         local v = bossScroll:GetVerticalScroll() - shown
         Paint()
         bossScroll:SetVerticalScroll(math.max(0, v))
-    end)
-    page:HookScript("OnHide", function() B.why, B.whyNext, B.keep, B.hover = nil, nil, nil, nil end)
+    end))
+    page:HookScript("OnHide", Guard(function() B.why, B.whyNext, B.keep, B.hover = nil, nil, nil, nil end))
     -- The boss cards (GuideCards.lua): what each boss drops, worked out and drawn on its card.
     guide.B, guide.right, guide.bossList, guide.bossRows, guide.cardW = B, right, bossList, bossRows, cardW
     ns.DungeonGuide.Cards(guide, Kit)
@@ -857,7 +859,7 @@ Window.Page("dungeons", function(page)
     end
     local Q = ns.DungeonGuide.Quests(guide, Kit)
     -- The quests' count is read again once the guide has been closed.
-    page:HookScript("OnHide", function() Q.Forget() end)
+    page:HookScript("OnHide", Guard(function() Q.Forget() end))
 
     Paint = function()
         local started = debugprofilestop()
@@ -1068,7 +1070,7 @@ Window.Page("dungeons", function(page)
     -- They come one by one, so the page repaints once for a batch.
     local waiting
     page:RegisterEvent("GET_ITEM_INFO_RECEIVED")
-    page:SetScript("OnEvent", function(_, event)
+    page:SetScript("OnEvent", Guard(function(_, event)
         -- The quest log changed: the list's marks are read again, a moment later for a run of changes.
         if event == "QUEST_LOG_UPDATE" then
             List.held = nil
@@ -1093,6 +1095,6 @@ Window.Page("dungeons", function(page)
             waiting = nil
             if page:IsVisible() then Paint() end
         end))
-    end)
+    end))
 -- In a window of its own, with room for the boss cards.
 end, { width = OWN_W, height = OWN_H })

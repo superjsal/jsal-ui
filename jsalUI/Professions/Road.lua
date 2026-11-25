@@ -5,6 +5,8 @@
 -- these; the Professions page draws its across the page. Also here: the row
 -- for a rank you can train now, and the label under the skill bar's mark.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Professions = ns.Style, ns.Compat, ns.Professions
 
 local Road = {}
@@ -117,16 +119,16 @@ function Road.RankRow(parent, width, inline)
     r.sub:SetWidth(width - 28)
     r.sub:SetJustifyH("LEFT")
     r.sub:SetWordWrap(false)
-    r:SetScript("OnClick", function(self)
+    r:SetScript("OnClick", Guard(function(self)
         if self.trainer and ns.Trainers then ns.Trainers.Pin(self.trainer) end
-    end)
-    r:SetScript("OnEnter", function(self)
+    end))
+    r:SetScript("OnEnter", Guard(function(self)
         if not self.trainer then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine("Click to show them on your map.", 0.6, 0.59, 0.53)
         GameTooltip:Show()
-    end)
-    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    r:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
     return r
 end
 
@@ -316,17 +318,17 @@ function Road.ShopLink(parent, action, done, wide)
         self.text:SetTextColor(Style.Color(on and "muted" or "gold"))
         self:SetSize(Style.Wide(self.text, wide), 22)
     end
-    b:SetScript("OnEnter", function(self)
+    b:SetScript("OnEnter", Guard(function(self)
         if not self.listed then self.text:SetTextColor(Style.Color("goldHover")) end
-    end)
-    b:SetScript("OnLeave", function(self) self.text:SetTextColor(Style.Color(self.listed and "muted" or "gold")) end)
+    end))
+    b:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color(self.listed and "muted" or "gold")) end))
     b:SetListed(false)
     return b
 end
 
 function Road.NowCard(parent, width)
     local card = CreateFrame("Button", nil, parent)
-    card:SetScript("OnClick", Pin)
+    card:SetScript("OnClick", Guard(Pin))
     card:SetWidth(width)
     card.width = width
     Style.Box(card, 6, "well", "cardLine")
@@ -491,7 +493,7 @@ end
 -- A click on one with a pill puts the map pin where that's got.
 function Road.Stop(parent, width, across)
     local s = CreateFrame("Button", nil, parent)
-    s:SetScript("OnClick", Pin)
+    s:SetScript("OnClick", Guard(Pin))
     s:SetSize(width, across and Road.ACROSS_H or Road.STOP_H)
     s.width, s.across = width, across and true or false
     s.sign = CreateFrame("Frame", nil, s)
@@ -551,16 +553,16 @@ function Road.StepAdd(parent)
         self.plus:SetShown(not self.listed)
         self.tick:SetShown(self.listed)
     end
-    b:SetScript("OnEnter", function(self)
+    b:SetScript("OnEnter", Guard(function(self)
         if not self.listed then self.plus:SetTextColor(Style.Color("gold")) end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(self.listed and "On your shopping list" or "Add to shopping list", Style.Color("text"))
         GameTooltip:Show()
-    end)
-    b:SetScript("OnLeave", function(self)
+    end))
+    b:SetScript("OnLeave", Guard(function(self)
         self.plus:SetTextColor(Style.Color("muted"))
         GameTooltip:Hide()
-    end)
+    end))
     Style.Hover(b)
     b:SetListed(false)
     b:Hide()
@@ -643,11 +645,11 @@ function Road.RankStop(parent, width, across)
         r.sub:SetPoint("LEFT", r.title, "RIGHT", 8, 0)
         r.sub:SetJustifyH("LEFT")
     end
-    r:SetScript("OnClick", function(self)
+    r:SetScript("OnClick", Guard(function(self)
         if self.trainer and ns.Trainers then ns.Trainers.Pin(self.trainer) end
-    end)
-    r:SetScript("OnEnter", function(self) self.link:SetTextColor(Style.Color("gold")) end)
-    r:SetScript("OnLeave", function(self) self.link:SetTextColor(Style.Color("muted")) end)
+    end))
+    r:SetScript("OnEnter", Guard(function(self) self.link:SetTextColor(Style.Color("gold")) end))
+    r:SetScript("OnLeave", Guard(function(self) self.link:SetTextColor(Style.Color("muted")) end))
     return r
 end
 

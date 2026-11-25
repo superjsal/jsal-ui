@@ -13,6 +13,8 @@
 -- Forever): a bar at the foot says which changes are waiting, with a button
 -- to undo them and one to reload. Options apply at once.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Window = ns.Style, ns.Window
 
 local ROW_H, OPTION_H, GROUP_H, HEAD_H, GROUP_GAP = 52, 30, 30, 24, 18
@@ -243,7 +245,7 @@ local function PartRow(parent, width)
     row.short:SetPoint("TOPLEFT", TEXT_X, -29)
     row.short:SetJustifyH("LEFT")
     row.short:SetWordWrap(false)
-    row:SetScript("OnClick", function() row.switch:Click() end)
+    row:SetScript("OnClick", Guard(function() row.switch:Click() end))
     -- The options' button is part of the row to the pointer: it lights the
     -- row and says the part too.
     local function Enter()
@@ -254,20 +256,20 @@ local function PartRow(parent, width)
         row.hover:Hide()
         if row.onLeave then row.onLeave(row) end
     end
-    row:SetScript("OnEnter", Enter)
-    row:SetScript("OnLeave", Leave)
+    row:SetScript("OnEnter", Guard(Enter))
+    row:SetScript("OnLeave", Guard(Leave))
     -- And under the pointer its arrowhead is gold on its lit box, so it's
     -- plain it's a thing of its own to click, apart from the row.
-    row.options:SetScript("OnEnter", function(self)
+    row.options:SetScript("OnEnter", Guard(function(self)
         Enter()
         self.glow:Show()
         self:Point(self.selected, "gold")
-    end)
-    row.options:SetScript("OnLeave", function(self)
+    end))
+    row.options:SetScript("OnLeave", Guard(function(self)
         Leave()
         self.glow:Hide()
         self:Point(self.selected, self.selected and "gold" or "muted")
-    end)
+    end))
     -- What it is, what it does in a line, and where it stands. `tag` is the
     -- word for its gold tag, or nil.
     function row:Set(title, short, on, options, open, tag)
@@ -336,15 +338,15 @@ local function OptionRow(parent, width)
     row.name:SetWidth(width - 26 - SWITCH_W - 20)
     row.name:SetJustifyH("LEFT")
     row.name:SetWordWrap(false)
-    row:SetScript("OnClick", function() row.switch:Click() end)
-    row:SetScript("OnEnter", function(self)
+    row:SetScript("OnClick", Guard(function() row.switch:Click() end))
+    row:SetScript("OnEnter", Guard(function(self)
         self.hover:Show()
         if self.onPoint then self.onPoint(self) end
-    end)
-    row:SetScript("OnLeave", function(self)
+    end))
+    row:SetScript("OnLeave", Guard(function(self)
         self.hover:Hide()
         if self.onLeave then self.onLeave(self) end
-    end)
+    end))
     function row:Set(title, full, on)
         self.title, self.full = title, full
         self.name:SetText(title)
@@ -376,31 +378,31 @@ Window.Page("settings", function(page)
     find.hint = Style.Text(find.well, 12, "muted")
     find.hint:SetPoint("LEFT", 10, 0)
     find.hint:SetText("Find a part or option")
-    find:SetScript("OnTextChanged", function(self)
+    find:SetScript("OnTextChanged", Guard(function(self)
         local text = self:GetText() or ""
         words = strtrim(text):lower()
         find.hint:SetShown(text == "")
         if Paint then Paint() end
-    end)
-    find:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
-    page:HookScript("OnHide", function() find:ClearFocus() end)
+    end))
+    find:SetScript("OnEnterPressed", Guard(function(self) self:ClearFocus() end))
+    page:HookScript("OnHide", Guard(function() find:ClearFocus() end))
 
     -- The welcome, again, for anyone who skipped it or wants another look.
     if ns.Setup then
         local again = Style.Button(page, "See the welcome", "plain", 132)
         again:SetPoint("RIGHT", find.well, "LEFT", -8, 0)
-        again:SetScript("OnClick", function()
+        again:SetScript("OnClick", Guard(function()
             ns.Window.Toggle()
             ns.Setup.Open()
-        end)
+        end))
         -- And jsal.ui's own Unlock Mode, to move its pieces (/jsal unlock).
         if ns.Unlock and ns.Unlock.Open then
             local move = Style.Button(page, "Move pieces", "plain", 120)
             move:SetPoint("RIGHT", again, "LEFT", -8, 0)
-            move:SetScript("OnClick", function()
+            move:SetScript("OnClick", Guard(function()
                 ns.Window.Toggle()
                 ns.Unlock.Open()
-            end)
+            end))
         end
     end
 
@@ -431,10 +433,10 @@ Window.Page("settings", function(page)
     local function Row(i)
         if not rows[i] then
             local row = PartRow(list, colW)
-            row.options:SetScript("OnClick", function()
+            row.options:SetScript("OnClick", Guard(function()
                 openKey = openKey ~= row.module.key and row.module.key or nil
                 Paint()
-            end)
+            end))
             rows[i] = row
         end
         return rows[i]
@@ -493,12 +495,12 @@ Window.Page("settings", function(page)
     barList:SetPoint("TOPLEFT", barTitle, "BOTTOMLEFT", 0, -3)
     barList:SetWidth(width - 16 - 124 - 84 - 8 - 16 - 16)
     barList:SetWordWrap(false)
-    undo:SetScript("OnClick", function()
+    undo:SetScript("OnClick", Guard(function()
         for _, module in ipairs(ns.moduleOrder) do
             if Changed(module) then ns.db.modules[module.key] = module.wantedAtStart end
         end
         Paint()
-    end)
+    end))
 
     -- What's under the pointer, said in the card: (its name, all of what it
     -- does, how many options it has), or nothing to put the hint back.

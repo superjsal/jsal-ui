@@ -4,6 +4,8 @@
 -- and rank, the level it needs and its price, including the ones still too
 -- high to learn (the trainer's "unavailable" rows).
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Compat = ns.Compat
 
 local Prices = {}
@@ -265,7 +267,7 @@ events:RegisterEvent("PLAYER_LOGIN")
 -- the client doesn't know is an error.
 pcall(events.RegisterEvent, events, "CRAFT_SHOW")
 local RECORD = { TRAINER_SHOW = Record, MERCHANT_SHOW = RecordGrimoires, CRAFT_SHOW = RecordBeastTraining }
-events:SetScript("OnEvent", function(_, event)
+events:SetScript("OnEvent", Guard(function(_, event)
     if event == "PLAYER_LOGIN" then
         xpcall(Prices.Slim, ns.Report)
         return
@@ -278,4 +280,4 @@ events:SetScript("OnEvent", function(_, event)
         -- The Training panel painted before this was saved; it paints again.
         if Prices.OnSaved then xpcall(Prices.OnSaved, ns.Report) end
     end)
-end)
+end))

@@ -7,6 +7,8 @@
 -- Only open dungeons' rows are drawn; the tab is built when first opened. A dungeon for the other faction
 -- alone (Ragefire Chasm for an Alliance character) is never listed or counted.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat = ns.Style, ns.Compat
 
 local B = { ROW_H = 30, LINE_H = 36, LINE_GAP = 10, TOP = 104, RECORD_H = 64, PIP_W = 8, PIP_GAP = 2 }
@@ -184,22 +186,22 @@ function ns.JournalByBoss(view, width, height, Repaint)
         r.withHot:SetPoint("LEFT", W.X.with, 0)
         r.withHot:SetHeight(B.ROW_H)
         r.withHot:EnableMouse(true)
-        r.withHot:SetScript("OnEnter", function(self)
+        r.withHot:SetScript("OnEnter", Guard(function(self)
             local lines = self.lines
             if not lines then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText("First kill with")
             for _, line in ipairs(lines) do GameTooltip:AddLine(line, 1, 1, 1) end
             GameTooltip:Show()
-        end)
-        r.withHot:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end))
+        r.withHot:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         r.fight, r.kills, r.wipes, r.last = Right(r, W.X.fight), Right(r, W.X.kills), Right(r, W.X.wipes), Right(r, W.X.last)
         r.pips = {}
-        r:SetScript("OnClick", function(self)
+        r:SetScript("OnClick", Guard(function(self)
             if not self.place then return end
             W.open[self.place] = not self.opened
             Repaint()
-        end)
+        end))
         W.rows[i] = r
         return r
     end
@@ -227,10 +229,10 @@ function ns.JournalByBoss(view, width, height, Repaint)
     W.empty:SetPoint("TOPLEFT", 0, -B.TOP)
     W.empty:SetText("No boss yet. Your first dungeon boss shows here, with when, who with and how long it took.")
     view:EnableMouseWheel(true)
-    view:SetScript("OnMouseWheel", function(_, delta)
+    view:SetScript("OnMouseWheel", Guard(function(_, delta)
         W.offset = math.max(0, W.offset - delta * 3)
         Repaint()
-    end)
+    end))
 
     local function Paint()
         local life = (ns.Pretend and ns.Pretend.JournalData()) or (type(ns.Journal.Nights) == "table" and ns.Journal.Nights.Data()) or {}

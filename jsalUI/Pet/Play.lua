@@ -4,6 +4,8 @@
 -- Pals, with no switch of its own. What it's in the middle of is kept in
 -- `ui.play`.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Rules, Pet = ns.Style, ns.Compat, ns.PetRules, ns.Pet
 local inner = Pet.inner
 local ui = inner.ui
@@ -416,13 +418,13 @@ function Pet.BuildPlay()
         slot.picture:SetAllPoints()
         slot.picture:SetTexture(Art("trinkets"), "CLAMP", "CLAMP", "NEAREST")
         Compat.Crisp(slot.picture)
-        slot:SetScript("OnEnter", function(self)
+        slot:SetScript("OnEnter", Guard(function(self)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:SetText(self.name or "")
             GameTooltip:AddLine(self.where or "", 1, 1, 1, true)
             GameTooltip:Show()
-        end)
-        slot:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end))
+        slot:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         slot:Hide()
         shelf.slots[i] = slot
     end

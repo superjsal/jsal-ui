@@ -4,6 +4,8 @@
 -- game's buttons and its moves. Click one of your pieces, then a marked
 -- square, to move; a watched game is only to look at.
 local addonName, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 if ns.Shelved("chess") then return end
 local Style, Window, Rules = ns.Style, ns.Window, ns.ChessRules
 
@@ -93,10 +95,10 @@ Window.Page("chess", function(page)
         row.sub:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -3)
         row.sub:SetWidth(LIST_W - 20)
         row.sub:SetWordWrap(false)
-        row:SetScript("OnClick", function(self)
+        row:SetScript("OnClick", Guard(function(self)
             selectedID, from, promo, status = self.game.id, nil, nil, nil
             Paint()
-        end)
+        end))
         pool[i] = row
         return row
     end
@@ -129,7 +131,7 @@ Window.Page("chess", function(page)
         row.name:SetPoint("LEFT", row.dot, "RIGHT", 8, 0)
         row.name:SetPoint("RIGHT", row.score, "LEFT", -6, 0)
         row.name:SetWordWrap(false)
-        row.play:SetScript("OnClick", function(self)
+        row.play:SetScript("OnClick", Guard(function(self)
             local game, why = Chess.Challenge(self.player.name, self.player.target)
             if game then
                 selectedID, from, promo = game.id, nil, nil
@@ -137,7 +139,7 @@ Window.Page("chess", function(page)
             else
                 Say(why)
             end
-        end)
+        end))
         mates[i] = row
         return row
     end
@@ -188,7 +190,7 @@ Window.Page("chess", function(page)
             b.piece:SetPoint("CENTER")
             b.mark = b:CreateTexture(nil, "OVERLAY")
             b.mark:SetPoint("CENTER")
-            b:SetScript("OnClick", function(self, mouse) OnSquare(self.sq, mouse) end)
+            b:SetScript("OnClick", Guard(function(self, mouse) OnSquare(self.sq, mouse) end))
             squares[(i - 1) * 8 + j] = b
         end
     end
@@ -213,14 +215,14 @@ Window.Page("chess", function(page)
         b.icon = b:CreateTexture(nil, "ARTWORK")
         b.icon:SetAllPoints()
         b.kind = kind
-        b:SetScript("OnClick", function(self)
+        b:SetScript("OnClick", Guard(function(self)
             local game = Chess.Game(selectedID or "")
             if game and promo then
                 Chess.Move(game, Rules.Name(promo.from) .. Rules.Name(promo.to) .. self.kind)
             end
             from, promo = nil, nil
             Paint()
-        end)
+        end))
         b:Hide()
         promoButtons[i] = b
     end
@@ -601,7 +603,7 @@ Window.Page("chess", function(page)
     end
 
     -- The two buttons under the board do what the game's state calls for.
-    primary:SetScript("OnClick", function()
+    primary:SetScript("OnClick", Guard(function()
         local game = Chess.Game(selectedID or "")
         if not game then return end
         if game.status == "asked" then
@@ -615,8 +617,8 @@ Window.Page("chess", function(page)
             if game.status == "play" then Say("Draw offered.") end
         end
         Paint()
-    end)
-    second:SetScript("OnClick", function()
+    end))
+    second:SetScript("OnClick", Guard(function()
         local game = Chess.Game(selectedID or "")
         if not game then
             local w = Chess.Watched(selectedID)
@@ -643,7 +645,7 @@ Window.Page("chess", function(page)
             Chess.Resign(game)
         end
         Paint()
-    end)
+    end))
 
     -- Opening the page also says hello to the guild (at most once a minute),
     -- so guildmates to challenge turn up.

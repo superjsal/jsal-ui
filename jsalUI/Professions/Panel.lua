@@ -5,6 +5,8 @@
 -- its end. Under it, a line of how much the road still needs (the list is in
 -- its tooltip) and the way to put it all on the shopping list.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Professions, Road = ns.Style, ns.Compat, ns.Professions, ns.Road
 
 local Panel = ns.NewModule("professionpanel", {
@@ -155,7 +157,7 @@ local function Build()
     panel.needLine.text = Style.Text(panel.needLine, 12, "muted")
     panel.needLine.text:SetPoint("LEFT")
     panel.needLine:EnableMouse(true)
-    panel.needLine:SetScript("OnEnter", function(self)
+    panel.needLine:SetScript("OnEnter", Guard(function(self)
         if not (self.list and #self.list > 0) then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(self.title or "")
@@ -169,8 +171,8 @@ local function Build()
                 1, 1, 1, enough and 0.38 or 0.94, enough and 0.7 or 0.48, enough and 0.35 or 0.4)
         end
         GameTooltip:Show()
-    end)
-    panel.needLine:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    panel.needLine:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
     -- The nearest trainer, and a quiet way to show them on the map.
     panel.where = Style.Text(panel, 12, "muted")
     panel.where:SetWidth(WIDTH - PAD * 2 - 90)
@@ -181,8 +183,8 @@ local function Build()
     panel.pin.text:SetPoint("RIGHT")
     panel.pin.text:SetText("show on map")
     panel.pin:SetSize(Style.Wide(panel.pin.text, 76), 18)
-    panel.pin:SetScript("OnEnter", function(self) self.text:SetTextColor(Style.Color("gold")) end)
-    panel.pin:SetScript("OnLeave", function(self) self.text:SetTextColor(Style.Color("muted")) end)
+    panel.pin:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
+    panel.pin:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("muted")) end))
 
     -- Recipes not learned yet: a rule, a heading with the count, and a
     -- "Show all" line under the first few.
@@ -237,7 +239,7 @@ local function UnlearnedRow(i)
     r.where = Style.Text(r, 12, "muted")
     r.where:SetWordWrap(false)
     r:EnableMouse(true)
-    r:SetScript("OnEnter", function(self)
+    r:SetScript("OnEnter", Guard(function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if self.item then GameTooltip:SetItemByID(self.item) elseif self.spell then GameTooltip:SetSpellByID(self.spell) end
         local sources = self.detailed and ns.RecipeSourceText
@@ -248,13 +250,13 @@ local function UnlearnedRow(i)
         end
         GameTooltip:AddLine("Click the star to keep it in your favourites.", 0.6, 0.59, 0.53)
         GameTooltip:Show()
-    end)
-    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    r:SetScript("OnMouseUp", function(self)
+    end))
+    r:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
+    r:SetScript("OnMouseUp", Guard(function(self)
         if self.detailed and self.canPin and self.spell then
             ns.RecipeSourceText.Pin(self.spell, self.faction)
         end
-    end)
+    end))
     Style.Hover(r, 6)
     unlearned[i] = r
     return r
@@ -348,7 +350,7 @@ local function CraftButton(card)
     local b = Style.Button(card.strip, "Craft", "primary", 80)
     b:SetHeight(24)
     b:SetPoint("RIGHT", -13, 0)
-    b:HookScript("OnEnter", function(self)
+    b:HookScript("OnEnter", Guard(function(self)
         PaintCraft(card)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         if self.why then
@@ -357,8 +359,8 @@ local function CraftButton(card)
             GameTooltip:AddLine(("Make %d with what's in your bags"):format(self.n or 0), Style.Color("text"))
         end
         GameTooltip:Show()
-    end)
-    b:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    b:HookScript("OnLeave", Guard(function() GameTooltip:Hide() end))
     b:SetScript("OnClick", ns.Safe(Panel, function(self)
         local step = card.craftStep
         if not step or Compat.InCombat() or Crafting() then return PaintCraft(card) end
@@ -450,9 +452,9 @@ local function VendorHead(i)
     v.name:SetPoint("RIGHT", v.link, "LEFT", -8, 0)
     v.name:SetJustifyH("LEFT")
     v.name:SetWordWrap(false)
-    v:SetScript("OnClick", function(self)
+    v:SetScript("OnClick", Guard(function(self)
         if self.spell and ns.RecipeSourceText then ns.RecipeSourceText.Pin(self.spell, self.faction) end
-    end)
+    end))
     panel.vendorHeads[i] = v
     return v
 end
@@ -485,10 +487,10 @@ local function HarderBlock()
     b.sub:SetWidth(WIDTH - PAD * 2 - 20)
     b.sub:SetJustifyH("LEFT")
     b.sub:SetWordWrap(false)
-    b:SetScript("OnClick", function()
+    b:SetScript("OnClick", Guard(function()
         Open("harder")
         xpcall(Paint, ns.Report)
-    end)
+    end))
     panel.harder = b
     return b
 end
@@ -580,10 +582,10 @@ local function PaintGroups(groups, y, skill, sources, faction, favourites)
         local vendor = where and sources.Vendors(recipe.spell, faction)[1]
         r.canPin = vendor and vendor.map and vendor.map > 0 or false
         SetStar(r.star.tex, favourites.Has(recipe.spell))
-        r.star:SetScript("OnClick", function()
+        r.star:SetScript("OnClick", Guard(function()
             favourites.Toggle(recipe.spell)
             xpcall(Paint, ns.Report)
-        end)
+        end))
         y = y + (where and DETAIL_H or ROW_H)
     end
     -- A line to click that opens a group or closes it; with no key, a
@@ -592,10 +594,10 @@ local function PaintGroups(groups, y, skill, sources, faction, favourites)
         mores = mores + 1
         local m = MoreLine(mores)
         m.text:SetText(key and opened[key] and "Show fewer" or text)
-        m:SetScript("OnClick", key and function()
+        m:SetScript("OnClick", Guard(key and function()
             Open(key)
             xpcall(Paint, ns.Report)
-        end or nil)
+        end or nil))
         Place(m, y + 1)
         y = y + 22
     end
@@ -825,7 +827,7 @@ function Paint()
             -- The step's crafts onto the shopping list, from the card's foot.
             local shop = ns.Shopping and ns.Shopping.running and not recipe.vein
             card.add:SetShown(shop and true or false)
-            card.add:SetScript("OnClick", function() ns.Shopping.TopUp({ first }) end)
+            card.add:SetScript("OnClick", Guard(function() ns.Shopping.TopUp({ first }) end))
             if shop then ns.Shopping.Track(card.add, { first }) end
             -- Made from the card's foot: a known recipe that's a craft.
             local makes = not (first.learn or first.buy or recipe.vein) and recipe.reagents and #recipe.reagents > 0
@@ -871,7 +873,7 @@ function Paint()
             local shop = ns.Shopping and ns.Shopping.running and not step.recipe.vein
             s.add:SetShown(shop and true or false)
             if shop then
-                s.add:SetScript("OnClick", function() ns.Shopping.TopUp({ step }) end)
+                s.add:SetScript("OnClick", Guard(function() ns.Shopping.TopUp({ step }) end))
                 ns.Shopping.Track(s.add, { step })
             end
             local capSign = reached and i == #road
@@ -975,9 +977,9 @@ function Paint()
                         self:SetKind(on and "done" or "plain")
                     end
                 end
-                panel.addRoad:SetScript("OnClick", function()
+                panel.addRoad:SetScript("OnClick", Guard(function()
                     ns.Shopping.TopUp(crafting)
-                end)
+                end))
                 ns.Shopping.Track(panel.addRoad, crafting)
                 PlaceRight(panel.addRoad, y + 1)
             elseif panel.addRoad then
@@ -1046,10 +1048,10 @@ function Paint()
                     r.canPin = false
                 end
                 SetStar(r.star.tex, favourites.Has(recipe.spell))
-                r.star:SetScript("OnClick", function()
+                r.star:SetScript("OnClick", Guard(function()
                     favourites.Toggle(recipe.spell)
                     xpcall(Paint, ns.Report)
-                end)
+                end))
                 y = y + (sources and DETAIL_H or ROW_H)
             end
             if #missing > few then
@@ -1057,10 +1059,10 @@ function Paint()
                 panel.showAll.text:SetText(showAllUnlearned
                     and (rest > 0 and ("%d more · Show fewer"):format(rest) or "Show fewer")
                     or ("%d more · Show all"):format(rest))
-                panel.showAll:SetScript("OnClick", function()
+                panel.showAll:SetScript("OnClick", Guard(function()
                     showAllUnlearned = not showAllUnlearned
                     xpcall(Paint, ns.Report)
-                end)
+                end))
                 Place(panel.showAll, y + 2)
                 y = y + 22
             else
@@ -1085,7 +1087,7 @@ function Paint()
         local place = ns.Trainers.Zone(trainer)
         panel.where:SetText(("Nearest trainer: |cffece6d6%s|r%s"):format(trainer.name, place and (", " .. place) or ""))
         Place(panel.where, y)
-        panel.pin:SetScript("OnClick", function() ns.Trainers.Pin(trainer) end)
+        panel.pin:SetScript("OnClick", Guard(function() ns.Trainers.Pin(trainer) end))
         PlaceRight(panel.pin, y - 2)
         y = y + 20
     else
@@ -1179,16 +1181,16 @@ local function Hook()
         if frame and not hooked[frame] then
             hooked[frame] = true
             -- Drawn a frame later, outside the game's own showing of it.
-            frame:HookScript("OnShow", function()
+            frame:HookScript("OnShow", Guard(function()
                 Compat.After(0, function() OpenBeside(frame) end)
-            end)
-            frame:HookScript("OnHide", function()
+            end))
+            frame:HookScript("OnHide", Guard(function()
                 if dismissed == frame then dismissed = nil end
                 if anchor == frame and panel then
                     panel:Hide()
                     anchor = nil
                 end
-            end)
+            end))
             if frame:IsShown() then OpenBeside(frame) end
         end
     end
@@ -1230,7 +1232,7 @@ function Panel:OnEnable()
         xpcall(Paint, ns.Report)
         if started and ns.Timed then ns.Timed("Profession window panel, drawn", started) end
     end
-    events:SetScript("OnEvent", function(_, event)
+    events:SetScript("OnEvent", Guard(function(_, event)
         if event == "ADDON_LOADED" then return Hook() end
         if event == "NEW_RECIPE_LEARNED" or event == "SKILL_LINES_CHANGED" then knownBy = {} end
         if event == "BAG_UPDATE_DELAYED" then bags = bags + 1 end
@@ -1244,7 +1246,7 @@ function Panel:OnEnable()
                 Draw()
             end
         end)
-    end)
+    end))
     self.events = events
     -- The Craft button follows a craft starting and ending, and a fight.
     local casts = CreateFrame("Frame")

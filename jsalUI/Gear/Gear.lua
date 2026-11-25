@@ -4,6 +4,8 @@
 -- their stats come from the game; "better" is each stat times what WoWSims
 -- says a point of it is worth for your spec.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 
 local Gear = ns.NewModule("gear", {
     title = "Gear plan",
@@ -1463,18 +1465,18 @@ local function Button()
     icon:SetPoint("TOPLEFT", 1, -1)
     icon:SetPoint("BOTTOMRIGHT", -1, 1)
     icon:SetTexture("Interface\\AddOns\\jsalUI\\Media\\Icons\\gear")
-    button:SetScript("OnClick", function() if ns.Window then ns.Window.Open("gear") end end)
-    button:SetScript("OnEnter", function(self)
+    button:SetScript("OnClick", Guard(function() if ns.Window then ns.Window.Open("gear") end end))
+    button:SetScript("OnEnter", Guard(function(self)
         Style.SetBorder(edges, "gold")
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText("Gear plan")
         GameTooltip:AddLine("Your best upgrades near your level, and where to get them.", 1, 1, 1, true)
         GameTooltip:Show()
-    end)
-    button:SetScript("OnLeave", function()
+    end))
+    button:SetScript("OnLeave", Guard(function()
         Style.SetBorder(edges, "lineStrong")
         GameTooltip:Hide()
-    end)
+    end))
     return button
 end
 Gear.CharacterButton = Button
@@ -1612,7 +1614,7 @@ function Gear.Changed(event, a)
     Gear.PlansChanged()
     if event == "PLAYER_LEVEL_UP" and Gear.running then Gear.Warm(3) end
 end
-levels:SetScript("OnEvent", function(_, event, a)
+levels:SetScript("OnEvent", Guard(function(_, event, a)
     a = ns.Compat.Plain(a)
     Gear.Changed(event, a)
-end)
+end))

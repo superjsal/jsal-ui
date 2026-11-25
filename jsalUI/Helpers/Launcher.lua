@@ -10,6 +10,8 @@
 -- stands the bar up. The minimap button's right-click menu lists the same
 -- places.
 local addonName, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat = ns.Style, ns.Compat
 
 local Launcher = ns.NewModule("launcher", {
@@ -235,7 +237,7 @@ function Launcher.ShowMenu(anchor, items)
         catcher:SetFrameStrata("DIALOG")
         catcher:SetFrameLevel(1)
         catcher:RegisterForClicks("AnyUp")
-        catcher:SetScript("OnClick", CloseMenu)
+        catcher:SetScript("OnClick", Guard(CloseMenu))
         menu:SetFrameLevel(10)
     end
     for i, item in ipairs(items) do
@@ -254,18 +256,18 @@ function Launcher.ShowMenu(anchor, items)
             r.note = Style.Text(r, 12, "muted")
             r.note:SetPoint("RIGHT", -10, 0)
             r.note:SetJustifyH("RIGHT")
-            r:SetScript("OnEnter", function(self) self.bg:Show() end)
-            r:SetScript("OnLeave", function(self) self.bg:Hide() end)
+            r:SetScript("OnEnter", Guard(function(self) self.bg:Show() end))
+            r:SetScript("OnLeave", Guard(function(self) self.bg:Hide() end))
             menuRows[i] = r
         end
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", 0, -(i - 1) * 26)
         r.label:SetText(item[1])
         r.note:SetText(item[2] or "")
-        r:SetScript("OnClick", function()
+        r:SetScript("OnClick", Guard(function()
             CloseMenu()
             item[3]()
-        end)
+        end))
         r:Show()
     end
     for i = #items + 1, #menuRows do menuRows[i]:Hide() end
@@ -405,8 +407,8 @@ local function BuildClock()
     clock.half = Style.Text(clock, 12, "muted")
     clock.time:SetPoint("LEFT", 10, 0)
     clock.half:SetPoint("LEFT", clock.time, "RIGHT", 3, 0)
-    clock:SetScript("OnClick", OpenClock)
-    clock:SetScript("OnEnter", function(self)
+    clock:SetScript("OnClick", Guard(OpenClock))
+    clock:SetScript("OnEnter", Guard(function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText("Time")
         local lt, lh = Launcher.Time("local")
@@ -415,8 +417,8 @@ local function BuildClock()
         GameTooltip:AddDoubleLine("Realm time", rt .. (rh ~= "" and " " .. rh or ""), 0.6, 0.59, 0.53, 1, 1, 1)
         GameTooltip:AddLine("Click for the game's clock: stopwatch and alarm.", 0.6, 0.59, 0.53)
         GameTooltip:Show()
-    end)
-    clock:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    clock:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
 end
 
 local function SavePlace()
@@ -440,11 +442,11 @@ local function Button(place)
     -- The j also takes a right-click: it locks or unlocks the bar.
     local isJ = place.key == "dashboard"
     if isJ then b:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
-    b:SetScript("OnClick", function(self, mouse)
+    b:SetScript("OnClick", Guard(function(self, mouse)
         if isJ and mouse == "RightButton" then return ToggleLock() end
         place.open(self)
-    end)
-    b:SetScript("OnEnter", function(self)
+    end))
+    b:SetScript("OnEnter", Guard(function(self)
         Style.SetBorder(self.edges, "gold")
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         if place.tooltip then
@@ -458,11 +460,11 @@ local function Button(place)
             GameTooltip:AddLine(Saved().locked and "Right-click to unlock the bar." or "Right-click to lock the bar.", 0.6, 0.59, 0.53)
         end
         GameTooltip:Show()
-    end)
-    b:SetScript("OnLeave", function(self)
+    end))
+    b:SetScript("OnLeave", Guard(function(self)
         Style.SetBorder(self.edges, "lineStrong")
         GameTooltip:Hide()
-    end)
+    end))
     b.place = place
     return b
 end
@@ -668,21 +670,21 @@ local function Build()
         line:SetSize(8, 2)
         line:SetPoint("CENTER", 0, (i - 2) * 5)
     end
-    grip:SetScript("OnDragStart", function()
+    grip:SetScript("OnDragStart", Guard(function()
         if not Saved().locked then bar:StartMoving() end
-    end)
-    grip:SetScript("OnDragStop", function()
+    end))
+    grip:SetScript("OnDragStop", Guard(function()
         bar:StopMovingOrSizing()
         SavePlace()
-    end)
-    grip:SetScript("OnClick", GripMenu)
-    grip:SetScript("OnEnter", function(self)
+    end))
+    grip:SetScript("OnClick", Guard(GripMenu))
+    grip:SetScript("OnEnter", Guard(function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText("jsal.ui")
         GameTooltip:AddLine(Saved().locked and "Locked. Right-click for options." or "Drag to move. Right-click for options.", 1, 1, 1)
         GameTooltip:Show()
-    end)
-    grip:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    grip:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
     for _, place in ipairs(PLACES) do
         if not place.inGames then buttons[place.key] = Button(place) end
     end
@@ -742,7 +744,7 @@ function Launcher:OnEnable()
     end
     -- The time is looked at each second; it changes only on the minute.
     local elapsed, ticked = 0, 0
-    bar:SetScript("OnUpdate", function(_, dt)
+    bar:SetScript("OnUpdate", Guard(function(_, dt)
         elapsed, ticked = elapsed + dt, ticked + dt
         if ticked >= 1 then
             ticked = 0
@@ -757,7 +759,7 @@ function Launcher:OnEnable()
         if elapsed < 3 then return end
         elapsed = 0
         xpcall(Look, ns.Report)
-    end)
+    end, "OnUpdate"))
     xpcall(PaintClock, ns.Report)
     Compat.After(0, function() xpcall(Look, ns.Report) end)
     if ns.Chess and ns.Chess.OnChange then ns.Chess.OnChange(function() xpcall(PaintDots, ns.Report) end) end

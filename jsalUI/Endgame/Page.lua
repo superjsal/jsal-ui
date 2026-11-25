@@ -6,6 +6,8 @@
 -- the right; no raids. Everything sits in one scrolling area, for an opened RAID NIGHT below 60. Drawn
 -- only while it's open: bags are read again after they change, while the page shows.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Window = ns.Style, ns.Window
 
 local GAP = 16
@@ -104,7 +106,7 @@ Window.Page("endgame", function(page)
     local ITEM_IN = { GET_ITEM_INFO_RECEIVED = true, ITEM_DATA_LOAD_RESULT = true }
     local events = CreateFrame("Frame")
     local waiting = false
-    events:SetScript("OnEvent", function(_, event, item)
+    events:SetScript("OnEvent", Guard(function(_, event, item)
         item = ns.Compat.Plains(item)
         if ITEM_IN[event] and not (item and ns.EndgameMissing[item]) then return end
         if waiting then return end
@@ -113,13 +115,13 @@ Window.Page("endgame", function(page)
             waiting = false
             if page:IsVisible() then page.Refresh() end
         end)
-    end)
+    end))
     local function Listen()
         for _, event in ipairs({ "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED", "ITEM_DATA_LOAD_RESULT" }) do
             pcall(events.RegisterEvent, events, event)
         end
     end
-    page:HookScript("OnShow", Listen)
-    page:HookScript("OnHide", function() events:UnregisterAllEvents() end)
+    page:HookScript("OnShow", Guard(Listen))
+    page:HookScript("OnHide", Guard(function() events:UnregisterAllEvents() end))
     if page:IsVisible() then Listen() end
 end, nil, true)

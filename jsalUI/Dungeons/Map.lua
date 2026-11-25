@@ -7,6 +7,8 @@
 -- picture in the game: its map is Santiago Reyes's, a picture a floor, with no boss placed on it and his
 -- credit under it.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style = ns.Style
 
 local Map = {}
@@ -230,7 +232,7 @@ function Map.Build(parent, width, onBoss)
         if path == want and one == whole then return end
         want, whole, set = path, one, 0
         for _, t in ipairs(pane.tiles) do t:SetTexture(nil) end
-        canvas:SetScript("OnUpdate", path and Feed or nil)
+        canvas:SetScript("OnUpdate", Guard(path and Feed or nil, "OnUpdate"))
         -- Another picture starts whole.
         view.zoom, view.x, view.y = 1, 0, 0
         view.most = (one and ART_PX or ART_W) / mapW
@@ -238,7 +240,7 @@ function Map.Build(parent, width, onBoss)
         canvas:EnableMouseWheel(view.most > 1)
         dragger:SetScript("OnUpdate", nil)
     end
-    canvas:SetScript("OnHide", function() Picture(nil) end)
+    canvas:SetScript("OnHide", Guard(function() Picture(nil) end))
 
     -- Where the pointer is on the map, from its top left corner.
     local function Pointer()
@@ -249,7 +251,7 @@ function Map.Build(parent, width, onBoss)
     -- The wheel zooms on what's under the pointer; a drag moves the picture about once it's
     -- zoomed. The drag is followed each frame only while the button is down.
     local STEP = 1.25
-    canvas:SetScript("OnMouseWheel", function(_, delta)
+    canvas:SetScript("OnMouseWheel", Guard(function(_, delta)
         local zoom = math.max(1, math.min(view.most, view.zoom * (delta > 0 and STEP or 1 / STEP)))
         if zoom == view.zoom then return end
         local px, py = Pointer()
@@ -257,22 +259,22 @@ function Map.Build(parent, width, onBoss)
         view.y = py - (py - view.y) * zoom / view.zoom
         view.zoom = zoom
         Lay()
-    end)
+    end))
     canvas:EnableMouse(true)
-    canvas:SetScript("OnMouseDown", function()
+    canvas:SetScript("OnMouseDown", Guard(function()
         if view.zoom <= 1 then return end
         local fromX, fromY = Pointer()
         local x0, y0 = view.x, view.y
-        dragger:SetScript("OnUpdate", function()
+        dragger:SetScript("OnUpdate", Guard(function()
             local px, py = Pointer()
             local x, y = x0 + px - fromX, y0 + py - fromY
             if x ~= view.x or y ~= view.y then
                 view.x, view.y = x, y
                 Lay()
             end
-        end)
-    end)
-    canvas:SetScript("OnMouseUp", function() dragger:SetScript("OnUpdate", nil) end)
+        end, "OnUpdate"))
+    end))
+    canvas:SetScript("OnMouseUp", Guard(function() dragger:SetScript("OnUpdate", nil) end))
 
     local function Hot(k)
         if pane.hot == k then return end
@@ -359,10 +361,10 @@ function Map.Build(parent, width, onBoss)
         if not (boss and GameTooltip) then return end
         if not pane.hooked and GameTooltip.HookScript then
             pane.hooked = true
-            GameTooltip:HookScript("OnHide", function()
+            GameTooltip:HookScript("OnHide", Guard(function()
                 if pane.faceBox then pane.faceBox:Hide() end
                 Restore()
-            end)
+            end))
         end
         Restore()
         GameTooltip:SetOwner(sign, "ANCHOR_RIGHT")
@@ -389,16 +391,16 @@ function Map.Build(parent, width, onBoss)
     end
     local function Clickable(frame, tips)
         frame:EnableMouse(true)
-        frame:SetScript("OnEnter", function(self)
+        frame:SetScript("OnEnter", Guard(function(self)
             Hot(self.k)
             if tips then Tip(self) end
-        end)
-        frame:SetScript("OnLeave", function()
+        end))
+        frame:SetScript("OnLeave", Guard(function()
             Hot(nil)
             if tips and GameTooltip then GameTooltip:Hide() end
             if tips and pane.faceBox then pane.faceBox:Hide() end
-        end)
-        frame:SetScript("OnMouseUp", function(self) if onBoss and self.k then onBoss(self.k) end end)
+        end))
+        frame:SetScript("OnMouseUp", Guard(function(self) if onBoss and self.k then onBoss(self.k) end end))
     end
 
     -- A sign on the map for each boss on this floor.

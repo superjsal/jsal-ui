@@ -5,6 +5,8 @@
 -- (every character on the account, a card each: level, where it is, its
 -- gold, its professions and its rested XP).
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Window = ns.Style, ns.Compat, ns.Window
 
 local GAP, MODEL_W = 8, 170
@@ -266,15 +268,15 @@ Window.Page("journal", function(page)
         b.label = Style.Text(b, 10, "muted")
         b.label:SetPoint("TOP", b, "BOTTOM", 0, -5)
         b:EnableMouse(true)
-        b:SetScript("OnEnter", function(self)
+        b:SetScript("OnEnter", Guard(function(self)
             if not self.tip then return end
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:SetText(self.tip[1])
             GameTooltip:AddLine(self.tip[2], 1, 1, 1)
             if self.tip[3] then GameTooltip:AddLine(self.tip[3], 0.77, 0.75, 0.69) end
             GameTooltip:Show()
-        end)
-        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end))
+        b:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         M.bars[i] = b
         return b
     end
@@ -607,8 +609,8 @@ Window.Page("journal", function(page)
         b.count = Style.Text(b, 12, "muted")
         b.count:SetPoint("RIGHT", -10, 0)
         b.count:SetJustifyH("RIGHT")
-        b:SetScript("OnEnter", function(self) self.label:SetTextColor(Style.Color("text")) end)
-        b:SetScript("OnLeave", function(self) self.label:SetTextColor(Style.Color(self.selected and "text" or "secondary")) end)
+        b:SetScript("OnEnter", Guard(function(self) self.label:SetTextColor(Style.Color("text")) end))
+        b:SetScript("OnLeave", Guard(function(self) self.label:SetTextColor(Style.Color(self.selected and "text" or "secondary")) end))
         return b
     end
 
@@ -629,10 +631,10 @@ Window.Page("journal", function(page)
         b.label:ClearAllPoints()
         b.label:SetPoint("LEFT", 28, 0)
         b.label:SetText(f[2])
-        b:SetScript("OnClick", function()
+        b:SetScript("OnClick", Guard(function()
             S.filter, S.offset = f[1], 0
             Paint()
-        end)
+        end))
         S.filters[#S.filters + 1] = { key = f[1], button = b }
     end
     -- The days, newest first, each with how many moments it has: a click
@@ -644,21 +646,21 @@ Window.Page("journal", function(page)
     jumpHead:SetText("JUMP TO")
     for i = 1, S.DAYS + 1 do
         local b = S.RailRow(S.daysY + 22 + (i - 1) * S.DAY_H, S.DAY_H, 12)
-        b:SetScript("OnClick", function(self)
+        b:SetScript("OnClick", Guard(function(self)
             if not self.at then return end
             S.offset = self.at
             Paint()
-        end)
+        end))
         S.days[i] = b
     end
 
     local storyFoot = Style.Text(story, 11, "muted")
     storyFoot:SetPoint("BOTTOMLEFT", S.X, 0)
     story:EnableMouseWheel(true)
-    story:SetScript("OnMouseWheel", function(_, delta)
+    story:SetScript("OnMouseWheel", Guard(function(_, delta)
         S.offset = math.max(0, S.offset - delta * 3)
         Paint()
-    end)
+    end))
 
     -- A day's name: "Today", "Yesterday" or "12 November".
     function S.DayName(t)
@@ -978,11 +980,11 @@ Window.Page("journal", function(page)
         -- A level's row, or the line for a ten of them, which a click opens
         -- and closes.
         local r = CreateFrame("Button", nil, levels)
-        r:SetScript("OnClick", function(self)
+        r:SetScript("OnClick", Guard(function(self)
             if not self.ten then return end
             L.open[self.ten] = not self.opened
             Paint()
-        end)
+        end))
         r:SetSize(width, L.ROW_H)
         Style.Rule(r, "BOTTOM", "line")
         r.band = Style.Fill(r, "well")
@@ -1023,10 +1025,10 @@ Window.Page("journal", function(page)
     levelFoot:SetWidth(width)
     levelFoot:SetJustifyH("LEFT")
     levels:EnableMouseWheel(true)
-    levels:SetScript("OnMouseWheel", function(_, delta)
+    levels:SetScript("OnMouseWheel", Guard(function(_, delta)
         L.offset = math.max(0, L.offset - delta * 3)
         Paint()
-    end)
+    end))
 
     -- XP an hour, or nil for a level with none, or under a minute of it.
     function L.Rate(xp, seconds)
@@ -1486,6 +1488,6 @@ Window.Page("journal", function(page)
     local off = Style.Text(page, 13, "muted")
     off:SetPoint("TOPLEFT", page.heading, "BOTTOMLEFT", 0, -52)
     off:SetText("The Journal is switched off in Settings.")
-    page:HookScript("OnShow", function() off:SetShown(not J.running) end)
+    page:HookScript("OnShow", Guard(function() off:SetShown(not J.running) end))
     off:SetShown(not J.running)
 end, nil, true)

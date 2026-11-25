@@ -6,6 +6,9 @@
 -- haven't learned and the favourites at a trainer are in the profession
 -- panel and Favorites.lua, and take their switches from here.)
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua);
+-- Guard, below, is this file's own, which runs one piece of the work inside a pcall.
+local GuardScript = ns.Guard or function(fn) return fn end
 local Style, Compat, Professions = ns.Style, ns.Compat, ns.Professions
 
 local Window = ns.NewModule("profwindow", {
@@ -313,7 +316,7 @@ local function StartRun(recipeID, count)
     PlaceTimer()
     PaintTimer()
     timer:Show()
-    timer:SetScript("OnUpdate", function() Guard(PaintTimer) end)
+    timer:SetScript("OnUpdate", GuardScript(function() Guard(PaintTimer) end, "OnUpdate"))
 end
 
 local function OnCast(event, unit, _, spellID)
@@ -403,7 +406,7 @@ function Window:OnEnable()
         pcall(events.RegisterEvent, events, event)
     end
     local queued = false
-    events:SetScript("OnEvent", function(_, event, ...)
+    events:SetScript("OnEvent", GuardScript(function(_, event, ...)
         if event == "ADDON_LOADED" or event == "TRADE_SKILL_SHOW" then
             HookWindow()
         elseif event == "BAG_UPDATE_DELAYED" then
@@ -419,7 +422,7 @@ function Window:OnEnable()
                 Guard(CheckRanks)
             end)
         end
-    end)
+    end))
     self.events = events
     if C_TradeSkillUI and C_TradeSkillUI.CraftRecipe then
         hooksecurefunc(C_TradeSkillUI, "CraftRecipe", function(recipeID, count) Guard(StartRun, recipeID, count) end)

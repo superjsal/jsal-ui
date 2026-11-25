@@ -6,6 +6,8 @@
 -- Professions page draws the top (the name, your skill, the row of professions) and hands the rest
 -- here. Built once, when Fishing is first chosen; drawn when it's chosen, from what's read then.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Road = ns.Style, ns.Compat, ns.Road
 
 local FishingPage = {}
@@ -132,8 +134,8 @@ local function NowCard(page, width)
     card.map.text:SetText("Show on map")
     card.map:SetSize(Style.Wide(card.map.text, 84), 22)
     card.map:SetPoint("RIGHT", -13, 0)
-    card.map:SetScript("OnEnter", function(self) self.text:SetTextColor(Style.Color("goldHover")) end)
-    card.map:SetScript("OnLeave", function(self) self.text:SetTextColor(Style.Color("gold")) end)
+    card.map:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("goldHover")) end))
+    card.map:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
     return card
 end
 
@@ -179,7 +181,7 @@ local function HelpBox(page, width)
     box.foot:SetWordWrap(false)
     -- The rest of what helps, in the strip's tooltip.
     box.strip:EnableMouse(true)
-    box.strip:SetScript("OnEnter", function(self)
+    box.strip:SetScript("OnEnter", Guard(function(self)
         if not (self.rest and #self.rest > 0) then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine("More that helps", Style.Color("gold"))
@@ -189,8 +191,8 @@ local function HelpBox(page, width)
             if line then GameTooltip:AddLine((words and (words .. ": ") or "") .. line, Style.Color("muted")) end
         end
         GameTooltip:Show()
-    end)
-    box.strip:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    box.strip:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
     return box
 end
 
@@ -220,8 +222,8 @@ local function WaterStop(lane)
     s.note:SetJustifyH("CENTER")
     s.tag = Style.Tag(s, "cook", nil, true)
     s.tag:SetPoint("TOP", s.name, "BOTTOM", 0, 0)
-    s:SetScript("OnClick", function(self) if self.pin then PinWater(self.pin) end end)
-    s:SetScript("OnEnter", function(self)
+    s:SetScript("OnClick", Guard(function(self) if self.pin then PinWater(self.pin) end end))
+    s:SetScript("OnEnter", Guard(function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(("No fish get away from %d"):format(self.at or 0), Style.Color("text"))
         for _, map in ipairs(self.zones or {}) do
@@ -234,8 +236,8 @@ local function WaterStop(lane)
         GameTooltip:AddLine("Where fish stop getting away is the original game's number.", Style.Color("muted"))
         if self.pin then GameTooltip:AddLine("Click to show where players fish there on your map.", Style.Color("muted")) end
         GameTooltip:Show()
-    end)
-    s:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    s:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
     Style.Hover(s, 0)
     return s
 end
@@ -274,8 +276,8 @@ function FishingPage.Build(page, o)
     pin.text:SetPoint("RIGHT")
     pin.text:SetText("show on map")
     pin:SetSize(Style.Wide(pin.text, 76), 18)
-    pin:SetScript("OnEnter", function(self) self.text:SetTextColor(Style.Color("gold")) end)
-    pin:SetScript("OnLeave", function(self) self.text:SetTextColor(Style.Color("muted")) end)
+    pin:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
+    pin:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("muted")) end))
 
     -- The road across the bottom, as the page's own: a band you travel along, the gold to where you
     -- are, the signs a stop apart (spread from you to the edge when there are fewer than six).
@@ -323,10 +325,10 @@ function FishingPage.Build(page, o)
         end
     end
     scroll:EnableMouseWheel(true)
-    scroll:SetScript("OnMouseWheel", function(self, delta)
+    scroll:SetScript("OnMouseWheel", Guard(function(self, delta)
         self:SetHorizontalScroll((self:GetHorizontalScroll() or 0) - delta * PITCH)
         PlaceRoad()
-    end)
+    end))
     local legend = Part(Style.Text(page, 11, "muted"))
     legend:SetPoint("BOTTOMLEFT", 0, 0)
     legend:SetWidth(width)
@@ -377,9 +379,9 @@ function FishingPage.Build(page, o)
         end
         card.foot:SetText(c and "What players caught there in Forever" or "Nothing seen caught there yet")
         card.map:SetShown(c ~= nil)
-        card.map:SetScript("OnClick", function() PinWater(map) end)
-        card:SetScript("OnClick", function() PinWater(map) end)
-        card:SetScript("OnEnter", function(self)
+        card.map:SetScript("OnClick", Guard(function() PinWater(map) end))
+        card:SetScript("OnClick", Guard(function() PinWater(map) end))
+        card:SetScript("OnEnter", Guard(function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:AddLine(name, Style.Color("text"))
             GameTooltip:AddLine(" ")
@@ -417,8 +419,8 @@ function FishingPage.Build(page, o)
                 GameTooltip:AddLine("Click to show where they fished on your map", mr, mg, mb)
             end
             GameTooltip:Show()
-        end)
-        card:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end))
+        card:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         local tall = NOW_TOP + shown * ROW_H + STRIP_H
         card:SetHeight(tall)
         card:ClearAllPoints()
@@ -491,7 +493,7 @@ function FishingPage.Build(page, o)
             where:ClearAllPoints()
             where:SetPoint("TOPLEFT", page, "TOPLEFT", rightX, -(bodyY + y + 10))
             where:Show()
-            pin:SetScript("OnClick", function() ns.Trainers.Pin(trainer) end)
+            pin:SetScript("OnClick", Guard(function() ns.Trainers.Pin(trainer) end))
             pin:ClearAllPoints()
             pin:SetPoint("TOPRIGHT", page, "TOPLEFT", width, -(bodyY + y + 8))
             pin:Show()
@@ -623,7 +625,7 @@ function FishingPage.Build(page, o)
         pcall(events.RegisterEvent, events, event)
     end
     local queued = false
-    events:SetScript("OnEvent", function(_, event, unit)
+    events:SetScript("OnEvent", Guard(function(_, event, unit)
         unit = Compat.Plain(unit)
         if event == "UNIT_INVENTORY_CHANGED" and unit ~= "player" then return end
         if not (view.shown and page:IsVisible()) or queued then return end
@@ -632,7 +634,7 @@ function FishingPage.Build(page, o)
             queued = false
             if view.shown and page:IsVisible() and page.Refresh then page.Refresh() end
         end)
-    end)
+    end))
     view:Hide()
     return view
 end

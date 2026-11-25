@@ -3,6 +3,8 @@
 -- one line ("9 consumables for a Weave hunter's raid, about 21g 37s a night · Show ›"), which opens the card
 -- as it is at 60 and folds it again, remembered per character.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Window = ns.Style, ns.Compat, ns.Window
 
 local PAD = 16
@@ -17,9 +19,9 @@ local function Link(parent, words, onClick)
         self:SetSize(Style.Wide(self.text, #w * 7), 20)
     end
     b:Say(words)
-    b:SetScript("OnEnter", function(self) self.text:SetTextColor(Style.Color("text")) end)
-    b:SetScript("OnLeave", function(self) self.text:SetTextColor(Style.Color("gold")) end)
-    b:SetScript("OnClick", onClick)
+    b:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("text")) end))
+    b:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
+    b:SetScript("OnClick", Guard(onClick))
     return b
 end
 

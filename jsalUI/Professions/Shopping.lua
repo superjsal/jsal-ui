@@ -6,6 +6,8 @@
 -- profession panel's road; at a vendor who sells something on the list, a
 -- button buys it. /jsal shop opens it.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Professions = ns.Style, ns.Compat, ns.Professions
 
 local Shopping = ns.NewModule("shopping", {
@@ -382,8 +384,8 @@ local function Link(parent, words, under)
         self.text:SetText(text)
         self:SetSize(Style.Wide(self.text, #text * 7) + 2, 18)
     end
-    b:SetScript("OnEnter", function(self) self.text:SetTextColor(Style.Color("text")) end)
-    b:SetScript("OnLeave", function(self) self.text:SetTextColor(Style.Color("muted")) end)
+    b:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("text")) end))
+    b:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("muted")) end))
     b:SetLabel(words)
     return b
 end
@@ -396,8 +398,8 @@ local function Sign(pill, glyph, side)
     b.text = Style.Text(b, 14, "secondary", nil, true)
     b.text:SetPoint("CENTER")
     b.text:SetText(glyph)
-    b:SetScript("OnEnter", function(self) self.text:SetTextColor(Style.Color("gold")) end)
-    b:SetScript("OnLeave", function(self) self.text:SetTextColor(Style.Color("secondary")) end)
+    b:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
+    b:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("secondary")) end))
     return b
 end
 
@@ -449,17 +451,17 @@ local function Row(i)
     r.x.text = Style.Text(r.x, 14, "muted")
     r.x.text:SetPoint("CENTER")
     r.x.text:SetText("×")
-    r.x:SetScript("OnClick", function() if r.drop then r.drop() end end)
-    r.x:SetScript("OnEnter", function(self)
+    r.x:SetScript("OnClick", Guard(function() if r.drop then r.drop() end end))
+    r.x:SetScript("OnEnter", Guard(function(self)
         self.text:SetTextColor(Style.Color("red"))
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine("Take it off the list", Style.Color("text"))
         GameTooltip:Show()
-    end)
-    r.x:SetScript("OnLeave", function(self)
+    end))
+    r.x:SetScript("OnLeave", Guard(function(self)
         self.text:SetTextColor(Style.Color("muted"))
         GameTooltip:Hide()
-    end)
+    end))
     Style.Hover(r.x)
     r.status = Style.Text(r, 12, "muted")
     r.status:SetPoint("RIGHT", r.step, "LEFT", -10, 0)
@@ -483,11 +485,11 @@ local function Row(i)
     r.name:SetJustifyH("LEFT")
     r.name:SetWordWrap(false)
     r:EnableMouse(true)
-    r:SetScript("OnEnter", RowTip)
-    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    r:SetScript("OnMouseUp", function(self, button)
+    r:SetScript("OnEnter", Guard(RowTip))
+    r:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
+    r:SetScript("OnMouseUp", Guard(function(self, button)
         if button == "RightButton" and self.drop then self.drop() end
-    end)
+    end))
     r.glow = Style.Hover(r, 6)
     rows[i] = r
     return r
@@ -577,10 +579,10 @@ local function DragStart()
     -- Where on the window the pointer has hold of it: across from its left
     -- edge and down from its top.
     frame.held = { x = x / scale - left, y = top - y / scale }
-    frame:SetScript("OnUpdate", function()
+    frame:SetScript("OnUpdate", Guard(function()
         if IsMouseButtonDown and not IsMouseButtonDown("LeftButton") then return DragStop() end
         DragTo()
-    end)
+    end, "OnUpdate"))
 end
 
 local function Build()
@@ -592,9 +594,9 @@ local function Build()
     frame:SetClampedToScreen(true)
     frame:EnableMouse(true)
     frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", DragStart)
-    frame:SetScript("OnDragStop", DragStop)
-    frame:SetScript("OnHide", DragStop)
+    frame:SetScript("OnDragStart", Guard(DragStart))
+    frame:SetScript("OnDragStop", Guard(DragStop))
+    frame:SetScript("OnHide", Guard(DragStop))
     frame:Hide()
     Style.Box(frame, 6, "window", "lineStrong")
     Style.Shadow(frame)
@@ -619,17 +621,17 @@ local function Build()
     -- The bar is the handle for moving the window.
     bar:EnableMouse(true)
     bar:RegisterForDrag("LeftButton")
-    bar:SetScript("OnDragStart", DragStart)
-    bar:SetScript("OnDragStop", DragStop)
+    bar:SetScript("OnDragStart", Guard(DragStart))
+    bar:SetScript("OnDragStop", Guard(DragStop))
 
     box = Field(frame, WIDTH - PAD * 2 - 46 - 60 - 12)
     box.well:SetPoint("TOPLEFT", PAD, -(36 + 12))
     box.hint = Style.Text(box.well, 12, "muted")
     box.hint:SetPoint("LEFT", 8, 0)
     box.hint:SetText("Shift-click an item, or type its name")
-    box:SetScript("OnTextChanged", function(self) box.hint:SetShown(self:GetText() == "" and not self:HasFocus()) end)
-    box:SetScript("OnEditFocusGained", function() box.hint:Hide() end)
-    box:SetScript("OnEditFocusLost", function(self) box.hint:SetShown(self:GetText() == "") end)
+    box:SetScript("OnTextChanged", Guard(function(self) box.hint:SetShown(self:GetText() == "" and not self:HasFocus()) end))
+    box:SetScript("OnEditFocusGained", Guard(function() box.hint:Hide() end))
+    box:SetScript("OnEditFocusLost", Guard(function(self) box.hint:SetShown(self:GetText() == "") end))
     qty = Field(frame, 46, true)
     qty.well:SetPoint("LEFT", box.well, "RIGHT", 6, 0)
     qty:SetText("1")
@@ -647,7 +649,7 @@ local function Build()
     undoText:SetText("Buy it instead")
     Style.Hover(frame.undo)
     frame.undo:Hide()
-    frame.undo:SetScript("OnClick", function()
+    frame.undo:SetScript("OnClick", Guard(function()
         local u = undone
         frame.undo:Hide()
         frame.message:SetText("")
@@ -656,7 +658,7 @@ local function Build()
         crafts[u.spell] = (crafts[u.spell] or 0) > u.crafts and crafts[u.spell] - u.crafts or nil
         undone = nil
         Shopping.AddItem(u.item, u.count)
-    end)
+    end))
     local function Add()
         local item = ItemFromText(box:GetText())
         frame.undo:Hide()
@@ -681,9 +683,9 @@ local function Build()
         end
         Shopping.AddItem(item, count)
     end
-    frame.add:SetScript("OnClick", Add)
-    box:SetScript("OnEnterPressed", Add)
-    qty:SetScript("OnEnterPressed", Add)
+    frame.add:SetScript("OnClick", Guard(Add))
+    box:SetScript("OnEnterPressed", Guard(Add))
+    qty:SetScript("OnEnterPressed", Guard(Add))
     frame.message = Style.Text(frame, 12, "gold")
     frame.message:SetPoint("TOPLEFT", box.well, "BOTTOMLEFT", 0, -4)
     frame.message:SetWidth(WIDTH - PAD * 2)
@@ -726,11 +728,11 @@ local function Build()
         b.text:SetPoint("RIGHT", b.link, "LEFT", -8, 0)
         b.text:SetJustifyH("LEFT")
         b.text:SetWordWrap(false)
-        b:SetScript("OnClick", function(self)
+        b:SetScript("OnClick", Guard(function(self)
             if self.shop and ns.Trainers then ns.Trainers.Pin(self.shop) end
-        end)
-        b:SetScript("OnEnter", function(self) self.link:SetTextColor(Style.Color("goldHover")) end)
-        b:SetScript("OnLeave", function(self) self.link:SetTextColor(Style.Color("gold")) end)
+        end))
+        b:SetScript("OnEnter", Guard(function(self) self.link:SetTextColor(Style.Color("goldHover")) end))
+        b:SetScript("OnLeave", Guard(function(self) self.link:SetTextColor(Style.Color("gold")) end))
         frame.shopLines[i] = b
     end
     -- What you already have enough of: small pictures on one line, dimmed.
@@ -750,8 +752,8 @@ local function Build()
         e.icon:SetAllPoints()
         e.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         e:EnableMouse(true)
-        e:SetScript("OnEnter", RowTip)
-        e:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        e:SetScript("OnEnter", Guard(RowTip))
+        e:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         frame.enough.icons[i] = e
     end
     frame.enough.more = Style.Text(frame.enough, 12, "muted")
@@ -768,17 +770,17 @@ local function Build()
     -- Where the prices come from, read on a hover.
     frame.about = Link(frame, "about these prices", true)
     frame.about:SetPoint("LEFT", frame.total, "RIGHT", 10, 0)
-    frame.about:HookScript("OnEnter", function(self)
+    frame.about:HookScript("OnEnter", Guard(function(self)
         if not self.tip then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine(self.tip, Style.Color("text"))
         GameTooltip:Show()
-    end)
-    frame.about:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    frame.about:HookScript("OnLeave", Guard(function() GameTooltip:Hide() end))
     frame.clear = Link(frame, "Clear")
     -- Clearing asks once: the first click arms it for a moment.
     local armed = 0
-    frame.clear:SetScript("OnClick", function()
+    frame.clear:SetScript("OnClick", Guard(function()
         if GetTime() > armed then
             armed = GetTime() + 3
             frame.clear:SetLabel("Sure?")
@@ -789,7 +791,7 @@ local function Build()
         frame.clear:SetLabel("Clear")
         ns.char.shopping = nil
         Paint()
-    end)
+    end))
 end
 
 -- Where the list was last dragged to, or a little right of centre.
@@ -949,14 +951,14 @@ local function PaintList()
     -- Its count, and what less, more and a right-click do.
     local function Count(r, list, key)
         r.count:SetText(list[key])
-        r.minus:SetScript("OnClick", function()
+        r.minus:SetScript("OnClick", Guard(function()
             list[key] = (list[key] or 1) > 1 and list[key] - 1 or nil
             Paint()
-        end)
-        r.plus:SetScript("OnClick", function()
+        end))
+        r.plus:SetScript("OnClick", Guard(function()
             list[key] = (list[key] or 0) + 1
             Paint()
-        end)
+        end))
         r.drop = function()
             list[key] = nil
             Paint()
@@ -1018,7 +1020,7 @@ local function PaintList()
                 r.notes[#r.notes + 1] = m.held and "Made for the crafts above, from what you have."
                     or "Made for the crafts above: what it takes is under Still to get."
                 r.drop, r.dropTip = function() Buy(item, true) end, "Right-click to buy it instead"
-                r.buy:SetScript("OnClick", r.drop)
+                r.buy:SetScript("OnClick", Guard(r.drop))
             else
                 Count(r, s.crafts, c.spell)
             end
@@ -1306,9 +1308,9 @@ local function HookDetails()
     -- holds the recipe's name and the game's favourite star.
     count.well:SetPoint("BOTTOMLEFT", form, "BOTTOMLEFT", 12, 8)
     detailButton:SetPoint("LEFT", count.well, "RIGHT", 6, 0)
-    detailButton:SetScript("OnClick", function()
+    detailButton:SetScript("OnClick", Guard(function()
         if detailRecipe then Shopping.AddCraft(detailRecipe, count:GetText()) end
-    end)
+    end))
     hooksecurefunc(form, "Init", ns.Safe(Shopping, function(_, recipeInfo)
         detailRecipe = type(recipeInfo) == "table" and recipeInfo.recipeID or nil
         local show = Shopping.running and detailRecipe ~= nil and Recipe(detailRecipe) ~= nil
@@ -1389,7 +1391,7 @@ function PaintVendor()
         vendorFrame.lines:SetWidth(300 - PAD * 2)
         vendorFrame.buy = Style.Button(vendorFrame, "Buy", "primary", 300 - PAD * 2)
         vendorFrame.buy:SetHeight(28)
-        vendorFrame.buy:SetScript("OnClick", function() BuyOffer() end)
+        vendorFrame.buy:SetScript("OnClick", Guard(function() BuyOffer() end))
     end
     local lines = {}
     for _, o in ipairs(offer) do
@@ -1419,7 +1421,7 @@ function Shopping:OnEnable()
         pcall(events.RegisterEvent, events, event)
     end
     local naming = false
-    events:SetScript("OnEvent", function(_, event, arg1)
+    events:SetScript("OnEvent", Guard(function(_, event, arg1)
         local ok, err = pcall(function()
             if event == "ADDON_LOADED" or event == "TRADE_SKILL_SHOW" then
                 HookDetails()
@@ -1450,7 +1452,7 @@ function Shopping:OnEnable()
             end
         end)
         if not ok then ns.Report(err) end
-    end)
+    end))
     self.events = events
     -- Shift-clicking an item while the add box has the cursor puts it there.
     -- The box is made with the window, so it's asked for when a link comes.

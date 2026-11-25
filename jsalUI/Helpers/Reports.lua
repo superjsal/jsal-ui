@@ -5,6 +5,8 @@
 -- once his copy says it has it. Outside his guild, the page offers the
 -- report to copy and post on jsal.ui's Discord, or email, instead.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Comms, Window = ns.Style, ns.Compat, ns.Comms, ns.Window
 
 local Reports = {}
@@ -272,10 +274,10 @@ function Reports.AtLogin()
 end
 local login = CreateFrame("Frame")
 login:RegisterEvent("PLAYER_ENTERING_WORLD")
-login:SetScript("OnEvent", function(self, _, initial)
+login:SetScript("OnEvent", Guard(function(self, _, initial)
     self:UnregisterEvent("PLAYER_ENTERING_WORLD")
     if Compat.Plain(initial) then Compat.After(8, function() xpcall(Reports.AtLogin, ns.Report) end) end
-end)
+end))
 ns.Command("reports on", function()
     ns.db.takesReports = true
     ns.Print("This account now takes problem reports from guildmates.")
@@ -309,20 +311,20 @@ function Reports.Discord()
         link:SetAutoFocus(false)
         link:SetFont(Style.font, 13, "")
         link:SetTextColor(Style.Color("text"))
-        link:SetScript("OnEscapePressed", function() invite:Hide() end)
-        link:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+        link:SetScript("OnEscapePressed", Guard(function() invite:Hide() end))
+        link:SetScript("OnEditFocusGained", Guard(function(self) self:HighlightText() end))
         -- The box is for copying from: anything typed over the link puts the link back.
-        link:SetScript("OnTextChanged", function(self, typed)
+        link:SetScript("OnTextChanged", Guard(function(self, typed)
             if typed then
                 self:SetText(DISCORD)
                 self:HighlightText()
             end
-        end)
+        end))
         well:EnableMouse(true)
-        well:SetScript("OnMouseDown", function() link:SetFocus() end)
+        well:SetScript("OnMouseDown", Guard(function() link:SetFocus() end))
         local close = Style.Button(invite, "Close", "plain", 90)
         close:SetPoint("BOTTOMRIGHT", -16, 14)
-        close:SetScript("OnClick", function() invite:Hide() end)
+        close:SetScript("OnClick", Guard(function() invite:Hide() end))
         invite.link = link
     end
     invite.link:SetText(DISCORD)
@@ -366,9 +368,9 @@ Window.Page("report", function(page)
     box:SetMaxLetters(MAX_TEXT + 300)
     box:SetFont(Style.font, 14, "")
     box:SetTextColor(Style.Color("text"))
-    box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    box:SetScript("OnEscapePressed", Guard(function(self) self:ClearFocus() end))
     well:EnableMouse(true)
-    well:SetScript("OnMouseDown", function() box:SetFocus() end)
+    well:SetScript("OnMouseDown", Guard(function() box:SetFocus() end))
     local hint = Style.Text(well, 13, "muted")
     hint:SetPoint("TOPLEFT", 12, -11)
     hint:SetText("What went wrong, and what were you doing?")
@@ -414,7 +416,7 @@ Window.Page("report", function(page)
     -- And the way there: the invite, to copy.
     local discord = Style.Button(page, "Discord link", "plain", 120)
     discord:SetPoint("LEFT", copy, "RIGHT", 8, 0)
-    discord:SetScript("OnClick", function() Reports.Discord() end)
+    discord:SetScript("OnClick", Guard(function() Reports.Discord() end))
 
     local message
     local function Paint()
@@ -444,15 +446,15 @@ Window.Page("report", function(page)
             status:SetText(IsInGuild() and "" or "Reports travel through your guild. Outside one, use Copy below.")
         end
     end
-    box:SetScript("OnEditFocusGained", Paint)
-    box:SetScript("OnEditFocusLost", Paint)
+    box:SetScript("OnEditFocusGained", Guard(Paint))
+    box:SetScript("OnEditFocusLost", Guard(Paint))
     -- Only your own typing clears what was last said. Copy fills the box itself, and where
     -- the game tells of that a moment later, its "press Ctrl+C" was gone as soon as it showed.
-    box:SetScript("OnTextChanged", function(_, typed)
+    box:SetScript("OnTextChanged", Guard(function(_, typed)
         if typed then message = nil end
         Paint()
-    end)
-    send:SetScript("OnClick", function()
+    end))
+    send:SetScript("OnClick", Guard(function()
         local ok, why = Reports.Submit(box:GetText())
         Reports.justSent = nil
         if not ok then
@@ -463,8 +465,8 @@ Window.Page("report", function(page)
             message = nil
         end
         Paint()
-    end)
-    copy:SetScript("OnClick", function()
+    end))
+    copy:SetScript("OnClick", Guard(function()
         local text = box:GetText()
         if Clean(text) == "" then
             message = "Say what happened first."
@@ -475,6 +477,6 @@ Window.Page("report", function(page)
         box:HighlightText()
         message = "Selected: press Ctrl+C, then paste it into a post in bug-reports on Discord, or an email to " .. EMAIL .. "."
         Paint()
-    end)
+    end))
     page.Refresh = Paint
 end, nil, true)

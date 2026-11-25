@@ -4,6 +4,8 @@
 -- boxes and cards a little, tags, counts, switches and a row of choices all
 -- the way round.
 local addonName, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Compat = ns.Compat
 
 local Style = {}
@@ -341,7 +343,7 @@ function Style.Pill(frame, radius, colorKey, layer, level, inset)
             local tall = frame:GetHeight()
             if type(tall) == "number" and tall > 0 then Lay(math.max(1, tall / 2 - (inset or 0))) end
         end
-        frame:HookScript("OnSizeChanged", Follow)
+        frame:HookScript("OnSizeChanged", Guard(Follow))
         Follow()
     end
     function p:Paint(key, alpha)
@@ -541,10 +543,10 @@ function Style.Opening(frame, from)
     local fade = Step("Alpha", 2, OPEN_TIME)
     fade:SetFromAlpha(0)
     fade:SetToAlpha(1)
-    frame:HookScript("OnShow", function()
+    frame:HookScript("OnShow", Guard(function()
         group:Stop()
         group:Play()
-    end)
+    end))
 
     local closing = frame:CreateAnimationGroup()
     local sink = closing:CreateAnimation("Translation")
@@ -556,10 +558,10 @@ function Style.Opening(frame, from)
     out:SetFromAlpha(1)
     out:SetToAlpha(0)
     local hide, show = frame.Hide, frame.Show
-    closing:SetScript("OnFinished", function()
+    closing:SetScript("OnFinished", Guard(function()
         frame.closing = nil
         hide(frame)
-    end)
+    end))
     function frame:HideNow()
         closing:Stop()
         self.closing = nil
@@ -623,11 +625,11 @@ function Style.Hover(frame, pad, radius)
         local strength = math.min(1, HOVER_LIGHT / own)
         if flat then glow:SetColorTexture(flat[1], flat[2], flat[3], strength) else glow:SetAlpha(strength) end
     end
-    frame:HookScript("OnEnter", function()
+    frame:HookScript("OnEnter", Guard(function()
         Light()
         glow:Show()
-    end)
-    frame:HookScript("OnLeave", function() glow:Hide() end)
+    end))
+    frame:HookScript("OnLeave", Guard(function() glow:Hide() end))
     -- Its alpha changed while it's lit (a dimmed row clicked is drawn whole):
     -- the light keeps its strength.
     if hooksecurefunc and type(frame.SetAlpha) == "function" then
@@ -752,17 +754,17 @@ function Style.ItemLines(order, fn)
     if itemHooked then return end
     itemHooked = true
     if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType then
-        TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
+        TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, Guard(function(tooltip, data)
             -- In a dungeon the item's ID can come hidden; a hidden one is nil here.
             ItemSection(tooltip, Compat.Plain(data and data.id))
-        end)
+        end))
     elseif GameTooltip and GameTooltip.HookScript then
         for _, tip in ipairs({ GameTooltip, ItemRefTooltip }) do
             if tip then
-                tip:HookScript("OnTooltipSetItem", function(tooltip)
+                tip:HookScript("OnTooltipSetItem", Guard(function(tooltip)
                     local _, link = tooltip:GetItem()
                     ItemSection(tooltip, link and tonumber(link:match("item:(%d+)")))
-                end)
+                end))
             end
         end
     end
@@ -802,20 +804,20 @@ end
 function Style.HotArea(owner, tip)
     local hot = CreateFrame("Frame", nil, owner)
     hot:EnableMouse(true)
-    hot:SetScript("OnEnter", function(self)
+    hot:SetScript("OnEnter", Guard(function(self)
         local enter = owner:GetScript("OnEnter")
         if enter then enter(owner) end
         tip(self)
-    end)
-    hot:SetScript("OnLeave", function()
+    end))
+    hot:SetScript("OnLeave", Guard(function()
         local leave = owner:GetScript("OnLeave")
         if leave then leave(owner) end
         GameTooltip:Hide()
-    end)
-    hot:SetScript("OnMouseUp", function(_, button)
+    end))
+    hot:SetScript("OnMouseUp", Guard(function(_, button)
         local click = owner:GetScript("OnClick") or owner:GetScript("OnMouseUp")
         if click then click(owner, button) end
-    end)
+    end))
     return hot
 end
 
@@ -839,13 +841,13 @@ function Style.ItemTip(frame, more, radius, pad)
         hooksecurefunc(GameTooltip, "RebuildFromTooltipInfo", function(tooltip) xpcall(AfterRebuild, ns.Report, tooltip) end)
     end
     frame:EnableMouse(true)
-    frame:SetScript("OnEnter", function(self)
+    frame:SetScript("OnEnter", Guard(function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if self.item then GameTooltip:SetItemByID(self.item) elseif self.spell then GameTooltip:SetSpellByID(self.spell) end
         if more then more(self) end
         GameTooltip:Show()
-    end)
-    frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    frame:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
     Style.Hover(frame, radius and 0 or (pad or 6), radius)
 end
 
@@ -869,7 +871,7 @@ function Style.About(parent, note)
         self.text:SetText(words)
         self:SetWidth(Style.Wide(self.text, 124))
     end
-    b:SetScript("OnEnter", function(self)
+    b:SetScript("OnEnter", Guard(function(self)
         self.text:SetTextColor(Style.Color("text"))
         local words = type(self.note) == "function" and self.note() or self.note
         GameTooltip:SetOwner(self, "ANCHOR_TOPRIGHT")
@@ -881,11 +883,11 @@ function Style.About(parent, note)
             first = false
         end
         GameTooltip:Show()
-    end)
-    b:SetScript("OnLeave", function(self)
+    end))
+    b:SetScript("OnLeave", Guard(function(self)
         self.text:SetTextColor(Style.Color("muted"))
         GameTooltip:Hide()
-    end)
+    end))
     return b
 end
 
@@ -942,12 +944,12 @@ function Style.Button(parent, label, kind, width)
     b.label:SetJustifyH("CENTER")
     b.label:SetText(label)
     b:SetMotionScriptsWhileDisabled(true)
-    b:SetScript("OnEnter", function() b.hover = true; PaintButton(b) end)
-    b:SetScript("OnLeave", function() b.hover = false; PaintButton(b) end)
-    b:SetScript("OnMouseDown", function() b.down = true; PaintButton(b) end)
-    b:SetScript("OnMouseUp", function() b.down = false; PaintButton(b) end)
-    b:SetScript("OnEnable", PaintButton)
-    b:SetScript("OnDisable", PaintButton)
+    b:SetScript("OnEnter", Guard(function() b.hover = true; PaintButton(b) end))
+    b:SetScript("OnLeave", Guard(function() b.hover = false; PaintButton(b) end))
+    b:SetScript("OnMouseDown", Guard(function() b.down = true; PaintButton(b) end))
+    b:SetScript("OnMouseUp", Guard(function() b.down = false; PaintButton(b) end))
+    b:SetScript("OnEnable", Guard(PaintButton))
+    b:SetScript("OnDisable", Guard(PaintButton))
     function b:SetLabel(text) self.label:SetText(text) end
     function b:SetKind(kind)
         self.kind = kind
@@ -997,12 +999,12 @@ function Style.Tabs(parent, items, onPick, width, small)
         b.count = Style.Text(b.badge, small and 10 or 11, "secondary", nil, true)
         b.count:SetPoint("CENTER")
         b.badge:Hide()
-        b:SetScript("OnClick", function()
+        b:SetScript("OnClick", Guard(function()
             bar:Pick(b.key)
             if onPick then onPick(b.key) end
-        end)
-        b:SetScript("OnEnter", function() b.hover = true; Paint(b) end)
-        b:SetScript("OnLeave", function() b.hover = false; Paint(b) end)
+        end))
+        b:SetScript("OnEnter", Guard(function() b.hover = true; Paint(b) end))
+        b:SetScript("OnLeave", Guard(function() b.hover = false; Paint(b) end))
         bar.buttons[i], bar.byKey[b.key] = b, b
     end
     -- Each segment's words, and its number, in the middle of it.
@@ -1089,20 +1091,20 @@ function Style.Scroller(parent, width, height, childWidth, barX, step)
         bar:SetPoint("TOPRIGHT", self, "TOPRIGHT", barX or 0, -(h - size) * at)
     end
     scroll:EnableMouseWheel(true)
-    scroll:SetScript("OnMouseWheel", function(self, delta)
+    scroll:SetScript("OnMouseWheel", Guard(function(self, delta)
         local target = self:GetVerticalScroll() - delta * (step or 60)
         self:SetVerticalScroll(math.max(0, math.min(self:GetVerticalScrollRange(), target)))
         self:Place()
-    end)
+    end))
     -- The list got longer or shorter: keep it in range, and move the bar.
-    scroll:SetScript("OnScrollRangeChanged", function(self)
+    scroll:SetScript("OnScrollRangeChanged", Guard(function(self)
         local range = self:GetVerticalScrollRange() or 0
         if (self:GetVerticalScroll() or 0) > range then self:SetVerticalScroll(range) end
         self:Place()
-    end)
-    scroll:SetScript("OnVerticalScroll", function(self) self:Place() end)
-    scroll:SetScript("OnShow", function(self) self:Place() end)
-    scroll:SetScript("OnHide", function(self) self:Place() end)
+    end))
+    scroll:SetScript("OnVerticalScroll", Guard(function(self) self:Place() end))
+    scroll:SetScript("OnShow", Guard(function(self) self:Place() end))
+    scroll:SetScript("OnHide", Guard(function(self) self:Place() end))
     return scroll, child
 end
 
@@ -1122,9 +1124,9 @@ function Style.CloseButton(parent, size, onClick)
     local function Paint(colorKey)
         for _, t in ipairs(strokes) do t:SetColorTexture(Style.Color(colorKey)) end
     end
-    b:SetScript("OnEnter", function() Paint("text") end)
-    b:SetScript("OnLeave", function() Paint("muted") end)
-    b:SetScript("OnClick", onClick)
+    b:SetScript("OnEnter", Guard(function() Paint("text") end))
+    b:SetScript("OnLeave", Guard(function() Paint("muted") end))
+    b:SetScript("OnClick", Guard(onClick))
     return b
 end
 
@@ -1141,9 +1143,9 @@ function Style.Field(parent, width, numeric)
     e:SetFont(Style.font, 12, "")
     e:SetTextColor(Style.Color("text"))
     if numeric then e:SetNumeric(true); e:SetMaxLetters(3); e:SetJustifyH("CENTER") end
-    e:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    e:SetScript("OnEscapePressed", Guard(function(self) self:ClearFocus() end))
     well:EnableMouse(true)
-    well:SetScript("OnMouseDown", function() e:SetFocus() end)
+    well:SetScript("OnMouseDown", Guard(function() e:SetFocus() end))
     e.well = well
     return e
 end
@@ -1176,21 +1178,21 @@ function Style.Banner(title, line, onClick)
         banner.line:SetPoint("BOTTOMLEFT", mark, "BOTTOMRIGHT", 12, 0)
         banner.line:SetPoint("RIGHT", -14, 0)
         banner.line:SetWordWrap(false)
-        banner:SetScript("OnUpdate", function(self, elapsed)
+        banner:SetScript("OnUpdate", Guard(function(self, elapsed)
             self.age = (self.age or 0) + elapsed
             if self.age >= BANNER_SHOW + BANNER_FADE then
                 self:Hide()
             elseif self.age > BANNER_SHOW then
                 self:SetAlpha(1 - (self.age - BANNER_SHOW) / BANNER_FADE)
             end
-        end)
+        end, "OnUpdate"))
     end
     banner.title:SetText(title)
     banner.line:SetText(line)
-    banner:SetScript("OnClick", function(self)
+    banner:SetScript("OnClick", Guard(function(self)
         if onClick then onClick() end
         self:Hide()
-    end)
+    end))
     banner.age = 0
     banner:SetAlpha(1)
     banner:Show()
@@ -1225,8 +1227,8 @@ function Style.Panel(name, width, height, title)
     Style.Rule(bar, "BOTTOM", "line")
     bar:EnableMouse(true)
     bar:RegisterForDrag("LeftButton")
-    bar:SetScript("OnDragStart", function() f:StartMoving() end)
-    bar:SetScript("OnDragStop", function() f:StopMovingOrSizing() end)
+    bar:SetScript("OnDragStart", Guard(function() f:StartMoving() end))
+    bar:SetScript("OnDragStop", Guard(function() f:StopMovingOrSizing() end))
     f.bar = bar
 
     -- Windows outside the dashboard: jsal.io's j mark, then the window's
@@ -1314,10 +1316,10 @@ function Style.Switch(parent, onChange, quiet)
             self.box:Paint("well", "lineStrong")
         end
     end
-    s:SetScript("OnClick", function(self)
+    s:SetScript("OnClick", Guard(function(self)
         self:SetOn(not self.on)
         if onChange then onChange(self.on) end
-    end)
+    end))
     s:SetOn(false)
     return s
 end

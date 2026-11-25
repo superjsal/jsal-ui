@@ -6,6 +6,8 @@
 -- A route flown before is timed by how long it took then. The flight map's
 -- tooltip says the same time for a place before you take off.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat = ns.Style, ns.Compat
 
 local Flight = ns.NewModule("flight", {
@@ -258,18 +260,18 @@ local function Tile(key)
     t.dot:SetVertexColor(Style.Color("gold"))
     t.dot:SetSize(10, 10)
     t.dot:SetPoint("TOPRIGHT", 3, 3)
-    t:SetScript("OnClick", function()
+    t:SetScript("OnClick", Guard(function()
         place.open()
         PaintGames()
-    end)
-    t:SetScript("OnEnter", function(self)
+    end))
+    t:SetScript("OnEnter", Guard(function(self)
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText(place.label)
         local waiting = ns.Launcher.Waiting(place)
         if waiting then GameTooltip:AddLine(waiting, 0.89, 0.69, 0.29) end
         GameTooltip:Show()
-    end)
-    t:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    t:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
     tiles[key] = t
 end
 
@@ -359,17 +361,17 @@ local function Build()
     land.edges = Style.Border(land, "lineStrong")
     land.label = Style.Text(land, 12, "gold")
     land.label:SetPoint("CENTER")
-    land:SetScript("OnEnter", function(self)
+    land:SetScript("OnEnter", Guard(function(self)
         Style.SetBorder(self.edges, "gold")
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetText("Land at the next flight point")
         GameTooltip:AddLine("The rest of the flight isn't refunded.", 0.6, 0.59, 0.53)
         GameTooltip:Show()
-    end)
-    land:SetScript("OnLeave", function(self)
+    end))
+    land:SetScript("OnLeave", Guard(function(self)
         Style.SetBorder(self.edges, "lineStrong")
         GameTooltip:Hide()
-    end)
+    end))
     land:SetScript("OnClick", ns.Safe(Flight, function()
         if current and not current.early then TaxiRequestEarlyLanding() end
     end))
@@ -383,7 +385,7 @@ local function Build()
     -- A light refresh: the clock and the bar move a few times a second,
     -- the games' dots every couple of seconds.
     local wait, games = 0, 0
-    bar:SetScript("OnUpdate", function(_, elapsed)
+    bar:SetScript("OnUpdate", Guard(function(_, elapsed)
         wait, games = wait - elapsed, games - elapsed
         if wait > 0 then return end
         wait = 0.2
@@ -396,7 +398,7 @@ local function Build()
             games = 2
             PaintGames()
         end
-    end)
+    end, "OnUpdate"))
 end
 
 -- The game's own button for landing early (its vehicle exit button) does what
