@@ -557,10 +557,11 @@ end
 -- Whether a plan has a better piece and every better piece is one only a raid drops (`raid`), so
 -- Gear.Top names none: the slot's better pieces are all for the raids. A better piece with no known
 -- source (`unknown`) is left out of the count: the raid piece is the only one there is to point at.
+-- So is one that asks a standing or a PvP rank you don't have (`unmet`): it's no way to go either.
 function Gear.OnlyRaidsBetter(plan)
     local found = false
     for _, o in ipairs(plan and plan.options or {}) do
-        if o.better and not o.unknown then
+        if o.better and not o.unknown and not o.unmet then
             if not o.raid then return false end
             found = true
         end
@@ -977,90 +978,99 @@ function Gear.Requires(id)
     return id and requires.by[id] or nil
 end
 
--- Where you stand, read from the game when first asked and kept until its events say it may have
+-- Where you stand, as the game answers: kept once it has answered, until its events say it may have
 -- changed (Gear.StandingMoved), so nothing is asked of the game while a page paints. `factions` by
 -- ID, each { reaction (1 Hated to 8 Exalted, as the game counts), name }; `rank` your PvP rank, the
--- higher of the one you hold and the highest you've reached (0 for none). False where the game has
--- no way to ask: nothing is judged on that, and a piece reads as it did before.
-local stand = { factions = {} }
--- Forever's PvP rank is a renown track of a faction of its own (the game's PVP_RANK_POINTS_FACTION_ID),
--- and its words are numbered from Rank_1 in the game's list of ranks: a piece's rank 1 is that one.
-local PVP_RANK_FACTION = 2800
+-- higher of the one you hold and the highest you've reached (0 for none). An empty answer (the game
+-- has no data for it yet, as right after logging in, or no way to ask) is never kept: it's asked
+-- again the next moment it's wanted and on the events below, and until then what the piece asks is
+-- "not known yet": it reads as it did before, never as out of reach. Only a real answer below what
+-- a piece asks puts it out of reach. `asked`: what was wanted, answered or not; `tried`: when an
+-- empty answer came, so one moment's pass asks once.
+local stand = { factions = {}, asked = {}, tried = {} }
+-- Forever's PvP rank is a renown track of a faction of its own, the game's
+-- Constants.MajorFactionsConsts.PVP_RANK_POINTS_FACTION_ID (2800 in its API documentation, the
+-- number used only where the game has no such constant); its words are numbered from Rank_1 in the
+-- game's list of ranks, so a piece's rank 1 is that one.
+local function RankFaction()
+    local consts = Constants and Constants.MajorFactionsConsts
+    return tonumber(consts and consts.PVP_RANK_POINTS_FACTION_ID) or 2800
+end
 local RANK_1 = (Enum and Enum.PvPRanks and Enum.PvPRanks.Rank_1) or 5
--- The standing of a faction you've never met, as you'd start with most: Neutral.
-local NEUTRAL = 4
 local function Plain(v)
     local C = ns.Compat
     if C and C.Plain then return C.Plain(v) end
     return v
 end
+-- A faction's standing as the game gives it, nil for no answer.
 local function ReadFaction(id)
     local get = C_Reputation and C_Reputation.GetFactionDataByID
-    if not get then return false end
+    if not get then return nil end
     local ok, data = pcall(get, id)
     data = ok and type(data) == "table" and data or nil
     local reaction = data and tonumber(Plain(data.reaction)) or nil
-    local name = data and Plain(data.name) or nil
-    -- A faction you've never met: the game may give nothing for it, or nothing to stand on.
-    if not reaction or reaction < 1 then reaction = NEUTRAL end
+    if not reaction or reaction < 1 or reaction > 8 then return nil end
+    local name = Plain(data.name)
     return { reaction = reaction, name = type(name) == "string" and name ~= "" and name or nil }
 end
+-- Your PvP rank as the game gives it, nil when neither of its answers came.
 local function ReadRank()
     local life = GetPVPLifetimeStats
     local renown = C_MajorFactions and C_MajorFactions.GetMajorFactionProgressionInfo
-    if not (life or renown) then return false end
-    local most = 0
+    local most
     if life then
         local ok, _, highest = pcall(life)
         highest = ok and tonumber(Plain(highest)) or nil
-        if highest and highest >= RANK_1 then most = highest - RANK_1 + 1 end
+        if highest then most = highest >= RANK_1 and (highest - RANK_1 + 1) or 0 end
     end
     if renown then
-        local ok, info = pcall(renown, PVP_RANK_FACTION)
+        local ok, info = pcall(renown, RankFaction())
         local now = ok and type(info) == "table" and tonumber(Plain(info.renownLevel)) or nil
-        if now and now > most then most = now end
+        if now and now > (most or -1) then most = now end
     end
     return most
 end
-local heardStand
-local function Listen()
-    if heardStand or not CreateFrame then return end
-    heardStand = CreateFrame("Frame")
-    for _, event in ipairs({ "UPDATE_FACTION", "PLAYER_PVP_RANK_CHANGED", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED" }) do
-        pcall(heardStand.RegisterEvent, heardStand, event)
-    end
-    heardStand:SetScript("OnEvent", Guard(function() Gear.StandingMoved() end))
-end
+-- A moment, to ask an unanswered thing once a pass.
+local function Moment() return GetTime and GetTime() or 0 end
 local function Faction(id)
-    if stand.factions[id] == nil then
-        Listen()
-        stand.factions[id] = ReadFaction(id)
-    end
-    return stand.factions[id] or nil
+    local f = stand.factions[id]
+    if f then return f end
+    stand.asked[id] = true
+    local now = Moment()
+    if stand.tried[id] == now then return nil end
+    f = ReadFaction(id)
+    if f then stand.factions[id] = f else stand.tried[id] = now end
+    return f
 end
 local function Rank()
-    if stand.rank == nil then
-        Listen()
-        stand.rank = ReadRank()
-    end
-    return stand.rank or nil
+    if stand.rank then return stand.rank end
+    stand.rankAsked = true
+    local now = Moment()
+    if stand.rankTried == now then return nil end
+    stand.rank = ReadRank()
+    if not stand.rank then stand.rankTried = now end
+    return stand.rank
 end
 
 -- The game says a standing or your rank may have moved (UPDATE_FACTION comes with every bit of
--- reputation): a second later the factions read so far and the rank are read again, and only a
--- change makes the plans again. `now`: at once, saying whether anything changed.
+-- reputation), or you've come into the world (its data may only now be there): a second later
+-- everything wanted so far is asked again, and only a change makes the plans again. An empty answer
+-- leaves a real one kept before as it was. `now`: at once, saying whether anything changed.
 local looking = false
 local function Look()
     looking = false
     local changed = false
-    for id, was in pairs(stand.factions) do
-        local now = ReadFaction(id)
-        if (now and now.reaction) ~= (was and was.reaction) or (now and now.name) ~= (was and was.name) then changed = true end
-        stand.factions[id] = now
+    for id in pairs(stand.asked) do
+        local now, was = ReadFaction(id), stand.factions[id]
+        if now and not (was and was.reaction == now.reaction and was.name == now.name) then
+            stand.factions[id], changed = now, true
+        end
+        stand.tried[id] = nil
     end
-    if stand.rank ~= nil then
+    if stand.rankAsked then
         local now = ReadRank()
-        if now ~= stand.rank then stand.rank, changed = now, true end
+        if now and now ~= stand.rank then stand.rank, changed = now, true end
+        stand.rankTried = nil
     end
     if changed then
         Gear.PlansChanged()
@@ -1070,11 +1080,19 @@ local function Look()
 end
 function Gear.StandingMoved(now)
     if now then return Look() end
-    if looking then return end
+    if looking or not (next(stand.asked) or stand.rankAsked) then return end
     looking = true
     local C = ns.Compat
     if C and C.After then C.After(1, Look) else Look() end
 end
+-- Heard from the start, so a standing the game had no data for at the first ask is asked again as
+-- soon as you're in the world: with nothing wanted yet, an event does nothing.
+local heardStand = CreateFrame("Frame")
+for _, event in ipairs({ "UPDATE_FACTION", "PLAYER_PVP_RANK_CHANGED", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED",
+                         "PLAYER_ENTERING_WORLD" }) do
+    pcall(heardStand.RegisterEvent, heardStand, event)
+end
+heardStand:SetScript("OnEvent", Guard(function() Gear.StandingMoved() end))
 
 -- The game's own words, in your language and your character's form of them: a standing's
 -- ("FACTION_STANDING_LABEL6", Honored) and a PvP rank's ("PVP_RANK_8_1"). Kept once read; nil where
@@ -1103,7 +1121,7 @@ local function RankWord(rank)
 end
 
 -- Whether you have each part of what a piece asks: the standing, then the rank; nil for a part it
--- doesn't ask, or the game can't say.
+-- doesn't ask, or the game hasn't answered for.
 local function Has(need)
     local hasStanding, hasRank
     if need.faction then
@@ -1118,7 +1136,7 @@ local function Has(need)
 end
 
 -- Whether a piece (an entry, or its ID) asks a standing or a PvP rank the game says you don't have:
--- one you can't get now. False for one that asks nothing, or where the game can't say.
+-- one you can't get now. False for one that asks nothing, or what the game hasn't answered for yet.
 function Gear.OutOfReach(e)
     local need = Gear.Requires(type(e) == "table" and e.id or e)
     if not need then return false end
@@ -1129,7 +1147,8 @@ end
 -- What a piece asks, as its line in the Gear plan says it, and whether you have it: "Honored with
 -- Silverwing Sentinels", true; "Honored with Stormpike Guard", false (the line puts "Needs" before
 -- it); "PvP rank Master Sergeant". The part you don't have, where there's one; a faction the game
--- gives no name for, its standing alone. Nil for a piece that asks nothing.
+-- gives no name for, its standing alone. Nil for a piece that asks nothing, and for one the game
+-- hasn't answered for: then its line reads as before, with nothing said either way.
 function Gear.NeedText(id)
     local need = Gear.Requires(id)
     if not need then return nil end
@@ -1141,9 +1160,10 @@ function Gear.NeedText(id)
         standing = (f and f.name) and (word .. " with " .. f.name) or word
     end
     if need.rank then rank = "PvP rank " .. RankWord(need.rank) end
-    if hasRank == false and hasStanding ~= false then return rank, false end
-    if standing then return standing, hasStanding ~= false end
-    return rank, hasRank ~= false
+    if hasStanding == false then return standing, false end
+    if hasRank == false then return rank, false end
+    if (need.faction and hasStanding == nil) or (need.rank and hasRank == nil) then return nil end
+    return standing or rank, true
 end
 
 -- Where you stand against what a piece asks, for its tooltip, when you don't have it: "Not yet:
