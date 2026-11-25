@@ -1545,7 +1545,9 @@ function Professions.ForkPick(fork, pick)
 end
 
 -- The road's steps with a fork's way `taken` (its place in `fork.ways`; left out, the way marked taken) in
--- place of its stretch; and its totals and stopping point, as Plan gives them.
+-- place of its stretch; and its totals and stopping point, as Plan gives them. A way that goes on with the
+-- recipe the road was making when the ways part (Runecloth Cuffs to 285 before Venomspew Gloves) is one step
+-- of it with the one before, not two stops of the same recipe side by side.
 function Professions.ForkRoad(line, fork, taken)
     local way = fork.ways[taken]
     if not way then
@@ -1554,7 +1556,19 @@ function Professions.ForkRoad(line, fork, taken)
     way = way or fork.ways[1]
     local steps = {}
     for _, step in ipairs(fork.before) do steps[#steps + 1] = step end
-    for _, step in ipairs(way.steps) do steps[#steps + 1] = step end
+    for i, step in ipairs(way.steps) do
+        local last = steps[#steps]
+        if i == 1 and last and last.recipe == step.recipe and last.to == step.from and not last.tool and not step.tool
+            and last.exact and step.exact then
+            local exact, spread = last.exact + step.exact, (last.spread or 0) + (step.spread or 0)
+            local crafts = math.ceil(exact - 0.01)
+            steps[#steps] = { from = last.from, to = step.to, recipe = step.recipe, exact = exact, spread = spread, crafts = crafts,
+                              safe = math.max(crafts, math.ceil(exact + 1.2816 * math.sqrt(spread) - 0.01)),
+                              learn = last.learn, buy = last.buy }
+        else
+            steps[#steps + 1] = step
+        end
+    end
     for _, step in ipairs(fork.after) do steps[#steps + 1] = step end
     local totals = Totals(line, steps)
     return steps, totals, fork.stuck
