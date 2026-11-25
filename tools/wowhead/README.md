@@ -26,6 +26,12 @@ keeps what it has read; they confirm it, and running the same script again carri
      shield's Wowhead tooltip, every shield in the game's Item table (white ones too), into
      `data/gear/wowhead-shields.json`. It keeps what it read as it goes and carries on if run again;
      `--all` reads them all afresh. Then `build_gear.py` again (it says how many shields' block it wrote).
+   - **What a bought piece asks (about 2,000 tooltips, about an hour, no browser):** a vendor's piece
+     can need a faction standing, a PvP piece a rank, and some tooltips say the piece came from Season of
+     Discovery and may not be in Forever; Wowhead's lists say none of it. `python -I tools/wowhead/requires.py`
+     reads the tooltip of every piece sold by a vendor or for PvP, and the eight Emboldened Seals, into
+     `data/gear/wowhead-requires.json`. It carries on if run again; `--all` reads them all afresh. Then
+     `build_gear.py` again (it says how many need a standing or a rank, and names each piece it left out).
 2. **Where the placeless set pieces drop (91 item pages at level 50, about 15 minutes):**
    - A drop Wowhead names no one place for (the dungeon set bracers and belts drop from ordinary
      creatures in several dungeons) takes its dungeons from its own page's "Dropped by" list, for

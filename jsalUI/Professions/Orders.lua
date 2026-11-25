@@ -87,6 +87,16 @@ function Orders.BindsWhy(spell, maker)
     return ("%s binds to whoever makes it, so a guildmate couldn't hand it to you."):format(name)
 end
 
+-- How many of a list of orders for you could be accepted: those that bind to whoever makes them
+-- stay listed but can't be, so counts of what you can make leave them out.
+function Orders.Acceptable(list)
+    local n = 0
+    for _, o in ipairs(list) do
+        if not Orders.Binds(o.spell) then n = n + 1 end
+    end
+    return n
+end
+
 -- Whether this character knows a recipe, as its profession window last showed.
 function Orders.CanMake(spell)
     local all = type(ns.char.professions) == "table" and ns.char.professions or {}
