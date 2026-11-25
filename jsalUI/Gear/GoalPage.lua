@@ -686,7 +686,10 @@ local function SlotList(view, rowH, onPick, bare)
                             r.gain:SetText("estimate")
                             r.gain:SetTextColor(Style.Color("muted"))
                         end
-                        r.lines[#r.lines + 1] = "An estimate by your weights: WoWSims' piece for this slot is the other faction's."
+                        local only = row.estimate == "made" and row.base and Goal.MadeOnly and Goal.MadeOnly(row.base.id)
+                        r.lines[#r.lines + 1] = only
+                            and ("An estimate by your weights: WoWSims' piece for this slot binds when made, for %s only."):format(only.name)
+                            or "An estimate by your weights: WoWSims' piece for this slot is the other faction's."
                     elseif row.share and row.share <= 0 and row.base and row.base.id == row.goal.id then
                         r.gain:SetText("sims' pick")
                         r.gain:SetTextColor(Style.Color("muted"))
@@ -1070,7 +1073,8 @@ local function Runs(view, width, height, onUse, onAdd, onBack, note)
                 used = used + 1
                 local r = Piece(used)
                 local from = Goal.From(row.goal.e)
-                r:Set(row, stage, row.label .. " · " .. from.text, nil, from.kind == "crafted" and orders)
+                -- A craft that binds when made can't be ordered: it would bind to the guildmate who makes it.
+                r:Set(row, stage, row.label .. " · " .. from.text, nil, from.kind == "crafted" and not from.bound and orders)
                 r.rule:SetShown(k > 1)
                 r:ClearAllPoints()
                 r:SetPoint("TOPLEFT", 0, -(y + (k - 1) * PIECE_H))
