@@ -17,6 +17,11 @@ local CraftProfit = ns.NewModule("craftprofit", {
     options = {
         { key = "road", title = "Price the road to the next rank", default = true,
           note = "The profession panel's road picks the cheapest way to each point by what its materials cost at these prices, instead of a rough worth of them." },
+        -- Off to start: the road is the cheapest way in what you buy unless you ask it to count sales.
+        { key = "sell", title = "Count what your crafts sell for", default = false,
+          note = ("The road also counts what each craft brings back when sold: a vendor's price for every one, and a recent "
+              .. "auction price less the 5%% cut for the first %d of each item. Not what the road uses itself, nor what's bound "
+              .. "to you. Needs Price the road on."):format(Professions.AUCTION_COPIES) },
     },
 })
 ns.CraftProfit = CraftProfit

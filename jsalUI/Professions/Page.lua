@@ -323,6 +323,7 @@ Window.Page("professions", function(page)
     local function LayRoad(y, plan, note, o)
         roadHead.title:SetText(("YOUR ROAD TO %d"):format(o.cap))
         roadHead.note:SetText(note)
+        if o.capped then Road.SayRoad(roadHead.note, plan, width - Style.Wide(roadHead.title, 160) - 24) end
         roadHead:ClearAllPoints()
         roadHead:SetPoint("TOPLEFT", 0, -y)
         roadHead:Show()
