@@ -359,7 +359,11 @@ local function PaintNearLines(lines, slotRows, plans, chosen, P)
             elseif plan.twoHand then
                 r.name:SetText(MUTED .. "Taken by your two-hander|r")
             else
-                r.name:SetText(MUTED .. (plan.waiting > 0 and "Checking..." or "Nothing better yet") .. "|r")
+                -- A level 60's every better piece is one only raids drop (Gear.Top leaves those out):
+                -- it says so, not that nothing is better.
+                local raidsOnly = (UnitLevel("player") or 1) >= 60 and G.OnlyRaidsBetter(plan)
+                r.name:SetText(MUTED .. (plan.waiting > 0 and "Checking..."
+                    or raidsOnly and "Better only in raids" or "Nothing better yet") .. "|r")
             end
             -- The name as wide as it's written, up to the column of what it adds.
             r.name:SetWidth(0)
