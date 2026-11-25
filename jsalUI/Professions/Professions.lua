@@ -264,6 +264,10 @@ local priced, seen, whole
 -- Set by Plan for Crafting profit's Leveling tab (`how.every`): the road may take every recipe you can
 -- get, none that waits on a long cooldown, and a priced step is judged by its cost a point alone.
 local every = false
+-- Set by Plan for a way on from where the Professions page's road forks (Fork): "coin" opens the patterns
+-- bought at the auction house, "standing" the ones a vendor sells for a standing; neither takes a recipe that
+-- waits on a long cooldown, as `every` doesn't.
+local opening
 
 -- A wait longer than this, in seconds, is a long one: Mooncloth's four days, the Arcanite transmute's
 -- two. The elemental transmutes' 23 hours and the quick ones (an hour, minutes) aren't.
@@ -319,7 +323,7 @@ Professions.Barred = Barred
 -- (Mooncloth from Felcloth would be one every four days).
 local function Maker(line, item)
     local recipe = MadeBy(line, item)
-    if recipe and every and LongWait(recipe) then return nil end
+    if recipe and (every or opening) and LongWait(recipe) then return nil end
     return recipe
 end
 
@@ -486,7 +490,7 @@ local plainWorth, everyWorth = {}, {}
 local function ItemWeight(line, item, depth)
     local key = (depth or 0) == 0 and priced and seen and item
     if key and seen[key] then return seen[key] end
-    local worths = every and everyWorth or plainWorth
+    local worths = (every or opening) and everyWorth or plainWorth
     local plain = (depth or 0) == 0 and not priced and worths[line]
     if plain and plain[item] then return plain[item] end
     local rough = Data.vendor[item] or (Data.value and Data.value[item]) or 100
@@ -631,7 +635,7 @@ local everyWeight = {}
 local function Weight(line, recipe)
     if priced then
         if seen[recipe] then return seen[recipe] end
-    elseif every then
+    elseif every or opening then
         if everyWeight[recipe] then return everyWeight[recipe] end
     elseif recipe.weight then
         return recipe.weight
@@ -642,7 +646,7 @@ local function Weight(line, recipe)
     end
     if priced then
         seen[recipe] = w
-    elseif every then
+    elseif every or opening then
         everyWeight[recipe] = w
     else
         recipe.weight = w
@@ -838,6 +842,19 @@ function Professions.Gettable(recipe, faction)
     return how == 3 and Data.patterns ~= nil and Data.patterns[recipe.spell] ~= nil
 end
 
+-- Whether a recipe you don't know is open to one way on from a fork in the Professions page's road: a pattern a
+-- vendor of your side sells for coin alone, as on the road anywhere; and for "coin", a dropped pattern bought
+-- at the auction house (Data.patterns: not bound when picked up), or for "standing", one a vendor of your side
+-- sells for coin and a standing (RecipeSourceText.Asks). Never one only the other side's vendors sell.
+function Professions.Opens(recipe, kind, faction)
+    local how = recipe.how
+    if how ~= 2 and how ~= 3 then return false end
+    if how == 2 and Professions.Buyable(recipe.spell, faction) then return true end
+    if kind == "coin" then return how == 3 and Data.patterns ~= nil and Data.patterns[recipe.spell] ~= nil end
+    local sources = ns.RecipeSourceText
+    return kind == "standing" and sources ~= nil and sources.Asks ~= nil and sources.Asks(recipe.spell, faction) ~= nil
+end
+
 -- How many of a recipe the bags hold enough for.
 function Professions.CanMake(recipe)
     local most
@@ -929,6 +946,30 @@ local function AddTools(line, steps, known, held)
     return out
 end
 
+-- Each material's total over a road's steps (by their `crafts`), and a bolt or bar you're short of adds what
+-- it's made from: the first result, then those it adds.
+local function Totals(line, steps)
+    local totals = {}
+    for _, step in ipairs(steps) do
+        for _, reagent in ipairs(step.recipe.reagents) do
+            totals[reagent.item] = (totals[reagent.item] or 0) + reagent.count * step.crafts
+        end
+    end
+    local made = {}
+    for item, need in pairs(totals) do
+        local recipe = Makes(line, item)
+        local short = need - Compat.ItemCount(item, true)
+        if recipe and short > 0 then
+            local times = math.ceil(short / math.max(1, recipe.makes or 1))
+            for _, reagent in ipairs(recipe.reagents) do
+                made[reagent.item] = (made[reagent.item] or 0) + reagent.count * times
+            end
+        end
+    end
+    for item, need in pairs(made) do totals[item] = (totals[item] or 0) + need end
+    return totals, made
+end
+
 -- The road from skill to target. known(spell) says whether a recipe is
 -- learned; trainer recipes can be learned along the way, and a pattern a
 -- vendor sells for coin can be bought (it counts as half again as costly,
@@ -963,6 +1004,7 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
     local pricing = Priced() or (how.priced == true and ns.ItemPrices ~= nil)
     priced, seen, whole = pricing, pricing and {} or nil, {}
     every = how.every == true
+    opening = (how.open == "coin" or how.open == "standing") and how.open or nil
     selling = pricing and sell == true
     local tally = selling or (pricing and how.tally == true)
     copies = math.max(0, math.floor(tonumber(how.copies) or Professions.AUCTION_COPIES))
@@ -994,7 +1036,8 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
     -- Counting sales, the road keeps a step in hand of its own, so turning the option off gives
     -- back the road as it was without it.
     local slot = selling and ("sell" .. line) or line
-    local hand = hands and type(hands[slot]) == "table" and hands[slot] or nil
+    -- A fork's way starts from no step in hand: the page's road keeps its own.
+    local hand = not opening and hands and type(hands[slot]) == "table" and hands[slot] or nil
     local held
     if hand and type(hand.to) == "number" and hand.to > skill then
         for _, recipe in ipairs(recipes) do
@@ -1011,7 +1054,6 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
             if tool and not known(tool.spell) then toolFrom[recipe] = math.max(toolFrom[recipe] or 0, tool.learn) end
         end
     end
-    local totals = {}
     -- What's in your bags and bank comes off a craft's cost until the road has used it up: by
     -- the rough worth nearly all of it, priced only the auction house's cut (LetOff). Not
     -- counting, it's all bought.
@@ -1030,10 +1072,18 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
     local gettable = {}
     local function Open(recipe, mine, at)
         if (toolFrom[recipe] or 0) > at then return false end
-        if every and Barred(recipe) then return false end
+        if (every or opening) and Barred(recipe) then return false end
         if mine then return true end
         if Professions.Needs(recipe) or recipe.learn > at then return false end
         if recipe.how == 1 then return true end
+        if opening then
+            local can = gettable[recipe]
+            if can == nil then
+                can = Professions.Opens(recipe, opening, faction)
+                gettable[recipe] = can
+            end
+            return can
+        end
         if every then
             local can = gettable[recipe]
             if can == nil then
@@ -1046,11 +1096,11 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
     end
     -- A recipe whose pattern is got, not learned at a trainer; and what that costs, looked up once a road.
     local function Fetched(recipe)
-        return recipe.how == 2 or (every and recipe.how == 3)
+        return recipe.how == 2 or ((every or opening) and recipe.how == 3)
     end
     local costs = {}
     local function Pattern(recipe)
-        if not every then return PatternPrice(recipe.spell) end
+        if not (every or opening) then return PatternPrice(recipe.spell) end
         local cost = costs[recipe]
         if cost == nil then
             cost = PatternCost(recipe) or false
@@ -1257,23 +1307,8 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
         step.crafts = math.ceil(step.exact - 0.01)
         -- Enough for nine tries in ten: the average and 1.28 spreads more.
         step.safe = math.max(step.crafts, math.ceil(step.exact + 1.2816 * math.sqrt(step.spread) - 0.01))
-        for _, reagent in ipairs(step.recipe.reagents) do
-            totals[reagent.item] = (totals[reagent.item] or 0) + reagent.count * step.crafts
-        end
     end
-    -- A bolt or bar you're short of adds what it's made from.
-    local made = {}
-    for item, need in pairs(totals) do
-        local recipe = Makes(line, item)
-        local short = need - Compat.ItemCount(item, true)
-        if recipe and short > 0 then
-            local times = math.ceil(short / math.max(1, recipe.makes or 1))
-            for _, reagent in ipairs(recipe.reagents) do
-                made[reagent.item] = (made[reagent.item] or 0) + reagent.count * times
-            end
-        end
-    end
-    for item, need in pairs(made) do totals[item] = (totals[item] or 0) + need end
+    local totals, made = Totals(line, steps)
     -- Counting sales, or adding them up: each step's two numbers, gold spent on materials and gold
     -- back, and the road's.
     -- Copies the road's own steps use as a material are kept back (`kept`), as many as they use; the
@@ -1332,8 +1367,94 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
         ns.char.roadHand = hands or {}
         ns.char.roadHand[slot] = inHand
     end
-    selling, sales, inside, copies, every = false, nil, nil, Professions.AUCTION_COPIES, false
+    selling, sales, inside, copies, every, opening = false, nil, nil, Professions.AUCTION_COPIES, false, nil
     return steps, totals, s < target and s or nil, made, sale
+end
+
+-- A fork in the Professions page's road. From the first step that takes a recipe with a long wait in it (the
+-- Mooncloth Robe: four days a Mooncloth), or from where the road stops short, a way on by the patterns
+-- bought at the auction house too, where that takes the road at least as far: the way that needs no
+-- standing. Where patterns a vendor sells for a standing make the same stretch (that way's first step), the
+-- road forks there into the two, which meet again at its end, and after it is that first way's road again.
+-- Nowhere else does the road change: with no second way, it's as Plan has it.
+-- `steps` and `stuck` are what Plan gave for the other arguments. Nil where there's no fork; else { from, to,
+-- before (the road's steps up to `from`), ways, after (the steps from `to` on), stuck, key }: `ways` holds
+-- the two ways from `from` to `to` (the first needs no standing), each { steps, cost (copper, nil where a
+-- price isn't known), crafts, needs = { { standing, faction, vendor } }, standings (how many factions) };
+-- `key` is which stretch it is, so a way picked is dropped when the stretch changes.
+function Professions.Fork(line, skill, target, known, breakAt, steps, stuck)
+    if line == MINING or not Data or not Professions.Recipes(line) then return nil end
+    local from, cut
+    for i, step in ipairs(steps) do
+        if not step.recipe.vein and Barred(step.recipe) then
+            from, cut = step.from, i
+            break
+        end
+    end
+    if not from then from, cut = stuck, #steps + 1 end
+    if not from or from >= target or from < skill then return nil end
+    local coin = { Professions.Plan(line, from, target, known, breakAt, false, { keep = false, open = "coin" }) }
+    local tail, reach = coin[1], coin[3] or target
+    if #tail == 0 or reach < (stuck or target) then return nil end
+    -- The stretch: the way on's first step (with a rod it needs first).
+    local last
+    for i, step in ipairs(tail) do
+        if not step.tool then last = i break end
+    end
+    if not last or tail[last].to <= from then return nil end
+    local to = tail[last].to
+    local other = Professions.Plan(line, from, to, known, breakAt, false, { keep = false, open = "standing" })
+    if #other == 0 or other[#other].to < to then return nil end
+    local faction = Compat.Faction() or nil
+    local sources = ns.RecipeSourceText
+    local price = ns.CraftProfit and ns.CraftProfit.running and ns.CraftProfit.CraftPrice
+    local function Way(list)
+        local way = { steps = list, cost = price and 0 or nil, crafts = 0, needs = {}, standings = 0 }
+        local seenFaction = {}
+        for _, step in ipairs(list) do
+            local recipe = step.recipe
+            way.crafts = way.crafts + step.crafts
+            local each = way.cost and not recipe.vein and price(recipe) or nil
+            way.cost = each and (way.cost + each * step.crafts) or nil
+            if step.buy then
+                local pattern = PatternCost(recipe)
+                way.cost = (way.cost and pattern) and (way.cost + pattern) or nil
+                local least, with, who
+                if sources and sources.Asks then least, with, who = sources.Asks(recipe.spell, faction) end
+                if least then
+                    way.needs[#way.needs + 1] = { standing = least, faction = with, vendor = who }
+                    -- Factions by their ID; one the data doesn't name counts by its vendor.
+                    local id = with or ("vendor " .. tostring(who and who.id))
+                    if not seenFaction[id] then
+                        seenFaction[id] = true
+                        way.standings = way.standings + 1
+                    end
+                end
+            end
+        end
+        return way
+    end
+    local stretch, after = {}, {}
+    for i, step in ipairs(tail) do
+        if i <= last then stretch[#stretch + 1] = step else after[#after + 1] = step end
+    end
+    local ways = { Way(stretch), Way(other) }
+    if ways[2].standings == 0 then return nil end
+    local before = {}
+    for i = 1, cut - 1 do before[i] = steps[i] end
+    -- The stretch is known by where its ways meet: the same as you go along it, though its start moves with you.
+    return { from = from, to = to, before = before, ways = ways, after = after, stuck = coin[3], key = tostring(to) }
+end
+
+-- The road's steps with a fork's way `taken` (1 or 2) in place of its stretch; and its totals and stopping
+-- point, as Plan gives them.
+function Professions.ForkRoad(line, fork, taken)
+    local steps = {}
+    for _, step in ipairs(fork.before) do steps[#steps + 1] = step end
+    for _, step in ipairs((fork.ways[taken] or fork.ways[1]).steps) do steps[#steps + 1] = step end
+    for _, step in ipairs(fork.after) do steps[#steps + 1] = step end
+    local totals = Totals(line, steps)
+    return steps, totals, fork.stuck
 end
 
 -- Crafting profit's Leveling tab's two roads, each as Plan's results in a list: the cheapest to buy,
