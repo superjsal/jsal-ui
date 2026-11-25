@@ -7,6 +7,8 @@
 -- stands in for the class, pet or weapon trainer's window, with a Train
 -- button on each spell.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Training, Window = ns.Style, ns.Compat, ns.Training, ns.Window
 
 local Panel = ns.NewModule("trainingpanel", {
@@ -124,13 +126,13 @@ local function Row()
         r.price:SetJustifyH("RIGHT")
         r.line = Style.Rule(r, "BOTTOM", "line")
         r:EnableMouse(true)
-        r:SetScript("OnEnter", function(self)
+        r:SetScript("OnEnter", Guard(function(self)
             if not self.spellID then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetSpellByID(self.spellID)
             GameTooltip:Show()
-        end)
-        r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end))
+        r:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         Style.Hover(r, 6)
         -- Standing in for the trainer, a spell you can learn has its own
         -- Train button, and "skip" under its name; a skipped one, Unskip.
@@ -140,8 +142,8 @@ local function Row()
         r.skip = CreateFrame("Button", nil, r)
         r.skip:SetSize(44, 18)
         r.skip.text = Style.Text(r.skip, 12, "muted")
-        r.skip:SetScript("OnEnter", function(self) self.text:SetTextColor(Style.Color("gold")) end)
-        r.skip:SetScript("OnLeave", function(self) self.text:SetTextColor(Style.Color("muted")) end)
+        r.skip:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
+        r.skip:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("muted")) end))
         -- A spell's name, and that it's new or its rank. `tall`: on two
         -- lines, the name over the rest, as a row with a Train button is.
         function r:Lay(spell, tall, nameW)
@@ -202,13 +204,13 @@ local function Glyph(i)
     g.rank = Style.Text(g, 11, "text", "OVERLAY", true, true)
     g.rank:SetPoint("CENTER", g.back, "CENTER", 0, 0)
     g:EnableMouse(true)
-    g:SetScript("OnEnter", function(self)
+    g:SetScript("OnEnter", Guard(function(self)
         if not self.spellID then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetSpellByID(self.spellID)
         GameTooltip:Show()
-    end)
-    g:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    g:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
     glyphs[i] = g
     return g
 end
@@ -313,7 +315,7 @@ local function Build()
     panel.map:SetHeight(28)
     panel.open = Style.Button(panel, "Open planner", "primary", 100)
     panel.open:SetHeight(28)
-    panel.open:SetScript("OnClick", function() Window.Open("training") end)
+    panel.open:SetScript("OnClick", Guard(function() Window.Open("training") end))
     panel.train = Style.Button(panel, "Train all", "primary", 100)
     panel.train:SetHeight(32)
     -- Beside Open planner, at a trainer: what Train all leaves out.
@@ -459,7 +461,7 @@ local function Conceal(frame)
         cover = CreateFrame("Frame", nil, UIParent)
         cover:EnableMouse(true)
         cover:EnableMouseWheel(true)
-        cover:SetScript("OnMouseWheel", function() end)
+        cover:SetScript("OnMouseWheel", Guard(function() end))
     end
     cover:ClearAllPoints()
     cover:SetAllPoints(frame)
@@ -669,7 +671,7 @@ local function Foot(y, data, count, cost)
     end
     panel.train:SetLabel(count > 0 and (("Train all %d"):format(count) .. (cost > 0 and ("  ·  " .. Compat.Money(cost)) or "")) or "Train all")
     panel.train:SetEnabled(count > 0)
-    panel.train:SetScript("OnClick", function() TrainAll(skippedIDs, skippedNames) end)
+    panel.train:SetScript("OnClick", Guard(function() TrainAll(skippedIDs, skippedNames) end))
     panel.train:SetWidth(inner)
     -- A weapon master with nothing of yours to teach: no Train all.
     if count == 0 and context == "weapons" then
@@ -856,7 +858,7 @@ local function Paint()
         panel.open:SetWidth(half)
         Place(panel.map, y)
         Place(panel.open, y, PAD + half + 8)
-        panel.map:SetScript("OnClick", pin)
+        panel.map:SetScript("OnClick", Guard(pin))
     else
         panel.open:SetWidth(WIDTH - PAD * 2)
         Place(panel.open, y)
@@ -900,7 +902,7 @@ PaintTrainer = function(data, now, nowCost, nextLevel, nextList, nextCost, nextH
         r.price:ClearAllPoints()
         r.price:SetPoint("RIGHT", r.train, "LEFT", -8, 0)
         r.train:Show()
-        r.train:SetScript("OnClick", function() TrainOne(spell) end)
+        r.train:SetScript("OnClick", Guard(function() TrainOne(spell) end))
         -- "skip" goes after the tag or the rank, on the line under the name.
         local fresh = r.new:IsShown()
         r.skip.text:ClearAllPoints()
@@ -916,10 +918,10 @@ PaintTrainer = function(data, now, nowCost, nextLevel, nextList, nextCost, nextH
             r.skip:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -1)
         end
         r.skip:Show()
-        r.skip:SetScript("OnClick", function()
+        r.skip:SetScript("OnClick", Guard(function()
             Training.Skip(spell.id, true)
             xpcall(Paint, ns.Report)
-        end)
+        end))
         y = y + TALL_H
     end
     if #now > TRAIN_ROWS then
@@ -949,10 +951,10 @@ PaintTrainer = function(data, now, nowCost, nextLevel, nextList, nextCost, nextH
         panel.skipped.sign:SetText(showSkipped and "-" or "+")
         panel.skipped.text:SetText(("%d skipped"):format(#skipped))
         panel.skipped.act:SetText(showSkipped and "hide" or "show")
-        panel.skipped:SetScript("OnClick", function()
+        panel.skipped:SetScript("OnClick", Guard(function()
             showSkipped = not showSkipped
             xpcall(Paint, ns.Report)
-        end)
+        end))
         Place(panel.skipped, y)
         y = y + 24
         if showSkipped then
@@ -971,10 +973,10 @@ PaintTrainer = function(data, now, nowCost, nextLevel, nextList, nextCost, nextH
                 r.skip:ClearAllPoints()
                 r.skip:SetPoint("RIGHT")
                 r.skip:Show()
-                r.skip:SetScript("OnClick", function()
+                r.skip:SetScript("OnClick", Guard(function()
                     Training.Skip(spell.id, false)
                     xpcall(Paint, ns.Report)
-                end)
+                end))
                 y = y + ROW_H
             end
         end
@@ -1124,17 +1126,17 @@ local function Hook()
             hooked[frame] = true
             -- Drawn a moment later, outside the game's own showing of the
             -- window, so nothing of ours runs inside it.
-            frame:HookScript("OnShow", function()
+            frame:HookScript("OnShow", Guard(function()
                 Compat.After(0, function() OpenBeside(frame) end)
-            end)
-            frame:HookScript("OnHide", function()
+            end))
+            frame:HookScript("OnHide", Guard(function()
                 if dismissed == frame then dismissed = nil end
                 if concealed and concealed.frame == frame then Reveal() end
                 if anchor == frame and panel then
                     panel:Hide()
                     anchor = nil
                 end
-            end)
+            end))
             if frame:IsShown() then OpenBeside(frame) end
         end
     end
@@ -1152,7 +1154,7 @@ function Panel:OnEnable()
     -- asked for a repaint of its own: Train all for ten spells read your spells, every saved
     -- trainer and the whole panel thirty times over.
     local queued = false
-    events:SetScript("OnEvent", function(_, event)
+    events:SetScript("OnEvent", Guard(function(_, event)
         if event == "ADDON_LOADED" then
             Hook()
         elseif panel and panel:IsShown() and not queued then
@@ -1162,7 +1164,7 @@ function Panel:OnEnable()
                 Refresh()
             end)
         end
-    end)
+    end))
     self.events = events
     -- A visit just saved has prices and levels the first paint didn't.
     if ns.TrainerPrices then ns.TrainerPrices.OnSaved = Refresh end

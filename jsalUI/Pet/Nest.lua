@@ -2,6 +2,8 @@
 -- the pen, an egg kept warm in the nest, the companion that tended it
 -- coming to visit, and the farewell when one settles in the paddock.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Rules, Pet = ns.Style, ns.Compat, ns.PetRules, ns.Pet
 local inner = Pet.inner
 local ui = inner.ui
@@ -429,21 +431,21 @@ function Pet.PaintNest(s)
         n:SetSize(84, 88)
         n:SetPoint("BOTTOMLEFT", N.x + 22, N.y)
         n:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-        n:SetScript("OnClick", function(_, button)
+        n:SetScript("OnClick", Guard(function(_, button)
             if button == "RightButton" then return Pet.NestOut() end
             Pet.lifting = nil
             ui.said = Pet.TendLine(Pet.State())
             Refresh()
-        end)
-        n:SetScript("OnEnter", function(self)
+        end))
+        n:SetScript("OnEnter", Guard(function(self)
             if not self.egg then return end
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:SetText(self.egg)
             GameTooltip:AddLine(Pet.TendLine(Pet.State()) or "", 1, 1, 1, true)
             GameTooltip:AddLine("Right-click: take it out of the nest.", 0.6, 0.59, 0.53, true)
             GameTooltip:Show()
-        end)
-        n:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end))
+        n:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         -- The front rim again, over whoever is in the nest (the hatchling
         -- as it hatches, or asleep in its bed): the companion is a frame, so
         -- it's drawn over everything the pen itself draws.
@@ -459,7 +461,7 @@ function Pet.PaintNest(s)
         ui.hatchButton = Style.Button(ui.pen, "Hatch", "primary", 96)
         ui.hatchButton:SetPoint("TOP", 0, -30)
         ui.hatchButton:SetFrameLevel(50)
-        ui.hatchButton:SetScript("OnClick", function() Pet.HatchNest() end)
+        ui.hatchButton:SetScript("OnClick", Guard(function() Pet.HatchNest() end))
     end
     -- While it's hatching (Pet.Hatching), there's no button, and once the
     -- egg has gone it stays gone.
@@ -669,10 +671,10 @@ function Pet.PaintFarewell()
         f.keep:SetJustifyH("LEFT")
         f.go = Style.Button(f, "Continue", "primary", 110)
         f.go:SetPoint("BOTTOMRIGHT", -16, 14)
-        f.go:SetScript("OnClick", function()
+        f.go:SetScript("OnClick", Guard(function()
             Pet.farewell = nil
             Refresh()
-        end)
+        end))
     end
     local record = it.record
     f.head:SetText((record.name .. " has settled in the paddock"):upper())

@@ -1,6 +1,8 @@
 -- The /jsal dashboard: a title bar, the side menu and one page at a time.
 -- Each page is built the first time it opens.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat = ns.Style, ns.Compat
 
 local Window = {}
@@ -108,14 +110,14 @@ local function Dress(b, text, width, gold)
     local label = Style.Text(b, gold and 13 or 11, gold and "onGold" or "text", nil, true)
     label:SetPoint("CENTER")
     label:SetText(text)
-    b:SetScript("OnEnter", function()
+    b:SetScript("OnEnter", Guard(function()
         fill:SetColorTexture(Style.Color(lit))
         Style.SetBorder(edges, gold and "goldHover" or "gold")
-    end)
-    b:SetScript("OnLeave", function()
+    end))
+    b:SetScript("OnLeave", Guard(function()
         fill:SetColorTexture(Style.Color(rest))
         Style.SetBorder(edges, gold and "gold" or "lineStrong")
-    end)
+    end))
     return b
 end
 
@@ -220,13 +222,13 @@ local function MenuButton(menu, page)
         Stroke(6, 1.5):SetPoint("TOPRIGHT")
         Stroke(1.5, 6):SetPoint("TOPRIGHT")
     end
-    b:SetScript("OnClick", function() Window.Press(page.key) end)
-    b:SetScript("OnMouseDown", function() Window.Hold(page.key) end)
-    b:SetScript("OnEnter", function()
+    b:SetScript("OnClick", Guard(function() Window.Press(page.key) end))
+    b:SetScript("OnMouseDown", Guard(function() Window.Hold(page.key) end))
+    b:SetScript("OnEnter", Guard(function()
         b.label:SetTextColor(Style.Color("text"))
         b.bg:Show()
-    end)
-    b:SetScript("OnLeave", PaintMenu)
+    end))
+    b:SetScript("OnLeave", Guard(PaintMenu))
     page.button = b
 end
 
@@ -273,11 +275,11 @@ local function Build()
     Style.Rule(bar, "BOTTOM", "line")
     bar:EnableMouse(true)
     bar:RegisterForDrag("LeftButton")
-    bar:SetScript("OnDragStart", function() frame:StartMoving() end)
-    bar:SetScript("OnDragStop", function()
+    bar:SetScript("OnDragStart", Guard(function() frame:StartMoving() end))
+    bar:SetScript("OnDragStop", Guard(function()
         frame:StopMovingOrSizing()
         SavePosition()
-    end)
+    end))
 
     -- jsal.io's mark, then the wordmark, as in the site's top bar, then the
     -- open page's name after a thin divider.
@@ -308,10 +310,10 @@ local function Build()
     if ns.Unlock and ns.Unlock.Open then
         local unlock = Dress(CreateFrame("Button", nil, bar), "Unlock", 72)
         unlock:SetPoint("RIGHT", reload, "LEFT", -6, 0)
-        unlock:SetScript("OnClick", function()
+        unlock:SetScript("OnClick", Guard(function()
             frame:Hide()
             ns.Unlock.Open()
-        end)
+        end))
     end
 
     -- The menu: entries in their groups from the top; the bottom entries
@@ -477,7 +479,7 @@ function Window.Watch(label)
     local fps = GetFramerate and GetFramerate() or 0
     if not (fps > 0) then return nil end
     local usual, longest, gone, spent = 1000 / fps, 0, 0, {}
-    watcher:SetScript("OnUpdate", function(self, elapsed)
+    watcher:SetScript("OnUpdate", Guard(function(self, elapsed)
         elapsed = elapsed or 0
         longest, gone = math.max(longest, elapsed * 1000), gone + elapsed
         if gone < WATCH_FOR then return end
@@ -488,7 +490,7 @@ function Window.Watch(label)
                 if spent[part[1]] then ns.NoteTime("Opening " .. label .. ": " .. part[2], spent[part[1]]) end
             end
         end
-    end)
+    end, "OnUpdate"))
     return spent
 end
 
@@ -559,10 +561,10 @@ end
 -- secure button, so the dashboard closes here.
 local combat = CreateFrame("Frame")
 combat:RegisterEvent("PLAYER_REGEN_DISABLED")
-combat:SetScript("OnEvent", function()
+combat:SetScript("OnEvent", Guard(function()
     -- At once, not faded: once the fight has begun it can't be hidden.
     if frame and frame:IsShown() then (frame.HideNow or frame.Hide)(frame) end
-end)
+end))
 
 -- Whether a page is on screen: the dashboard's current page, or a page's
 -- own window.

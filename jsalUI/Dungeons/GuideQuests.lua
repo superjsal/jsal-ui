@@ -1,5 +1,7 @@
 -- The Dungeon guide's Quests tab: the dungeon's quests by where they start, a chain as a card of its steps.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style = ns.Style
 
 local function QuestDone(id)
@@ -49,7 +51,7 @@ function ns.DungeonGuide.Quests(guide, Kit)
 
     local function QuestTip(frame)
         frame:EnableMouse(true)
-        frame:SetScript("OnEnter", function(self)
+        frame:SetScript("OnEnter", Guard(function(self)
             if not self.quest then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetHyperlink(("quest:%d"):format(self.quest))
@@ -59,11 +61,11 @@ function ns.DungeonGuide.Quests(guide, Kit)
                 GameTooltip:AddLine(("Click to pin %s on your map"):format(self.spot[2]), 0.89, 0.69, 0.29)
             end
             GameTooltip:Show()
-        end)
-        frame:SetScript("OnMouseUp", function(self, button)
+        end))
+        frame:SetScript("OnMouseUp", Guard(function(self, button)
             if button == "LeftButton" and self.spot then Starts.Pin(self.spot) end
-        end)
-        frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end))
+        frame:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         Style.Hover(frame)
     end
 
@@ -121,12 +123,12 @@ function ns.DungeonGuide.Quests(guide, Kit)
         h.link:SetPoint("RIGHT", -10, 0)
         h.link:SetText("show on map")
         -- Each click pins the next stop, round again after the last.
-        h:SetScript("OnClick", function(self)
+        h:SetScript("OnClick", Guard(function(self)
             local stops = self.stops
             if not (stops and stops[1]) then return end
             self.at = (self.at or 0) % #stops + 1
             Starts.Pin(stops[self.at].spot, #stops > 1 and (" (stop %d of %d: click again for the next)"):format(self.at, #stops) or nil)
-        end)
+        end))
         Q.heads[i] = h
         return h
     end
@@ -177,12 +179,12 @@ function ns.DungeonGuide.Quests(guide, Kit)
         c.own = OwnMark(c)
         c.own:SetPoint("LEFT", c.count, "RIGHT", 10, 0)
         c.own:EnableMouse(true)
-        c.own:SetScript("OnEnter", function(self)
+        c.own:SetScript("OnEnter", Guard(function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText("Every step is this dungeon's quest")
             GameTooltip:Show()
-        end)
-        c.own:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end))
+        c.own:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         c.every = Style.Text(c, 11, "muted")
         c.every:SetPoint("LEFT", c.own, "RIGHT", 6, 0)
         c.every:SetText("every step")
@@ -377,7 +379,7 @@ function ns.DungeonGuide.Quests(guide, Kit)
             line.rest:SetPoint("RIGHT", 0, 0)
             line.count = Style.Text(line, 13, "text", nil, true)
             line.count:SetPoint("RIGHT", line.rest, "LEFT", 0, 0)
-            line:SetScript("OnClick", function() guide.OpenQuests() end)
+            line:SetScript("OnClick", Guard(function() guide.OpenQuests() end))
             Style.Hover(line, 6)
             Q.line = line
         end

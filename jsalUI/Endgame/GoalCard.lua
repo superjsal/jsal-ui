@@ -5,6 +5,8 @@
 -- carry the item's tooltip; a click on one goes where it's got (Go, below), and a dungeon's name opens its guide.
 -- The facts are GoalFacts.lua's.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Window = ns.Style, ns.Compat, ns.Window
 
 local PAD, ROAD_H, LIST_GAP, LINE, TALL = 16, 147, 24, 22, 36
@@ -100,18 +102,18 @@ local function Pic(parent, size)
     f.icon:SetPoint("BOTTOMRIGHT", -1, 1)
     f.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     f:EnableMouse(true)
-    f:SetScript("OnEnter", function(self)
+    f:SetScript("OnEnter", Guard(function(self)
         if not self.item then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetItemByID(self.item)
         if self.piece then GameTooltip:AddLine(GOES[Target(self.piece)], Style.Color("muted")) end
         GameTooltip:Show()
-    end)
-    f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    f:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
     -- A piece's picture goes where its line does.
-    f:SetScript("OnMouseUp", function(self, button)
+    f:SetScript("OnMouseUp", Guard(function(self, button)
         if self.piece and (button == nil or button == "LeftButton") then Go(self.piece) end
-    end)
+    end))
     function f:Item(id, q, piece)
         self.item, self.piece = id, piece
         self.icon:SetTexture(Compat.ItemIcon(id))
@@ -150,12 +152,12 @@ function ns.EndgameGoal(parent, width)
     open.text:SetText("Open Gear plan")
     open:SetSize(Style.Wide(open.text, 100), 20)
     open:SetPoint("TOPRIGHT", -PAD, -10)
-    open:SetScript("OnEnter", function(self) self.text:SetTextColor(Style.Color("text")) end)
-    open:SetScript("OnLeave", function(self) self.text:SetTextColor(Style.Color("gold")) end)
-    open:SetScript("OnClick", function()
+    open:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("text")) end))
+    open:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
+    open:SetScript("OnClick", Guard(function()
         if ns.Gear then ns.Gear.openAt60 = true end
         Window.Open("gear")
-    end)
+    end))
 
     local name = Style.Text(card, 18, "text", nil, true)
     name:SetPoint("TOPLEFT", PAD, -42)
@@ -220,7 +222,7 @@ function ns.EndgameGoal(parent, width)
         r.right = Style.Text(r, 12, "muted")
         r.right:SetPoint("TOPRIGHT", 0, -4)
         r.right:SetJustifyH("RIGHT")
-        r:SetScript("OnEnter", function(self)
+        r:SetScript("OnEnter", Guard(function(self)
             if self.item then
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:SetItemByID(self.item)
@@ -230,12 +232,12 @@ function ns.EndgameGoal(parent, width)
             elseif self.dungeon then
                 self.name:SetTextColor(Style.Color("gold"))
             end
-        end)
-        r:SetScript("OnLeave", function(self)
+        end))
+        r:SetScript("OnLeave", Guard(function(self)
             GameTooltip:Hide()
             if self.dungeon then self.name:SetTextColor(Style.Color("text")) end
-        end)
-        r:SetScript("OnClick", function(self)
+        end))
+        r:SetScript("OnClick", Guard(function(self)
             if self.piece then
                 Go(self.piece)
             elseif self.dungeon and ns.Dungeons then
@@ -246,7 +248,7 @@ function ns.EndgameGoal(parent, width)
                 if ns.Gear then ns.Gear.openAt60 = true end
                 Window.Open("gear")
             end
-        end)
+        end))
         -- A line that goes somewhere is lit faintly under the pointer, as the addon's rows are.
         Style.Hover(r)
         rows[i] = r

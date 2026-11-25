@@ -3,6 +3,8 @@
 -- another spot turns yellow; a letter not in the word turns grey. The same
 -- board plays the Guild Word, which can be five to eight letters long.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Games = ns.Style, ns.Compat, ns.Games
 
 local DailyWord = ns.NewModule("dailyword", {
@@ -442,14 +444,14 @@ local function Build()
             local enter = Cell(keyboard, WIDE_KEY, KEY_H, 11)
             enter.letter:SetText("ENTER")
             enter:SetPoint("TOPLEFT", x, y)
-            enter:SetScript("OnClick", function() Submit(); input:SetFocus() end)
+            enter:SetScript("OnClick", Guard(function() Submit(); input:SetFocus() end))
             x = x + WIDE_KEY + 4
         end
         for i = 1, count do
             local letter = letters:sub(i, i)
             local key = Cell(keyboard, KEY_W, KEY_H, 14)
             key:SetPoint("TOPLEFT", x, y)
-            key:SetScript("OnClick", function() TypeKey(letter) end)
+            key:SetScript("OnClick", Guard(function() TypeKey(letter) end))
             keys[letter] = key
             x = x + KEY_W + 4
         end
@@ -457,12 +459,12 @@ local function Build()
             local back = Cell(keyboard, WIDE_KEY, KEY_H, 11)
             back.letter:SetText("BACK")
             back:SetPoint("TOPLEFT", x, y)
-            back:SetScript("OnClick", function()
+            back:SetScript("OnClick", Guard(function()
                 -- The last letter, whole: one typed in another alphabet is more than one byte.
                 local typed = input:GetText()
                 input:SetText(ns.CutLetters(typed, ns.Letters(typed) - 1))
                 input:SetFocus()
-            end)
+            end))
         end
     end
 
@@ -485,17 +487,17 @@ local function Build()
     end
     shareButton = Style.Button(result, "Share to guild", "primary", 150)
     shareButton:SetPoint("TOPRIGHT", result, "TOP", -4, -50)
-    shareButton:SetScript("OnClick", function()
+    shareButton:SetScript("OnClick", Guard(function()
         if not IsInGuild() then return Say("Join a guild to share.") end
         for _, line in ipairs(ShareLines((Current()))) do Compat.SendChat(line, "GUILD") end
         shareButton:SetEnabled(false)
-    end)
+    end))
     local icons = Style.Button(result, "Play Icon Guess", "plain", 150)
     icons:SetPoint("TOPLEFT", result, "TOP", 4, -50)
-    icons:SetScript("OnClick", function()
+    icons:SetScript("OnClick", Guard(function()
         frame:Hide()
         ns.IconGuess.Open()
-    end)
+    end))
 
     -- Typing goes to an invisible edit box, so the game keeps the keyboard
     -- only while this window is open and focused.
@@ -506,7 +508,7 @@ local function Build()
     input:SetSize(1, 1)
     input:SetPoint("TOPLEFT")
     input:SetAlpha(0)
-    input:SetScript("OnTextChanged", function(self)
+    input:SetScript("OnTextChanged", Guard(function(self)
         local text = self:GetText()
         local _, answer = Current()
         local clean = (text:lower():gsub("[^a-z]", "")):sub(1, #answer)
@@ -517,13 +519,13 @@ local function Build()
         if (Current()).finished then return end
         current, notice = clean, nil
         Paint()
-    end)
-    input:SetScript("OnEnterPressed", Submit)
-    input:SetScript("OnEscapePressed", function() frame:Hide() end)
+    end))
+    input:SetScript("OnEnterPressed", Guard(Submit))
+    input:SetScript("OnEscapePressed", Guard(function() frame:Hide() end))
 
-    frame:SetScript("OnShow", function() input:SetFocus() end)
-    frame:SetScript("OnHide", function() input:ClearFocus() end)
-    frame:SetScript("OnMouseDown", function() input:SetFocus() end)
+    frame:SetScript("OnShow", Guard(function() input:SetFocus() end))
+    frame:SetScript("OnHide", Guard(function() input:ClearFocus() end))
+    frame:SetScript("OnMouseDown", Guard(function() input:SetFocus() end))
 end
 
 local function Show(word)

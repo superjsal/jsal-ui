@@ -5,6 +5,8 @@
 -- dungeon with the pieces left for you there, most first, then what isn't from a run. It's
 -- built the first time it's opened, and painted only while it shows.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Window = ns.Style, ns.Compat, ns.Window
 local Gear, Goal = ns.Gear, ns.GearGoal
 
@@ -92,9 +94,9 @@ local function Words(parent, text, onClick)
     b.text:SetPoint("RIGHT")
     b.text:SetText(text)
     b:SetSize(Style.Wide(b.text, #text * 7), 20)
-    b:SetScript("OnEnter", function(self) self.text:SetTextColor(Style.Color("text")) end)
-    b:SetScript("OnLeave", function(self) self.text:SetTextColor(Style.Color("gold")) end)
-    b:SetScript("OnClick", onClick)
+    b:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("text")) end))
+    b:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
+    b:SetScript("OnClick", Guard(onClick))
     return b
 end
 
@@ -213,7 +215,7 @@ local function SetsMenu(parent, act)
     menu:Hide()
     -- Put away with the page under it (Near your level picked, the window closed): it doesn't come back
     -- with the page, holding what it held then.
-    menu:SetScript("OnHide", function(self) if self:IsShown() then self:Hide() end end)
+    menu:SetScript("OnHide", Guard(function(self) if self:IsShown() then self:Hide() end end))
     local lines = {}
     local function Line(i)
         if lines[i] then return lines[i] end
@@ -231,11 +233,11 @@ local function SetsMenu(parent, act)
         b.rule:SetPoint("BOTTOMRIGHT", b, "TOPRIGHT", -6, MENU_GAP / 2)
         -- Under the pointer a line lights; the set you're on stays gold, a shade lighter, and Delete
         -- stays red. (The menu opens under the pill, where the pointer already is.)
-        b:SetScript("OnEnter", function(self)
+        b:SetScript("OnEnter", Guard(function(self)
             if self.what then self.text:SetTextColor(Style.Color(LIT[self.tone] or "text")) end
-        end)
-        b:SetScript("OnLeave", function(self) self.text:SetTextColor(Style.Color(self.tone or "secondary")) end)
-        b:SetScript("OnClick", function(self)
+        end))
+        b:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color(self.tone or "secondary")) end))
+        b:SetScript("OnClick", Guard(function(self)
             if not self.what then return end
             if self.what == "delete" and not self.sure then
                 self.sure = true
@@ -247,17 +249,17 @@ local function SetsMenu(parent, act)
             if self.what == "rename" then return menu:Rename(self.key) end
             menu:Hide()
             act(self.what, self.key)
-        end)
+        end))
         lines[i] = b
         return b
     end
     local field = Style.Field(menu, MENU_W - 28)
     field.well:Hide()
-    field:SetScript("OnEnterPressed", function(self)
+    field:SetScript("OnEnterPressed", Guard(function(self)
         act("rename", menu.renaming, self:GetText())
         menu:Hide()
-    end)
-    field:SetScript("OnEscapePressed", function() menu:Hide() end)
+    end))
+    field:SetScript("OnEscapePressed", Guard(function() menu:Hide() end))
     -- Whether a set's new name is being typed in it.
     function menu:Typing() return field.well:IsShown() and true or false end
     function menu:Rename(key)
@@ -333,7 +335,7 @@ local function Hero(view, width, onStage, onCost, onSets, onDraft)
     local function Act(words, kind, w, what)
         local b = Style.Button(card, words, kind, w)
         b:SetHeight(24)
-        b:SetScript("OnClick", function() onDraft(what) end)
+        b:SetScript("OnClick", Guard(function() onDraft(what) end))
         b:Hide()
         return b
     end
@@ -561,7 +563,7 @@ local function SlotList(view, rowH, onPick, bare)
         r.bar:SetWidth(2)
         r.bar:SetColorTexture(Style.Color("gold"))
         r.bar:Hide()
-        r:SetScript("OnMouseUp", function(self) if self.pickable then onPick(self.index) end end)
+        r:SetScript("OnMouseUp", Guard(function(self) if self.pickable then onPick(self.index) end end))
         r.index = i
         list.rows[i] = r
     end
@@ -944,9 +946,9 @@ local function Runs(view, width, height, onUse, onAdd, onBack, note)
         addBox.hint = Style.Text(addBox.well, 12, "muted")
         addBox.hint:SetPoint("LEFT", 8, 0)
         addBox.hint:SetText("Add an item: its ID, a link or a Wowhead URL")
-        addBox:SetScript("OnTextChanged", function(self) addBox.hint:SetShown(self:GetText() == "" and not self:HasFocus()) end)
-        addBox:SetScript("OnEditFocusGained", function() addBox.hint:Hide() end)
-        addBox:SetScript("OnEditFocusLost", function(self) addBox.hint:SetShown(self:GetText() == "") end)
+        addBox:SetScript("OnTextChanged", Guard(function(self) addBox.hint:SetShown(self:GetText() == "" and not self:HasFocus()) end))
+        addBox:SetScript("OnEditFocusGained", Guard(function() addBox.hint:Hide() end))
+        addBox:SetScript("OnEditFocusLost", Guard(function(self) addBox.hint:SetShown(self:GetText() == "") end))
         addSaid = Style.Text(choiceCard, 12, "gold")
         local function Add()
             local said = onAdd(addBox:GetText())
@@ -956,8 +958,8 @@ local function Runs(view, width, height, onUse, onAdd, onBack, note)
         local addButton = Style.Button(choiceCard, "Add", "plain", 70)
         addButton:SetHeight(26)
         addButton:SetPoint("LEFT", addBox.well, "RIGHT", 8, 0)
-        addButton:SetScript("OnClick", Add)
-        addBox:SetScript("OnEnterPressed", Add)
+        addButton:SetScript("OnClick", Guard(Add))
+        addBox:SetScript("OnEnterPressed", Guard(Add))
         -- Shift-clicking an item while the box has the cursor puts its link there.
         Style.TakesLinks(addBox, Gear)
         col.addBox = addBox

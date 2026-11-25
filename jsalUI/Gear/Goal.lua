@@ -793,6 +793,13 @@ function Goal.OwnSet(key)
 end
 
 local function Changed() Gear.PlansChanged() end
+-- The plans' stamp, read as an ask (Gear.Stamp): with the Gear plan off and this part on, what's
+-- kept on it here (Home's and Endgame's cards, the set's estimates, the drop alert's list) still
+-- follows a piece put on.
+local function PlanStamp()
+    if Gear.Stamp then return Gear.Stamp() end
+    return Gear.planStamp
+end
 
 -- A new set from `ids` (copied; nil for an empty one), named `name` or "My set" and the
 -- lowest number no set of yours has; its key, which is never used again.
@@ -911,7 +918,7 @@ end
 local light
 local function LightEstimate(i, ids)
     local spec = Gear.Spec()
-    local stamp = Gear.planStamp .. ":" .. tostring(spec)
+    local stamp = PlanStamp() .. ":" .. tostring(spec)
     if not (light and light.stamp == stamp) then
         local weights = Gear.Weights(spec)
         if not (weights and ns.GearData) then return nil end
@@ -981,8 +988,9 @@ end
 -- the drop alert: worked out again only when the plans change.
 local wantedStamp, wanted
 function Goal.Wanted(id)
-    if wantedStamp ~= Gear.planStamp then
-        wantedStamp, wanted = Gear.planStamp, {}
+    local stamp = PlanStamp()
+    if wantedStamp ~= stamp then
+        wantedStamp, wanted = stamp, {}
         local ids = Goal.ChosenSet()
         for i, n in ipairs(ids or {}) do
             local equip = SET_EQUIP[i]
@@ -1008,7 +1016,7 @@ end
 local summary, summaryKey
 function Goal.Summary()
     local keptChoice = ns.char and type(ns.char.prebis) == "table" and ns.char.prebis or {}
-    local key = table.concat({ Gear.planStamp, Gear.Spec(), tostring(keptChoice.build), tostring(keptChoice.base),
+    local key = table.concat({ PlanStamp(), Gear.Spec(), tostring(keptChoice.build), tostring(keptChoice.base),
                                tostring(keptChoice.cheap) }, ":")
     if summaryKey == key then return summary end
     summaryKey, summary = key, nil
@@ -1271,7 +1279,8 @@ end
 -- spec alone leaves every spec's kept goal good, and any other move makes them all out of date.
 local goalStamp, seenStamp = 0, nil
 local function Stamp()
-    if Gear.planStamp ~= seenStamp then goalStamp, seenStamp = goalStamp + 1, Gear.planStamp end
+    local stamp = PlanStamp()
+    if stamp ~= seenStamp then goalStamp, seenStamp = goalStamp + 1, stamp end
     return goalStamp
 end
 local setSpec = Gear.SetSpec

@@ -17,6 +17,8 @@
 -- leaves that child with no place, shown and not drawn. A piece's spot is
 -- jsal.ui's alone to set: its own drag, and this Unlock Mode.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Compat, Style = ns.Compat, ns.Style
 
 local Unlock = {}
@@ -390,14 +392,14 @@ local function Mover(piece)
     m.tab.text:SetPoint("LEFT", 7, 0)
     m.tab.text:SetText(Name(piece))
     m.tab:SetWidth((m.tab.text:GetStringWidth() or 60) + 14)
-    m:SetScript("OnMouseDown", function(self, button)
+    m:SetScript("OnMouseDown", Guard(function(self, button)
         if button ~= "LeftButton" then return end
         Pick(self)
         local scale = UIParent:GetEffectiveScale()
         local cx, cy = GetCursorPosition()
         dragging = { m = self, dx = cx / scale - self.left, dy = cy / scale - self.bottom }
-    end)
-    m:SetScript("OnMouseUp", function(self, button)
+    end))
+    m:SetScript("OnMouseUp", Guard(function(self, button)
         if button == "RightButton" then
             Pick(self)
             return Unlock.Undo(self.piece.key)
@@ -408,7 +410,7 @@ local function Mover(piece)
             guideV:Hide()
             guideH:Hide()
         end
-    end)
+    end))
     return m
 end
 
@@ -477,18 +479,18 @@ local function Build()
     movers = {}
 
     -- Dragging: the picked piece follows the pointer, snapping as it goes.
-    overlay:SetScript("OnUpdate", function()
+    overlay:SetScript("OnUpdate", Guard(function()
         if not dragging then return end
         local scale = UIParent:GetEffectiveScale()
         local cx, cy = GetCursorPosition()
         Unlock.Drop(dragging.m.piece.key, cx / scale - dragging.dx, cy / scale - dragging.dy, IsShiftKeyDown and IsShiftKeyDown(), false)
-    end)
-    overlay:SetScript("OnHide", function()
+    end, "OnUpdate"))
+    overlay:SetScript("OnHide", Guard(function()
         if dragging then Keep(dragging.m) end
         dragging = nil
         if panel then panel:Hide() end
         Unstage()
-    end)
+    end))
 
     -- The panel: what to do, the picked piece's numbers, two switches, and Done.
     panel = CreateFrame("Frame", nil, overlay)
@@ -526,11 +528,11 @@ local function Build()
         e:SetJustifyH("CENTER")
         -- Applied before the box lets go: letting go repaints the boxes with
         -- the numbers as they were, so reading them after would undo the typing.
-        e:SetScript("OnEnterPressed", function(self)
+        e:SetScript("OnEnterPressed", Guard(function(self)
             if picked then apply() end
             self:ClearFocus()
-        end)
-        e:SetScript("OnEditFocusLost", function() if Paint then Paint() end end)
+        end))
+        e:SetScript("OnEditFocusLost", Guard(function() if Paint then Paint() end end))
         e.label = l
         return e
     end
@@ -559,15 +561,15 @@ local function Build()
     -- The picked piece back to where jsal.ui first puts it.
     panel.reset = Style.Button(panel, "Reset piece", "plain", 110)
     panel.reset:SetPoint("BOTTOMRIGHT", -246, 16)
-    panel.reset:SetScript("OnClick", function() if picked then Unlock.Reset(picked.piece.key) end end)
+    panel.reset:SetScript("OnClick", Guard(function() if picked then Unlock.Reset(picked.piece.key) end end))
     local undo = Style.Button(panel, "Undo all", "plain", 110)
     undo:SetPoint("BOTTOMRIGHT", -126, 16)
-    undo:SetScript("OnClick", function()
+    undo:SetScript("OnClick", Guard(function()
         for key in pairs(movers) do Unlock.Undo(key) end
-    end)
+    end))
     local done = Style.Button(panel, "Done", "primary", 96)
     done:SetPoint("BOTTOMRIGHT", -20, 16)
-    done:SetScript("OnClick", function() Unlock.Close() end)
+    done:SetScript("OnClick", Guard(function() Unlock.Close() end))
 end
 
 Paint = function()
@@ -635,4 +637,4 @@ ns.Command("unlock", function() Unlock.Open() end)
 -- let some pieces be moved in combat.
 local fights = CreateFrame("Frame")
 fights:RegisterEvent("PLAYER_REGEN_DISABLED")
-fights:SetScript("OnEvent", function() if Unlock.IsOpen() then Unlock.Close() end end)
+fights:SetScript("OnEvent", Guard(function() if Unlock.IsOpen() then Unlock.Close() end end))

@@ -302,13 +302,59 @@ end
 -- Notes a time however short: the parts of something ns.Timed found slow.
 ns.NoteTime = NoteSlow
 
+-- The guards made (ns.Guard's and ns.Safe's), so a handler already guarded isn't wrapped again.
+local guarded = setmetatable({}, { __mode = "k" })
+-- An OnUpdate is called every frame whatever it did the frame before. After it has errored this
+-- many frames in a row its errors stop going to BugSack and the error list, until it runs clean
+-- once: the error is the same each frame, and handing it on sixty times a second costs time every
+-- frame for nothing. A click, an event or a timer hands on every error (the error list keeps a
+-- repeat as one entry and counts it).
+local MISSES = 20
+-- Each OnUpdate guard's errors in a row, by guard, so two frames given one function count apart.
+local missed = setmetatable({}, { __mode = "k" })
+
+local function Back(ok, ...)
+    if ok then return ... end
+end
+-- The error handler for an OnUpdate past MISSES: the error is dropped, not handed on.
+local function Quiet() end
+local function Ticked(guard, ok, ...)
+    if ok then
+        if missed[guard] then missed[guard] = nil end
+        return ...
+    end
+    local n = missed[guard] or 0
+    if n < MISSES then missed[guard] = n + 1 end
+end
+
+-- Wraps a script or timer jsal.ui hands the game, once, where it's set: an error in it is caught
+-- and goes to BugSack and the error list (which keeps a repeat as one entry and counts it), and
+-- the handler runs again next time as before, so one bad moment can't break the rest of its
+-- window or stop the handlers hooked after it. `script` is "OnUpdate" for one the game calls
+-- every frame: it is always called, and only its reporting rests (MISSES). Every argument goes
+-- on (xpcall takes them in the game, as for ns.Safe) and every value comes back; a call makes no
+-- table, function or string.
+function ns.Guard(fn, script)
+    if type(fn) ~= "function" or guarded[fn] then return fn end
+    local guard
+    if script == "OnUpdate" then
+        guard = function(...)
+            return Ticked(guard, xpcall(fn, (missed[guard] or 0) < MISSES and Report or Quiet, ...))
+        end
+    else
+        guard = function(...) return Back(xpcall(fn, Report, ...)) end
+    end
+    guarded[guard] = true
+    return guard
+end
+
 -- Wraps a module's event handler or callback in the same guard, and notes a
 -- slow call by the module and, for an event, the event's name. The arguments
 -- go straight to xpcall, which takes them in the game (Blizzard's own code
 -- calls it so): a table and a function made on every call came to about 230
 -- bytes, and the throttled OnUpdates come through here every frame.
 function ns.Safe(module, fn)
-    return function(...)
+    local safe = function(...)
         if module.failed then return end
         local started = debugprofilestop()
         local ok, err = xpcall(fn, Report, ...)
@@ -319,6 +365,8 @@ function ns.Safe(module, fn)
             NoteSlow(type(event) == "string" and event:find("^[%u_]+$") and (name .. ", " .. event) or name, took)
         end
     end
+    guarded[safe] = true
+    return safe
 end
 
 local function PrintSlow()

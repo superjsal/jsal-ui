@@ -4,6 +4,8 @@
 -- their stats come from the game; "better" is each stat times what WoWSims
 -- says a point of it is worth for your spec.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 
 local Gear = ns.NewModule("gear", {
     title = "Gear plan",
@@ -979,10 +981,18 @@ end
 -- before the game gives the new level.
 Gear.planStamp = 0
 function Gear.PlansChanged() Gear.planStamp = Gear.planStamp + 1 end
+-- The stamp, for whatever keeps something on it (the gear goal's cards and estimates, what you
+-- wear's total): with the Gear plan off, reading it is an ask (Gear.Asked), so the next change of
+-- gear, level or quest moves it and what was kept on it is worked out again.
+function Gear.Stamp()
+    if not Gear.running then Gear.Asked() end
+    return Gear.planStamp
+end
 local PLAN_KEEP = 600
 Gear.RETRY = RETRY
 -- The plans kept now, with the moment: a fresh set when what they're made from has changed.
 local function KeptNow()
+    if not Gear.running then Gear.Asked() end
     if Gear.bagsMoved then
         Gear.bagsMoved = nil
         local wearable = Gear.BagsWearable()
@@ -1084,10 +1094,10 @@ end
 -- hadn't loaded is short of that piece, and is kept for the one moment only.
 function Gear.WornTotal(weights)
     if not weights then return 0 end
-    local now = GetTime and GetTime()
+    local now, stamp = GetTime and GetTime(), Gear.Stamp()
     local kept = Gear.wornTotal
     if kept and now and kept.at and kept.weights == weights
-        and (kept.at == now or (not kept.short and kept.stamp == Gear.planStamp and now - kept.at < PLAN_KEEP)) then
+        and (kept.at == now or (not kept.short and kept.stamp == stamp and now - kept.at < PLAN_KEEP)) then
         return kept.total
     end
     local total, short = 0, false
@@ -1099,7 +1109,7 @@ function Gear.WornTotal(weights)
             if link and not stats then short = true end
         end
     end
-    Gear.wornTotal = { at = now, stamp = Gear.planStamp, weights = weights, total = total, short = short }
+    Gear.wornTotal = { at = now, stamp = stamp, weights = weights, total = total, short = short }
     return total
 end
 
@@ -1463,18 +1473,18 @@ local function Button()
     icon:SetPoint("TOPLEFT", 1, -1)
     icon:SetPoint("BOTTOMRIGHT", -1, 1)
     icon:SetTexture("Interface\\AddOns\\jsalUI\\Media\\Icons\\gear")
-    button:SetScript("OnClick", function() if ns.Window then ns.Window.Open("gear") end end)
-    button:SetScript("OnEnter", function(self)
+    button:SetScript("OnClick", Guard(function() if ns.Window then ns.Window.Open("gear") end end))
+    button:SetScript("OnEnter", Guard(function(self)
         Style.SetBorder(edges, "gold")
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText("Gear plan")
         GameTooltip:AddLine("Your best upgrades near your level, and where to get them.", 1, 1, 1, true)
         GameTooltip:Show()
-    end)
-    button:SetScript("OnLeave", function()
+    end))
+    button:SetScript("OnLeave", Guard(function()
         Style.SetBorder(edges, "lineStrong")
         GameTooltip:Hide()
-    end)
+    end))
     return button
 end
 Gear.CharacterButton = Button
@@ -1554,6 +1564,7 @@ function Gear:OnEnable()
     if b then b:Show() end
     if Gear.StartStars then Gear.StartStars(self) end
     Gear.running = true
+    Gear.HearChanges(true)
     Gear.Warm()
 end
 
@@ -1561,16 +1572,36 @@ function Gear:OnDisable()
     if button then button:Hide() end
     if Gear.StopStars then Gear.StopStars(self) end
     Gear.running = false
+    -- Not heard from here on: the plans kept are let go, and the next one asked for listens again.
+    Gear.HearChanges(false)
+    Gear.PlansChanged()
 end
 
 -- What a slot's plan is worked out from changing: the plans kept between paints go (see
--- Gear.SlotPlan). Heard whether or not the Gear plan is on, as the dungeon guide and the
--- quest reward star ask for plans either way. A new level also fills the lists ahead again,
--- a moment after the event, once the level is the game's.
+-- Gear.SlotPlan). A new level also fills the lists ahead again, a moment after the event, once
+-- the level is the game's. With the Gear plan on, these are heard all the time. With it off,
+-- only the dungeon guide and the quest reward marks ask for plans, so they're heard only once
+-- one has been asked for (Gear.Asked): the first change that makes the plans again lets the
+-- frame go quiet until the next ask, and a bag change, only noted, quiets its own event until
+-- the next ask reads it.
+local CHANGES = { "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED",
+    "QUEST_TURNED_IN", "CHARACTER_POINTS_CHANGED", "TRAIT_CONFIG_UPDATED", "PLAYER_ENTERING_WORLD" }
 levels = CreateFrame("Frame")
-for _, event in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED",
-    "QUEST_TURNED_IN", "CHARACTER_POINTS_CHANGED", "TRAIT_CONFIG_UPDATED", "PLAYER_ENTERING_WORLD" }) do
-    levels:RegisterEvent(event)
+local hearing, heard = {}, 0
+local function Hear(event, on)
+    if (hearing[event] == true) == on then return end
+    hearing[event] = on or nil
+    heard = heard + (on and 1 or -1)
+    if on then
+        levels:RegisterEvent(event)
+        -- Bags not heard for a while are read again at the next ask.
+        if event == "BAG_UPDATE_DELAYED" then Gear.bagsMoved = true end
+    else
+        levels:UnregisterEvent(event)
+    end
+end
+function Gear.HearChanges(on)
+    for _, event in ipairs(CHANGES) do Hear(event, on) end
 end
 -- What a change of skills can change in a plan: which professions you have (a profession's gear
 -- is a goal for you alone) and whether you dual wield. A weapon skill going up changes neither,
@@ -1593,6 +1624,13 @@ local function RewardQuest(id)
     end
     return rewardQuests[id] == true
 end
+-- A plan asked for with the Gear plan off: the changes are heard from now, weighed against where
+-- skills stand now.
+function Gear.Asked()
+    if heard == #CHANGES then return end
+    if heard == 0 then Gear.skillsSeen = Skills() end
+    Gear.HearChanges(true)
+end
 -- `a`: the event's first value (for QUEST_TURNED_IN, the quest).
 function Gear.Changed(event, a)
     if event == "BAG_UPDATE_DELAYED" then
@@ -1612,7 +1650,14 @@ function Gear.Changed(event, a)
     Gear.PlansChanged()
     if event == "PLAYER_LEVEL_UP" and Gear.running then Gear.Warm(3) end
 end
-levels:SetScript("OnEvent", function(_, event, a)
+levels:SetScript("OnEvent", Guard(function(_, event, a)
     a = ns.Compat.Plain(a)
+    local stamp = Gear.planStamp
     Gear.Changed(event, a)
-end)
+    if Gear.running or heard == 0 then return end
+    if Gear.planStamp ~= stamp then
+        Gear.HearChanges(false)
+    elseif event == "BAG_UPDATE_DELAYED" then
+        Hear(event, false)
+    end
+end))

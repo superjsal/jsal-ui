@@ -8,6 +8,8 @@
 -- each sign what the visit costs and teaches, a picture a spell. Words are
 -- for what you act on now; what's ahead is pictures, named when pointed at.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Window, Training = ns.Style, ns.Compat, ns.Window, ns.Training
 
 local LEFT_W, GAP = 496, 24      -- the card of what to train now; the pet and weapon skills have the rest
@@ -155,7 +157,7 @@ local function Section(parent, width, ruled)
 end
 
 local function Tooltip(frame)
-    frame:SetScript("OnEnter", function(self)
+    frame:SetScript("OnEnter", Guard(function(self)
         if not self.spellID then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetSpellByID(self.spellID)
@@ -174,8 +176,8 @@ local function Tooltip(frame)
             GameTooltip:AddLine(self.hint, 0.6, 0.59, 0.53, true)
         end
         GameTooltip:Show()
-    end)
-    frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    frame:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
 end
 
 -- What a road spell's tooltip adds, a line a fact: whose it is, where it comes
@@ -195,8 +197,8 @@ local function Link(parent, width)
     b.text = Style.Text(b, 11, "muted")
     b.text:SetPoint("RIGHT")
     b.text:SetJustifyH("RIGHT")
-    b:SetScript("OnEnter", function(self) self.text:SetTextColor(Style.Color("gold")) end)
-    b:SetScript("OnLeave", function(self) self.text:SetTextColor(Style.Color("muted")) end)
+    b:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
+    b:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("muted")) end))
     function b:SetLabel(text) self.text:SetText(text) end
     return b
 end
@@ -237,7 +239,7 @@ Window.Page("training", function(page)
         if nearest then
             local place = ns.Trainers.Zone(nearest)
             where:SetText(("Nearest trainer: |cffece6d6%s|r%s"):format(nearest.name, place and (", " .. place) or ""))
-            pin:SetScript("OnClick", function() ns.Trainers.Pin(nearest) end)
+            pin:SetScript("OnClick", Guard(function() ns.Trainers.Pin(nearest) end))
             pin:Enable()
         else
             where:SetText("No class trainer found nearby")
@@ -351,10 +353,10 @@ Window.Page("training", function(page)
     fold.text:SetPoint("LEFT", 36, 0)
     fold.text:SetWidth(ROW_W - 52)
     fold.text:SetWordWrap(false)
-    fold:SetScript("OnClick", function()
+    fold:SetScript("OnClick", Guard(function()
         showSkipped = not showSkipped
         Paint()
-    end)
+    end))
     Style.Hover(fold)
     ui.fold = fold
 
@@ -441,13 +443,13 @@ Window.Page("training", function(page)
     behindSign.cost:SetPoint("TOP", behindSign, "BOTTOM", 0, -8)
     behindSign.cost:SetText("trained")
     behindSign:EnableMouse(true)
-    behindSign:SetScript("OnEnter", function(self)
+    behindSign:SetScript("OnEnter", Guard(function(self)
         if not ui.roadBehind then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText("Your last visit: level " .. ui.roadBehind)
         GameTooltip:Show()
-    end)
-    behindSign:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    behindSign:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
     behindSign:Hide()
     behindSign.cost:Hide()
     ui.behindSign = behindSign
@@ -492,11 +494,11 @@ Window.Page("training", function(page)
         end
     end
     ui.roadScroll:EnableMouseWheel(true)
-    ui.roadScroll:SetScript("OnMouseWheel", function(self, delta)
+    ui.roadScroll:SetScript("OnMouseWheel", Guard(function(self, delta)
         self:SetHorizontalScroll((self:GetHorizontalScroll() or 0) - delta * PITCH)
         ui.PlaceRoad()
         ui.PaintRoad()
-    end)
+    end))
     ui.legend = Style.Text(page, 11, "muted")
     ui.legend:SetPoint("BOTTOMLEFT", 0, 0)
     ui.legend:SetWidth(width)
@@ -567,14 +569,14 @@ Window.Page("training", function(page)
         s.cost:SetPoint("TOP", 0, -(SIGN + 8))
         s.cost:SetJustifyH("CENTER")
         s.sign:EnableMouse(true)
-        s.sign:SetScript("OnEnter", function(self)
+        s.sign:SetScript("OnEnter", Guard(function(self)
             if not self.title then return end
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:SetText(self.title)
             if self.line then GameTooltip:AddLine(self.line, 1, 1, 1) end
             GameTooltip:Show()
-        end)
-        s.sign:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end))
+        s.sign:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         return s
     end
 
@@ -598,7 +600,7 @@ Window.Page("training", function(page)
         g.rank = Style.Text(g, 11, "text", "OVERLAY", true, true)
         g.rank:SetPoint("CENTER", g.back, "CENTER", 0, 0)
         Tooltip(g)
-        g:SetScript("OnClick", SkipClick)
+        g:SetScript("OnClick", Guard(SkipClick))
         return g
     end
     -- The two kinds: one on the road, and one in the cards for a pet's
@@ -1038,8 +1040,8 @@ Window.Page("training", function(page)
                 Paint()
             end
             c.skip:SetLabel(spell.skipped and "Unskip" or "Skip")
-            c.skip:SetScript("OnClick", Flip)
-            c:SetScript("OnClick", Flip)
+            c.skip:SetScript("OnClick", Guard(Flip))
+            c:SetScript("OnClick", Guard(Flip))
             c:SetAlpha(spell.skipped and 0.6 or 1)
             c:ClearAllPoints()
             if beside then
@@ -1138,7 +1140,7 @@ Window.Page("training", function(page)
     -- and each asked for a repaint of its own. And a pet's news counts only when it's yours.
     local queued = false
     events:RegisterEvent("PLAYER_XP_UPDATE")
-    events:SetScript("OnEvent", function(_, event, unit)
+    events:SetScript("OnEvent", Guard(function(_, event, unit)
         unit = Compat.Plain(unit)
         -- XP moves the road's gold, and nothing else on the page.
         if event == "PLAYER_XP_UPDATE" then
@@ -1153,5 +1155,5 @@ Window.Page("training", function(page)
             queued = false
             if page:IsVisible() then xpcall(Paint, ns.Report) end
         end)
-    end)
+    end))
 end, nil, true)

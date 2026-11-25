@@ -10,6 +10,8 @@
 -- full one, and a small one to leave open while you play, with a line an
 -- order and one button on it.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Window = ns.Style, ns.Compat, ns.Window
 
 local C = { views = {}, ask = { have = true } }
@@ -211,8 +213,8 @@ local function Quiet(parent, label)
         self.label:SetText(text)
         self:SetSize(TextWidth(self.label, #text * 6) + 2, 18)
     end
-    b:SetScript("OnEnter", function(self) self.label:SetTextColor(Style.Color("text")) end)
-    b:SetScript("OnLeave", function(self) self.label:SetTextColor(Style.Color("muted")) end)
+    b:SetScript("OnEnter", Guard(function(self) self.label:SetTextColor(Style.Color("text")) end))
+    b:SetScript("OnLeave", Guard(function(self) self.label:SetTextColor(Style.Color("muted")) end))
     b:SetLabel(label or "")
     return b
 end
@@ -248,17 +250,17 @@ local function Chip(parent)
         self:SetWidth(TextWidth(self.text, #label * 6) + 18)
     end
     c:EnableMouse(true)
-    c:SetScript("OnEnter", function(self)
+    c:SetScript("OnEnter", Guard(function(self)
         if not self.item then return end
         self.box:Paint(nil, "lineStrong")
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetItemByID(self.item)
         GameTooltip:Show()
-    end)
-    c:SetScript("OnLeave", function(self)
+    end))
+    c:SetScript("OnLeave", Guard(function(self)
         self.box:Paint(nil, "cardLine")
         GameTooltip:Hide()
-    end)
+    end))
     return c
 end
 
@@ -440,8 +442,8 @@ end
 local function Hot(r, enter)
     local hot = CreateFrame("Frame", nil, r)
     hot:EnableMouse(true)
-    hot:SetScript("OnEnter", enter)
-    hot:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    hot:SetScript("OnEnter", Guard(enter))
+    hot:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
     r.hot = hot
     return hot
 end
@@ -577,7 +579,7 @@ local function FillOrder(r, order, state, second, mine, buttons)
             end
             b:ClearAllPoints()
             b:SetPoint("TOPRIGHT", -(ORDER_PAD + right), key == "lesser" and -16 or -11)
-            b:SetScript("OnClick", spec[2])
+            b:SetScript("OnClick", Guard(spec[2]))
             right = right + b:GetWidth() + (key == "lesser" and 0 or 8) + (key == "plain" and 6 or 0)
         end
     end
@@ -627,7 +629,7 @@ local function Done(list, order, words, name, state, action)
     r.action:SetShown(action ~= nil)
     if action then
         r.action:SetLabel(action[1])
-        r.action:SetScript("OnClick", action[2])
+        r.action:SetScript("OnClick", Guard(action[2]))
     end
     r.icon:SetTexture(Icon(order))
     local recipe = ns.Orders.Recipe(order.spell)
@@ -682,7 +684,7 @@ local function Off(view, width)
     text:SetText("Guild orders are off. With them on, you can ask the guild for a craft or an enchant here, and accept what guildmates ask for. They reach guildmates who have jsal.ui with Guild orders on too.")
     local open = Style.Button(view.off, "Turn them on in Settings", "primary", 220)
     open:SetPoint("TOPLEFT", 0, -62)
-    open:SetScript("OnClick", function() Window.Open("settings") end)
+    open:SetScript("OnClick", Guard(function() Window.Open("settings") end))
     view.off.text, view.off.open = text, open
 end
 
@@ -1139,15 +1141,15 @@ local function BuildCard(view, width)
         C.ask.on, C.ask.worn = item, nil
         PaintAsk()
     end
-    card.on:SetScript("OnReceiveDrag", Dropped)
-    card.on:SetScript("OnClick", Dropped)
-    card.on:SetScript("OnEnter", function(self)
+    card.on:SetScript("OnReceiveDrag", Guard(Dropped))
+    card.on:SetScript("OnClick", Guard(Dropped))
+    card.on:SetScript("OnEnter", Guard(function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText("What the enchant goes on")
         GameTooltip:AddLine("It starts as what you're wearing there. Drop another item the enchant can go on to change it.", 1, 1, 1, true)
         GameTooltip:Show()
-    end)
-    card.on:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    card.on:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
 
     Label(card, "MATERIALS", 614, -12)
     local half = math.floor((width - 16 - 614) / 2)
@@ -1157,13 +1159,13 @@ local function BuildCard(view, width)
     card.need = Style.Button(card, "I need them too", "tab", half)
     card.need:SetHeight(30)
     card.need:SetPoint("LEFT", card.have, "RIGHT", 0, 0)
-    card.have:SetScript("OnClick", function() C.ask.have = true; PaintAsk() end)
-    card.need:SetScript("OnClick", function() C.ask.have = false; PaintAsk() end)
+    card.have:SetScript("OnClick", Guard(function() C.ask.have = true; PaintAsk() end))
+    card.need:SetScript("OnClick", Guard(function() C.ask.have = false; PaintAsk() end))
 
     card.post = Style.Button(card, "Post to the guild", "primary", 170)
     card.post:SetHeight(30)
     card.post:SetPoint("TOPRIGHT", -16, -72)
-    card.post:SetScript("OnClick", Post)
+    card.post:SetScript("OnClick", Guard(Post))
     card.note = Style.Field(card, width - 32 - 170 - 14)
     card.note.well:SetHeight(30)
     card.note.well:SetPoint("TOPLEFT", 16, -72)
@@ -1172,11 +1174,11 @@ local function BuildCard(view, width)
     card.noteHint = Style.Text(card.note.well, 12, "muted")
     card.noteHint:SetPoint("LEFT", 10, 0)
     card.noteHint:SetText("A note, if you like: where to meet, how soon")
-    card.note:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
-    card.note:SetScript("OnTextChanged", function() PaintAsk() end)
-    card.note:SetScript("OnEditFocusGained", function() PaintAsk() end)
-    card.note:SetScript("OnEditFocusLost", function() PaintAsk() end)
-    card.count:SetScript("OnTextChanged", function() PaintAsk() end)
+    card.note:SetScript("OnEnterPressed", Guard(function(self) self:ClearFocus() end))
+    card.note:SetScript("OnTextChanged", Guard(function() PaintAsk() end))
+    card.note:SetScript("OnEditFocusGained", Guard(function() PaintAsk() end))
+    card.note:SetScript("OnEditFocusLost", Guard(function() PaintAsk() end))
+    card.count:SetScript("OnTextChanged", Guard(function() PaintAsk() end))
 
     -- What you're asking for: its picture, its name in its colour, and for an enchant what it
     -- does in the game's own words, so the wrong one isn't asked for. Pointing at it shows the
@@ -1218,12 +1220,12 @@ local function BuildCard(view, width)
     card.makers:SetWordWrap(false)
     card.list = Quiet(card.strip, "+ Shopping list")
     card.list:SetPoint("RIGHT", -16, 0)
-    card.list:SetScript("OnClick", function()
+    card.list:SetScript("OnClick", Guard(function()
         local a = C.ask
         if a.spell and ns.Shopping and ns.Shopping.running then
             ns.Shopping.AddCraft(a.spell, IsEnchant(a.spell) and 1 or math.max(1, tonumber(card.count:GetText()) or 1))
         end
-    end)
+    end))
     card.takes = Style.Text(card.strip, 11, "muted")
     card.takes:SetText("Takes")
     card.more = Style.Text(card.strip, 11, "muted")
@@ -1246,17 +1248,17 @@ local function BuildCard(view, width)
         row.text:SetPoint("LEFT", 9, 0)
         row.text:SetWidth(320)
         row.text:SetWordWrap(false)
-        row:SetScript("OnClick", function(self)
+        row:SetScript("OnClick", Guard(function(self)
             C.Pick(self.spell)
             PaintAsk()
-        end)
+        end))
         Style.Hover(row)
         card.drop.rows[i] = row
     end
     card.drop.more = Style.Text(card.drop, 11, "muted")
     card.drop.more:SetPoint("BOTTOMLEFT", 10, 7)
     card.drop:Hide()
-    card.what:SetScript("OnTextChanged", function(self, userInput)
+    card.what:SetScript("OnTextChanged", Guard(function(self, userInput)
         -- Typing over a picked name lets go of the pick.
         if userInput then
             C.ask.spell, C.ask.on, C.ask.worn = nil, nil, nil
@@ -1264,21 +1266,21 @@ local function BuildCard(view, width)
         end
         PaintDrop()
         PaintAsk()
-    end)
-    card.what:SetScript("OnEditFocusGained", function() PaintDrop(); PaintAsk() end)
-    card.what:SetScript("OnEditFocusLost", function()
+    end))
+    card.what:SetScript("OnEditFocusGained", Guard(function() PaintDrop(); PaintAsk() end))
+    card.what:SetScript("OnEditFocusLost", Guard(function()
         PaintAsk()
         -- A moment later, so a click on one of the names lands first.
         Compat.After(0.3, function()
             if not card.what:HasFocus() then card.drop:Hide() end
         end)
-    end)
-    card.what:SetScript("OnEnterPressed", function(self)
+    end))
+    card.what:SetScript("OnEnterPressed", Guard(function(self)
         local first = C.Find(self:GetText(), 1)[1]
         if first and not C.ask.spell then C.Pick(first.spell) end
         self:ClearFocus()
         PaintAsk()
-    end)
+    end))
 end
 
 local function PaintYours()
@@ -1408,13 +1410,13 @@ local function MakeFound(parent, width)
     r.hot:SetPoint("LEFT")
     r.hot:SetSize(46, FOUND_ROW)
     r.hot:EnableMouse(true)
-    r.hot:SetScript("OnEnter", function(self)
+    r.hot:SetScript("OnEnter", Guard(function(self)
         if not (r.item or r.spell) then return end
         GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
         if r.item then GameTooltip:SetItemByID(r.item) else GameTooltip:SetSpellByID(r.spell) end
         GameTooltip:Show()
-    end)
-    r.hot:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    r.hot:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
     return r
 end
 
@@ -1440,9 +1442,9 @@ local function Found(list, entry, roster)
     r.whisper:SetShown(first ~= nil and first.online == true)
     if first and first.online then
         r.whisper:SetLabel("Whisper " .. (first.name:match("^%S+") or first.name))
-        r.whisper:SetScript("OnClick", function() Crafters.Whisper(first, name) end)
+        r.whisper:SetScript("OnClick", Guard(function() Crafters.Whisper(first, name) end))
     end
-    r.order:SetScript("OnClick", function() C.Ask(spell) end)
+    r.order:SetScript("OnClick", Guard(function() C.Ask(spell) end))
 end
 
 -- One of a guildmate's recipes, in the list of what they make: a line, two
@@ -1469,13 +1471,13 @@ local function MakeRecipe(parent, width)
     r.hot:SetPoint("LEFT")
     r.hot:SetSize(46, RECIPE_ROW)
     r.hot:EnableMouse(true)
-    r.hot:SetScript("OnEnter", function(self)
+    r.hot:SetScript("OnEnter", Guard(function(self)
         if not (r.item or r.spell) then return end
         GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
         if r.item then GameTooltip:SetItemByID(r.item) else GameTooltip:SetSpellByID(r.spell) end
         GameTooltip:Show()
-    end)
-    r.hot:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    r.hot:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
     return r
 end
 
@@ -1495,7 +1497,7 @@ local function Recipe(list, entry, column)
     r.icon:SetTexture((entry.row.item and Compat.ItemIcon(entry.row.item)) or select(2, Compat.SpellInfo(spell)))
     r.name:SetText(ItemTint(entry.row.item) .. entry.name .. "|r")
     r.hot:SetWidth(46 + math.min(r.name:GetStringWidth() or 0, r.nameRoom))
-    r.order:SetScript("OnClick", function() C.Ask(spell) end)
+    r.order:SetScript("OnClick", Guard(function() C.Ask(spell) end))
 end
 
 local function MakePerson(parent, width)
@@ -1528,13 +1530,13 @@ local function ProfChip(card, k)
     c.text = Style.Text(c, 11, "text")
     c.text:SetPoint("CENTER")
     Style.Hover(c, 0, "pill")
-    c:SetScript("OnClick", function(self)
+    c:SetScript("OnClick", Guard(function(self)
         if not self.prof or self.prof.recipes == 0 then return end
         C.pick = { name = self.person.name, line = self.prof.line, label = self.prof.name }
         C.views.crafters.search:SetText("")
         C.views.crafters.search:ClearFocus()
         C.Paint()
-    end)
+    end))
     card.chips[k] = c
     return c
 end
@@ -1579,7 +1581,7 @@ local function Person(list, p, roster, column)
     card.more:ClearAllPoints()
     card.more:SetPoint("TOPLEFT", x, -46)
     card.whisper:SetShown(p.online)
-    card.whisper:SetScript("OnClick", function() ns.Crafters.Whisper(p) end)
+    card.whisper:SetScript("OnClick", Guard(function() ns.Crafters.Whisper(p) end))
 end
 
 local BACK_W = 84   -- the crafters' Back, at the end of the search row
@@ -1750,12 +1752,12 @@ local function ModeSwitch(bar, label, compact)
     b.label:SetText(label)
     b:SetWidth(18 + TextWidth(b.label, #label * 6))
     b:SetPoint("RIGHT", bar, "RIGHT", -44, 0)
-    b:SetScript("OnEnter", function(self) self.label:SetTextColor(Style.Color("text")) end)
-    b:SetScript("OnLeave", function(self) self.label:SetTextColor(Style.Color("secondary")) end)
-    b:SetScript("OnClick", function()
+    b:SetScript("OnEnter", Guard(function(self) self.label:SetTextColor(Style.Color("text")) end))
+    b:SetScript("OnLeave", Guard(function(self) self.label:SetTextColor(Style.Color("secondary")) end))
+    b:SetScript("OnClick", Guard(function()
         View().compact = compact and true or nil
         C.Show()
-    end)
+    end))
     return b
 end
 
@@ -1815,10 +1817,10 @@ Window.Page("guildcrafts", function(page)
     search:SetMaxLetters(40)
     search:SetFont(Style.font, 14, "")
     search:SetTextColor(Style.Color("text"))
-    search:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-    search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    search:SetScript("OnEscapePressed", Guard(function(self) self:ClearFocus() end))
+    search:SetScript("OnEnterPressed", Guard(function(self) self:ClearFocus() end))
     crafters.searchWell:EnableMouse(true)
-    crafters.searchWell:SetScript("OnMouseDown", function() search:SetFocus() end)
+    crafters.searchWell:SetScript("OnMouseDown", Guard(function() search:SetFocus() end))
     crafters.search = search
     crafters.hint = Style.Text(crafters.searchWell, 13, "muted")
     crafters.hint:SetPoint("LEFT", 12, 0)
@@ -1830,15 +1832,15 @@ Window.Page("guildcrafts", function(page)
     crafters.back = Style.Button(crafters, "Back", "plain", BACK_W)
     crafters.back:SetHeight(36)
     crafters.back:SetPoint("TOPRIGHT", crafters, "TOPLEFT", width, 0)
-    crafters.back:SetScript("OnClick", function()
+    crafters.back:SetScript("OnClick", Guard(function()
         C.pick = nil
         C.Paint()
-    end)
+    end))
     crafters.list = List(crafters, width, bodyH - 46)
     crafters.list.scroll:SetPoint("TOPLEFT", 0, -46)
-    search:SetScript("OnTextChanged", function() if C.views.crafters:IsShown() then xpcall(C.Paint, ns.Report) end end)
-    search:SetScript("OnEditFocusGained", function() crafters.hint:Hide() end)
-    search:SetScript("OnEditFocusLost", function() crafters.hint:SetShown(search:GetText() == "") end)
+    search:SetScript("OnTextChanged", Guard(function() if C.views.crafters:IsShown() then xpcall(C.Paint, ns.Report) end end))
+    search:SetScript("OnEditFocusGained", Guard(function() crafters.hint:Hide() end))
+    search:SetScript("OnEditFocusLost", Guard(function() crafters.hint:SetShown(search:GetText() == "") end))
 
     local panel = page:GetParent()
     if panel and panel.bar then C.toCompact = ModeSwitch(panel.bar, "Compact", true) end
@@ -1900,7 +1902,7 @@ local function Line(list, order, state, second, button)
         local b = button[3] and r.main or r.lesser
         b:SetLabel(button[1])
         if button[3] then b:SetWidth(TextWidth(b.label, #button[1] * 7) + 28) end
-        b:SetScript("OnClick", button[2])
+        b:SetScript("OnClick", Guard(button[2]))
     end
     return r
 end
@@ -1929,9 +1931,9 @@ local function MakeTail(parent, width)
     f.ask.label = Style.Text(f.ask, 12, "gold", nil, true)
     f.ask.label:SetPoint("CENTER")
     f.ask.label:SetText("+  Ask the guild for something")
-    f.ask:SetScript("OnEnter", function(self) Style.SetBorder(self.edges, "gold") end)
-    f.ask:SetScript("OnLeave", function(self) Style.SetBorder(self.edges, "cardLine") end)
-    f.ask:SetScript("OnClick", function() C.Show("yours", true) end)
+    f.ask:SetScript("OnEnter", Guard(function(self) Style.SetBorder(self.edges, "gold") end))
+    f.ask:SetScript("OnLeave", Guard(function(self) Style.SetBorder(self.edges, "cardLine") end))
+    f.ask:SetScript("OnClick", Guard(function() C.Show("yours", true) end))
     return f
 end
 
@@ -2093,10 +2095,10 @@ local function SmallCrafters(list)
             r.who:SetText(Who(first.name, roster) .. (#entry.people > 1 and (" and %d more"):format(#entry.people - 1) or "")
                 .. SMALL_DOT .. (first.online and "online" or Crafters.Ago(first.seen)))
             local spell = entry.row.spell
-            r.order:SetScript("OnClick", function()
+            r.order:SetScript("OnClick", Guard(function()
                 C.Show("yours", true)
                 C.Ask(spell)
-            end)
+            end))
         end
     else
         local people = Crafters.Sharing()
@@ -2154,13 +2156,13 @@ local function BuildSmall()
     local top = type(saved) == "table" and tonumber(saved.top) or (UIParent:GetHeight() / 2 + 220)
     f:ClearAllPoints()
     f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
-    f.bar:HookScript("OnDragStop", function()
+    f.bar:HookScript("OnDragStop", Guard(function()
         local x, y = f:GetLeft(), f:GetTop()
         if not (x and y) then return end
         f:ClearAllPoints()
         f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x, y)
         View().at = { left = x, top = y }
-    end)
+    end))
     f.toFull = ModeSwitch(f.bar, "Full size", false)
     local inner = CreateFrame("Frame", nil, f)
     inner:SetPoint("TOPLEFT", 14, -42)
@@ -2183,17 +2185,17 @@ local function BuildSmall()
     search:SetMaxLetters(40)
     search:SetFont(Style.font, 13, "")
     search:SetTextColor(Style.Color("text"))
-    search:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-    search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    search:SetScript("OnEscapePressed", Guard(function(self) self:ClearFocus() end))
+    search:SetScript("OnEnterPressed", Guard(function(self) self:ClearFocus() end))
     f.searchWell:EnableMouse(true)
-    f.searchWell:SetScript("OnMouseDown", function() search:SetFocus() end)
+    f.searchWell:SetScript("OnMouseDown", Guard(function() search:SetFocus() end))
     f.search = search
     f.hint = Style.Text(f.searchWell, 12, "muted")
     f.hint:SetPoint("LEFT", 10, 0)
     f.hint:SetText("Search what you need")
-    search:SetScript("OnTextChanged", function() xpcall(C.PaintSmall, ns.Report) end)
-    search:SetScript("OnEditFocusGained", function() f.hint:Hide() end)
-    search:SetScript("OnEditFocusLost", function() f.hint:SetShown(search:GetText() == "") end)
+    search:SetScript("OnTextChanged", Guard(function() xpcall(C.PaintSmall, ns.Report) end))
+    search:SetScript("OnEditFocusGained", Guard(function() f.hint:Hide() end))
+    search:SetScript("OnEditFocusLost", Guard(function() f.hint:SetShown(search:GetText() == "") end))
     f.list = List(inner, width, 300)
     f.list.scroll:SetPoint("TOPLEFT", 0, -40)
 end

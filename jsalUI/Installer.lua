@@ -2,6 +2,8 @@
 -- own, through EllesmereUI's public import call. The player's other
 -- EllesmereUI profiles are left as they are.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Window = ns.Style, ns.Compat, ns.Window
 
 local Installer = {}
@@ -191,7 +193,7 @@ Window.Page("install", function(page)
         cancel:SetShown(confirming)
     end
 
-    go:SetScript("OnClick", function()
+    go:SetScript("OnClick", Guard(function()
         if not confirming then
             confirming = true
             return Paint()
@@ -206,12 +208,12 @@ Window.Page("install", function(page)
         done = true
         Paint()
         ns.Print(FINISH)
-    end)
+    end))
 
-    cancel:SetScript("OnClick", function()
+    cancel:SetScript("OnClick", Guard(function()
         confirming = false
         Paint()
-    end)
+    end))
 
     page.Refresh = function()
         confirming = false

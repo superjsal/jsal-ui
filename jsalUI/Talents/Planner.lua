@@ -6,6 +6,8 @@
 -- full size, where clicking talents in the order you'd take them builds
 -- the plan.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Window, Tree, Compat = ns.Style, ns.Window, ns.TalentTree, ns.Compat
 
 local LIST_W, GUTTER = 196, 22
@@ -89,10 +91,10 @@ Window.Page("build", function(page)
         b.label:SetText(name)
         if color then b.label:SetTextColor(color.r, color.g, color.b) end
         b.classID = id
-        b:SetScript("OnClick", function()
+        b:SetScript("OnClick", Guard(function()
             classID, editing, status = id, false, nil
             Paint()
-        end)
+        end))
         classButtons[i] = b
     end
 
@@ -148,11 +150,11 @@ Window.Page("build", function(page)
         -- its name, or, where the name is too long for both, at the start of the line under it.
         row.tag = Style.Tag(row, "FOLLOWING", "gold", true)
         row.tag:Hide()
-        row:SetScript("OnClick", function(self)
+        row:SetScript("OnClick", Guard(function(self)
             Tree.Select(classID, self.build)
             editing, status = false, nil
             Paint()
-        end)
+        end))
         return row
     end
 
@@ -199,13 +201,13 @@ Window.Page("build", function(page)
     local function Deletable()
         return #Tree.ClassBuilds(classID) > 1 or #Tree.Suggested(classID) > 0
     end
-    delete:HookScript("OnEnter", function(self)
+    delete:HookScript("OnEnter", Guard(function(self)
         if self:IsEnabled() then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:AddLine("Your only build: make another first.", Style.Color("muted"))
         GameTooltip:Show()
-    end)
-    delete:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    delete:HookScript("OnLeave", Guard(function() GameTooltip:Hide() end))
     local source = Style.Text(view, 11, "muted")
     source:SetPoint("TOPLEFT", 0, -64)
     source:SetWidth(rightW)
@@ -337,7 +339,7 @@ Window.Page("build", function(page)
     -- until the page closes); `open` while the page has been showing since then. A respec only
     -- lowers what was taken; a switch to your other spec starts afresh, learning nothing.
     local learned = {}
-    view:HookScript("OnHide", function() learned.fresh, learned.open, ask.ids = nil, false, nil; ask:Hide() end)
+    view:HookScript("OnHide", Guard(function() learned.fresh, learned.open, ask.ids = nil, false, nil; ask:Hide() end))
     -- What a spell does can come a moment after it's first asked for: asked once more then.
     local askedAgain = {}
 
@@ -394,14 +396,14 @@ Window.Page("build", function(page)
         row.state:SetPoint("RIGHT", -10, 0)
         row.state:SetJustifyH("RIGHT")
         row:EnableMouse(true)
-        row:SetScript("OnEnter", function(self)
+        row:SetScript("OnEnter", Guard(function(self)
             local node = data and data.nodes[self.id]
             if not (node and node.spellID) then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetSpellByID(node.spellID)
             GameTooltip:Show()
-        end)
-        row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end))
+        row:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         Style.Hover(row)
         return row
     end
@@ -623,10 +625,10 @@ Window.Page("build", function(page)
                 V.fold.text:SetText(("%d point%s taken, level%s %s"):format(step.points, step.points == 1 and "" or "s",
                     step.points == 1 and "" or "s",
                     step.points == 1 and tostring(Tree.Level(1)) or (Tree.Level(1) .. "–" .. Tree.Level(step.points))))
-                V.fold:SetScript("OnClick", function()
+                V.fold:SetScript("OnClick", Guard(function()
                     V.open = not V.open
                     Paint()
-                end)
+                end))
                 V.fold:Show()
                 y = y + V.FOLD_H
             elseif step.head then
@@ -726,7 +728,7 @@ Window.Page("build", function(page)
         b.rank = Style.Text(b, 10, "muted", nil, true)
         b.rank:SetPoint("TOP", b, "BOTTOM", 0, -2)
         b.rank:SetJustifyH("CENTER")
-        b:SetScript("OnEnter", function(self)
+        b:SetScript("OnEnter", Guard(function(self)
             local node = data and data.nodes[self.nodeID]
             if not node then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -737,9 +739,9 @@ Window.Page("build", function(page)
             GameTooltip:AddLine(text, 0.89, 0.69, 0.29)
             GameTooltip:AddLine("Click: add a rank · Right-click: take one off", 0.6, 0.59, 0.53)
             GameTooltip:Show()
-        end)
-        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-        b:SetScript("OnClick", function(self, mouse)
+        end))
+        b:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
+        b:SetScript("OnClick", Guard(function(self, mouse)
             local id = self.nodeID
             if mouse == "RightButton" then
                 local order = {}
@@ -762,7 +764,7 @@ Window.Page("build", function(page)
             for i, v in ipairs(kept) do order[i] = v end
             order[#order + 1] = id
             Save(order)
-        end)
+        end))
         return b
     end
 
@@ -1074,7 +1076,7 @@ Window.Page("build", function(page)
         if #ids > 8 then lines[#lines + 1] = ("|cff9a9688and %d more|r"):format(#ids - 8) end
         return ids, lines, nextIndex .. ":" .. table.concat(ids, ",")
     end
-    learn:SetScript("OnClick", function()
+    learn:SetScript("OnClick", Guard(function()
         local ids, lines, key = ToLearn()
         if not ids then return end
         local group = Tree.Group and Tree.Group() or 1
@@ -1089,10 +1091,10 @@ Window.Page("build", function(page)
         ask:ClearAllPoints()
         ask:SetPoint("TOPLEFT", nextCard, "BOTTOMLEFT", 0, -8)
         ask:Show()
-    end)
-    ask.cancel:SetScript("OnClick", function() ask.ids = nil; ask:Hide() end)
+    end))
+    ask.cancel:SetScript("OnClick", Guard(function() ask.ids = nil; ask:Hide() end))
     -- Learn in the box spends only what it listed: if anything changed since, it says so instead.
-    ask.go:SetScript("OnClick", function()
+    ask.go:SetScript("OnClick", Guard(function()
         local ids, _, key = ToLearn()
         local listed = ask.ids
         ask.ids = nil
@@ -1103,21 +1105,21 @@ Window.Page("build", function(page)
         end
         local ok, why = Tree.LearnMany(data, ids)
         Say(ok and (("Learned %d point%s from the plan."):format(#ids, #ids == 1 and "" or "s")) or why)
-    end)
-    cardFollow:SetScript("OnClick", function()
+    end))
+    cardFollow:SetScript("OnClick", Guard(function()
         Tree.Follow(build)
         Say("The talent helper now follows " .. build.name .. ".")
-    end)
-    follow:SetScript("OnClick", function()
+    end))
+    follow:SetScript("OnClick", Guard(function()
         Tree.Follow(build)
         Say("The talent helper now follows " .. build.name .. ".")
-    end)
-    edit:SetScript("OnClick", function()
+    end))
+    edit:SetScript("OnClick", Guard(function()
         if build.builtin then return end
         editing, status = true, nil
         Paint()
-    end)
-    rename:SetScript("OnClick", function()
+    end))
+    rename:SetScript("OnClick", Guard(function()
         nameBox.forBuild = build
         nameBox:SetText(build.name)
         nameBox:Show()
@@ -1125,7 +1127,7 @@ Window.Page("build", function(page)
         nameBox:SetFocus()
         nameBox:HighlightText()
         Paint()
-    end)
+    end))
     local function EndRename(keep)
         local name = strtrim(nameBox:GetText())
         if keep and name ~= "" and nameBox.forBuild == build then build.name = name end
@@ -1135,18 +1137,18 @@ Window.Page("build", function(page)
         nameHint:Hide()
         Paint()
     end
-    nameBox:SetScript("OnEnterPressed", function() EndRename(true) end)
-    nameBox:SetScript("OnEscapePressed", function() EndRename(false) end)
-    export:SetScript("OnClick", function() ns.TalentShare.Export(build) end)
-    copy:SetScript("OnClick", function()
+    nameBox:SetScript("OnEnterPressed", Guard(function() EndRename(true) end))
+    nameBox:SetScript("OnEscapePressed", Guard(function() EndRename(false) end))
+    export:SetScript("OnClick", Guard(function() ns.TalentShare.Export(build) end))
+    copy:SetScript("OnClick", Guard(function()
         local mine = Tree.Copy(build)
         Say("Copied to your builds as " .. mine.name .. ". Edit it as you like.")
-    end)
+    end))
 
     -- Deleting asks once: the first click arms it for a few seconds, for the build it was
     -- clicked on (kept on the button, where the page's painting can see it). It was armed for
     -- the page: "Sure?" on one build, another picked in those seconds, and one click deleted that.
-    delete:SetScript("OnClick", function()
+    delete:SetScript("OnClick", Guard(function()
         if build.builtin or not Deletable() then return end
         if delete.armedFor ~= build or GetTime() > (delete.armedTill or 0) then
             delete.armedFor, delete.armedTill = build, GetTime() + 3
@@ -1163,31 +1165,31 @@ Window.Page("build", function(page)
         delete:SetLabel("Delete")
         Tree.Delete(build)
         Paint()
-    end)
+    end))
 
     -- Edit-mode buttons.
-    undo:SetScript("OnClick", function()
+    undo:SetScript("OnClick", Guard(function()
         local order = {}
         for i = 1, #kept - 1 do order[i] = kept[i] end
         Save(order)
-    end)
-    clear:SetScript("OnClick", function() Save({}) end)
-    done:SetScript("OnClick", function()
+    end))
+    clear:SetScript("OnClick", Guard(function() Save({}) end))
+    done:SetScript("OnClick", Guard(function()
         editing, status = false, nil
         Paint()
-    end)
+    end))
 
-    newBuild:SetScript("OnClick", function()
+    newBuild:SetScript("OnClick", Guard(function()
         Tree.NewBuild(classID)
         editing, status = true, nil
         Paint()
-    end)
-    import:SetScript("OnClick", function()
+    end))
+    import:SetScript("OnClick", Guard(function()
         ns.TalentShare.Import(function(added)
             classID, editing = added.class, false
             Say("Imported " .. added.name .. ".")
         end)
-    end)
+    end))
 
     page.Refresh = Paint
     Tree.OnChange(function()

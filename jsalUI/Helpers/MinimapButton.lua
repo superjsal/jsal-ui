@@ -4,6 +4,8 @@
 -- (EllesmereUI's Addon Buttons) gather up and show with just its icon;
 -- without one, it sits on the minimap's rim where it was left.
 local addonName, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 
 local MinimapButton = ns.NewModule("minimap", {
     title = "Minimap button",
@@ -54,27 +56,27 @@ local function Build()
     border:SetPoint("TOPLEFT")
 
     -- A right-click lists jsal.ui's places: the games, chess and the rest.
-    button:SetScript("OnClick", function(self, mouse)
+    button:SetScript("OnClick", Guard(function(self, mouse)
         if mouse == "RightButton" and ns.Launcher then
             ns.Launcher.PlacesMenu(self)
         else
             ns.Window.Toggle()
         end
-    end)
-    button:SetScript("OnDragStart", function(self)
-        self:SetScript("OnUpdate", Follow)
+    end))
+    button:SetScript("OnDragStart", Guard(function(self)
+        self:SetScript("OnUpdate", Guard(Follow, "OnUpdate"))
         GameTooltip:Hide()
-    end)
-    button:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
-    button:SetScript("OnEnter", function(self)
+    end))
+    button:SetScript("OnDragStop", Guard(function(self) self:SetScript("OnUpdate", nil) end))
+    button:SetScript("OnEnter", Guard(function(self)
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText(ns.title)
         GameTooltip:AddLine("Click to open the dashboard.", 1, 1, 1)
         GameTooltip:AddLine(ns.Chess and "Right-click for the games, chess and more." or "Right-click for the games and more.", 1, 1, 1)
         GameTooltip:AddLine("Drag to move it around the minimap.", 0.6, 0.59, 0.53)
         GameTooltip:Show()
-    end)
-    button:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    button:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
     Place()
 end
 

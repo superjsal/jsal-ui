@@ -3,6 +3,8 @@
 -- paste to a guildmate). Import takes either. Both are read as plain data,
 -- never run.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Tree = ns.Style, ns.TalentTree
 
 local Share = {}
@@ -29,10 +31,10 @@ local function Field(label, top)
     f.box:SetAutoFocus(false)
     f.box:SetFont(Style.font, 12, "")
     f.box:SetTextColor(Style.Color("text"))
-    f.box:SetScript("OnEscapePressed", function() frame:Hide() end)
-    f.box:SetScript("OnEditFocusGained", function(self) self:HighlightText() end)
+    f.box:SetScript("OnEscapePressed", Guard(function() frame:Hide() end))
+    f.box:SetScript("OnEditFocusGained", Guard(function(self) self:HighlightText() end))
     f.well:EnableMouse(true)
-    f.well:SetScript("OnMouseDown", function() f.box:SetFocus() end)
+    f.well:SetScript("OnMouseDown", Guard(function() f.box:SetFocus() end))
     return f
 end
 
@@ -49,8 +51,8 @@ local function Build()
     action:SetPoint("BOTTOMRIGHT", -16, 14)
     local close = Style.Button(frame, "Close", "plain", 90)
     close:SetPoint("RIGHT", action, "LEFT", -6, 0)
-    close:SetScript("OnClick", function() frame:Hide() end)
-    action:SetScript("OnClick", function()
+    close:SetScript("OnClick", Guard(function() frame:Hide() end))
+    action:SetScript("OnClick", Guard(function()
         local build, why = Tree.Decode(fields.code.box:GetText())
         if not build then
             note:SetText(why or "That isn't a jsal.ui build code or a Wowhead link.")
@@ -60,7 +62,7 @@ local function Build()
         Tree.Add(build)
         frame:Hide()
         if onImport then onImport(build) end
-    end)
+    end))
 end
 
 function Share.Export(build)

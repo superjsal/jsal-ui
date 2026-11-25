@@ -3,6 +3,8 @@
 -- lockdown. Each is "KIND|payload"; nothing is stored anywhere online, and
 -- nobody sees them in chat.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Compat = ns.Compat
 
 local Comms = {}
@@ -150,7 +152,7 @@ end
 local listener = CreateFrame("Frame")
 listener:RegisterEvent("CHAT_MSG_ADDON")
 listener:RegisterEvent("GUILD_ROSTER_UPDATE")
-listener:SetScript("OnEvent", function(_, event, prefix, text, channel, sender)
+listener:SetScript("OnEvent", Guard(function(_, event, prefix, text, channel, sender)
     prefix, text, channel, sender = Compat.Plains(prefix, text, channel, sender)
     if event == "GUILD_ROSTER_UPDATE" then
         xpcall(RosterChanged, ns.Report)
@@ -171,7 +173,7 @@ listener:SetScript("OnEvent", function(_, event, prefix, text, channel, sender)
         if not known then return end
     end
     Hear(kind, payload, channel, sender)
-end)
+end))
 
 ns.OnLoad(function()
     Compat.RegisterPrefix(PREFIX)

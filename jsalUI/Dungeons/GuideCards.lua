@@ -1,5 +1,7 @@
 -- The Dungeon guide's boss cards: each boss's loot worked out, and drawn on its card; and the Trash card.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat = ns.Style, ns.Compat
 
 -- A boss's card: its heading, a line a piece, and the strip along its foot
@@ -160,18 +162,18 @@ function ns.DungeonGuide.Cards(guide, Kit)
         it.slot:SetJustifyH("LEFT")
         it.slot:SetWordWrap(false)
         it:EnableMouse(true)
-        it:SetScript("OnEnter", function(self)
+        it:SetScript("OnEnter", Guard(function(self)
             DropTip(self)
             B.hover = self
             B.Glow()
-        end)
-        it:SetScript("OnLeave", function(self)
+        end))
+        it:SetScript("OnLeave", Guard(function(self)
             GameTooltip:Hide()
             -- The piece asked for stays lit until the pointer has been on it and left.
             if B.lit == self then B.mark, B.lit, self.lit = nil, nil, nil end
             if B.hover == self then B.hover = nil end
             B.Glow()
-        end)
+        end))
         card.items[i] = it
         return it
     end
@@ -192,8 +194,8 @@ function ns.DungeonGuide.Cards(guide, Kit)
         s:SetAlpha(0.55)
         s.away = true
         s:EnableMouse(true)
-        s:SetScript("OnEnter", DropTip)
-        s:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        s:SetScript("OnEnter", Guard(DropTip))
+        s:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         card.smalls[i] = s
         return s
     end

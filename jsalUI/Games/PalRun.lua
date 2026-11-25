@@ -4,6 +4,8 @@
 -- end a run. Practice courses are random and count for nothing. The rules are in PalRunRules.lua; this is the
 -- window, the keys and what's kept.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Games, Rules = ns.Style, ns.Compat, ns.Games, ns.PalRunRules
 
 local PalRun = ns.NewModule("palrun", {
@@ -559,10 +561,10 @@ local function Build()
     local frame = Style.Panel("jsalUIPalRun", PAD * 3 + FIELD_W + BOARD_W, 32 + PAD * 2 + FIELD_H, "Pal run")
     ui.frame = frame
     frame:EnableKeyboard(true)
-    frame:SetScript("OnKeyDown", function(self, key) Key(self, key, true) end)
-    frame:SetScript("OnKeyUp", function(self, key) Key(self, key, false) end)
+    frame:SetScript("OnKeyDown", Guard(function(self, key) Key(self, key, true) end))
+    frame:SetScript("OnKeyUp", Guard(function(self, key) Key(self, key, false) end))
     frame:SetScript("OnUpdate", ns.Safe(PalRun, Tick))
-    frame:SetScript("OnHide", function() held = {} end)
+    frame:SetScript("OnHide", Guard(function() held = {} end))
 
     local field = CreateFrame("Frame", nil, frame)
     ui.field = field
@@ -626,21 +628,21 @@ local function Build()
     ui.cardDetail:SetPoint("TOP", ui.cardSub, "BOTTOM", 0, -6)
     ui.again = Style.Button(card, "Run again", "primary", 134)
     ui.again:SetPoint("BOTTOMRIGHT", card, "BOTTOM", -73, 16)
-    ui.again:SetScript("OnClick", function() Begin() end)
+    ui.again:SetScript("OnClick", Guard(function() Begin() end))
     ui.share = Style.Button(card, "Share to guild", "plain", 134)
     ui.share:SetPoint("BOTTOM", card, "BOTTOM", 0, 16)
-    ui.share:SetScript("OnClick", function()
+    ui.share:SetScript("OnClick", Guard(function()
         if mode ~= "daily" then return Begin("practice", math.random(1, 2000000000)) end
         if not IsInGuild() then return ns.Print("Join a guild to share.") end
         Compat.SendChat(ShareLine(), "GUILD")
         local day, best = PalRun.Result()
         shared = day .. ":" .. best
         ui.share:SetEnabled(false)
-    end)
+    end))
     ui.other = Style.Button(card, "Practice course", "plain", 134)
-    ui.other:SetScript("OnClick", function()
+    ui.other:SetScript("OnClick", Guard(function()
         if mode == "daily" then Begin("practice", math.random(1, 2000000000)) else Begin("daily") end
-    end)
+    end))
 
     -- Beside the course: today's times in the guild, then your own.
     local x = PAD * 2 + FIELD_W
@@ -672,7 +674,7 @@ local function Build()
         row.name:SetJustifyH("LEFT")
         row.name:SetWordWrap(false)
         row:EnableMouse(true)
-        row:SetScript("OnEnter", function(self)
+        row:SetScript("OnEnter", Guard(function(self)
             if not self.owner then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             if self.pal then
@@ -682,8 +684,8 @@ local function Build()
                 GameTooltip:SetText(self.owner, self.r, self.g, self.b)
             end
             GameTooltip:Show()
-        end)
-        row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end))
+        row:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         -- The light under the pointer adds itself to the two scripts above, so it comes after them.
         Style.Hover(row)
         ui.rows[i] = row

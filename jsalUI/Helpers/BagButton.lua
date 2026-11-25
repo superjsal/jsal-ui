@@ -7,6 +7,8 @@
 -- things in your bags, grey junk first: a click on one puts it on your
 -- cursor, to drop or sell (the game asks before anything is destroyed).
 local addonName, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat = ns.Style, ns.Compat
 
 local BagButton = ns.NewModule("bagbutton", {
@@ -160,10 +162,10 @@ local function ItemTile(i)
     b.value = Style.Text(panel, 12, "muted")
     b.value:SetPoint("TOP", b, "BOTTOM", 0, -4)
     b.value:SetJustifyH("CENTER")
-    b:SetScript("OnClick", function(self)
+    b:SetScript("OnClick", Guard(function(self)
         if self.bag then Compat.PickupBagItem(self.bag, self.slot) end
-    end)
-    b:SetScript("OnEnter", function(self)
+    end))
+    b:SetScript("OnEnter", Guard(function(self)
         Style.SetBorder(self.edges, "gold")
         if self.bag and GameTooltip.SetBagItem then
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -171,11 +173,11 @@ local function ItemTile(i)
             GameTooltip:AddLine("Click to pick it up.", 0.6, 0.59, 0.53)
             GameTooltip:Show()
         end
-    end)
-    b:SetScript("OnLeave", function(self)
+    end))
+    b:SetScript("OnLeave", Guard(function(self)
         Style.SetBorder(self.edges, "lineStrong")
         GameTooltip:Hide()
-    end)
+    end))
     panel.items[i] = b
     return b
 end
@@ -228,10 +230,10 @@ local function BuildPanel()
     panel.label = Style.Text(panel, 11, "muted", nil, true)
     panel.label:SetPoint("TOPLEFT", icon, "BOTTOMLEFT", 0, -8)
     -- It stays while the pointer is on the button or the panel.
-    panel:SetScript("OnUpdate", function(self, elapsed)
+    panel:SetScript("OnUpdate", Guard(function(self, elapsed)
         self.away = (holder:IsMouseOver() or self:IsMouseOver()) and 0 or (self.away or 0) + elapsed
         if self.away > 0.25 then self:Hide() end
-    end)
+    end, "OnUpdate"))
 end
 
 local function OpenPanel()
@@ -271,12 +273,12 @@ local function Build()
     tile:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     -- Dragging the button moves the whole frame; a plain click still clicks.
     tile:RegisterForDrag("LeftButton")
-    tile:SetScript("OnDragStart", function() holder:StartMoving() end)
-    tile:SetScript("OnDragStop", function()
+    tile:SetScript("OnDragStart", Guard(function() holder:StartMoving() end))
+    tile:SetScript("OnDragStop", Guard(function()
         holder:StopMovingOrSizing()
         local point, _, relative, x, y = holder:GetPoint(1)
         if ns.db then ns.db.bagButtonAt = { point, relative, x, y } end
-    end)
+    end))
     local box = Style.Box(tile, 5, "well", "lineStrong")
     tile.fill, tile.edges = box.fill, { box.line }
     tile.icon = tile:CreateTexture(nil, "ARTWORK")
@@ -286,24 +288,24 @@ local function Build()
     tile.free = Style.Text(tile, 12, "muted")
     tile.free:SetText("free")
     tile:SetHeight(SIZE)
-    tile:SetScript("OnSizeChanged", Lay)
-    tile:SetScript("OnClick", function(_, button)
+    tile:SetScript("OnSizeChanged", Guard(Lay))
+    tile:SetScript("OnClick", Guard(function(_, button)
         if button == "RightButton" then
             BagButton.ShowSlots(not slotsShown)
             PaintTile()
         elseif ToggleAllBags then
             ToggleAllBags()
         end
-    end)
-    tile:SetScript("OnEnter", function(self)
+    end))
+    tile:SetScript("OnEnter", Guard(function(self)
         self.hover = true
         PaintTile()
         OpenPanel()
-    end)
-    tile:SetScript("OnLeave", function(self)
+    end))
+    tile:SetScript("OnLeave", Guard(function(self)
         self.hover = false
         PaintTile()
-    end)
+    end))
 end
 
 function BagButton:OnEnable()

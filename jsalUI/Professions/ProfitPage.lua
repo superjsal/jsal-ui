@@ -7,6 +7,8 @@
 -- profit"); the same prices can steer the road to the next rank instead
 -- (Professions.lua). It opens in a window of its own.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Window = ns.Style, ns.Compat, ns.Window
 
 -- Rows and text a size up from the first build.
@@ -180,16 +182,16 @@ local function Row(i)
     r.add = Style.Button(r, "+", "plain", 24)
     r.add:SetHeight(24)
     r.add:SetPoint("RIGHT", -14, 0)
-    r.add:SetScript("OnClick", function(self)
+    r.add:SetScript("OnClick", Guard(function(self)
         local data = self:GetParent().data
         if data and ns.Shopping and ns.Shopping.running then
             ns.Shopping.AddCraft(data.spell, IsShiftKeyDown() and 5 or 1)
         end
-    end)
-    r:SetScript("OnEnter", Tooltip)
-    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    r:SetScript("OnEnter", Guard(Tooltip))
+    r:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
     r:EnableMouseWheel(true)
-    r:SetScript("OnMouseWheel", function(_, delta) P.Wheel(delta) end)
+    r:SetScript("OnMouseWheel", Guard(function(_, delta) P.Wheel(delta) end))
     Style.Hover(r, 0)
     P.rows[i] = r
     return r
@@ -314,10 +316,10 @@ local function PaintChips(v, all, lines, counts)
         if entry and not c then
             c = Style.Button(P.page, "", "tab", 60)
             c:SetHeight(26)
-            c:SetScript("OnClick", function(self)
+            c:SetScript("OnClick", Guard(function(self)
                 View().line = self.line
                 P.Paint(true)
-            end)
+            end))
             P.chips[i] = c
         end
         if c then
@@ -522,12 +524,12 @@ local function Heads(page)
         end
         h.arrow.a:SetPoint("CENTER", -2, 0)
         h.arrow.b:SetPoint("CENTER", 2, 0)
-        h:SetScript("OnClick", function(self)
+        h:SetScript("OnClick", Guard(function(self)
             local s = Sort(View())
             if s.key == self.key then s.desc = not s.desc
             else s.key, s.desc = self.key, not LOW_FIRST[self.key] end
             P.Paint(true)
-        end)
+        end))
         P.heads[i] = h
     end
 end
@@ -553,12 +555,12 @@ local function Controls(page, width)
     P.search.hint = Style.Text(P.search.well, 12, "muted")
     P.search.hint:SetPoint("LEFT", 8, 0)
     P.search.hint:SetText("Search recipes")
-    P.search:SetScript("OnTextChanged", function(self)
+    P.search:SetScript("OnTextChanged", Guard(function(self)
         self.hint:SetShown(self:GetText() == "" and not self:HasFocus())
         P.Paint(true)
-    end)
-    P.search:SetScript("OnEditFocusGained", function(self) self.hint:Hide() end)
-    P.search:SetScript("OnEditFocusLost", function(self) self.hint:SetShown(self:GetText() == "") end)
+    end))
+    P.search:SetScript("OnEditFocusGained", Guard(function(self) self.hint:Hide() end))
+    P.search:SetScript("OnEditFocusLost", Guard(function(self) self.hint:SetShown(self:GetText() == "") end))
 end
 
 Window.Page("craftprofit", function(page)
@@ -580,7 +582,7 @@ Window.Page("craftprofit", function(page)
     P.visible = math.max(1, math.floor(listH / ROW_H))
     P.offset = 0
     P.list:EnableMouseWheel(true)
-    P.list:SetScript("OnMouseWheel", function(_, delta) P.Wheel(delta) end)
+    P.list:SetScript("OnMouseWheel", Guard(function(_, delta) P.Wheel(delta) end))
     -- The strip at the list's right: hold the left button on it and drag, and
     -- the list follows; a click jumps there. Wider than the thin bar it holds,
     -- so it's easy to catch.
@@ -591,14 +593,14 @@ Window.Page("craftprofit", function(page)
     P.track:SetFrameLevel(P.list:GetFrameLevel() + 5)
     P.track:EnableMouse(true)
     P.track:EnableMouseWheel(true)
-    P.track:SetScript("OnMouseWheel", function(_, delta) P.Wheel(delta) end)
-    P.track:SetScript("OnMouseDown", function(self, button)
+    P.track:SetScript("OnMouseWheel", Guard(function(_, delta) P.Wheel(delta) end))
+    P.track:SetScript("OnMouseDown", Guard(function(self, button)
         if button ~= "LeftButton" then return end
         self.held = true
         P.Drag()
-    end)
-    P.track:SetScript("OnMouseUp", function(self) self.held = false end)
-    P.track:SetScript("OnHide", function(self) self.held = false end)
+    end))
+    P.track:SetScript("OnMouseUp", Guard(function(self) self.held = false end))
+    P.track:SetScript("OnHide", Guard(function(self) self.held = false end))
     P.track:SetScript("OnUpdate", ns.Safe(ns.CraftProfit, function(self)
         if self.held then P.Drag() end
     end))

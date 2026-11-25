@@ -3,6 +3,8 @@
 -- a plan follows. Forever's talents are the classic three trees per class,
 -- 7 rows by 4 columns, one point a level from 10 to 60.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Compat = ns.Compat
 
 local Tree = {}
@@ -86,7 +88,7 @@ for _, event in ipairs({ "TRAIT_CONFIG_UPDATED", "TRAIT_NODE_CHANGED", "TRAIT_TR
     "PLAYER_ENTERING_WORLD", "SPELLS_CHANGED", "ACTIVE_TALENT_GROUP_CHANGED" }) do
     forget:RegisterEvent(event)
 end
-forget:SetScript("OnEvent", Tree.Forget)
+forget:SetScript("OnEvent", Guard(Tree.Forget))
 
 -- The plan's rules, as the game applies them: a row opens after 5 points
 -- per row above it in that tree, a talent with an arrow into it needs the
@@ -429,14 +431,14 @@ for _, event in ipairs({ "TRAIT_CONFIG_UPDATED", "TRAIT_NODE_CHANGED", "TRAIT_TR
     watcher:RegisterEvent(event)
 end
 local queued = false
-watcher:SetScript("OnEvent", function()
+watcher:SetScript("OnEvent", Guard(function()
     if queued then return end
     queued = true
     Compat.After(0.2, function()
         queued = false
         for _, fn in ipairs(listeners) do xpcall(fn, ns.Report) end
     end)
-end)
+end))
 
 -- Builds are saved for the whole account, so any character can plan any
 -- class: each has an ID, a name, a class and an order. The build selected

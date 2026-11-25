@@ -13,6 +13,8 @@
 -- boxes, and nothing of this runs inside the game's mail code: SendMail is
 -- watched by a post-hook, which only notes who the letter is to and what's in it.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Orders = ns.Style, ns.Compat, ns.Orders
 
 local M = {}
@@ -43,7 +45,7 @@ local function Quiet(parent, label, colour)
     b.label:SetPoint("RIGHT")
     b.label:SetText(label)
     b:SetSize(math.max(30, (b.label:GetStringWidth() or 40) + 4), 22)
-    b:SetScript("OnEnter", function(self)
+    b:SetScript("OnEnter", Guard(function(self)
         if self.why then
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:AddLine(self.why, 0.6, 0.59, 0.53, true)
@@ -51,11 +53,11 @@ local function Quiet(parent, label, colour)
         else
             self.label:SetTextColor(Style.Color("text"))
         end
-    end)
-    b:SetScript("OnLeave", function(self)
+    end))
+    b:SetScript("OnLeave", Guard(function(self)
         GameTooltip:Hide()
         self.label:SetTextColor(Style.Color(self.why and "muted" or self.colour))
-    end)
+    end))
     return b
 end
 
@@ -185,7 +187,7 @@ function M.Paint()
         local room = (card:GetWidth() or MIN_W) - 28 - 32 - r.fill:GetWidth() - 12
         r.name:SetWidth(room)
         r.who:SetWidth(room)
-        r.fill:SetScript("OnClick", function() M.Fill(o) end)
+        r.fill:SetScript("OnClick", Guard(function() M.Fill(o) end))
         r.rule:SetShown(i < shown)
         r:Show()
     end

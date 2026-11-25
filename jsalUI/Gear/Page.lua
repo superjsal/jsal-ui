@@ -7,6 +7,8 @@
 -- starred, in the slot it goes in. Weights, beside the spec buttons, opens the spec's stat
 -- weights to change, or to fill from a Pawn scale.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Window = ns.Style, ns.Compat, ns.Window
 
 local WINDOW_W, WINDOW_H = 1240, 960
@@ -96,7 +98,7 @@ local function SourceFilter(list, listW, top, Repaint)
         b.countText = Style.Text(b, 12, "muted")
         b.countText:SetPoint("RIGHT", -6, 0)
         b.countText:SetJustifyH("RIGHT")
-        b:SetScript("OnClick", function(self)
+        b:SetScript("OnClick", Guard(function(self)
             if self.key == "all" then
                 for k in pairs(sourceOn) do sourceOn[k] = nil end
             else
@@ -105,7 +107,7 @@ local function SourceFilter(list, listW, top, Repaint)
             -- The list starts from its top again.
             F.moved = true
             Repaint()
-        end)
+        end))
         F.chips[#F.chips + 1] = b
     end
     Chip("all", "All")
@@ -424,14 +426,14 @@ Window.Page("gear", function(page)
         local b = Style.Button(page, "", "tab", 124)
         b:SetHeight(26)
         b:SetPoint("TOPRIGHT", page.heading, "BOTTOMLEFT", width - (3 - i) * 128, -8)
-        b:SetScript("OnClick", function()
+        b:SetScript("OnClick", Guard(function()
             Settle()
             -- At 60's sets menu, if it's open, shuts at the click: it holds the last spec's sets.
             if page.CloseSets then page.CloseSets() end
             G.SetSpec(i)
             -- The spec picks the set at 60 too: the dashboard's page, if it's open, follows.
             if Window.Refresh then Window.Refresh() else Paint() end
-        end)
+        end))
         specButtons[i] = b
     end
 
@@ -502,8 +504,8 @@ Window.Page("gear", function(page)
             end
             PaintWeights()
         end
-        r.field:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
-        r.field:SetScript("OnEditFocusLost", Save)
+        r.field:SetScript("OnEnterPressed", Guard(function(self) self:ClearFocus() end))
+        r.field:SetScript("OnEditFocusLost", Guard(Save))
         weightRows[i] = r
         return r
     end
@@ -512,9 +514,9 @@ Window.Page("gear", function(page)
     pawn.hint = Style.Text(pawn.well, 12, "muted")
     pawn.hint:SetPoint("LEFT", 8, 0)
     pawn.hint:SetText("Paste a Pawn scale")
-    pawn:SetScript("OnTextChanged", function(self) pawn.hint:SetShown(self:GetText() == "" and not self:HasFocus()) end)
-    pawn:SetScript("OnEditFocusGained", function() pawn.hint:Hide() end)
-    pawn:SetScript("OnEditFocusLost", function(self) pawn.hint:SetShown(self:GetText() == "") end)
+    pawn:SetScript("OnTextChanged", Guard(function(self) pawn.hint:SetShown(self:GetText() == "" and not self:HasFocus()) end))
+    pawn:SetScript("OnEditFocusGained", Guard(function() pawn.hint:Hide() end))
+    pawn:SetScript("OnEditFocusLost", Guard(function(self) pawn.hint:SetShown(self:GetText() == "") end))
     local importButton = Style.Button(panel, "Use it", "plain", 76)
     importButton:SetHeight(26)
     importButton:SetPoint("LEFT", pawn.well, "RIGHT", 8, 0)
@@ -528,7 +530,7 @@ Window.Page("gear", function(page)
     local addStat = Style.Button(panel, "Add a stat", "plain", 130)
     addStat:SetHeight(26)
     local focusKey
-    addStat:SetScript("OnClick", function(self)
+    addStat:SetScript("OnClick", Guard(function(self)
         local spec, items = G.Spec(), {}
         local function Offer(key, label)
             if not G.WeightShown(spec, key) then
@@ -548,7 +550,7 @@ Window.Page("gear", function(page)
         elseif ns.Launcher and ns.Launcher.ShowMenu then
             ns.Launcher.ShowMenu(self, items)
         end
-    end)
+    end))
     local function Import()
         Settle()
         local ok, message = G.ImportPawn(G.Spec(), pawn:GetText())
@@ -560,15 +562,15 @@ Window.Page("gear", function(page)
         end
         PaintWeights()
     end
-    importButton:SetScript("OnClick", Import)
-    pawn:SetScript("OnEnterPressed", Import)
-    resetButton:SetScript("OnClick", function()
+    importButton:SetScript("OnClick", Guard(Import))
+    pawn:SetScript("OnEnterPressed", Guard(Import))
+    resetButton:SetScript("OnClick", Guard(function()
         Settle()
         G.ResetWeights(G.Spec())
         weightsSaid:SetText("Back to WoWSims' weights.")
         Paint()
         PaintWeights()
-    end)
+    end))
     PaintWeights = function()
         if not panel:IsShown() then return end
         local spec = G.Spec()
@@ -616,12 +618,12 @@ Window.Page("gear", function(page)
         weightsSaid:SetPoint("TOPLEFT", 14, -(y + 70))
         panel:SetHeight(y + 70 + 26)
     end
-    weightsButton:SetScript("OnClick", function()
+    weightsButton:SetScript("OnClick", Guard(function()
         panel:SetShown(not panel:IsShown())
         weightsSaid:SetText("")
         PaintWeights()
-    end)
-    page:HookScript("OnHide", function() panel:Hide() end)
+    end))
+    page:HookScript("OnHide", Guard(function() panel:Hide() end))
 
     -----------------------------------------------------------------
     -- Near your level, laid out as At 60 is, with its pieces (Gear\GoalPage.lua): a card with
@@ -717,18 +719,18 @@ Window.Page("gear", function(page)
         r.star.tex:SetSize(16, 16)
         r.star.tex:SetPoint("CENTER")
         r.star.tex:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_1")
-        r.star:SetScript("OnClick", function(self)
+        r.star:SetScript("OnClick", Guard(function(self)
             G.ToggleStar(self:GetParent().item)
             Paint()
-        end)
-        r.star:SetScript("OnEnter", function(self)
+        end))
+        r.star:SetScript("OnEnter", Guard(function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetText(self.on and "Starred" or "Star it")
             GameTooltip:AddLine(self.on and "Click to take the star off."
                 or "Keeps it on top here, and marks it wherever it turns up.", 1, 1, 1, true)
             GameTooltip:Show()
-        end)
-        r.star:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        end))
+        r.star:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         -- What it adds over what you wear, beside the star: how much better it is as a share of
         -- all you wear over the stats it adds; the stats alone where there's no share to say.
         r.gain = Style.Text(r, 13, "green", nil, true)
@@ -805,9 +807,9 @@ Window.Page("gear", function(page)
     box.hint = Style.Text(box.well, 12, "muted")
     box.hint:SetPoint("LEFT", 8, 0)
     box.hint:SetText("Add an item: its ID, a link or a Wowhead URL")
-    box:SetScript("OnTextChanged", function(self) box.hint:SetShown(self:GetText() == "" and not self:HasFocus()) end)
-    box:SetScript("OnEditFocusGained", function() box.hint:Hide() end)
-    box:SetScript("OnEditFocusLost", function(self) box.hint:SetShown(self:GetText() == "") end)
+    box:SetScript("OnTextChanged", Guard(function(self) box.hint:SetShown(self:GetText() == "" and not self:HasFocus()) end))
+    box:SetScript("OnEditFocusGained", Guard(function() box.hint:Hide() end))
+    box:SetScript("OnEditFocusLost", Guard(function(self) box.hint:SetShown(self:GetText() == "") end))
     local addButton = Style.Button(card, "Add", "plain", 70)
     addButton:SetHeight(26)
     addButton:SetPoint("LEFT", box.well, "RIGHT", 8, 0)
@@ -836,8 +838,8 @@ Window.Page("gear", function(page)
             Paint()
         end
     end
-    addButton:SetScript("OnClick", Add)
-    box:SetScript("OnEnterPressed", Add)
+    addButton:SetScript("OnClick", Guard(Add))
+    box:SetScript("OnEnterPressed", Guard(Add))
     page.AddBox = box
     -- Shift-clicking an item while the box has the cursor puts its link there.
     Style.TakesLinks(box, ns.Gear)

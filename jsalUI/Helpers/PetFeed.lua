@@ -13,6 +13,8 @@
 -- What a pet eats comes from the game (C_PetInfo.CanPetEatItem), so no diet
 -- table is kept here.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat = ns.Style, ns.Compat
 
 local PetFeed = ns.NewModule("petfeed", {
@@ -171,7 +173,7 @@ local function FoodButton(i)
     b.count = Style.Text(b, 12, "text", "OVERLAY", true)
     b.count:SetPoint("BOTTOMRIGHT", -3, 3)
     b.count:SetJustifyH("RIGHT")
-    b:SetScript("OnEnter", function(self)
+    b:SetScript("OnEnter", Guard(function(self)
         Style.SetBorder(self.edges, "gold")
         if self.food and GameTooltip.SetItemByID then
             GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
@@ -181,11 +183,11 @@ local function FoodButton(i)
             GameTooltip:AddLine(("Click to feed it to %s."):format(PetName()), 0.6, 0.59, 0.53)
             GameTooltip:Show()
         end
-    end)
-    b:SetScript("OnLeave", function(self)
+    end))
+    b:SetScript("OnLeave", Guard(function(self)
         Style.SetBorder(self.edges, "lineStrong")
         GameTooltip:Hide()
-    end)
+    end))
     row.items[i] = b
     return b
 end
@@ -276,15 +278,15 @@ local function Build()
     tile = CreateFrame("Button", "jsalUIPetFeedButton", holder)
     tile:SetAllPoints()
     tile:RegisterForDrag("LeftButton")
-    tile:SetScript("OnDragStart", function()
+    tile:SetScript("OnDragStart", Guard(function()
         if Compat.InCombat() then return end
         holder:StartMoving()
-    end)
-    tile:SetScript("OnDragStop", function()
+    end))
+    tile:SetScript("OnDragStop", Guard(function()
         holder:StopMovingOrSizing()
         local point, _, relative, x, y = holder:GetPoint(1)
         if ns.db then ns.db.petFeedAt = { point, relative, x, y } end
-    end)
+    end))
     -- Round, as the quick buttons' tiles are: the icon sits far enough in
     -- for its square corners to clear the round line.
     local box = Style.Box(tile, 5, "well", "gold")
@@ -294,14 +296,14 @@ local function Build()
     tile.icon:SetPoint("TOPLEFT", 3, -3)
     tile.icon:SetPoint("BOTTOMRIGHT", -3, 3)
     tile.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    tile:SetScript("OnEnter", function(self)
+    tile:SetScript("OnEnter", Guard(function(self)
         self.fill:Paint("wellHover")
         OpenRow()
-    end)
-    tile:SetScript("OnLeave", function(self)
+    end))
+    tile:SetScript("OnLeave", Guard(function(self)
         self.fill:Paint("well")
         if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
-    end)
+    end))
     glow = Glow(tile)
 
     row = CreateFrame("Frame", "jsalUIPetFoodRow", UIParent)
@@ -312,10 +314,10 @@ local function Build()
     row.count = 0
     row:Hide()
     -- It stays while the pointer is on the tile or the row.
-    row:SetScript("OnUpdate", function(self, elapsed)
+    row:SetScript("OnUpdate", Guard(function(self, elapsed)
         self.away = (holder:IsMouseOver() or self:IsMouseOver()) and 0 or (self.away or 0) + elapsed
         if self.away > 0.3 then CloseRow() end
-    end)
+    end, "OnUpdate"))
     holder:Hide()
 end
 

@@ -3,6 +3,8 @@
 -- down a logout and on /jsal recap. When you're logging out away from an
 -- inn or city, it says so, since rested XP builds four times faster there.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat = ns.Style, ns.Compat
 
 local Recap = {}
@@ -107,7 +109,7 @@ local function Build()
     warning.text:SetText("You're not resting here: log out in an inn or city to earn rested XP four times faster.")
     local close = Style.Button(card, "Close", "plain", 90)
     close:SetPoint("BOTTOMRIGHT", -16, 14)
-    close:SetScript("OnClick", function() card:Hide() end)
+    close:SetScript("OnClick", Guard(function() card:Hide() end))
 end
 
 -- Just below the game's logout box while it shows, else near the top.
@@ -168,7 +170,7 @@ local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_CAMPING")
 events:RegisterEvent("PLAYER_QUITING")
 events:RegisterEvent("LOGOUT_CANCEL")
-events:SetScript("OnEvent", function(_, event)
+events:SetScript("OnEvent", Guard(function(_, event)
     if event == "LOGOUT_CANCEL" then
         if card then card:Hide() end
         return
@@ -176,4 +178,4 @@ events:SetScript("OnEvent", function(_, event)
     local J = ns.Journal
     if not (J and J.running and ns.OptionOn("journal", "recap")) then return end
     xpcall(Recap.Show, ns.Report)
-end)
+end))

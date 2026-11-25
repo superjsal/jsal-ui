@@ -4,6 +4,8 @@
 -- follow until then. All of it from the Gear plan's own reading (GearGoal.Summary, the one Home at
 -- 60's card reads) and the builds for 60 (SuggestedBuilds).
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Window = ns.Style, ns.Compat, ns.Window
 
 local PAD, ICON, PIECES = 16, 24, 17
@@ -19,13 +21,13 @@ local function Icon(parent, size)
     f.icon:SetPoint("BOTTOMRIGHT", -1, 1)
     f.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     f:EnableMouse(true)
-    f:SetScript("OnEnter", function(self)
+    f:SetScript("OnEnter", Guard(function(self)
         if not self.item then return end
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:SetItemByID(self.item)
         GameTooltip:Show()
-    end)
-    f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    f:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
     function f:Item(id)
         self.item = id
         self.icon:SetTexture(Compat.ItemIcon(id))
@@ -46,9 +48,9 @@ local function Link(parent, words, onClick)
     b.text:SetPoint("RIGHT")
     b.text:SetText(words)
     b:SetSize(Style.Wide(b.text, #words * 7), 20)
-    b:SetScript("OnEnter", function(self) self.text:SetTextColor(Style.Color("text")) end)
-    b:SetScript("OnLeave", function(self) self.text:SetTextColor(Style.Color("gold")) end)
-    b:SetScript("OnClick", onClick)
+    b:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("text")) end))
+    b:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
+    b:SetScript("OnClick", Guard(onClick))
     return b
 end
 
@@ -149,7 +151,7 @@ function ns.EndgameSet(parent, width)
     for i = 1, 4 do
         local f = Icon(card, ICON)
         f:SetPoint("TOPLEFT", PAD + (i - 1) * 28, -158)
-        f:SetScript("OnMouseUp", OpenGoal)
+        f:SetScript("OnMouseUp", Guard(OpenGoal))
         runIcons[i] = f
     end
     local runName = Style.Text(card, 14, "text", nil, true)

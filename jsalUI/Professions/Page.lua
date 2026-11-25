@@ -10,6 +10,8 @@
 -- no crafts, has a tile in the row too, and its own cards and road
 -- (FishingPage.lua).
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Window, Professions, Road = ns.Style, ns.Compat, ns.Window, ns.Professions, ns.Road
 
 local GAP, TILE_H, NEED_H, RANK_H = 24, 48, 26, Road.RANK_H
@@ -127,8 +129,8 @@ Window.Page("professions", function(page)
     pin.text:SetPoint("RIGHT")
     pin.text:SetText("show on map")
     pin:SetSize(Style.Wide(pin.text, 76), 18)
-    pin:SetScript("OnEnter", function(self) self.text:SetTextColor(Style.Color("gold")) end)
-    pin:SetScript("OnLeave", function(self) self.text:SetTextColor(Style.Color("muted")) end)
+    pin:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
+    pin:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("muted")) end))
 
     -- Across the bottom: the road. A band, you at its
     -- start, and the stops along it; longer than the page, the wheel moves
@@ -254,11 +256,11 @@ Window.Page("professions", function(page)
         end
     end
     scroll:EnableMouseWheel(true)
-    scroll:SetScript("OnMouseWheel", function(self, delta)
+    scroll:SetScript("OnMouseWheel", Guard(function(self, delta)
         self:SetHorizontalScroll((self:GetHorizontalScroll() or 0) - delta * PITCH)
         PlaceRoad()
         PaintRoadView()
-    end)
+    end))
     local legend = Style.Text(page, 11, "muted")
     legend:SetPoint("BOTTOMLEFT", 0, 0)
     legend:SetWidth(width)
@@ -500,7 +502,7 @@ Window.Page("professions", function(page)
             guildCard:ClearAllPoints()
             guildCard:SetSize(tileW, TILE_H)
             guildCard:SetPoint("TOPLEFT", #mine * (tileW + TILE_GAP), -tilesY)
-            guildCard:SetScript("OnClick", function() ns.GuildCrafts.Show("crafters") end)
+            guildCard:SetScript("OnClick", Guard(function() ns.GuildCrafts.Show("crafters") end))
         end
         local current
         for i, p in ipairs(mine) do
@@ -513,10 +515,10 @@ Window.Page("professions", function(page)
             c.name:SetText(p.name)
             c.sub:SetText(("%d of %d"):format(p.skill, p.cap))
             Style.SetBorder(c.edges, p.line == selected and "gold" or "cardLine")
-            c:SetScript("OnClick", function()
+            c:SetScript("OnClick", Guard(function()
                 selected = p.line
                 TimedPaint()
-            end)
+            end))
             if p.line == selected then current = p end
         end
         for i = #mine + 1, #cards do cards[i]:Hide() end
@@ -623,7 +625,7 @@ Window.Page("professions", function(page)
             -- The step's crafts onto the shopping list, from the card's foot.
             local shop = ns.Shopping and ns.Shopping.running and not recipe.vein
             card.add:SetShown(shop and true or false)
-            card.add:SetScript("OnClick", function() ns.Shopping.TopUp({ first }) end)
+            card.add:SetScript("OnClick", Guard(function() ns.Shopping.TopUp({ first }) end))
             if shop then ns.Shopping.Track(card.add, { first }) end
         end
 
@@ -661,9 +663,9 @@ Window.Page("professions", function(page)
                 .. (#all > shown and (", %d more not listed"):format(#all - shown) or ""))
             local shop = ns.Shopping and ns.Shopping.running and #crafting > 0
             addRoad:SetShown(shop and true or false)
-            addRoad:SetScript("OnClick", function()
+            addRoad:SetScript("OnClick", Guard(function()
                 ns.Shopping.TopUp(crafting)
-            end)
+            end))
             if shop then ns.Shopping.Track(addRoad, crafting) end
             local tall = 7 + math.ceil(shown / 2) * NEED_H + 7 + 34
             needBox:SetHeight(tall)
@@ -675,7 +677,7 @@ Window.Page("professions", function(page)
             local place = ns.Trainers.Zone(trainer)
             where:SetText(("Nearest trainer: |cffece6d6%s|r%s"):format(trainer.name, place and (", " .. place) or ""))
             PlaceRight(where, ry + 10)
-            pin:SetScript("OnClick", function() ns.Trainers.Pin(trainer) end)
+            pin:SetScript("OnClick", Guard(function() ns.Trainers.Pin(trainer) end))
             pin:ClearAllPoints()
             pin:SetPoint("TOPRIGHT", page, "TOPLEFT", width, -(bodyY + ry + 8))
             pin:Show()
@@ -697,7 +699,7 @@ Window.Page("professions", function(page)
         pcall(events.RegisterEvent, events, event)
     end
     local queued = false
-    events:SetScript("OnEvent", function(_, event)
+    events:SetScript("OnEvent", Guard(function(_, event)
         if event == "BAG_UPDATE_DELAYED" then bags = bags + 1 end
         if not page:IsVisible() or queued then return end
         queued = true
@@ -705,5 +707,5 @@ Window.Page("professions", function(page)
             queued = false
             if page:IsVisible() then TimedPaint() end
         end)
-    end)
+    end))
 end, nil, true)

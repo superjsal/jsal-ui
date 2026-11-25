@@ -10,6 +10,8 @@
 -- closes as a fight starts, like the dashboard: its Reload button is the
 -- game's own secure one.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat = ns.Style, ns.Compat
 
 local Setup = {}
@@ -293,9 +295,9 @@ local function Quiet(parent, words, onClick)
     b.label:SetPoint("CENTER")
     b.label:SetText(words)
     b:SetSize(Style.Wide(b.label, #words * 7) + 16, 28)
-    b:SetScript("OnEnter", function() b.label:SetTextColor(Style.Color("text")) end)
-    b:SetScript("OnLeave", function() b.label:SetTextColor(Style.Color("muted")) end)
-    b:SetScript("OnClick", onClick)
+    b:SetScript("OnEnter", Guard(function() b.label:SetTextColor(Style.Color("text")) end))
+    b:SetScript("OnLeave", Guard(function() b.label:SetTextColor(Style.Color("muted")) end))
+    b:SetScript("OnClick", Guard(onClick))
     return b
 end
 
@@ -391,7 +393,7 @@ local function PageCard(parent, width, height, icon, name, words, lines)
                 self:Paint()
             end, true)
             self.switch:SetPoint("RIGHT")
-            foot:SetScript("OnClick", function() self.switch:Click() end)
+            foot:SetScript("OnClick", Guard(function() self.switch:Click() end))
         end
         self.get, self.set = get, set
         foot.left:SetText(words)
@@ -546,8 +548,8 @@ local function ChoiceTile(parent)
         self.box:Paint(self.on and "needFill" or "window", lit and "gold" or "lineStrong")
         self.title:SetTextColor(Style.Color(self.on and "gold" or "text"))
     end
-    b:SetScript("OnEnter", function(self) self.hover = true; self:Paint() end)
-    b:SetScript("OnLeave", function(self) self.hover = false; self:Paint() end)
+    b:SetScript("OnEnter", Guard(function(self) self.hover = true; self:Paint() end))
+    b:SetScript("OnLeave", Guard(function(self) self.hover = false; self:Paint() end))
     return b
 end
 
@@ -602,7 +604,7 @@ BUILD.plan = function(page)
             tile.sub:SetWidth(wide - 24)
             tile.on = choice.key == now
             tile:Paint()
-            tile:SetScript("OnClick", function() Setup.ChooseBuild(choice, Paint) end)
+            tile:SetScript("OnClick", Guard(function() Setup.ChooseBuild(choice, Paint) end))
             tile:Show()
         end
         for i = count + 1, #tiles do tiles[i]:Hide() end
@@ -714,7 +716,7 @@ local function ExtraRow(parent, width)
         if row.onChange then row.onChange() end
     end, true)
     row.switch:SetPoint("RIGHT")
-    row:SetScript("OnClick", function() row.switch:Click() end)
+    row:SetScript("OnClick", Guard(function() row.switch:Click() end))
     Style.Hover(row, 6, 5)
     function row:Set(module, words)
         local on = ns.ModuleWanted(module)
@@ -929,11 +931,11 @@ BUILD.screen = function(page)
     link:SetPoint("RIGHT", -16, 0)
     -- The game can't open a web page: the invite comes up in a box to copy
     -- it from, raised over this window.
-    link:SetScript("OnClick", function()
+    link:SetScript("OnClick", Guard(function()
         if not (ns.Reports and ns.Reports.Discord) then return ns.Print("jsal.ui's Discord: /jsal discord") end
         ns.Reports.Discord()
         if jsalUIDiscord and jsalUIDiscord.Raise then jsalUIDiscord:Raise() end
-    end)
+    end))
 
     page.Refresh = function()
         for _, row in ipairs(rows) do
@@ -998,10 +1000,10 @@ local byFight = false
 local function Build()
     frame = Style.Panel("jsalUISetup", WIDTH, HEIGHT, "Welcome")
     -- Closing it early counts as seen, so it doesn't open again by itself.
-    frame:HookScript("OnHide", function()
+    frame:HookScript("OnHide", Guard(function()
         if byFight or (ns.db.setup and ns.db.setup.welcome) then return end
         ns.db.setup = { done = ns.codeVersion, welcome = true, skipped = true }
-    end)
+    end))
     content = CreateFrame("Frame", nil, frame)
     content:SetPoint("TOPLEFT", PAD, -(BAR + TOP))
     content:SetPoint("BOTTOMRIGHT", -PAD, FOOT)
@@ -1016,27 +1018,27 @@ local function Build()
     skip:SetPoint("LEFT", 16, 0)
     back = Style.Button(foot, "Back", "plain", 84)
     back:SetPoint("LEFT", 24, 0)
-    back:SetScript("OnClick", function() Show(current - 1) end)
+    back:SetScript("OnClick", Guard(function() Show(current - 1) end))
     -- That a reload is owed, beside Back, clear of the step's name.
     note = Style.Text(foot, 12, "muted")
     note:SetPoint("LEFT", back, "RIGHT", 14, 0)
 
     nextButton = Style.Button(foot, "Next", "primary", 110)
     nextButton:SetPoint("RIGHT", -24, 0)
-    nextButton:SetScript("OnClick", function() Show(current + 1) end)
+    nextButton:SetScript("OnClick", Guard(function() Show(current + 1) end))
     open = Style.Button(foot, "Open the dashboard", "primary", 180)
     open:SetPoint("RIGHT", -24, 0)
-    open:SetScript("OnClick", function()
+    open:SetScript("OnClick", Guard(function()
         Seen()
         frame:Hide()
         ns.Window.Open(opens)
-    end)
+    end))
     -- Addons can't reload the game on Forever: the game's own secure button
     -- does, when clicked. It's marked seen before the click's reload runs.
     reload = ns.Window.ReloadButton(foot, "jsalUISetupReload", "Reload and open the dashboard", 236, true)
     reload:SetHeight(28)
     reload:SetPoint("RIGHT", -24, 0)
-    reload:SetScript("PreClick", function() Seen(opens) end)
+    reload:SetScript("PreClick", Guard(function() Seen(opens) end))
 
     -- Where you are: a dot a step, and the name of the one in hand.
     for n = 1, #STEPS do
@@ -1071,13 +1073,13 @@ ns.Command("welcome", Setup.Open)
 -- seen, and a line says how to get it back.
 local combat = CreateFrame("Frame")
 combat:RegisterEvent("PLAYER_REGEN_DISABLED")
-combat:SetScript("OnEvent", function()
+combat:SetScript("OnEvent", Guard(function()
     if not (frame and frame:IsShown()) then return end
     byFight = true
     local ok = xpcall(frame.HideNow or frame.Hide, ns.Report, frame)
     byFight = false
     if ok then ns.Print("The welcome closed for the fight. /jsal welcome opens it again.") end
-end)
+end))
 
 -- Until the welcome has been seen, it opens a few seconds after login, once
 -- out of combat: the first time jsal.ui runs, and once for a player whose

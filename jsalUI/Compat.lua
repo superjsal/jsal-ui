@@ -81,8 +81,9 @@ function Compat.SecondsUntilDailyReset()
     return GetQuestResetTime and GetQuestResetTime() or 0
 end
 
+-- Runs fn once after `seconds`, through the same guard as a frame's scripts (ns.Guard, Core.lua).
 function Compat.After(seconds, fn)
-    C_Timer.After(seconds, fn)
+    C_Timer.After(seconds, ns.Guard and ns.Guard(fn) or fn)
 end
 
 -- One physical screen pixel in a frame's own units, for crisp 1px lines at

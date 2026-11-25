@@ -3,6 +3,8 @@
 -- now, a small window beside the trainer's lists them with their cost, to
 -- learn one at a time or all at once.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat = ns.Style, ns.Compat
 
 local Favorites = {}
@@ -190,7 +192,7 @@ Paint = function()
         r.icon:SetTexture(s.icon)
         r.name:SetText(s.name)
         r.price:SetText(Compat.Money(s.cost))
-        r.learn:SetScript("OnClick", function() Learn({ s.id }) end)
+        r.learn:SetScript("OnClick", Guard(function() Learn({ s.id }) end))
         r:Show()
         y = y + ROW_H
         total = total + s.cost
@@ -207,7 +209,7 @@ Paint = function()
     frame.all:ClearAllPoints()
     frame.all:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -y)
     frame.all:SetLabel("Learn all · " .. Compat.Money(total))
-    frame.all:SetScript("OnClick", function() Learn(ids) end)
+    frame.all:SetScript("OnClick", Guard(function() Learn(ids) end))
     y = y + 28 + PAD
     frame:SetHeight(y)
     frame:ClearAllPoints()
@@ -222,7 +224,7 @@ for _, event in ipairs({ "TRAINER_SHOW", "TRAINER_UPDATE", "TRAINER_CLOSED", "PL
     pcall(events.RegisterEvent, events, event)
 end
 local queued = false
-events:SetScript("OnEvent", function(_, event)
+events:SetScript("OnEvent", Guard(function(_, event)
     if event == "TRAINER_CLOSED" then
         if frame then frame:Hide() end
         return
@@ -241,4 +243,4 @@ events:SetScript("OnEvent", function(_, event)
         xpcall(Paint, ns.Report)
         Compat.After(0.1, function() xpcall(RefitTrainerNames, ns.Report) end)
     end)
-end)
+end))

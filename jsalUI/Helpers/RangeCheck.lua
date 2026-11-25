@@ -13,6 +13,8 @@
 -- so they're never asked then, and the last reading decides: out of shot
 -- after being in it is close, not too far.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat = ns.Style, ns.Compat
 
 local RangeCheck = ns.NewModule("rangecheck", {
@@ -220,17 +222,17 @@ local function Build()
     box.fill = box:CreateTexture(nil, "BACKGROUND")
     box.fill:SetAllPoints()
     Edge()
-    box:SetScript("OnDragStart", function(self) if not Locked() then self:StartMoving() end end)
+    box:SetScript("OnDragStart", Guard(function(self) if not Locked() then self:StartMoving() end end))
     -- Right-click: lock it, or unlock it.
-    box:SetScript("OnMouseUp", function(self, button)
+    box:SetScript("OnMouseUp", Guard(function(self, button)
         if button ~= "RightButton" or not ns.db then return end
         ns.db.rangeCheckLocked = not Locked() or nil
         if self:GetScript("OnEnter") then self:GetScript("OnEnter")(self) end
-    end)
-    box:SetScript("OnDragStop", function(self)
+    end))
+    box:SetScript("OnDragStop", Guard(function(self)
         self:StopMovingOrSizing()
         Save()
-    end)
+    end))
     -- A corner to resize it by, shown while the pointer is on the box: a
     -- square, or a bar as long as the ones beside it.
     local grip = CreateFrame("Button", nil, box)
@@ -241,26 +243,26 @@ local function Build()
     mark:SetTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     mark:SetAllPoints()
     grip:SetAlpha(0)
-    grip:SetScript("OnMouseDown", function() if not Locked() then box:StartSizing("BOTTOMRIGHT") end end)
-    grip:SetScript("OnMouseUp", function()
+    grip:SetScript("OnMouseDown", Guard(function() if not Locked() then box:StartSizing("BOTTOMRIGHT") end end))
+    grip:SetScript("OnMouseUp", Guard(function()
         box:StopMovingOrSizing()
         Save()
-    end)
-    grip:SetScript("OnEnter", function() grip:SetAlpha(Locked() and 0 or 1) end)
-    grip:SetScript("OnLeave", function() if not box:IsMouseOver() then grip:SetAlpha(0) end end)
+    end))
+    grip:SetScript("OnEnter", Guard(function() grip:SetAlpha(Locked() and 0 or 1) end))
+    grip:SetScript("OnLeave", Guard(function() if not box:IsMouseOver() then grip:SetAlpha(0) end end))
     box.grip = grip
-    box:SetScript("OnEnter", function(self)
+    box:SetScript("OnEnter", Guard(function(self)
         grip:SetAlpha(Locked() and 0 or 1)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText(RangeCheck.WORDS[state] or "Range check")
         GameTooltip:AddLine(Locked() and "Locked. Right-click to unlock; or set its spot and size exactly in Unlock Mode (/jsal unlock)."
             or "Drag to move; drag its corner to resize. Right-click to lock it.", 0.6, 0.59, 0.53, true)
         GameTooltip:Show()
-    end)
-    box:SetScript("OnLeave", function()
+    end))
+    box:SetScript("OnLeave", Guard(function()
         if not grip:IsMouseOver() then grip:SetAlpha(0) end
         GameTooltip:Hide()
-    end)
+    end))
     box:Hide()
 end
 

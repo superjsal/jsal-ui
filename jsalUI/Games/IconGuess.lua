@@ -1,6 +1,8 @@
 -- Icon Guess: name the spell from its icon, four choices, ten icons a round.
 -- The daily round is the same ten for everyone; practice rounds are random.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Games = ns.Style, ns.Compat, ns.Games
 
 local IconGuess = ns.NewModule("iconguess", {
@@ -238,7 +240,7 @@ local function Build()
         local b = Style.Button(frame, "", "plain", 300)
         b:SetHeight(34)
         b:SetPoint("TOP", 0, -(186 + (i - 1) * 42))
-        b:SetScript("OnClick", Pick)
+        b:SetScript("OnClick", Guard(Pick))
         buttons[i] = b
     end
 
@@ -251,14 +253,14 @@ local function Build()
 
     shareButton = Style.Button(frame, "Share to guild", "primary", 150)
     shareButton:SetPoint("TOPRIGHT", frame, "TOP", -4, -164)
-    shareButton:SetScript("OnClick", function()
+    shareButton:SetScript("OnClick", Guard(function()
         if not IsInGuild() then return ns.Print("Join a guild to share.") end
         Compat.SendChat(ShareLine(), "GUILD")
         shareButton:SetEnabled(false)
-    end)
+    end))
     practiceButton = Style.Button(frame, "Practice round", "plain", 150)
     practiceButton:SetPoint("TOPLEFT", frame, "TOP", 4, -164)
-    practiceButton:SetScript("OnClick", function() IconGuess.Practice() end)
+    practiceButton:SetScript("OnClick", Guard(function() IconGuess.Practice() end))
 end
 
 local function Start(newMode)

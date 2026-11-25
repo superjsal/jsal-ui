@@ -7,6 +7,8 @@
 -- height and the spot may be a floor up. A click on the label clears either.
 -- A pin the player sets on the map is never replaced, and gets no label.
 local _, ns = ...
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat = ns.Style, ns.Compat
 
 local Waypoint = ns.NewModule("waypoint", {
@@ -146,13 +148,13 @@ local function Build()
     distance:SetPoint("TOP", title, "BOTTOM", 0, -2)
     -- Clicking the label clears the pin.
     box:EnableMouse(true)
-    box:SetScript("OnMouseUp", function() Waypoint.Clear() end)
-    box:SetScript("OnEnter", function(self)
+    box:SetScript("OnMouseUp", Guard(function() Waypoint.Clear() end))
+    box:SetScript("OnEnter", Guard(function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
         GameTooltip:SetText("Click to clear this waypoint")
         GameTooltip:Show()
-    end)
-    box:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end))
+    box:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
     box:Hide()
     -- jsal.ui's own pointer: a gold diamond with a dark edge, exactly where
     -- the game's marker points (at the screen's edge when the spot is
