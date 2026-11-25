@@ -57,19 +57,6 @@ local function Reach(hot, from, text)
     hot:SetWidth(from + math.max(0, room > 0 and math.min(wide, room) or wide))
 end
 
--- An icon in a framed box, so an empty slot still shows where it is.
-local function IconBox(parent, size)
-    local box = CreateFrame("Frame", nil, parent)
-    box:SetSize(size, size)
-    -- Its line and fill in two pictures, not five (Style.Lined): the same box.
-    Style.Lined(box, "lineStrong", "window")
-    box.icon = box:CreateTexture(nil, "ARTWORK")
-    box.icon:SetPoint("TOPLEFT", 1, -1)
-    box.icon:SetPoint("BOTTOMRIGHT", -1, 1)
-    box.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    return box
-end
-
 -- The kinds of source chosen: none is all of them. Kept for every slot while you play; a reload
 -- starts again from everything, so a filter you forgot never hides an upgrade.
 local sourceOn = {}
@@ -706,7 +693,7 @@ Window.Page("gear", function(page)
         local r = CreateFrame("Frame", nil, optList)
         r:SetSize(w, OPT_H)
         r.rule = Style.Rule(r, "TOP", "line")
-        r.box = IconBox(r, 30)
+        r.box = P.IconBox(r, 30)
         r.box:SetPoint("LEFT", 12, 0)
         r.icon = r.box.icon
         -- A star keeps an upgrade on top: the game's own yellow star (the raid marker), grey

@@ -48,9 +48,12 @@ local function Colored(name, quality)
     return ("|cff%s%s|r"):format(Style.Quality(quality), name or "...")
 end
 
+-- An icon in a framed box, so an empty slot still shows where it is. The Gear page's Near your
+-- level draws its upgrades' pictures with it too, through Gear.GoalParts.
 local function IconBox(parent, size)
     local box = CreateFrame("Frame", nil, parent)
     box:SetSize(size, size)
+    -- Its line and fill in two pictures, not five (Style.Lined): the same box.
     Style.Lined(box, "lineStrong", "window")
     box.icon = box:CreateTexture(nil, "ARTWORK")
     box.icon:SetPoint("TOPLEFT", 1, -1)
