@@ -1204,6 +1204,13 @@ function Panel.Refresh()
     if panel and panel:IsShown() then xpcall(Paint, ns.Report) end
 end
 
+-- A run of crafts is over: the Craft button shows what can be made again.
+function Panel.CraftEnded()
+    if panel and panel.card and panel.card:IsShown() and panel.card.craftStep then
+        xpcall(PaintCraft, ns.Report, panel.card)
+    end
+end
+
 function Panel:OnEnable()
     local events = CreateFrame("Frame")
     events:RegisterEvent("ADDON_LOADED")

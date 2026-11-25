@@ -286,6 +286,10 @@ end
 
 StopRun = function(after)
     run = nil
+    -- The panel's Craft button reads "Crafting" while a run is under way; a
+    -- run can end on the quiet wait above, with no cast event to repaint it.
+    local panel = ns.modules and ns.modules.professionpanel
+    if panel and panel.CraftEnded then panel.CraftEnded() end
     if not timer then return end
     timer:SetScript("OnUpdate", nil)
     if after then
