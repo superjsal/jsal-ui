@@ -541,11 +541,12 @@ end
 -- (about one item in seven on Wowhead's lists): there's nowhere to send you for
 -- it. It stays in the slot's list, where its source reads "Not known yet". Nor
 -- one only a raid drops (`raid`): Run next near your level sends you to
--- dungeons alone, and the slot would have nothing there.
+-- dungeons alone, and the slot would have nothing there. Nor a craft that binds when made, of a
+-- profession you don't have (`cant`): you can't wear it, so it's left in the list, not named best.
 function Gear.Top(plan, skip)
     local top
     for _, o in ipairs(plan and plan.options or {}) do
-        if o.better and not o.unknown and not o.raid and o.id ~= skip and (not top or (o.share or 0) > (top.share or 0)) then top = o end
+        if o.better and not o.unknown and not o.raid and not o.cant and o.id ~= skip and (not top or (o.share or 0) > (top.share or 0)) then top = o end
     end
     return top
 end
@@ -919,6 +920,13 @@ end
 function Gear.InRaids(e)
     local Goal = ns.GearGoal
     return Goal and Goal.InRaids and Goal.InRaids(e) or false
+end
+
+-- Whether a piece is one you can't get, as the goal reads it (Goal.CanGet): a craft that binds
+-- when made, of a profession you don't have.
+function Gear.CantGet(e)
+    local Goal = ns.GearGoal
+    return Goal and Goal.CanGet and not Goal.CanGet(e) or false
 end
 
 function Gear.Candidates(slot, level, classFile, classID, side)
@@ -1395,6 +1403,7 @@ function Gear.Plan(slot, spec, only)
         o.unknown = Gear.Source(o) == ""
         -- One in your bags is had already, wherever it drops.
         o.raid = not o.held and Gear.InRaids(o) or nil
+        o.cant = not o.held and Gear.CantGet(o) or nil
         anyMain = anyMain or Main(o.stats)
         o.share = (total > 0 and o.score > worn.score + 0.01) and (o.score - worn.score) / total or nil
     end
