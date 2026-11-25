@@ -8,11 +8,12 @@ which of them the boss's card shows is decided here (`loot`), so the rule can ch
 reading the pages again:
 - Counted in 10 or more kills: a rare or better item dropped in at least 2% of them, or one the
   zone's Drops tab names the boss for (seen in under 1% of kills, it's written as 1, never 0); an
-  uncommon item from 5%. Under 5%, an uncommon drop is one of the pool of random greens every
-  level-60 boss has: Wowhead shows Classic Era's kill counts for the old bosses, and by them
+  uncommon item from 5%, or a camp blueprint ("Blueprint: ...") from 2%. Under 5%, an uncommon
+  drop is one of the pool of random greens every level-60 boss has: Wowhead shows Classic Era's kill counts for the old bosses, and by them
   Gahz'ranka "drops" 52 such greens at 2 to 4% each, Nefarian 50. A piece of a set (the game's
   ItemSet table) counts from 1%: Scholomance's lesser bosses each drop the four Scholomance sets'
-  pieces at 1 to 2% apiece, most of them under the 2% line.
+  pieces at 1 to 2% apiece, most of them under the 2% line. A camp blueprint is uncommon, and the
+  dungeon bosses' Tier 3 ones drop at 3 to 4%: by the green line they would all be left out.
 - Listed on an NPC page with no counts at all: Wowhead knows the boss drops it but has counted no
   kills (Balnazzar's and the Avatar of Hakkar's whole lists). An uncounted item on a page that
   counts the rest is left out: Onyxia's lists a world epic that way.
@@ -62,6 +63,15 @@ def set_pieces():
 SET_PIECES = set_pieces()
 
 
+def blueprints():
+    """Every camp blueprint, by its name in the game's item table (data/professions/ItemSparse.csv)."""
+    with open(ROOT / "data" / "professions" / "ItemSparse.csv", newline="", encoding="utf-8") as f:
+        return {int(r["ID"]) for r in csv.DictReader(f) if r["Display_lang"].startswith("Blueprint: ")}
+
+
+BLUEPRINTS = blueprints()
+
+
 def tally(read):
     """A boss's NPC pages' drops added together: { item: [count, kills, quality, uncounted] }, where
     uncounted is true for an item on a page with no counts at all."""
@@ -96,7 +106,7 @@ def loot(read, named):
             if quality > 2:
                 keep = pct >= RARE_PCT or (item in SET_PIECES and share >= SET_PCT) or item in named
             else:
-                keep = pct >= UNCOMMON_PCT
+                keep = pct >= UNCOMMON_PCT or (item in BLUEPRINTS and pct >= RARE_PCT)
         elif kills > 0:
             pct = None
             keep = quality > 2 or item in named
