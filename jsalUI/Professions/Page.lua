@@ -276,8 +276,9 @@ Window.Page("professions", function(page)
     end))
     -- A fork's parts: a row of small cards over the road, one a way, and after the road's heading how many
     -- ways there are and over which skills. A card: the way's name and what it comes to (the money left out
-    -- where a price wasn't seen), then who sells its pattern and the standing they ask, and at the right "your
-    -- way" or "Go this way". The way taken has the gold edge.
+    -- where a price wasn't seen), then the standing its patterns ask and who sells them, and at the right "your
+    -- way" or "Go this way". The way taken has the gold edge. Where the seller's name doesn't fit whole, it's
+    -- left off and the card's tooltip gives the line in full.
     forkRow = CreateFrame("Frame", nil, page)
     forkRow:SetSize(WAY_W, WAY_H)
     forkRow:Hide()
@@ -318,10 +319,25 @@ Window.Page("professions", function(page)
         c.go:SetScript("OnClick", Guard(function(self)
             if self.pick then self.pick() end
         end))
+        c:EnableMouse(true)
+        c:SetScript("OnEnter", Guard(function(self)
+            if not self.tip then return end
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine(self.name:GetText() or "", Style.Color("text"))
+            GameTooltip:AddLine(self.tip, Style.Color("muted"))
+            GameTooltip:Show()
+        end))
+        c:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         wayCards[i] = c
         return c
     end
     local COUNT = { "one", "two", "three", "four", "five", "six" }
+    -- How wide a line's words are, unwrapped and uncut.
+    local function TextWide(t)
+        local w = t.GetUnboundedStringWidth and t:GetUnboundedStringWidth()
+        if type(w) == "number" and w > 0 then return w end
+        return Style.Wide(t, #(t:GetText() or "") * 6)
+    end
     -- The fork as drawn, from its list of ways (cheapest first) and the place in it of the way taken: a card
     -- each, in the list's order, starting `signX` along the road (the left of the sign where the ways part),
     -- and the words after the heading. The only part of the page that reads the list.
@@ -340,33 +356,45 @@ Window.Page("professions", function(page)
             c:ClearAllPoints()
             c:SetPoint("TOPLEFT", forkRow, "TOPLEFT", (i - 1) * (w + WAY_GAP), 0)
             c.edge:SetShown(lit)
-            -- Its name: at the auction house, or its faction's as the game names it, by ID.
+            -- Its name: at the auction house, or its faction's as the game names it, by ID; "At a vendor"
+            -- where neither the game nor the data names one.
             local name = "At auction"
             if way.id ~= "auction" then
                 local names = {}
-                for _, id in ipairs(way.factions) do names[#names + 1] = sources and sources.FactionName(id) or tostring(id) end
-                name = table.concat(names, " + ")
+                for _, id in ipairs(way.factions) do names[#names + 1] = sources and sources.FactionName(id) or nil end
+                name = #names > 0 and table.concat(names, " + ") or "At a vendor"
             end
             c.cost:SetText(way.unseen and "" or Compat.Money(math.floor(way.cost / 10000 + 0.5) * 10000))
             c.name:SetText(name)
             c.name:SetWidth(math.max(20, w - 26 - (way.unseen and 0 or (Style.Wide(c.cost, 40) + 8))))
             c.name:SetTextColor(Style.Color(lit and "text" or "secondary"))
             c.cost:SetTextColor(Style.Color(lit and "text" or "secondary"))
-            -- Who sells it and the standing they ask: the most asked, where a way has more than one pattern.
-            local need = "no standing needed"
+            -- The standing it asks (the most asked, where a way has more than one pattern), then who sells it.
+            -- The standing is never cut: the line is never narrower than its words. The seller's name follows
+            -- only where it fits whole; else it's left off, and the card's tooltip has the line in full.
+            local need, who = "no standing needed", nil
             if way.standings > 1 then
                 need = ("needs %s standings"):format(COUNT[way.standings] or tostring(way.standings))
             elseif way.standing then
-                local who
                 for _, each in ipairs(way.needs) do
                     if each.standing == way.standing and not who then who = each.vendor and each.vendor.name end
                 end
-                need = (who and (who .. " \194\183 ") or "") .. "needs " .. (sources and sources.StandingWord(way.standing) or "")
+                need = "Needs " .. (sources and sources.StandingWord(way.standing) or "")
             end
-            c.need:SetText(need)
             c.mine:SetShown(lit)
             c.go:SetShown(not lit)
-            c.need:SetWidth(math.max(20, w - 26 - (lit and Style.Wide(c.mine, 50) or c.go:GetWidth()) - 8))
+            local room = math.max(20, w - 26 - (lit and Style.Wide(c.mine, 50) or c.go:GetWidth()) - 8)
+            c.need:SetText(need)
+            c.need:SetWidth(math.max(room, math.ceil(TextWide(c.need))))
+            c.tip = nil
+            if who and who ~= "" then
+                local full = need .. " \194\183 " .. who
+                c.need:SetText(full)
+                if TextWide(c.need) > room then
+                    c.need:SetText(need)
+                    c.tip = full
+                end
+            end
             c.go.pick = not lit and function()
                 local all = ns.Pretend and ns.Pretend.Kept and ns.Pretend.Kept("roadFork")
                 if not all then
