@@ -62,10 +62,82 @@ local function Drops()
     return by
 end
 
+-- The crafts that bind when made (ProfessionData's `bound`), by the item, each with the professions
+-- that make it as their skill line IDs ("197", or "164,197"): only a character of one of those can
+-- wear it. Read once. The marks come from ProfessionData's own table where Professions.lua has
+-- unpacked it, else from the packed string it ships in (Professions.lua's Unpack reads it the same
+-- way), the marks alone: the vendor prices packed with them stay packed until a road counts sales.
+local madeLines
+local function MadeLines(id)
+    local data = ns.ProfessionData
+    if not (madeLines and madeLines.data == data) then
+        madeLines = { data = data, by = {} }
+        local bound = data and rawget(data, "bound")
+        if not bound then
+            bound = {}
+            local packed, item = data and rawget(data, "sellsPacked"), 0
+            for step, _, mark in (type(packed) == "string" and packed or ""):gmatch("(%w+)%.?(%w*)(!?)") do
+                item = item + tonumber(step, 36)
+                if mark ~= "" then bound[item] = true end
+            end
+        end
+        for line, source in pairs(data or {}) do
+            if type(line) == "number" and type(source) == "table" and type(source.recipes) == "table" then
+                for _, r in ipairs(source.recipes) do
+                    local item = r[6]
+                    if item and bound[item] then
+                        local had = madeLines.by[item]
+                        madeLines.by[item] = had and (had .. "," .. line) or tostring(line)
+                    end
+                end
+            end
+        end
+    end
+    return madeLines.by[id]
+end
+
+-- A craft that binds when made: { line, name, skill } of the profession that makes it (the lowest
+-- skill line ID where several do) and the skill its recipe is learned at; nil for anything else.
+local madeInfo = {}
+function Goal.MadeOnly(id)
+    local lines = id and MadeLines(id)
+    if not lines then return nil end
+    local kept = madeInfo[id]
+    if kept and kept.lines == lines then return kept end
+    local best
+    for n in lines:gmatch("%d+") do
+        local line = tonumber(n)
+        if not best or line < best then best = line end
+    end
+    local source = ns.ProfessionData[best]
+    local info = { lines = lines, line = best, name = source.name }
+    for _, r in ipairs(source.recipes) do
+        if r[6] == id then info.skill = r[2] break end
+    end
+    madeInfo[id] = info
+    return info
+end
+
+-- Whether you can get a piece, as far as who makes it goes: anything but a craft that binds when
+-- made, which only its maker can wear, so only a character with a profession that makes it (by its
+-- skill line ID, never its name) can get it. One that also drops, or comes another way, is anyone's.
+function Goal.CanGet(e)
+    local lines = MadeLines(e.id)
+    if not lines or Goal.From(e).kind ~= "crafted" then return true end
+    local P = ns.Professions
+    if not (P and P.Mine) then return false end
+    local ok, mine = pcall(P.Mine)
+    for _, p in ipairs(ok and mine or {}) do
+        if p.line and ("," .. lines .. ","):find("," .. p.line .. ",", 1, true) then return true end
+    end
+    return false
+end
+
 -- An item's source: `kind` is "run" (a dungeon or raid), "crafted", "quest", "vendor", "zone",
 -- "world" or "unknown"; `runs` the places it drops in a run; `text` how the others read
--- ("Crafted, Leatherworking"); `notYet` for a piece of a raid that isn't in the game. Worked
--- out once for an entry and kept on it.
+-- ("Crafted, Leatherworking"); `notYet` for a piece of a raid that isn't in the game; `bound` for
+-- a craft that binds when made, whose text says whose it is ("Crafted, Tailoring 295 only", as
+-- profession gear says it). Worked out once for an entry and kept on it.
 function Goal.From(e)
     if e.from then return e.from end
     local from = { runs = {} }
@@ -89,6 +161,11 @@ function Goal.From(e)
         from.kind = "run"
     elseif set.crafted then
         from.kind, from.text = "crafted", "Crafted" .. (from.craft ~= "" and (", " .. from.craft) or "")
+        local only = Goal.MadeOnly(e.id)
+        if only then
+            from.bound = true
+            from.text = "Crafted, " .. only.name .. (only.skill and (" " .. only.skill) or "") .. " only"
+        end
     elseif set.quest then
         from.kind, from.text = "quest", "Quest" .. (place ~= "" and (", " .. place) or "")
     elseif set.vendor then
@@ -290,6 +367,7 @@ local function Piece(e, slot, ctx, upTo)
         return nil
     end
     if (need and not Have(need.name)) or (e.kind == "Quest" and Gear.RewardTaken(e.id)) then return nil end
+    if not Goal.CanGet(e) then return nil end
     local stats = Gear.Stats(e.id)
     if not stats then
         if not Gear.GivenUp(e.id) then Owe(ctx, e.id, stage) end
@@ -942,16 +1020,34 @@ end
 -- is the weights' best your side can get there, as a spec with no set has, and marked in the
 -- second table returned (place: true). `Estimate(i, ids)` picks it; IDs alone are scored by one
 -- slot (LightEstimate). With nothing to pick, the place is empty (0).
+-- So is a craft that binds when made, of a profession you don't have (Goal.CanGet): marked "made"
+-- in the second table, its own ID kept in the third (place: ID), the way back to it (WayBack).
 local function IdsOf(build, cheap, side, Estimate)
-    local ids, estimated = {}, {}
+    local ids, estimated, made = {}, {}, {}
     for n in ((cheap and build.cheap) or build.full or ""):gmatch("%d+") do ids[#ids + 1] = Twin(tonumber(n), side) end
     for i, id in ipairs(ids) do
         if OtherSides(id, side) then
             estimated[i] = true
             ids[i] = (Estimate or LightEstimate)(i, ids) or 0
+        elseif id > 0 and not Goal.CanGet(Gear.Lookup(id) or { id = id, kind = "", place = "" }) then
+            estimated[i], made[i] = "made", id
+            ids[i] = (Estimate or LightEstimate)(i, ids) or 0
         end
     end
-    return ids, estimated
+    return ids, estimated, made
+end
+
+-- The pieces a set's rows keep as the way back to WoWSims' own (SetRows' `base`), from IdsOf's three
+-- tables: WoWSims' piece itself where a craft you can't make stands aside (it's still the sims' pick,
+-- and says whose it is), else the set's; and which of those are the weights' estimate.
+local function WayBack(ids, estimated, made)
+    if not next(made) then return ids, estimated end
+    local base, guessed = {}, {}
+    for i, id in ipairs(ids) do base[i] = made[i] or id end
+    for i, how in pairs(estimated) do
+        if not made[i] then guessed[i] = how end
+    end
+    return base, guessed
 end
 
 function Goal.ChosenSet()
@@ -1143,18 +1239,21 @@ local function Finish(out, ctx, spec, build, cheap, draft, classFile, raids)
         for _, b in ipairs(from and {} or builds or {}) do
             if b.key == start then from = b end
         end
-        local baseIds, baseEstimated
-        if from then baseIds, baseEstimated = IdsOf(from, false, ctx.side, Estimate) end
-        out[Goal.BEFORE] = SetRows(ctx, draft or own.ids, true, baseIds, nil, baseEstimated)
-        for i in pairs(baseEstimated or {}) do reads[SlotOfPlace(i).key] = true end
+        local baseIds, estimated, made
+        if from then baseIds, estimated, made = IdsOf(from, false, ctx.side, Estimate) end
+        local back, backEstimated
+        if from then back, backEstimated = WayBack(baseIds, estimated, made) end
+        out[Goal.BEFORE] = SetRows(ctx, draft or own.ids, true, back, nil, backEstimated)
+        for i in pairs(estimated or {}) do reads[SlotOfPlace(i).key] = true end
         chosen = own
     elseif chosen then
-        local ids, estimated = IdsOf(chosen, cheap, ctx.side, Estimate)
+        local ids, estimated, made = IdsOf(chosen, cheap, ctx.side, Estimate)
+        local back, backEstimated = WayBack(ids, estimated, made)
         local count = 0
         for _ in pairs(estimated) do count = count + 1 end
         out.set = { builds = specBuilds, start = start, key = chosen.key, name = chosen.name, cheap = cheap and chosen.cheap ~= nil, hasCheap = chosen.cheap ~= nil,
                     ids = ids, estimated = count }
-        out[Goal.BEFORE] = SetRows(ctx, draft or ids, nil, ids, not draft and estimated or nil, estimated)
+        out[Goal.BEFORE] = SetRows(ctx, draft or ids, nil, back, not draft and estimated or nil, backEstimated)
         for i in pairs(estimated) do reads[SlotOfPlace(i).key] = true end
     else
         out[Goal.BEFORE] = StageRows(ctx, Goal.BEFORE)
