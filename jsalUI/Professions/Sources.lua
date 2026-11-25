@@ -34,6 +34,43 @@ end
 
 local function OtherSide(faction) return OTHER[SIDE[faction]] or "other side" end
 
+-- The standing a vendor asks for, by the data's number for it.
+local STANDING = { [4] = "Friendly", [5] = "Honored", [6] = "Revered", [7] = "Exalted" }
+
+-- A faction's name by its ID: the game's, in the player's language, else the English one the data keeps.
+function Sources.FactionName(id)
+    if not id then return nil end
+    local get = C_Reputation and C_Reputation.GetFactionDataByID
+    local info = get and get(id)
+    local name = type(info) == "table" and info.name or nil
+    if type(name) == "string" and name ~= "" then return name end
+    local data = Data()
+    return data and data.factions and data.factions[id] or nil
+end
+
+-- What the easiest of your side's vendors of a recipe asks besides coin, in a few words: "needs Honored
+-- with Cenarion Circle", or the standing alone where the faction isn't known. Nil when one of them sells it
+-- for coin alone, when they all want another currency, and when your side has none (an Alliance vendor's
+-- standing is nothing a Horde player can use).
+function Sources.Standing(spell, faction)
+    local data = Data()
+    local entry = data and data.recipes[spell]
+    if not (entry and entry.s) then return nil end
+    local at = {}
+    for i = 1, #entry.s, 3 do at[entry.s[i]] = i end
+    local least, with
+    for _, v in ipairs((Sources.Vendors(spell, faction))) do
+        local i = at[v.id]
+        local asks = i and entry.s[i + 1] or 0
+        if asks == 0 then return nil end
+        if asks >= 4 and (not least or asks < least) then least, with = asks, entry.s[i + 2] end
+    end
+    local standing = least and STANDING[least]
+    if not standing then return nil end
+    local name = with and with > 0 and Sources.FactionName(with) or nil
+    return name and ("needs %s with %s"):format(standing, name) or ("needs " .. standing)
+end
+
 -- The vendors that sell a recipe to your side, the ones that never run out
 -- first and then the cheapest, and how many sell it only to the other side.
 function Sources.Vendors(spell, faction)

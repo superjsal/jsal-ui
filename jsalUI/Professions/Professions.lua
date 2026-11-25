@@ -134,16 +134,27 @@ local function Chance(recipe, skill)
 end
 Professions.Chance = Chance
 
--- What makes an item within a profession (a bolt from cloth, a bar from ore).
+-- What makes an item within a profession (a bolt from cloth, a bar from ore): every recipe that does, in
+-- the data's order, as an Essence of Earth is transmuted two ways. MadeBy is the first of them.
 local madeBy = {}
-local function MadeBy(line, item)
+local NONE = {}
+local function MadeByAll(line, item)
     if not madeBy[line] then
-        madeBy[line] = {}
+        local all = {}
         for _, recipe in ipairs(Professions.Recipes(line) or {}) do
-            if recipe.item and not madeBy[line][recipe.item] then madeBy[line][recipe.item] = recipe end
+            if recipe.item then
+                local list = all[recipe.item] or {}
+                all[recipe.item] = list
+                list[#list + 1] = recipe
+            end
         end
+        madeBy[line] = all
     end
-    return madeBy[line][item]
+    return madeBy[line][item] or NONE
+end
+Professions.MadeByAll = MadeByAll
+local function MadeBy(line, item)
+    return MadeByAll(line, item)[1]
 end
 Professions.MadeBy = MadeBy
 
@@ -262,6 +273,7 @@ local function LongWait(recipe)
     local wait = Professions.Wait(recipe)
     return wait ~= nil and wait > Professions.LONG
 end
+Professions.LongWait = LongWait
 
 -- Whether an item comes only from a recipe with a long wait, in any profession (Mooncloth, an Arcanite
 -- Bar): worked out once from the data, as it never changes.
@@ -517,6 +529,20 @@ local function Makes(line, item)
     return recipe
 end
 Professions.Makes = Makes
+
+-- Every recipe that makes an item as you'd come by it, in the data's order: Makes's rule for each one, so a
+-- first one made with a tool you don't hold leaves the next to make it. None for a leather that's skinned.
+function Professions.MakesAll(line, item)
+    if Data.gathered and Data.gathered[item] then return NONE end
+    local out
+    for _, recipe in ipairs(MadeByAll(line, item)) do
+        if not (every and LongWait(recipe)) and Professions.HasTools(recipe) then
+            out = out or {}
+            out[#out + 1] = recipe
+        end
+    end
+    return out or NONE
+end
 
 -- Where a rank comes from when it isn't a trainer: First Aid's Expert is a
 -- book a vendor sells, and its Artisan a quest. Cooking's are the same two
