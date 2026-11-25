@@ -723,13 +723,18 @@ Window.Page("training", function(page)
             s.level:SetText(stop)
             s.level:SetTextColor(Style.Color(first and "onGold" or (last and "gold" or "text")))
             s.cost:SetText(StopCost(list, true))
-            local count = 0
+            -- The spells a trainer sells there: a quest or book spell's picture says where it's
+            -- from, and a stop of only those has no count to give.
+            local count, free = 0, 0
             for _, spell in ipairs(list) do
-                if not spell.skipped then count = count + 1 end
+                if not spell.skipped then
+                    if Free(spell) then free = free + 1 else count = count + 1 end
+                end
             end
             local exact = StopCost(list)
             s.sign.title = (first and "Your next visit: level " or "Level ") .. stop
-            s.sign.line = ("%d spell%s"):format(count, count == 1 and "" or "s") .. (exact == "" and "" or (exact:find("^from ") and (" " .. exact) or (" for " .. exact)))
+            s.sign.line = (count > 0 or free == 0) and (("%d spell%s"):format(count, count == 1 and "" or "s")
+                .. (exact == "" and "" or (exact:find("^from ") and (" " .. exact) or (" for " .. exact)))) or nil
             Glyphs(list, x + (STOP_W - GLYPHS_W) / 2, SIGN + 8 + 16 + 8, GLYPHS_W, "glyphs")
         end
         for _, pool in ipairs({ "stops", "glyphs" }) do
@@ -930,10 +935,11 @@ Window.Page("training", function(page)
         end
         ui.cartHead.note:SetText("level " .. level)
         -- The title counts a pet's abilities apart from your own spells: the
-        -- gold beside it is only for the spells.
+        -- gold beside it is only for the spells. A quest or book spell isn't
+        -- one of them: no trainer sells it, and its line says where it's from.
         local spells, abilities = 0, 0
         for _, spell in ipairs(active) do
-            if spell.source == "beast" then abilities = abilities + 1 else spells = spells + 1 end
+            if spell.source == "beast" then abilities = abilities + 1 elseif not Free(spell) then spells = spells + 1 end
         end
         local ready = {}
         if spells > 0 then ready[#ready + 1] = ("%d spell%s"):format(spells, spells == 1 and "" or "s") end

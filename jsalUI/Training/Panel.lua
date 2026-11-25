@@ -608,8 +608,13 @@ end
 local function Later(y, head, cost, list)
     panel.nextHead:SetText(head)
     Place(panel.nextHead, y + 1)
-    local things = context == "beast" and (#list == 1 and "ability" or "abilities") or (#list == 1 and "spell" or "spells")
-    panel.nextCost:SetText(Style.Tint("muted") .. #list .. " " .. things .. (cost > 0 and "  ·  " or "") .. "|r" .. (cost > 0 and Compat.Money(cost) or ""))
+    -- A quest or book spell has its picture, but no trainer sells it, so it isn't counted.
+    local n = 0
+    for _, spell in ipairs(list) do
+        if not Free(spell) then n = n + 1 end
+    end
+    local things = context == "beast" and (n == 1 and "ability" or "abilities") or (n == 1 and "spell" or "spells")
+    panel.nextCost:SetText(n == 0 and "" or (Style.Tint("muted") .. n .. " " .. things .. (cost > 0 and "  ·  " or "") .. "|r" .. (cost > 0 and Compat.Money(cost) or "")))
     PlaceRight(panel.nextCost, y + 1)
     y = y + 22
     Place(panel.rule1, y)
@@ -783,7 +788,13 @@ local function Paint()
         return PaintTrainer(data, now, nowCost, nextLevel, nextList, nextCost, nextHead, Belongs, Here, elsewhere)
     end
 
-    local y = Head(36 + 12, #now, Count(#now, petName), nowCost, money)
+    -- Beside the spellbook a quest or book spell has its line, tagged with where it's from, but
+    -- isn't counted: no trainer sells it.
+    local sold = 0
+    for _, spell in ipairs(now) do
+        if not Free(spell) then sold = sold + 1 end
+    end
+    local y = Head(36 + 12, #now, sold > 0 and Count(sold, petName) or "Nothing to train right now", nowCost, money)
     for i, spell in ipairs(now) do
         if i > MAX_ROWS then break end
         local r = Row()
