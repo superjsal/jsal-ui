@@ -944,19 +944,22 @@ Window.Page("training", function(page)
         local ready = {}
         if spells > 0 then ready[#ready + 1] = ("%d spell%s"):format(spells, spells == 1 and "" or "s") end
         if abilities > 0 then ready[#ready + 1] = ("%d pet abilit%s"):format(abilities, abilities == 1 and "y" or "ies") end
+        -- With a price unseen, the sum is the least the visit comes to: "from" it, short by at
+        -- least, left at most, as the road's signs and the card's strip say.
+        local partial = unknown > 0
         if #ready > 0 then
             ui.title:SetText(table.concat(ready, " and ") .. " ready"
-                .. (cost > 0 and (" for |cffe3b04b" .. Compat.Money(cost) .. "|r") or ""))
+                .. (cost > 0 and ((partial and " from" or " for") .. " |cffe3b04b" .. Compat.Money(cost) .. "|r") or ""))
         else
             ui.title:SetText("Nothing to train right now")
         end
         -- Whether your gold covers it, said once and in a colour, where it
-        -- was a bar to read against two numbers.
+        -- was a bar to read against two numbers. "Enough" only when every price is seen.
         local short = money < cost
         if cost > 0 then
             ui.gold:SetText(("You have %s:  %s"):format(Compat.Money(money), short
-                and (Style.Tint("red") .. "short by " .. Compat.Money(cost - money) .. "|r")
-                or (Style.Tint("green") .. "enough, with " .. Compat.Money(money - cost) .. " left|r")))
+                and (Style.Tint("red") .. (partial and "short by at least " or "short by ") .. Compat.Money(cost - money) .. "|r")
+                or (Style.Tint("green") .. (partial and "at most " or "enough, with ") .. Compat.Money(money - cost) .. " left|r")))
         else
             ui.gold:SetText("You have " .. Compat.Money(money))
         end
@@ -1090,9 +1093,7 @@ Window.Page("training", function(page)
         ui.cardScroll:Place()
 
         -- The sums: this visit, and what's left after it or how much short.
-        ui.visitCost:SetText(cost > 0 and Compat.Money(cost) or (unknown > 0 and "?" or "Nothing"))
-        -- With a price unseen, the sum is the least it comes to: so short by at least, left at most.
-        local partial = unknown > 0
+        ui.visitCost:SetText(cost > 0 and ((partial and "from " or "") .. Compat.Money(cost)) or (partial and "?" or "Nothing"))
         ui.spareLabel:SetText(short and (partial and "Short by at least" or "Short by") or (partial and "Left after, at most" or "Left after"))
         ui.spareText:SetText(Compat.Money(math.abs(money - cost)))
         ui.spareText:SetTextColor(Style.Color(short and "red" or "green"))

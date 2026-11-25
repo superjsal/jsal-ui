@@ -49,6 +49,15 @@ local function Free(spell)
     return spell.via == "quest" or spell.via == "book"
 end
 
+-- Whether a list's gold sum is only part of it: a spell or weapon skill there whose price no
+-- trainer has shown yet. A pet's ability costs training points, not gold.
+local function Unseen(list)
+    for _, spell in ipairs(list) do
+        if not spell.cost and not Free(spell) and spell.source ~= "beast" then return true end
+    end
+    return false
+end
+
 -- The class trainer seen last: the most recent saved trainer whose list
 -- teaches this class's spells.
 local function LastTrainer(classID)
@@ -515,11 +524,12 @@ end
 -- cost; whether your gold covers it, said once in a colour, where it was a
 -- bar to read against two numbers; and the column headings. Returns the y
 -- under it. `words` says what `count` things are; `costX` is how far in from
--- the right the prices are.
-local function Head(y, count, words, cost, money, costX)
+-- the right the prices are. `partial`: a price there not seen yet, so the cost
+-- is "from" its sum, short by at least, and after at most.
+local function Head(y, count, words, cost, money, costX, partial)
     panel.count:SetText(count > 0 and words or (context == "weapons" and "Nothing to learn here" or "Nothing to train right now"))
     Place(panel.count, y)
-    panel.nowCost:SetText(cost > 0 and Compat.Money(cost) or "")
+    panel.nowCost:SetText(cost > 0 and ((partial and "from " or "") .. Compat.Money(cost)) or (partial and "|cff9a9688?|r" or ""))
     PlaceRight(panel.nowCost, y)
     y = y + 24
     if cost > 0 then
@@ -527,8 +537,8 @@ local function Head(y, count, words, cost, money, costX)
         -- gold. Green says it's enough.
         local short = money < cost
         panel.gold:SetText(("You have %s,  %s"):format(Compat.Money(money), short
-            and (Style.Tint("red") .. "short by " .. Compat.Money(cost - money) .. "|r")
-            or (Style.Tint("green") .. Compat.Money(money - cost) .. " after|r")))
+            and (Style.Tint("red") .. (partial and "short by at least " or "short by ") .. Compat.Money(cost - money) .. "|r")
+            or (Style.Tint("green") .. (partial and "at most " or "") .. Compat.Money(money - cost) .. " after|r")))
         Place(panel.gold, y)
         y = y + 22
     else
@@ -614,7 +624,8 @@ local function Later(y, head, cost, list)
         if not Free(spell) then n = n + 1 end
     end
     local things = context == "beast" and (n == 1 and "ability" or "abilities") or (n == 1 and "spell" or "spells")
-    panel.nextCost:SetText(n == 0 and "" or (Style.Tint("muted") .. n .. " " .. things .. (cost > 0 and "  ·  " or "") .. "|r" .. (cost > 0 and Compat.Money(cost) or "")))
+    local from = cost > 0 and Unseen(list) and "from " or ""
+    panel.nextCost:SetText(n == 0 and "" or (Style.Tint("muted") .. n .. " " .. things .. (cost > 0 and "  ·  " or "") .. "|r" .. (cost > 0 and (from .. Compat.Money(cost)) or "")))
     PlaceRight(panel.nextCost, y + 1)
     y = y + 22
     Place(panel.rule1, y)
@@ -663,8 +674,9 @@ local function NoLater()
     for _, g in ipairs(glyphs) do g:Hide() end
 end
 
--- Train all, saying how many and for how much, and under it the planner.
-local function Foot(y, data, count, cost)
+-- Train all, saying how many and for how much ("from" it with a price not seen yet), and under
+-- it the planner.
+local function Foot(y, data, count, cost, partial)
     local skippedIDs, skippedNames = {}, {}
     for _, list in ipairs({ data.spells, data.weapons }) do
         for _, spell in ipairs(list) do
@@ -674,7 +686,7 @@ local function Foot(y, data, count, cost)
             end
         end
     end
-    panel.train:SetLabel(count > 0 and (("Train all %d"):format(count) .. (cost > 0 and ("  ·  " .. Compat.Money(cost)) or "")) or "Train all")
+    panel.train:SetLabel(count > 0 and (("Train all %d"):format(count) .. (cost > 0 and ("  ·  " .. (partial and "from " or "") .. Compat.Money(cost)) or "")) or "Train all")
     panel.train:SetEnabled(count > 0)
     panel.train:SetScript("OnClick", Guard(function() TrainAll(skippedIDs, skippedNames) end))
     panel.train:SetWidth(inner)
@@ -794,7 +806,7 @@ local function Paint()
     for _, spell in ipairs(now) do
         if not Free(spell) then sold = sold + 1 end
     end
-    local y = Head(36 + 12, #now, sold > 0 and Count(sold, petName) or "Nothing to train right now", nowCost, money)
+    local y = Head(36 + 12, #now, sold > 0 and Count(sold, petName) or "Nothing to train right now", nowCost, money, nil, Unseen(now))
     for i, spell in ipairs(now) do
         if i > MAX_ROWS then break end
         local r = Row()
@@ -826,7 +838,7 @@ local function Paint()
         panel.rule2:Hide()
         panel.where:Hide()
         panel.map:Hide()
-        y = Foot(y + 4, data, #now, nowCost)
+        y = Foot(y + 4, data, #now, nowCost, Unseen(now))
         for i = used + 1, #rows do rows[i]:Hide() end
         panel:SetHeight(y)
         return
@@ -903,7 +915,7 @@ PaintTrainer = function(data, now, nowCost, nextLevel, nextList, nextCost, nextH
     y = y + 24
 
     -- Ready now: the name over its rank and "skip", its price, and Train.
-    y = Head(y, #now, Count(#now), nowCost, money, 60)
+    y = Head(y, #now, Count(#now), nowCost, money, 60, Unseen(now))
     for i, spell in ipairs(now) do
         if i > TRAIN_ROWS then break end
         local r = Row()
@@ -1000,7 +1012,7 @@ PaintTrainer = function(data, now, nowCost, nextLevel, nextList, nextCost, nextH
         NoLater()
     end
 
-    y = Foot(y + 14, data, #now, nowCost)
+    y = Foot(y + 14, data, #now, nowCost, Unseen(now))
     for i = used + 1, #rows do rows[i]:Hide() end
     panel:SetHeight(y)
 end
