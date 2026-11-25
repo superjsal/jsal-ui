@@ -416,6 +416,7 @@ function Tree.FromWowhead(text)
 end
 
 function Tree.Add(build)
+    Tree.Trim(build)
     local all = Tree.AllBuilds()
     all[#all + 1] = build
     ns.db.selectedBuild[build.class] = build.id
@@ -440,6 +441,55 @@ watcher:SetScript("OnEvent", Guard(function()
     end)
 end))
 
+-- A class's talents with only what the plan's rules need (Tree.CanAdd), from
+-- TalentData alone: no spell names asked of the game.
+local rules = {}
+local function Rules(classID)
+    if rules[classID] then return rules[classID] end
+    local source = ns.TalentData and ns.TalentData[classID]
+    if not source then return nil end
+    local data = { trees = {}, nodes = {} }
+    for i, t in ipairs(source) do
+        data.trees[i] = { name = t.name }
+        for _, talent in ipairs(t.talents) do
+            local id, need = talent[1], talent[6]
+            data.nodes[id] = { id = id, tree = i, row = talent[2], max = talent[4], name = "",
+                               need = need ~= 0 and need or nil, needRanks = talent[7] }
+        end
+    end
+    rules[classID] = data
+    return data
+end
+
+-- A talent's ranks can come down (a hotfix took Improved Starfire from 5 to
+-- 2): a build's order is cut to what the plan's rules keep of it now, the
+-- points past a talent's ranks and the ones after them that no longer open,
+-- so what its share code and Wowhead link carry is what the planner shows,
+-- and those points are free to plan again. An entry that's no talent of the
+-- class stays where it is (neither the code nor the link carries one). Saved
+-- builds are cut where they're loaded, imported ones as they're added; each
+-- order is looked at once a session, and cutting it again changes nothing.
+local trimmed = setmetatable({}, { __mode = "k" })
+function Tree.Trim(build)
+    local order = type(build) == "table" and build.order
+    if type(order) ~= "table" or trimmed[order] then return end
+    local data = Rules(build.class)
+    if not data then return end
+    trimmed[order] = true
+    local kept = Tree.Replay(data, order)
+    local cut, n, j = {}, 0, 1
+    for _, id in ipairs(order) do
+        if not data.nodes[id] or kept[j] == id then
+            n = n + 1
+            cut[n] = id
+            if data.nodes[id] then j = j + 1 end
+        end
+    end
+    if n == #order then return end
+    for i = 1, n do order[i] = cut[i] end
+    for i = #order, n + 1, -1 do order[i] = nil end
+end
+
 -- Builds are saved for the whole account, so any character can plan any
 -- class: each has an ID, a name, a class and an order. The build selected
 -- for a class is remembered per class; for your own class, it's the one the
@@ -458,6 +508,7 @@ function Tree.AllBuilds()
         end
         ns.char.builds = nil
     end
+    for _, build in ipairs(all) do Tree.Trim(build) end
     return all
 end
 
