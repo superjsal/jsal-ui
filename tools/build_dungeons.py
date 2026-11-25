@@ -24,6 +24,8 @@ uncommon and better, with the drop chance Wowhead has seen, the pieces that drop
 (for its Trash card), and each dungeon's quests. Wowhead's
 lists are by zone and NPC name; a boss here is matched by name (an encounter of several NPCs, like
 The Lost Dwarves, by theirs), and Blackrock Spire's and Dire Maul's quests go to each of its wings.
+A boss that fights first under another name (FIRST_NAME) also gets what Wowhead lists under that
+name, and a quest item it drops is said to drop from the boss.
 
 Where each quest starts, and the quest before it, comes from data/dungeons/quest-starts.json
 (tools/wowhead/quests.js) and the game's UiMapAssignment table in data/maps/, from
@@ -119,6 +121,13 @@ WINGS = {
 # the boss's own name; loot is learned under either.
 NPC_NAME = {3355: "The Baron", 3495: "Magmatus", 3301: "Arcanic Enigma",
             3478: "Deathless Marrow", 3453: "War Handler Ashka", 3451: "Overlord Mugg"}
+
+# Bosses who fight first under another name, which Wowhead credits some of their drops to: Stratholme's
+# Grand Crusader Dathrohan (NPC 10812) turns into Balnazzar (10813), and the encounter, the corpse and
+# the card are Balnazzar's. Wowhead's Balnazzar list hasn't Book of the Dead, which it puts under
+# Dathrohan, so no card had it and the Trash card showed it under a name no card has; and the Head of
+# Balnazzar was said to drop from Dathrohan. Both are Balnazzar's here, by his encounter ID.
+FIRST_NAME = {478: "Grand Crusader Dathrohan"}
 
 # Rows that aren't a boss to kill.
 NOT_BOSSES = {3018}  # "The Molten Core": the raid's own completion
@@ -247,7 +256,7 @@ _read = json.loads(_classes.read_text(encoding="utf-8")) if _classes.exists() el
 QUEST_CLASSES = {**_read.get("rewards", {}), **_read.get("pfquest", {}), **_read.get("classes", {})}
 
 
-def build_starts():
+def build_starts(renamed=None):
     """Where each dungeon quest starts, and the quest before it in its chain, from
     data/dungeons/quest-starts.json (tools/wowhead/quests.js). The zone's map for the
     map pin comes from the game's UiMapAssignment table (data/maps/, same build). A start
@@ -255,7 +264,8 @@ def build_starts():
 
     A quest Wowhead names no starter for may start from an item: the game's ItemSparse table
     (data/professions/, StartQuestID) says which, and data/dungeons/quest-items.json
-    (tools/wowhead/items.js) who drops it and in which zone, when it's been read."""
+    (tools/wowhead/items.js) who drops it and in which zone, when it's been read. A dropper that is a
+    boss's first name (`renamed`, by Wowhead zone and name) is written as the boss."""
     path = SRC / "quest-starts.json"
     if not path.exists():
         print("No data/dungeons/quest-starts.json: no quest starts written")
@@ -295,7 +305,7 @@ def build_starts():
             s = ["item", item_id, item_name]
             drop = drops.get(str(item_id))
             z = [drop[1], "", 0, 0] if drop and drop[1] else None
-            dropper = drop[0] if drop else None
+            dropper = (renamed or {}).get((drop[1], drop[0]), drop[0]) if drop else None
             found = bool(drop and len(drop) > 2 and drop[2] == 2)
             if found and dropper == item_name:
                 dropper = None  # the item lies about as itself: just where
@@ -334,6 +344,28 @@ def build_starts():
     ]
 
 
+def first_name_drops(drops, first, zone, listed, gear):
+    """A boss's drops with those Wowhead lists under the name it fights under first: that name's own
+    list in the dungeon's read, where it has one, and the uncommon-or-better items the Gear plan's
+    Wowhead list (data/gear/wowhead-items.json) says that NPC drops in the dungeon's zone, each once.
+    One the boss's own list has keeps its drop chance; the rest have none."""
+    out = [list(d) for d in drops or []]
+    have = {i for i, _ in out}
+    more = [list(d) for d in listed.get(first) or []]
+    if gear:
+        fields = gear["fields"]
+        quality = fields.index("quality")
+        source = next(n for n, f in enumerate(fields) if f.startswith("sourcemore"))
+        for row in gear["items"]:
+            if (row[quality] or 0) >= 2 and any(s[0] == first and s[1] == 1 and s[3] == zone for s in row[source] or []):
+                more.append([row[0], None])
+    for i, pct in more:
+        if i not in have:
+            have.add(i)
+            out.append([i, pct])
+    return out if out or drops is not None else None
+
+
 def build_loot(rows):
     path = SRC / "wowhead.json"
     if not path.exists():
@@ -341,6 +373,10 @@ def build_loot(rows):
         return
     wowhead = json.loads(path.read_text(encoding="utf-8"))
     zones = wowhead["zones"]
+    gear_path = ROOT / "data" / "gear" / "wowhead-items.json"
+    gear = json.loads(gear_path.read_text(encoding="utf-8")) if FIRST_NAME and gear_path.exists() else None
+    # A boss's first name, by Wowhead zone, for the quest items it drops.
+    renamed = {}
     # Class quests Wowhead files under the class, not the dungeon, so its zone
     # pages don't list them: each joins the dungeons its own page's map names
     # (data/dungeons/class-quests.json, which says how they were read).
@@ -361,6 +397,9 @@ def build_loot(rows):
             continue
         for _, encounter, boss in bosses:
             drops = z["loot"].get(boss)
+            if encounter in FIRST_NAME:
+                drops = first_name_drops(drops, FIRST_NAME[encounter], WOWHEAD_ZONE[lfg_id], z["loot"], gear)
+                renamed[(WOWHEAD_ZONE[lfg_id], FIRST_NAME[encounter])] = NPC_NAME.get(encounter, boss)
             if drops is None:
                 unmatched.append(f"{name}: {boss}")
                 continue
@@ -421,7 +460,7 @@ def build_loot(rows):
         "ns.DungeonQuests = {",
         *quest_lines,
         "}",
-        *build_starts(),
+        *build_starts(renamed),
     ]
     LOOT_OUT.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(f"{items} drops, {trashed} dungeon-wide pieces and {quests} quests -> {LOOT_OUT.relative_to(ROOT)}")

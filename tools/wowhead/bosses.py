@@ -42,6 +42,9 @@ ALIAS = {
     "Deathless Guardians": ["Deathless Marrow"],
     "Handler Ashka": ["War Handler Ashka"],
     "Overseer Mugg": ["Overlord Mugg"],
+    # Stratholme: Balnazzar fights first as Grand Crusader Dathrohan, whose NPC page counts the kills
+    # (tools/build_dungeons.py's FIRST_NAME).
+    "Balnazzar": ["Balnazzar", "Grand Crusader Dathrohan"],
     # Scholomance: the game's encounters shorten or misspell two of Wowhead's NPC names.
     "Kirtonos": ["Kirtonos", "Kirtonos the Herald"],
     "Ras Frostwhisperer": ["Ras Frostwhisperer", "Ras Frostwhisper"],
