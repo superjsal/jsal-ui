@@ -5,7 +5,10 @@
 -- rank's cap, drawn as a road: you at its start, a stop for each step after
 -- the one in hand with a round sign at the skill it reaches, a gold stop
 -- where the next rank is learned, and the cap at its end. Six stops show at
--- a time; the mouse wheel moves along the rest. The recipes you know are the
+-- a time; the mouse wheel moves along the rest. Where the road forks (Professions.Fork), each way is a small
+-- card in a row over the road, from the sign where the ways part: the way taken with the gold edge and "your
+-- way", each other with "Go this way", which takes it instead (kept per character and profession while the
+-- fork's stretch is the same). The road itself is one road, through the way taken. The recipes you know are the
 -- ones seen the last time its profession window was open. Fishing, which has
 -- no crafts, has a tile in the row too, and its own cards and road
 -- (FishingPage.lua).
@@ -26,6 +29,9 @@ local MAX_NEEDS = 16
 local PITCH, STOP_W, FIRST_X, YOU_X, BAND_H = 160, 152, 56, 30, 26
 local ACROSS = 6                    -- stops that fit across the page at that pitch
 local SIGN, ROAD_H = Road.SIGN, Road.ACROSS_H + 4
+-- A fork's ways: a card each, WAY_W wide (narrower where they wouldn't fit across) and WAY_H tall, WAY_GAP
+-- apart, in a row that puts the road FORK_ROW lower.
+local WAY_W, WAY_H, WAY_GAP, FORK_ROW = 236, 38, 8, 44
 
 Window.Page("professions", function(page)
     local width, height = Window.fullWidth, Window.contentHeight
@@ -244,6 +250,8 @@ Window.Page("professions", function(page)
     thumb:SetHeight(3)
     thumb:Hide()
     local most = 0
+    -- Where a fork's ways part, along the road, while one is drawn; its row of cards and how wide that is (below).
+    local forkAt, forkRow, forkWide
     local function PlaceRoad()
         local at = math.max(0, math.min(most, scroll:GetHorizontalScroll() or 0))
         scroll:SetHorizontalScroll(at)
@@ -254,6 +262,11 @@ Window.Page("professions", function(page)
             thumb:ClearAllPoints()
             thumb:SetPoint("TOPLEFT", scroll, "BOTTOMLEFT", (width - size) * at / most, -2)
         end
+        -- The fork's cards: from the sign where the ways part, as the road scrolls; never off the page.
+        if forkAt then
+            forkRow:ClearAllPoints()
+            forkRow:SetPoint("BOTTOMLEFT", scroll, "TOPLEFT", math.max(0, math.min(forkAt - at, width - forkWide)), 10)
+        end
     end
     scroll:EnableMouseWheel(true)
     scroll:SetScript("OnMouseWheel", Guard(function(self, delta)
@@ -261,6 +274,138 @@ Window.Page("professions", function(page)
         PlaceRoad()
         PaintRoadView()
     end))
+    -- A fork's parts: a row of small cards over the road, one a way, and after the road's heading how many
+    -- ways there are and over which skills. A card: the way's name and what it comes to (the money left out
+    -- where a price wasn't seen), then the standing its patterns ask and who sells them, and at the right "your
+    -- way" or "Go this way". The way taken has the gold edge. Where the seller's name doesn't fit whole, it's
+    -- left off and the card's tooltip gives the line in full.
+    forkRow = CreateFrame("Frame", nil, page)
+    forkRow:SetSize(WAY_W, WAY_H)
+    forkRow:Hide()
+    local forkWords = Style.Text(roadHead, 11, "muted")
+    forkWords:SetPoint("LEFT", roadHead, "LEFT", 150, 0)
+    forkWords:SetWordWrap(false)
+    forkWords:Hide()
+    local wayCards = {}
+    local function WayCard(i)
+        if wayCards[i] then return wayCards[i] end
+        local c = CreateFrame("Frame", nil, forkRow)
+        c:SetSize(WAY_W, WAY_H)
+        Style.Box(c, 6, "well", "cardLine")
+        c.edge = Style.Edge(c, 6)
+        c.name = Style.Text(c, 11, "text", nil, true)
+        c.name:SetPoint("LEFT", c, "TOPLEFT", 14, -12)
+        c.name:SetJustifyH("LEFT")
+        c.name:SetWordWrap(false)
+        c.cost = Style.Text(c, 11, "text")
+        c.cost:SetPoint("RIGHT", c, "TOPRIGHT", -12, -12)
+        c.cost:SetJustifyH("RIGHT")
+        c.cost:SetWordWrap(false)
+        c.need = Style.Text(c, 10, "muted")
+        c.need:SetPoint("LEFT", c, "TOPLEFT", 14, -28)
+        c.need:SetJustifyH("LEFT")
+        c.need:SetWordWrap(false)
+        c.mine = Style.Text(c, 10, "muted")
+        c.mine:SetPoint("RIGHT", c, "TOPRIGHT", -12, -28)
+        c.mine:SetText("your way")
+        c.go = CreateFrame("Button", nil, c)
+        c.go.text = Style.Text(c.go, 10, "gold", nil, true)
+        c.go.text:SetPoint("RIGHT")
+        c.go.text:SetText("Go this way")
+        c.go:SetSize(Style.Wide(c.go.text, 64), 16)
+        c.go:SetPoint("RIGHT", c, "TOPRIGHT", -12, -28)
+        c.go:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("goldHover")) end))
+        c.go:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
+        c.go:SetScript("OnClick", Guard(function(self)
+            if self.pick then self.pick() end
+        end))
+        c:EnableMouse(true)
+        c:SetScript("OnEnter", Guard(function(self)
+            if not self.tip then return end
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine(self.name:GetText() or "", Style.Color("text"))
+            GameTooltip:AddLine(self.tip, Style.Color("muted"))
+            GameTooltip:Show()
+        end))
+        c:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
+        wayCards[i] = c
+        return c
+    end
+    local COUNT = { "one", "two", "three", "four", "five", "six" }
+    local TextWide = Road.TextWide
+    -- The fork as drawn, from its list of ways (cheapest first) and the place in it of the way taken: a card
+    -- each, in the list's order, starting `signX` along the road (the left of the sign where the ways part),
+    -- and the words after the heading. The only part of the page that reads the list.
+    local function DrawFork(fork, ways, taken, line, signX)
+        local n = #ways
+        local w = math.min(WAY_W, math.floor((width - WAY_GAP * (n - 1)) / n))
+        forkWide = n * w + (n - 1) * WAY_GAP
+        forkRow:SetSize(forkWide, WAY_H)
+        forkAt = signX
+        forkWords:SetText(("\194\183  %s ways from %d to %d"):format(COUNT[n] or tostring(n), fork.from, fork.to))
+        local sources = ns.RecipeSourceText
+        for i, way in ipairs(ways) do
+            local c = WayCard(i)
+            local lit = i == taken
+            c:SetSize(w, WAY_H)
+            c:ClearAllPoints()
+            c:SetPoint("TOPLEFT", forkRow, "TOPLEFT", (i - 1) * (w + WAY_GAP), 0)
+            c.edge:SetShown(lit)
+            -- Its name: at the auction house, or its faction's as the game names it, by ID; "At a vendor"
+            -- where neither the game nor the data names one.
+            local name = "At auction"
+            if way.id ~= "auction" then
+                local names = {}
+                for _, id in ipairs(way.factions) do names[#names + 1] = sources and sources.FactionName(id) or nil end
+                name = #names > 0 and table.concat(names, " + ") or "At a vendor"
+            end
+            c.cost:SetText(way.unseen and "" or Compat.Money(math.floor(way.cost / 10000 + 0.5) * 10000))
+            c.name:SetText(name)
+            c.name:SetWidth(math.max(20, w - 26 - (way.unseen and 0 or (Style.Wide(c.cost, 40) + 8))))
+            c.name:SetTextColor(Style.Color(lit and "text" or "secondary"))
+            c.cost:SetTextColor(Style.Color(lit and "text" or "secondary"))
+            -- The standing it asks (the most asked, where a way has more than one pattern), then who sells it.
+            -- The standing is never cut: the line is never narrower than its words. The seller's name follows
+            -- only where it fits whole; else it's left off, and the card's tooltip has the line in full.
+            local need, who = "no standing needed", nil
+            if way.standings > 1 then
+                need = ("needs %s standings"):format(COUNT[way.standings] or tostring(way.standings))
+            elseif way.standing then
+                for _, each in ipairs(way.needs) do
+                    if each.standing == way.standing and not who then who = each.vendor and each.vendor.name end
+                end
+                need = "Needs " .. (sources and sources.StandingWord(way.standing) or "")
+            end
+            c.mine:SetShown(lit)
+            c.go:SetShown(not lit)
+            local room = math.max(20, w - 26 - (lit and Style.Wide(c.mine, 50) or c.go:GetWidth()) - 8)
+            c.need:SetText(need)
+            c.need:SetWidth(math.max(room, math.ceil(TextWide(c.need))))
+            c.tip = nil
+            if who and who ~= "" then
+                local full = need .. " \194\183 " .. who
+                c.need:SetText(full)
+                if TextWide(c.need) > room then
+                    c.need:SetText(need)
+                    c.tip = full
+                end
+            end
+            c.go.pick = not lit and function()
+                local all = ns.Pretend and ns.Pretend.Kept and ns.Pretend.Kept("roadFork")
+                if not all then
+                    all = type(ns.char.roadFork) == "table" and ns.char.roadFork or {}
+                    ns.char.roadFork = all
+                end
+                all[line] = { key = fork.key, way = way.id }
+                if page.Refresh then page.Refresh() end
+            end or nil
+            c:Show()
+        end
+        for i = n + 1, #wayCards do wayCards[i]:Hide() end
+        forkRow:Show()
+        forkWords:Show()
+    end
+
     local legend = Style.Text(page, 11, "muted")
     legend:SetPoint("BOTTOMLEFT", 0, 0)
     legend:SetWidth(width)
@@ -272,6 +417,16 @@ Window.Page("professions", function(page)
     -- ones as they come into view; nothing is painted again while the same ones show, unless
     -- `fresh` (the road was laid out). A short road, spread across the page, is all in view.
     local road, roadDrawn
+    -- A step's stop, painted: `quiet` behind you, its sign's line and number quieter, its picture and words
+    -- faded, and its pill gone; `cap` ringed in gold.
+    local function PaintStep(stop, step, o, quiet, behind, cap)
+        Road.PaintStop(stop, step, Road.TrainerFor(o.line, step), o.skill)
+        stop.disc:Paint("well", quiet and "line" or (cap and "gold" or "lineStrong"))
+        stop.level:SetTextColor(Style.Color(quiet and "muted" or (cap and "gold" or "text")))
+        for _, part in ipairs({ stop.icon, stop.name, stop.count }) do part:SetAlpha(quiet and 0.45 or 1) end
+        for _, part in ipairs({ stop.tag, stop.where }) do part:SetAlpha(quiet and not behind and 0.45 or 1) end
+        if behind then stop.tag:Hide() end
+    end
     function PaintRoadView(fresh)
         if not road then return end
         local at = scroll:GetHorizontalScroll() or 0
@@ -289,14 +444,10 @@ Window.Page("professions", function(page)
                 if item.kind == "step" or item.kind == "passed" then
                     used = used + 1
                     stop = Step(used)
-                    Road.PaintStop(stop, item.step, Road.TrainerFor(o.line, item.step), o.skill)
                     -- Behind you, the sign stays solid over the gold (faded, the gold showed through
                     -- it); its line and number are quieter, its picture and words faded.
                     local behind = item.kind == "passed"
-                    stop.disc:Paint("well", behind and "line" or (item.cap and "gold" or "lineStrong"))
-                    stop.level:SetTextColor(Style.Color(behind and "muted" or (item.cap and "gold" or "text")))
-                    for _, part in ipairs({ stop.icon, stop.name, stop.count }) do part:SetAlpha(behind and 0.45 or 1) end
-                    if behind then stop.tag:Hide() end
+                    PaintStep(stop, item.step, o, behind, behind, item.cap)
                 elseif item.kind == "rank" then
                     Road.PaintRankStop(rankStop, o.line, o.rank, o.rankIndex, o.rankAt, o.skill)
                     stop = rankStop
@@ -321,7 +472,8 @@ Window.Page("professions", function(page)
     -- falls among them (`o.rankAt`, unless `o.ranked` says it's already
     -- shown above), and the cap at its end when the road gets there
     -- (`o.capped`). `note` is said at the right of its heading; `o.trainer`
-    -- is who a step learned at a trainer pins.
+    -- is who a step learned at a trainer pins. With `o.fork`, `plan` has the way taken (`o.taken`, its place
+    -- in the fork's list) in it, and the fork's cards stand in a row over the road (DrawFork).
     local function LayRoad(y, plan, note, o)
         roadHead.title:SetText(("YOUR ROAD TO %d"):format(o.cap))
         roadHead.note:SetText(note)
@@ -329,7 +481,7 @@ Window.Page("professions", function(page)
         roadHead:SetPoint("TOPLEFT", 0, -y)
         roadHead:Show()
         scroll:ClearAllPoints()
-        scroll:SetPoint("TOPLEFT", 0, -(y + 30))
+        scroll:SetPoint("TOPLEFT", 0, -(y + 30 + (o.fork and FORK_ROW or 0)))
         scroll:Show()
         youText:SetText(tostring(o.skill))
         local ranked = o.ranked
@@ -347,6 +499,7 @@ Window.Page("professions", function(page)
             local recipe = RecipeOf(o.line, kept.spell)
             if recipe then passed[#passed + 1] = { from = kept.from, to = kept.to, crafts = kept.crafts, recipe = recipe } end
         end
+        local fork = o.fork
         local places = math.max(1, #passed + #plan + ranks + ends)
         -- Six or more stand a PITCH apart, and the wheel moves along them.
         -- Fewer are spread evenly from you to the page's right edge, so a
@@ -400,6 +553,21 @@ Window.Page("professions", function(page)
         local long = places >= ACROSS and math.max(width, FIRST_X + (places - 1) * PITCH + STOP_W + 2) or width
         lane:SetWidth(long)
         band:SetWidth(long)
+        -- As tall as its stops, with a quiet line under one whose pattern is got past a trainer and a coin vendor.
+        local quiet = false
+        for _, step in ipairs(plan) do
+            if Road.Where(step) then quiet = true end
+        end
+        local tall = Road.ACROSS_H + (quiet and Road.WHERE_H or 0) + 4
+        scroll:SetHeight(tall)
+        lane:SetHeight(tall)
+        -- The fork's cards, from the sign where the ways part: the stop before the way taken's first.
+        forkAt = nil
+        if fork then
+            local first, k = plan[#fork.before + 1], nil
+            for _, item in ipairs(items) do if item.step == first then k = item.k end end
+            DrawFork(fork, fork.ways, o.taken, o.line, (k and k > 0) and (Middle(k - 1) - SIGN / 2) or 10)
+        end
         most = long - width
         scroll:UpdateScrollChildRect()
         local view = o.line .. ":" .. P
@@ -454,7 +622,7 @@ Window.Page("professions", function(page)
         for _, r in ipairs(needs) do r:Hide() end
         for _, m in ipairs(card.mats) do m:Hide() end
         for _, region in ipairs({ nowHead, card, rankNow, message, needHead, needBox, where, pin, roadHead, scroll, rankStop, endSign,
-                                  thumb, legend }) do
+                                  thumb, legend, forkRow, forkWords }) do
             region:Hide()
         end
         if bar then
@@ -572,12 +740,26 @@ Window.Page("professions", function(page)
             prices and prices.seen or 0, prices and prices.scans or 0, tostring(prices and prices.useAuctionator), bags, tostring(Professions.Plan),
             tostring(Compat.Faction()) }, ";")
         local kept = plans[line]
-        local road, totals, stuck
+        local road, totals, stuck, fork
         if kept and kept.key == key then
-            road, totals, stuck = kept.road, kept.totals, kept.stuck
+            road, totals, stuck, fork = kept.road, kept.totals, kept.stuck, kept.fork
         else
             road, totals, stuck = Professions.Plan(line, skill, cap, known, rankAt)
-            plans[line] = { key = key, road = road, totals = totals, stuck = stuck }
+            fork = Professions.Fork and Professions.Fork(line, skill, cap, known, rankAt, road, stuck) or nil
+            plans[line] = { key = key, road = road, totals = totals, stuck = stuck, fork = fork }
+        end
+        -- Where the road forks: the way you picked while its stretch is the same, else the one that needs no
+        -- standing; the road, its crafts and what it needs are that way's.
+        local taken
+        if fork then
+            local picks = ns.Pretend and ns.Pretend.Kept and ns.Pretend.Kept("roadFork")
+            if not picks then picks = type(ns.char.roadFork) == "table" and ns.char.roadFork or nil end
+            local pick = picks and picks[line]
+            local same
+            taken, same = Professions.ForkPick(fork, pick)
+            -- A pick for another stretch is dropped.
+            if pick ~= nil and not same then picks[line] = nil end
+            road, totals, stuck = Professions.ForkRoad(line, fork, taken)
         end
         local crafts = 0
         for _, step in ipairs(road) do crafts = crafts + step.crafts end
@@ -689,7 +871,7 @@ Window.Page("professions", function(page)
         LayRoad(bodyY + math.max(at, ry) + 22, road,
             last or (crafts > 0 and ("about %d %s%s"):format(crafts, unit, crafts == 1 and "" or "s") or ""),
             { line = line, rank = rank, rankIndex = rankIndex, rankAt = rankAt, skill = skill, cap = cap, floor = floor,
-              ranked = ranked, ahead = ahead, capped = not stuck and skill < cap, trainer = trainer })
+              ranked = ranked, ahead = ahead, capped = not stuck and skill < cap, trainer = trainer, fork = fork, taken = taken })
     end
 
     page.Refresh = TimedPaint
