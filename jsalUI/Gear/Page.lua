@@ -684,7 +684,12 @@ Window.Page("gear", function(page)
     order:SetText("Best for you, then starred, in your bags and added, then what you can wear, by what they add.")
     if Style.Wide(order, 0) > rightW then order:SetText("Best for you, then starred, in your bags and added, then by what they add.") end
 
+    -- The rows that draw the upgrades in view. The list keeps its full height, so it scrolls as far
+    -- and its bar stands where it would, but only the upgrades in view have a row: a row stands in
+    -- for one upgrade at a time and is filled again for another as the list scrolls (FillInView).
+    -- `POOL` is the most the view can show, with a part of a row at each end.
     local rows = {}
+    local POOL = math.ceil(VIEW_H / OPT_H) + 1
     -- An upgrade: its picture, its name with its tag beside it (best for you, wear it now), how
     -- it's got and where under it, the level it needs, what it adds, and a star.
     local function Row(i)
@@ -787,6 +792,71 @@ Window.Page("gear", function(page)
         return r
     end
 
+    -- The upgrades listed, in order, with the slot's best, and which paint listed them: a row that
+    -- shows its place's upgrade from this paint is left as it is.
+    local listed, listedTop, listing = {}, nil, 0
+    -- Row `r` shows upgrade `o`, the `i`th of the list, in its place.
+    local function FillRow(r, i, o)
+        r:ClearAllPoints()
+        r:SetPoint("TOPLEFT", 0, -((i - 1) * OPT_H))
+        r.rule:SetShown(i > 1)
+        r.item = o.id
+        local name, _, quality, texture = ItemInfo(o.id)
+        r.icon:SetTexture(texture or Compat.ItemIcon(o.id) or "Interface\\Icons\\INV_Misc_QuestionMark")
+        r.name:SetText(Colored(name, quality or o.quality))
+        local how, place, needs = Where(o)
+        r.how:SetText(how)
+        r.where:SetText(place)
+        r.level:SetText(needs)
+        -- The gold tag is the plan's best upgrade, the most it adds, which the chips may have
+        -- hidden; after it, a piece you starred or carry comes first whatever it scores. One you
+        -- carry that's better and isn't that one says to wear it now; a star says the rest.
+        r:Named((o == listedTop and "best") or ((o.held and o.better and not o.starred) and "wear") or nil)
+        r.hot.item, r.hot.equip = o.id, nil
+        Reach(r.hot, r.hotFrom, r.name)
+        if o.better == false then
+            -- Not better (one you added or carry): said, with what you'd gain and lose.
+            local changes = {}
+            if o.gains and o.gains ~= "" then changes[#changes + 1] = o.gains end
+            if o.losses and o.losses ~= "" then changes[#changes + 1] = o.losses end
+            r:Adds("|cff9a9688worse than yours|r", table.concat(changes, ", "))
+        else
+            r:Adds(G.ShareText(o.share), o.gains or "")
+        end
+        r.star:Show()
+        r.star.tex:SetDesaturated(not o.starred)
+        r.star.on = o.starred
+        r.star.tex:SetAlpha(o.starred and 1 or 0.6)
+        Style.SetBorder(r.star.edges, o.starred and "gold" or "lineStrong")
+        r:Show()
+        r.at, r.listing = i, listing
+    end
+    -- The upgrades the view shows where the list stands, each in the row its place comes round to
+    -- (places POOL apart share one), so a turn of the wheel fills only the row coming into view;
+    -- rows out of view are hidden.
+    local function FillInView()
+        local at = scroll:GetVerticalScroll() or 0
+        local first = math.max(1, math.floor(at / OPT_H) + 1)
+        local last = math.min(#listed, math.ceil((at + viewH) / OPT_H))
+        for i = first, last do
+            local r = Row((i - 1) % POOL + 1)
+            if r.at ~= i or r.listing ~= listing then FillRow(r, i, listed[i]) end
+        end
+        for _, r in ipairs(rows) do
+            if r.at and (r.at < first or r.at > last) then
+                r:Hide()
+                r.at = nil
+            end
+        end
+    end
+    -- However the list moves (the wheel, a paint, its range changing), the bar is placed and the
+    -- rows in view filled.
+    local PlaceBar = scroll.Place
+    function scroll:Place()
+        PlaceBar(self)
+        if list:IsShown() then FillInView() end
+    end
+
     -- Adding an item the plan doesn't list: its ID, a shift-clicked link or its Wowhead
     -- address. One the game hasn't loaded yet is tried again when it arrives.
     local box = Style.Field(card, rightW - 28 - 70 - 8)
@@ -851,7 +921,6 @@ Window.Page("gear", function(page)
         scroll:SetHeight(viewH)
         local count = filter.count:GetText() or ""
         listHead.title:SetText(row.label:upper() .. (count ~= "" and (" · " .. count:upper()) or ""))
-        local shown = 0
         -- "best for you" is the slot's own upgrade: a unique ring or trinket that's the pair's
         -- other place's is listed, untagged.
         local top = G.Tops(slotRows, plans)[chosen]
@@ -866,43 +935,9 @@ Window.Page("gear", function(page)
                 end
             end
         end
-        for i, o in ipairs(options) do
-            local r = Row(i)
-            r:ClearAllPoints()
-            r:SetPoint("TOPLEFT", 0, -((i - 1) * OPT_H))
-            r.rule:SetShown(i > 1)
-            r.item = o.id
-            local name, _, quality, texture = ItemInfo(o.id)
-            r.icon:SetTexture(texture or Compat.ItemIcon(o.id) or "Interface\\Icons\\INV_Misc_QuestionMark")
-            r.name:SetText(Colored(name, quality or o.quality))
-            local how, place, needs = Where(o)
-            r.how:SetText(how)
-            r.where:SetText(place)
-            r.level:SetText(needs)
-            -- The gold tag is the plan's best upgrade, the most it adds, which the chips may have
-            -- hidden; after it, a piece you starred or carry comes first whatever it scores. One you
-            -- carry that's better and isn't that one says to wear it now; a star says the rest.
-            r:Named((o == top and "best") or ((o.held and o.better and not o.starred) and "wear") or nil)
-            r.hot.item, r.hot.equip = o.id, nil
-            Reach(r.hot, r.hotFrom, r.name)
-            if o.better == false then
-                -- Not better (one you added or carry): said, with what you'd gain and lose.
-                local changes = {}
-                if o.gains and o.gains ~= "" then changes[#changes + 1] = o.gains end
-                if o.losses and o.losses ~= "" then changes[#changes + 1] = o.losses end
-                r:Adds("|cff9a9688worse than yours|r", table.concat(changes, ", "))
-            else
-                r:Adds(G.ShareText(o.share), o.gains or "")
-            end
-            r.star:Show()
-            r.star.tex:SetDesaturated(not o.starred)
-            r.star.on = o.starred
-            r.star.tex:SetAlpha(o.starred and 1 or 0.6)
-            Style.SetBorder(r.star.edges, o.starred and "gold" or "lineStrong")
-            r:Show()
-            shown = i
-        end
-        for i = shown + 1, #rows do rows[i]:Hide() end
+        -- Every row is filled again for this list, the ones in view as the scroll is placed below.
+        listed, listedTop, listing = options, top, listing + 1
+        local shown = #options
         -- Back to the top for another slot; kept in range otherwise.
         optList:SetHeight(math.max(1, shown * OPT_H))
         local most = math.max(0, shown * OPT_H - viewH)
