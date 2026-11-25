@@ -262,68 +262,12 @@ local function Facts(step, trainer)
     end
     return facts
 end
+-- Crafting profit's Leveling tab starts its steps' tooltips the same way.
+Road.Facts = Facts
 
 -- What a point of skill comes to, as a fact.
 local function PointFact(per)
     return { "A point", Compat.Money(per) }
-end
-
--- With Crafting profit's "Count what your crafts sell for" on, the road gives each step the gold its
--- materials cost (`spent`) and the gold back if what it makes sells (`back`; `auction` when some of
--- it is at an auction price, not only a vendor's). Both are said, never one figure for the two. A
--- step without them (the option off, or nothing to sell) says what it always did.
-local function Counted(step)
-    return step.spent ~= nil and step.back ~= nil and step.back > 0
-end
-
--- The two numbers as tooltip facts, in place of what a point costs. False for a step without them.
-local function SaleFacts(step, facts)
-    if not Counted(step) then return false end
-    facts[#facts + 1] = { ("Mats for %d"):format(step.crafts), Compat.Money(step.spent) }
-    facts[#facts + 1] = { step.auction and "Back if they sell" or "Back from a vendor", Compat.Money(step.back) }
-    return true
-end
-
--- Money for a line with little room: whole gold from 10g, gold and silver from 1g, else all of it.
--- The tooltip has the exact sums.
-function Road.Rough(copper)
-    if copper >= 100000 then return Compat.Money(math.floor(copper / 10000 + 0.5) * 10000) end
-    if copper >= 10000 then return Compat.Money(math.floor(copper / 100 + 0.5) * 100) end
-    return Compat.Money(copper)
-end
-
--- The two numbers in words on `text`, after `lead`: the longest of a few that fits `room`, or the
--- shortest when none does. With `whole`, none that doesn't fit: `text` keeps `lead` alone.
-function Road.SaySale(text, lead, spent, back, auction, room, whole)
-    local s, b = Road.Rough(spent), Road.Rough(back)
-    local tries = auction and { s .. " of mats, about " .. b .. " back if they sell", s .. " of mats, " .. b .. " back if sold",
-                                s .. " mats, " .. b .. " back if sold" }
-        or { s .. " of mats, " .. b .. " back from a vendor", s .. " of mats, " .. b .. " from a vendor", s .. " mats, " .. b .. " from a vendor" }
-    for i, words in ipairs(tries) do
-        text:SetText(lead .. words)
-        if Style.Wide(text, #(lead .. words) * 7) <= room then return end
-        if i == #tries and whole then text:SetText((lead:gsub(" · $", ""))) end
-    end
-end
-
--- The whole road's two numbers, added up from its steps: nil unless every step has its cost and
--- something comes back.
-function Road.Sale(road)
-    local spent, back, auction = 0, 0, false
-    for _, step in ipairs(road or {}) do
-        if step.spent == nil or step.back == nil then return nil end
-        spent, back, auction = spent + step.spent, back + step.back, auction or step.auction
-    end
-    if back <= 0 then return nil end
-    return spent, back, auction
-end
-
--- After what `text` says of the road (how many crafts), its two numbers, where the road has them.
-function Road.SayRoad(text, road, room)
-    local spent, back, auction = Road.Sale(road)
-    if not spent then return end
-    local lead = text:GetText() or ""
-    Road.SaySale(text, lead ~= "" and (lead .. " · ") or "", spent, back, auction, room, true)
 end
 
 -- A click on a part pins what its step set for it, if anything.
@@ -339,6 +283,7 @@ local function Sure(recipe, skill)
     local odds = Professions.Chance and math.max(1, math.floor(Professions.Chance(recipe, skill) * 10 + 0.5)) or 10
     return odds >= 10 and "a point from nearly every craft" or ("a point from about %d crafts in 10"):format(odds)
 end
+Road.Sure = Sure
 
 -- Under the name of a tool that's grey where the road makes it.
 local NO_POINT = "Gives no point, but the next enchants need it"
@@ -477,16 +422,13 @@ function Road.PaintNow(card, line, first, skill, trainer)
     if idle and Grey(recipe, skill) then sure = NO_POINT end
     local said = todo or pointLine or sure or ""
     card.detail:SetText(said)
-    if not todo and not idle and per and Counted(first) then
-        Road.SaySale(card.detail, "", first.spent, first.back, first.auction, card.width - 62 - 22 - Style.Wide(card.count, 30))
-    end
     card.detail:SetTextColor(Style.Color(todo and "gold" or "muted"))
     -- All of it in the tooltip, a line a fact.
     local facts = Facts(first, trainer)
     if cost then
         facts[#facts + 1] = { "To make", Compat.Money(cost) }
         facts[#facts + 1] = { "Sells for", sells and Compat.Money(sells) or "no price yet" }
-        if not idle and not SaleFacts(first, facts) then facts[#facts + 1] = PointFact(per) end
+        if not idle then facts[#facts + 1] = PointFact(per) end
     elseif priced then
         facts[#facts + 1] = { "No price yet for " .. (Compat.ItemName(missing) or "a material"), tone = "muted" }
     end
@@ -658,7 +600,7 @@ function Road.PaintStop(s, step, trainer, skill)
         ToolFacts(step, facts)
     else
         local per = select(4, Costs(recipe, step.crafts, step.to - step.from))
-        if per and not SaleFacts(step, facts) then facts[#facts + 1] = PointFact(per) end
+        if per then facts[#facts + 1] = PointFact(per) end
     end
     s.facts = facts
     if Style.Retip then Style.Retip(s) end

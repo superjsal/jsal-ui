@@ -253,23 +253,16 @@ local function Priced()
 end
 Professions.Priced = Priced
 
--- Crafting profit's "Count what your crafts sell for" (off to start): the road also counts what
--- each craft brings back when sold. Only on a priced road: a vendor's or an auction price is real
--- copper, the rough worth isn't, and the two can't be weighed against each other.
-local function Selling()
-    return Priced() and ns.OptionOn("craftprofit", "sell") and true or false
-end
-Professions.Selling = Selling
-
 -- How many copies of one item a road counting sales counts at its auction price: the first ten made,
--- over the whole road, unless the road is asked for another number. A road that counted every copy went through 41 pieces of Turtle Scale armour,
+-- over the whole road, unless the road is asked for another number (Crafting profit's Leveling tab
+-- has a box for it). A road that counted every copy went through 41 pieces of Turtle Scale armour,
 -- and an auction house takes a few of one thing, not forty. The rest count at a vendor's price.
 Professions.AUCTION_COPIES = 10
 
 -- What a vendor pays for each item a recipe makes (`Data.sells`, in copper) and the ones that can't go
 -- to the auction house (`Data.bound`) ship as one string, `Data.sellsPacked`, and become those two
--- tables the first time either is read. Only a road counting sales reads them, so with the switch off
--- they cost that string and no table. By item ID, each entry is the step from the item before in base
+-- tables the first time either is read. Only a road counting what its crafts sell for reads them
+-- (Crafting profit's Leveling tab), so until that tab is shown they cost that string and no table. By item ID, each entry is the step from the item before in base
 -- 36, then "." and the price in base 36 where a vendor pays anything, then "!" for one that's bound.
 local function Unpack(data, key)
     if key ~= "sells" and key ~= "bound" then return nil end
@@ -803,8 +796,8 @@ end
 -- stopped short if it did, and the materials added for bolts and bars
 -- you're short of. A tool a step needs (an enchant's rod) is a step of its own (AddTools).
 --
--- `sell` true counts what the crafts sell for and picks by it, false doesn't; left out, Crafting
--- profit's option says. Only on a priced road. `how`,
+-- `sell` true counts what the crafts sell for and picks by it; left out or false, it doesn't, and the
+-- Professions page, the panel and the fishing guide never ask it to. Only on a priced road. `how`,
 -- for Crafting profit's Leveling tab, may hold: `priced`, to price the road whatever "Price the road"
 -- says; `copies`, how many of one item count at the auction price (AUCTION_COPIES when left out);
 -- `tally`, to add up what the crafts would bring back on a road that doesn't pick by it (the cheapest
@@ -819,7 +812,6 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
     how = type(how) == "table" and how or {}
     local pricing = Priced() or (how.priced == true and ns.ItemPrices ~= nil)
     priced, seen, whole = pricing, pricing and {} or nil, {}
-    if sell == nil then sell = Selling() end
     selling = pricing and sell == true
     local tally = selling or (pricing and how.tally == true)
     copies = math.max(0, math.floor(tonumber(how.copies) or Professions.AUCTION_COPIES))

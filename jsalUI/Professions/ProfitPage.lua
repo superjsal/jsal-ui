@@ -3,9 +3,10 @@
 -- prices were seen. A click on a column's heading sorts by it, a second
 -- click the other way. Above the list: a button per profession, a switch to
 -- hide what loses money, and a search box. "+" on a row adds the craft to
--- the shopping list. Profit only: no levelling view ("this is purely
--- profit"); the same prices can steer the road to the next rank instead
--- (Professions.lua). It opens in a window of its own.
+-- the shopping list. A third tab, Leveling (an option, on to start), is
+-- this character's road to each profession's cap counting what its crafts
+-- sell for, beside the cheapest road to buy for. It opens in a window of its
+-- own.
 local _, ns = ...
 -- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
 local Guard = ns.Guard or function(fn) return fn end
@@ -376,20 +377,21 @@ local function PaintHeads(v)
     end
 end
 
+-- Where the prices come from, for the page's small print.
+local function PricesFrom(count)
+    if count.auctionator then return "Prices from " .. ns.ItemPrices.From(count) .. "." end
+    if ns.ItemPrices.HasAuctionator() then
+        return "Prices from your own auction house searches: Auctionator has none until it scans at an auction house."
+    end
+    return "Prices from your own auction house searches. With Auctionator installed, its prices are used."
+end
+
 local function PaintFoot(v, all, names, losing, count)
     local nameList = #names > 0 and (#names == 1 and names[1] or (table.concat(names, ", ", 1, #names - 1) .. " and " .. names[#names])) or nil
     local who = nameList and ("Known by " .. nameList .. ". Each character's recipes count once it logs in with this on.")
         or "Open each of your professions once and its recipes show here."
-    local from
-    if count.auctionator then
-        from = "Prices from " .. ns.ItemPrices.From(count) .. "."
-    elseif ns.ItemPrices.HasAuctionator() then
-        from = "Prices from your own auction house searches: Auctionator has none until it scans at an auction house."
-    else
-        from = "Prices from your own auction house searches. With Auctionator installed, its prices are used."
-    end
     -- Read on a hover over the link at the page's foot.
-    P.about.note = who .. "\n" .. from
+    P.about.note = who .. "\n" .. PricesFrom(count)
     local cut = math.floor(ns.ItemPrices.CUT * 100 + 0.5)
     local making = 0
     for _, row in ipairs(all) do if row.profit and row.profit > 0 then making = making + 1 end end
@@ -401,10 +403,606 @@ local function PaintFoot(v, all, names, losing, count)
     P.hide.switch:SetOn(v.hide and true or false)
 end
 
+---------------------------------------------------------------------------
+-- The Leveling tab (the option "Leveling tab", on to start): for this
+-- character only, the road to the cap of the crafting profession picked that
+-- counts what its crafts sell for, against the cheapest road to buy for (the
+-- Professions page's), as two cards; then the counting road a step a row,
+-- each step that differs from the cheapest saying what it takes the place of.
+-- Nothing of it is made until it's first shown, and with the option off
+-- nothing of it is made at all. Both roads are priced whatever "Price the
+-- road" says, and neither moves the Professions page's road.
+---------------------------------------------------------------------------
+local L = { kept = {}, rows = {}, chips = {}, fit = 0, top = 0 }
+P.level = L
+
+local function LevelOn()
+    return ns.OptionOn ~= nil and ns.OptionOn("craftprofit", "level") == true
+end
+
+-- Down from the page's heading: the cards, the lines under them, the column headings, the rows.
+local CARDS_Y, CARD_H, CARD_GAP, STRIP_H = 132, 118, 16, 29
+local NOTE_Y, NOTE_H, HEADS_Y, STEP_H = 262, 22, 265, 44
+-- Where each column starts (the skill, the picture, the craft) or ends (the three numbers).
+local AT_ICON, AT_CRAFT, END_MATS, END_BACK, END_AFTER = 92, 128, 610, 752, 884
+local NUMBER_W = 130
+-- The box's most: more copies of one item than any step of a road makes, so "all of them".
+local MOST_COPIES = 99
+
+-- Money to the silver, as the tab's rows and cards say it (copper only under a silver), with a
+-- "+" before a gain where `signed` asks for one.
+local function Silver(c, signed)
+    c = math.floor(c + 0.5)
+    local sign = c < 0 and "-" or ((signed and c > 0) and "+" or "")
+    c = math.abs(c)
+    if c >= 100 then c = math.floor(c / 100 + 0.5) * 100 end
+    return sign .. Compat.Money(c)
+end
+
+-- Money in a line of words: whole gold from 10g, gold and silver from 1g, else all of it.
+local function Rough(c)
+    c = math.abs(math.floor(c + 0.5))
+    if c >= 100000 then return Compat.Money(math.floor(c / 10000 + 0.5) * 10000) end
+    if c >= 10000 then return Compat.Money(math.floor(c / 100 + 0.5) * 100) end
+    return Compat.Money(c)
+end
+
+-- What's typed in the box, as how many of each item sell at auction: a whole number from 0 to 99,
+-- else `last` (an empty box, letters, 100).
+function P.Copies(text, last)
+    local digits = tostring(text or ""):match("^%s*(%d+)%s*$")
+    local n = digits and tonumber(digits)
+    if n and n <= MOST_COPIES then return n end
+    return last
+end
+
+-- The account's number, kept with the page's other choices; ten (the engine's own) to start.
+local function Copies()
+    local n = tonumber(View().copies)
+    if n and n >= 0 and n <= MOST_COPIES and n == math.floor(n) then return n end
+    return ns.Professions.AUCTION_COPIES
+end
+
+-- This character's crafting professions, from the game's own list: no gathering, no alts.
+local function Crafting()
+    local out = {}
+    for _, p in ipairs(ns.Professions.Mine()) do
+        if not ns.Professions.IsGathering(p.line) then out[#out + 1] = p end
+    end
+    return out
+end
+
+local function FirstName()
+    local name = Compat.MyName and Compat.MyName()
+    return type(name) == "string" and name:match("^(%S+)") or "This character"
+end
+
+-- A recipe's name and its quality's colour.
+local function RecipeLabel(recipe)
+    if recipe.item then
+        local name, quality = ItemInfo(recipe.item)
+        if name then return name, Style.Quality(quality) end
+    end
+    return ns.Road.RecipeName(recipe), Style.Quality(nil)
+end
+
+-- Both roads for a profession, worked out once and kept while nothing they're worked out from has
+-- changed: the skill and cap, the recipes known, the prices, the number in the box.
+function L.Roads(p)
+    local Prof, prices = ns.Professions, ns.ItemPrices
+    local skill, cap, line = p.skill, p.cap, p.line
+    local rank = Prof.Rank(cap)
+    local rankAt = Prof.At(line, rank)
+    -- What you know, as last seen in its window; else (and for a skill a beta pretends) the
+    -- trainer's recipes up to your skill, as on the Professions page.
+    local seen = not p.pretend and Prof.Remembered(line)
+    local set = seen and seen.known
+    if not set then
+        set = {}
+        for _, recipe in ipairs(Prof.Recipes(line) or {}) do
+            if recipe.how == 1 and recipe.learn <= skill then set[recipe.spell] = true end
+        end
+    end
+    local count = 0
+    for _ in pairs(set) do count = count + 1 end
+    local copies = Copies()
+    local key = table.concat({ skill, cap, tostring(rankAt), seen and "seen" or "trainer", count, prices.seen or 0, prices.scans or 0,
+        tostring(prices.useAuctionator), copies, ns.CraftProfit.changes or 0, tostring(Compat.Faction()), tostring(Prof.Plan) }, ";")
+    local kept = L.kept[line]
+    if kept and kept.key == key then return kept end
+    local function known(spell) return set[spell] end
+    -- The cheapest road, its sales only added up; it leaves the page's step in hand alone.
+    local cheap = { Prof.Plan(line, skill, cap, known, rankAt, false, { priced = true, tally = true, copies = copies, keep = false }) }
+    local road = { Prof.Plan(line, skill, cap, known, rankAt, true, { priced = true, copies = copies }) }
+    local marks, same = Prof.InPlaceOf(road[1], cheap[1])
+    kept = { key = key, cheap = cheap[1], cheapSale = cheap[5], road = road[1], sale = road[5], stuck = road[3], marks = marks,
+             same = same, seen = seen and true or false, rankAt = rankAt }
+    L.kept[line] = kept
+    L.worked = (L.worked or 0) + 1
+    return kept
+end
+
+-- What a road comes to: its materials, what comes back, how many crafts, whether any of it is
+-- at an auction price, and whether any craft of it has one at all.
+local function Sums(steps, sale)
+    local crafts, auction, seen = 0, false, false
+    for _, step in ipairs(steps) do
+        crafts = crafts + step.crafts
+        if step.auction then auction = true end
+        if step.net then seen = true end
+    end
+    return { spent = sale and sale.spent or 0, back = sale and sale.back or 0, crafts = crafts, auction = auction, seen = seen }
+end
+
+local function Card(view, x, w, heading, note, gold)
+    local c = CreateFrame("Frame", nil, view)
+    c:SetSize(w, CARD_H)
+    c:SetPoint("TOPLEFT", view, "TOPLEFT", x, -CARDS_Y)
+    Style.Box(c, 6, "well", "cardLine")
+    if gold then c.edge = Style.Edge(c, 6) end
+    c.heading = Style.Text(c, 11, "muted", nil, true)
+    c.heading:SetPoint("TOPLEFT", 16, -13)
+    c.heading:SetText(heading)
+    c.note = Style.Text(c, 11, "muted")
+    c.note:SetPoint("TOPRIGHT", -16, -13)
+    c.note:SetJustifyH("RIGHT")
+    c.note:SetText(note)
+    c.big = Style.Text(c, 22, gold and "gold" or "text", nil, true)
+    c.big:SetPoint("TOPLEFT", 12, -33)
+    c.label = Style.Text(c, 13, "muted")
+    c.label:SetPoint("BOTTOMLEFT", c.big, "BOTTOMRIGHT", 12, 2)
+    c.line = Style.Text(c, 12, "secondary")
+    c.line:SetPoint("TOPLEFT", 16, -64)
+    c.line:SetWidth(w - 32)
+    c.line:SetWordWrap(false)
+    c.strip = CreateFrame("Frame", nil, c)
+    c.strip:SetPoint("BOTTOMLEFT", 1, 1)
+    c.strip:SetPoint("BOTTOMRIGHT", -1, 1)
+    c.strip:SetHeight(STRIP_H)
+    Style.Cap(c.strip, 5, "titleBar", "BOTTOM")
+    Style.Rule(c.strip, "TOP", "cardLine")
+    c.foot = Style.Text(c.strip, 12, "muted")
+    c.foot:SetPoint("LEFT", 16, 0)
+    c.side = Style.Text(c.strip, 12, "muted")
+    c.side:SetPoint("RIGHT", -14, 0)
+    c.side:SetJustifyH("RIGHT")
+    return c
+end
+
+-- A card's numbers: what's left after selling, large, and what it comes from.
+local function PaintCard(c, sums)
+    local net = sums.spent - sums.back
+    c.big:SetText(Silver(net < 0 and -net or net))
+    c.label:SetText(net < 0 and "up after selling" or "after selling")
+    local line = Rough(sums.spent) .. " of mats"
+    if sums.back > 0 then
+        line = line .. ", about " .. Rough(sums.back) .. (sums.auction and " back if they sell" or " back from a vendor")
+    end
+    c.line:SetText(line)
+    c.foot:SetText(("about %d craft%s"):format(sums.crafts, sums.crafts == 1 and "" or "s"))
+end
+
+-- The line under a step's name, where it differs from the cheapest road: what it takes the place
+-- of, each named in its quality's colour with its count, or with its skills where it's part of a
+-- step. Only the first, and how many more, where all of them don't fit.
+local function InPlace(list, room, text)
+    if #list == 0 then return "" end
+    local parts = {}
+    for i, entry in ipairs(list) do
+        local name, colour = RecipeLabel(entry.recipe)
+        local tail = entry.whole and (" ×%d"):format(entry.crafts or 0) or (", " .. ns.Road.Span(entry, " to "))
+        parts[i] = ("|cff%s%s|r%s"):format(colour, name, tail)
+    end
+    local words = "in place of " .. table.concat(parts, " and ")
+    text:SetText(words)
+    if #parts > 1 and Style.Wide(text, #words * 6) > room then
+        words = "in place of " .. parts[1] .. (" and %d more"):format(#parts - 1)
+    end
+    return words
+end
+
+-- A step's tooltip: the game's for what it makes, then its facts a line each, as the
+-- Professions page's road has them, with what its crafts' materials cost and bring back.
+local function StepFacts(r, step, line)
+    local Road = ns.Road
+    local recipe = step.recipe
+    r.item, r.spell = recipe.item, recipe.spell
+    r.needs, r.crafts = recipe.reagents, step.crafts
+    local facts = Road.Facts(step, Road.TrainerFor(line, step))
+    local cost, sells = ns.CraftProfit.CraftPrice(recipe)
+    if cost then
+        facts[#facts + 1] = { "To make", Compat.Money(cost) }
+        facts[#facts + 1] = { "Sells for", sells and Compat.Money(sells) or "no price yet" }
+    end
+    if step.spent then facts[#facts + 1] = { ("Mats for %d"):format(step.crafts), Compat.Money(step.spent) } end
+    if (step.back or 0) > 0 then
+        facts[#facts + 1] = { step.auction and "Back if they sell" or "Back from a vendor", Compat.Money(step.back) }
+    end
+    local sure = Road.Sure(recipe, step.from)
+    local gives = sure and sure:match("^a point (.+)$")
+    if gives then
+        facts[#facts + 1] = { "Gives a point", gives }
+    elseif sure then
+        facts[#facts + 1] = { sure, tone = "muted" }
+    end
+    if (step.safe or 0) > step.crafts then facts[#facts + 1] = { "To be safe", ("make %d"):format(step.safe) } end
+    r.facts = facts
+end
+
+-- A step, a row: its skills, the craft (picture, name, how many, a pill, and what it takes the
+-- place of), what its materials cost, what comes back and how, what's left, and a + for the list.
+local function StepRow(i)
+    local r = L.rows[i]
+    if r then return r end
+    local width = P.width
+    r = CreateFrame("Frame", nil, L.view)
+    r:SetSize(width, STEP_H)
+    r.skill = Style.Text(r, 13, "text")
+    r.skill:SetPoint("LEFT", 0, 0)
+    r.icon = r:CreateTexture(nil, "ARTWORK")
+    r.icon:SetSize(26, 26)
+    r.icon:SetPoint("LEFT", AT_ICON, 0)
+    r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    r.name = Style.Text(r, 13, "text")
+    r.name:SetWordWrap(false)
+    r.tag = Style.Tag(r, "", nil, true)
+    r.tag:SetPoint("LEFT", r.name, "RIGHT", 8, 0)
+    r.mark = Style.Text(r, 11, "muted")
+    r.mark:SetPoint("LEFT", AT_CRAFT, -9)
+    r.mark:SetWordWrap(false)
+    for _, key in ipairs({ "mats", "back", "after" }) do
+        r[key] = Style.Text(r, 13, "secondary")
+        r[key]:SetWidth(NUMBER_W)
+        r[key]:SetJustifyH("RIGHT")
+        r[key]:SetWordWrap(false)
+    end
+    r.mats:SetPoint("RIGHT", r, "LEFT", END_MATS, 0)
+    r.after:SetPoint("RIGHT", r, "LEFT", END_AFTER, 0)
+    r.how = Style.Text(r, 11, "muted")
+    r.how:SetWidth(NUMBER_W)
+    r.how:SetJustifyH("RIGHT")
+    r.how:SetPoint("RIGHT", r, "LEFT", END_BACK, -9)
+    r.add = Style.Button(r, "+", "plain", 24)
+    r.add:SetHeight(24)
+    r.add:SetPoint("RIGHT", -22, 0)
+    r.add.tick = r.add:CreateTexture(nil, "OVERLAY")
+    r.add.tick:SetSize(18, 18)
+    r.add.tick:SetPoint("CENTER")
+    r.add.tick:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    r.add.tick:SetDesaturated(true)
+    r.add.tick:SetVertexColor(Style.Color("green"))
+    function r.add:SetListed(on)
+        self.listed = on and true or false
+        self.label:SetShown(not self.listed)
+        self.tick:SetShown(self.listed)
+    end
+    r.add:HookScript("OnEnter", Guard(function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(self.listed and "On your shopping list" or "Add to shopping list", Style.Color("text"))
+        GameTooltip:Show()
+    end))
+    r.add:HookScript("OnLeave", Guard(function() GameTooltip:Hide() end))
+    r.add:SetListed(false)
+    Style.Rule(r, "BOTTOM", "line")
+    Style.ItemTip(r, ns.Road.Needs, nil, 0)
+    r:EnableMouseWheel(true)
+    r:SetScript("OnMouseWheel", Guard(function(_, delta) L.Wheel(delta) end))
+    L.rows[i] = r
+    return r
+end
+
+local function PaintStep(r, step, list, line)
+    local recipe = step.recipe
+    r.skill:SetText(ns.Road.Span(step, " to "))
+    r.icon:SetTexture(ns.Road.RecipeIcon(recipe))
+    local name, colour = RecipeLabel(recipe)
+    local word = step.buy and "pattern" or (step.learn and "learn") or nil
+    r.tag:SetShown(word ~= nil)
+    if word then r.tag:Say(word) end
+    local room = END_MATS - NUMBER_W - AT_CRAFT - 12
+    local mark = InPlace(list, room, r.mark)
+    r.mark:SetText(mark)
+    r.mark:SetWidth(0)
+    if Style.Wide(r.mark, #mark * 6) > room then r.mark:SetWidth(room) end
+    r.mark:SetShown(mark ~= "")
+    local words = ("|cff%s%s|r  ×%d"):format(colour, name, step.crafts)
+    r.name:SetText(words)
+    r.name:SetWidth(0)
+    local nameRoom = room - (word and (r.tag.wide or 0) + 8 or 0)
+    if Style.Wide(r.name, #words * 7) > nameRoom then r.name:SetWidth(nameRoom) end
+    r.name:ClearAllPoints()
+    r.name:SetPoint("LEFT", AT_CRAFT, mark ~= "" and 8 or 0)
+    if step.spent then
+        r.mats:SetText(Silver(step.spent))
+        r.mats:SetTextColor(Style.Color("secondary"))
+    else
+        r.mats:SetText("needs a price")
+        r.mats:SetTextColor(Style.Color("muted"))
+    end
+    local back = step.back or 0
+    r.back:ClearAllPoints()
+    r.back:SetPoint("RIGHT", r, "LEFT", END_BACK, back > 0 and 8 or 0)
+    r.back:SetText(back > 0 and Silver(back) or "–")
+    r.back:SetTextColor(Style.Color(back > 0 and "secondary" or "muted"))
+    r.how:SetShown(back > 0)
+    r.how:SetText((step.atAuction or 0) > 0 and ("%d at auction"):format(math.floor(step.atAuction + 0.5)) or "from a vendor")
+    if step.spent then
+        local left = back - step.spent
+        r.after:SetText(Silver(left, true))
+        r.after:SetTextColor(Style.Color(left > 0 and "green" or (left < 0 and "red" or "secondary")))
+    else
+        r.after:SetText("")
+    end
+    local shop = ns.Shopping ~= nil and ns.Shopping.running == true and not recipe.vein
+    r.add:SetShown(shop)
+    r.add:SetScript("OnClick", Guard(function() ns.Shopping.TopUp({ step }) end))
+    if shop then ns.Shopping.Track(r.add, { step }) end
+    StepFacts(r, step, line)
+    if Style.Retip then Style.Retip(r) end
+end
+
+-- The rows on screen, from where the wheel has the list, and the gold button under them.
+function L.PaintRows()
+    local road, marks = L.road or {}, L.marks or {}
+    L.offset = math.max(0, math.min(L.offset or 0, #road - L.fit))
+    local shown = 0
+    for slot = 1, math.max(L.fit, #L.rows) do
+        local i = L.offset + slot
+        local step = slot <= L.fit and road[i]
+        if step then
+            local r = StepRow(slot)
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", L.view, "TOPLEFT", 0, -(L.top + (slot - 1) * STEP_H))
+            PaintStep(r, step, marks[i] or {}, L.line)
+            r:Show()
+            shown = slot
+        elseif L.rows[slot] then
+            L.rows[slot]:Hide()
+        end
+    end
+    local crafting = {}
+    for _, step in ipairs(road) do
+        if not step.recipe.vein then crafting[#crafting + 1] = step end
+    end
+    local shop = ns.Shopping ~= nil and ns.Shopping.running == true and #crafting > 0
+    L.addRoad:SetShown(shop)
+    L.addRoad:ClearAllPoints()
+    L.addRoad:SetPoint("TOPRIGHT", L.view, "TOPLEFT", P.width - 8, -(L.top + shown * STEP_H + 17))
+    L.addRoad:SetScript("OnClick", Guard(function() ns.Shopping.TopUp(crafting) end))
+    if shop then ns.Shopping.Track(L.addRoad, crafting) end
+end
+
+function L.Wheel(delta)
+    L.offset = (L.offset or 0) - delta
+    L.PaintRows()
+end
+
+-- What the box says becomes the number, if it's one: the roads are worked out again at once.
+function L.Take(text)
+    local was = Copies()
+    local n = P.Copies(text, was)
+    View().copies = n
+    L.box:SetText(tostring(n))
+    if n ~= was then L.Paint() end
+end
+
+function L.Build()
+    local page, width = P.page, P.width
+    local view = CreateFrame("Frame", nil, page)
+    view:SetPoint("TOPLEFT", page.heading, "BOTTOMLEFT", 0, 0)
+    view:SetSize(width, P.height)
+    view:EnableMouseWheel(true)
+    view:SetScript("OnMouseWheel", Guard(function(_, delta) L.Wheel(delta) end))
+    L.view = view
+    -- Whose professions these are, at the right end of the buttons' line.
+    L.who = Style.Text(view, 12, "muted")
+    L.who:SetPoint("TOPRIGHT", view, "TOPLEFT", width, -64)
+    L.who:SetJustifyH("RIGHT")
+    -- In the search box's place: "Sell [10] of each at auction, the rest to a vendor".
+    L.after = Style.Text(view, 13, "secondary")
+    L.after:SetPoint("RIGHT", view, "TOPLEFT", width, -108)
+    L.after:SetText("of each at auction, the rest to a vendor")
+    L.box = Style.Field(view, 42, true)
+    L.box.well:SetPoint("RIGHT", L.after, "LEFT", -10, 0)
+    L.sell = Style.Text(view, 13, "secondary")
+    L.sell:SetPoint("RIGHT", L.box.well, "LEFT", -10, 0)
+    L.sell:SetText("Sell")
+    -- Worked out again on Enter or on leaving the box, not with each key.
+    L.box:SetScript("OnEnterPressed", Guard(function(self)
+        L.Take(self:GetText())
+        self:ClearFocus()
+    end))
+    L.box:SetScript("OnEditFocusLost", Guard(function(self) L.Take(self:GetText()) end))
+    local cardW = (width - CARD_GAP) / 2
+    L.cheapCard = Card(view, 0, cardW, "CHEAPEST TO BUY", "your Professions page")
+    L.sellCard = Card(view, cardW + CARD_GAP, cardW, "COUNTING SALES", "the steps below", true)
+    L.notes = {}
+    for i = 1, 3 do
+        local t = Style.Text(view, 13, "muted")
+        t:SetWidth(width)
+        t:SetWordWrap(false)
+        L.notes[i] = t
+    end
+    L.heads = {}
+    for i, words in ipairs({ "SKILL", "CRAFT", "MATS", "BACK", "AFTER SELLING" }) do
+        local h = Style.Text(view, 11, "muted", nil, true)
+        h:SetText(words)
+        L.heads[i] = h
+    end
+    L.rule = CreateFrame("Frame", nil, view)
+    L.rule:SetSize(width, 1)
+    Style.Rule(L.rule, "BOTTOM", "lineStrong")
+    L.addRoad = Style.Button(view, "Add the road to my shopping list", "primary", 236)
+    function L.addRoad:SetListed(on)
+        self:SetLabel(on and "The road is on your shopping list" or "Add the road to my shopping list")
+        self:SetKind(on and "done" or "primary")
+    end
+    L.empty = Style.Text(view, 13, "muted")
+    L.empty:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -CARDS_Y)
+    L.empty:SetWidth(width)
+end
+
+-- The heads of the columns, `y` down, and the rule under them.
+local function PlaceHeads(y)
+    local spots = { { "LEFT", 0 }, { "LEFT", AT_CRAFT }, { "RIGHT", END_MATS }, { "RIGHT", END_BACK }, { "RIGHT", END_AFTER } }
+    for i, h in ipairs(L.heads) do
+        h:ClearAllPoints()
+        h:SetPoint("TOP" .. spots[i][1], L.view, "TOPLEFT", spots[i][2], -y)
+        h:Show()
+    end
+    L.rule:ClearAllPoints()
+    L.rule:SetPoint("TOPLEFT", L.view, "TOPLEFT", 0, -(y + 21))
+    L.rule:Show()
+end
+
+local function LevelChips(mine)
+    local x = 0
+    for i = 1, math.max(#mine, #L.chips) do
+        local c, p = L.chips[i], mine[i]
+        if p and not c then
+            c = Style.Button(L.view, "", "tab", 60)
+            c:SetHeight(26)
+            c:SetScript("OnClick", Guard(function(self)
+                L.line, L.offset = self.line, 0
+                L.Paint()
+            end))
+            L.chips[i] = c
+        end
+        if c then
+            c:SetShown(p ~= nil)
+            if p then
+                c.line = p.line
+                c:SetLabel(("%s  |cff%s%d|r"):format(p.name, Style.hex.muted, p.skill))
+                local w = math.max(60, math.floor(Style.Wide(c.label, #p.name * 8 + 40) + 24))
+                c:SetWidth(w)
+                c:ClearAllPoints()
+                c:SetPoint("TOPLEFT", L.view, "TOPLEFT", x, -58)
+                c:SetSelected(p.line == L.line)
+                x = x + w + 8
+            end
+        end
+    end
+end
+
+-- Paints the tab, building it the first time.
+function L.Paint()
+    if not L.view then L.Build() end
+    L.view:Show()
+    L.box:SetText(tostring(Copies()))
+    local mine = Crafting()
+    local picked
+    for _, p in ipairs(mine) do if p.line == L.line then picked = p end end
+    if not picked then
+        -- The one open in the profession window, else the first.
+        local name, open
+        if Compat.OpenProfession then
+            local said, _, _, line = Compat.OpenProfession()
+            name, open = said, line
+        end
+        for _, p in ipairs(mine) do
+            if (open and p.line == open) or (name and (p.game == name or p.name == name)) then picked = p end
+        end
+        picked = picked or mine[1]
+        L.line, L.offset = picked and picked.line or nil, 0
+    end
+    LevelChips(mine)
+    local who = FirstName()
+    L.who:SetText(#mine > 0 and (who .. "'s own professions") or "")
+    for _, region in ipairs({ L.cheapCard, L.sellCard, L.rule, L.addRoad, L.empty }) do region:Hide() end
+    for _, t in ipairs(L.notes) do t:Hide() end
+    for _, h in ipairs(L.heads) do h:Hide() end
+    L.road, L.marks = nil, nil
+    local cut = math.floor(ns.ItemPrices.CUT * 100 + 0.5)
+    P.about.note = ("Both roads run from your skill to the cap with the recipes you know, at what their materials cost you. "
+        .. "A craft counts at its auction price less the %d%% cut for the first %d of each item, the rest at what a vendor pays; "
+        .. "not what the road uses itself, nor what's bound to you.\n%s"):format(cut, Copies(), PricesFrom(ns.ItemPrices.Counting()))
+    if not picked then
+        P.title:SetText("Leveling")
+        P.sub:SetText("")
+        L.empty:SetText(who .. " has no crafting profession yet. Learn one at a trainer and it shows here.")
+        L.empty:Show()
+        L.PaintRows()
+        return
+    end
+    if picked.skill >= picked.cap then
+        local rank = ns.Professions.Rank(picked.cap)
+        P.title:SetText(("%s is at %d, as far as it goes%s."):format(picked.name, picked.skill,
+            rank.next and (" until you learn " .. rank.next) or ""))
+        P.sub:SetText("")
+        L.PaintRows()
+        return
+    end
+    local o = L.Roads(picked)
+    local cheap, mineSums = Sums(o.cheap, o.cheapSale), Sums(o.road, o.sale)
+    local net = mineSums.spent - mineSums.back
+    P.title:SetText(net > 0 and ("%s to %d for about %s, once they sell"):format(picked.name, picked.cap, Rough(net))
+        or ("%s to %d, and about %s up once they sell"):format(picked.name, picked.cap, Rough(-net)))
+    P.sub:SetText(("From %d, counting what your crafts bring back after the auction house takes %d%%."):format(picked.skill, cut))
+    PaintCard(L.cheapCard, cheap)
+    PaintCard(L.sellCard, mineSums)
+    L.cheapCard.side:SetText("")
+    if o.same then
+        L.sellCard.side:SetText("The same road: counting sales changes nothing here")
+    else
+        local less = (cheap.spent - cheap.back) - net
+        local more = mineSums.spent - cheap.spent
+        local words = less >= 0 and ("|cff%s%s less in the end|r"):format(Style.hex.green, Rough(less))
+            or ("|cff%s%s more in the end|r"):format(Style.hex.red, Rough(-less))
+        if math.abs(more) >= 1 then words = words .. (", %s %s to buy first"):format(Rough(more), more > 0 and "more" or "less") end
+        L.sellCard.side:SetText(words)
+    end
+    L.cheapCard:Show()
+    L.sellCard:Show()
+    -- The lines under the cards, as they apply.
+    local y, n = NOTE_Y, 0
+    local function Note(words)
+        n = n + 1
+        local t = L.notes[n]
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", L.view, "TOPLEFT", 0, -y)
+        t:SetText(words)
+        t:Show()
+        y = y + NOTE_H
+    end
+    if not o.seen then Note(("Open your %s window once so this uses the recipes you know."):format(picked.name)) end
+    if not (cheap.seen or mineSums.seen) then
+        Note("No auction prices yet for what you make, so it's all counted at what a vendor pays. Search for your crafts at the auction house and they count.")
+    end
+    if o.stuck then Note(("Past %d, only patterns you'd have to find give skill."):format(o.stuck)) end
+    local heads = HEADS_Y + n * NOTE_H
+    PlaceHeads(heads)
+    L.top = heads + 29
+    L.fit = math.max(1, math.floor((P.height - FOOT_H - 48 - L.top) / STEP_H))
+    L.road, L.marks = o.road, o.marks
+    L.PaintRows()
+end
+
+-- What's the other two tabs' alone, hidden on the Leveling tab and shown again off it.
+function P.Mode(level)
+    for _, f in ipairs({ P.hide, P.search.well, P.rule, P.list }) do f:SetShown(not level) end
+    for _, h in ipairs(P.heads) do h:SetShown(not level) end
+    if level then
+        P.bar:Hide()
+        P.empty:Hide()
+        for _, c in ipairs(P.chips) do c:Hide() end
+        P.Layout(0)
+    end
+    if L.view then L.view:SetShown(level) end
+end
+
 -- `stay`: the list keeps its place, for a repaint nobody asked for (a recipe learned, a bag
 -- changed). It went back to the top each time, under whoever was reading it.
 function P.Paint(keep, stay)
     local v = View()
+    local level = LevelOn()
+    P.Tabs(level)
+    if v.tab == "level" and not level then v.tab = nil end
+    P.Mode(v.tab == "level")
+    if v.tab == "level" then
+        P.tabs:Pick("level")
+        L.Paint()
+        return
+    end
     local shown, all, names, lines, counts, losing, count = Pick(v, keep)
     local s = Sort(v)
     SortRows(shown, s)
@@ -435,6 +1033,8 @@ end
 -- list is scrolled to (every recipe can be several hundred), with a thin bar
 -- at the right showing where that is.
 function P.PaintList()
+    -- On the Leveling tab, its own rows (a name the game has just loaded comes this way).
+    if View().tab == "level" and P.level.view and P.level.view:IsShown() then return P.level.PaintRows() end
     local entries = P.entries or {}
     P.offset = math.max(0, math.min(P.offset or 0, #entries - P.visible))
     for slot = 1, P.visible do
@@ -534,17 +1134,38 @@ local function Heads(page)
     end
 end
 
+-- A tab picked: the recipes your characters know, every recipe of their professions, or Leveling.
+local function PickTab(key)
+    local v = View()
+    v.tab = key == "level" and "level" or nil
+    if key ~= "level" then v.all = key == "all" end
+    P.Paint()
+end
+
+-- The page's tabs, with Leveling while its option is on. A bar is made with it only once it's
+-- wanted (the option on when the page is first built, or turned on since); turned off, it's left
+-- out of the bar.
+function P.Tabs(level)
+    local bar = P.tabs
+    if bar and (bar.byKey.level or not level) then
+        if bar.byKey.level then bar:Shown("level", level) end
+        return
+    end
+    if bar then bar:Hide() end
+    local items = { { "known", "Recipes you know" }, { "all", "All recipes" } }
+    if level then items[3] = { "level", "Leveling" } end
+    bar = Style.Tabs(P.page, items, PickTab)
+    bar:SetPoint("TOPLEFT", P.page.heading, "BOTTOMLEFT", 0, -93 - (P.extra or 0))
+    P.tabs = bar
+    P.hide:ClearAllPoints()
+    P.hide:SetPoint("LEFT", bar, "RIGHT", 20, 0)
+end
+
 local function Controls(page, width)
-    -- The recipes your characters know, or every recipe of their professions.
-    P.tabs = Style.Tabs(page, { { "known", "Recipes you know" }, { "all", "All recipes" } }, function(key)
-        View().all = key == "all"
-        P.Paint()
-    end)
-    P.tabs:SetPoint("TOPLEFT", page.heading, "BOTTOMLEFT", 0, -93)
-    -- Hide what loses money: a switch and its words, beside them.
+    -- Hide what loses money: a switch and its words, beside the tabs.
     P.hide = CreateFrame("Frame", nil, page)
     P.hide:SetSize(320, 20)
-    P.hide:SetPoint("LEFT", P.tabs, "RIGHT", 20, 0)
+    P.Tabs(LevelOn())
     P.hide.switch = Style.Switch(P.hide, function(on) View().hide = on; P.Paint(true) end)
     P.hide.switch:SetPoint("LEFT")
     P.hide.label = Style.Text(P.hide, 12, "secondary")
@@ -565,7 +1186,7 @@ end
 
 Window.Page("craftprofit", function(page)
     local width, height = page.contentWidth or Window.contentWidth, page.contentHeight or Window.contentHeight
-    P.page, P.width = page, width
+    P.page, P.width, P.height = page, width, height
     P.title, P.sub = Window.Header(page, width)
     Controls(page, width)
     Heads(page)

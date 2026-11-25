@@ -161,12 +161,6 @@ local function Build()
         if not (self.list and #self.list > 0) then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(self.title or "")
-        -- Counting what the crafts sell for: the whole road's gold on materials and gold back.
-        local spent, back, auction = Road.Sale(self.road)
-        if spent then
-            GameTooltip:AddDoubleLine("Mats for the road", Compat.Money(spent), 1, 1, 1, 1, 1, 1)
-            GameTooltip:AddDoubleLine(auction and "Back if they sell" or "Back from a vendor", Compat.Money(back), 1, 1, 1, 1, 1, 1)
-        end
         for i, entry in ipairs(self.list) do
             if i > MAX_ITEMS then
                 GameTooltip:AddLine(("and %d more, in the shopping list"):format(#self.list - MAX_ITEMS), 0.6, 0.59, 0.53)
@@ -743,7 +737,7 @@ function Paint()
     local prices = ns.ItemPrices
     local key = table.concat({ skill, cap, tostring(rankAt), #mind.saved, tostring(Professions.Priced and Professions.Priced()),
         prices and prices.seen or 0, prices and prices.scans or 0, tostring(prices and prices.useAuctionator), bags, tostring(Professions.Plan),
-            tostring(Compat.Faction()), tostring(Professions.Selling and Professions.Selling()) }, ";")
+            tostring(Compat.Faction()) }, ";")
     local kept = plans[line]
     local road, totals, stuck
     if kept and kept.key == key then
@@ -904,7 +898,6 @@ function Paint()
         local craftsLine = crafts > 0 and ("about %d %s%s"):format(crafts, unit, crafts == 1 and "" or "s") or ""
         if reached then
             panel.thenNote:SetText(craftsLine)
-            Road.SayRoad(panel.thenNote, road, WIDTH - PAD * 2 - Style.Wide(panel.thenHead, 130) - 12)
             PlaceRight(panel.thenNote, panel.thenHead.y or 0)
         else
             panel.thenNote:Hide()
@@ -913,7 +906,6 @@ function Paint()
             panel.endSign.level:SetText(cap)
             Place(panel.endSign, y + (STOP_H - SIGN) / 2)
             panel.endText:SetText(crafts > 0 and ("about %d %s%s from here"):format(crafts, unit, crafts == 1 and "" or "s") or "")
-            Road.SayRoad(panel.endText, road, WIDTH - PAD * 2 - SIGN - 12)
             panel.endText:ClearAllPoints()
             panel.endText:SetPoint("LEFT", panel.endSign, "RIGHT", 12, 0)
             panel.endText:Show()
@@ -971,7 +963,7 @@ function Paint()
             y = y + 8
             Place(panel.rule, y)
             y = y + 10
-            panel.needLine.list, panel.needLine.title, panel.needLine.road = list, ("Everything to %d"):format(cap), road
+            panel.needLine.list, panel.needLine.title = list, ("Everything to %d"):format(cap)
             panel.needLine.text:SetText(#list == 0 and "" or (short == 0 and "Everything's in hand"
                 or ("%d material%s still to get"):format(short, short == 1 and "" or "s")))
             Place(panel.needLine, y + 4)

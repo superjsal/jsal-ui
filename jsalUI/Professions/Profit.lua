@@ -1,7 +1,9 @@
 -- Crafting profit: every recipe your characters know, with what it costs to
 -- make, what it sells for and what's left after the auction house's cut. It
--- has a page of its own, sorted as you choose, and is purely about profit:
--- no levelling view. The page is ProfitPage.lua.
+-- has a page of its own, sorted as you choose, and a third tab, Leveling (an
+-- option, on to start): this character's road to each profession's cap that
+-- counts what its crafts sell for, against the cheapest road to buy for. The
+-- page is ProfitPage.lua.
 --
 -- Prices come from ItemPrices: Auctionator's when it's installed, else your
 -- own auction house searches. Each material costs the least of buying it
@@ -17,11 +19,10 @@ local CraftProfit = ns.NewModule("craftprofit", {
     options = {
         { key = "road", title = "Price the road to the next rank", default = true,
           note = "The profession panel's road picks the cheapest way to each point by what its materials cost at these prices, instead of a rough worth of them." },
-        -- Off to start: the road is the cheapest way in what you buy unless you ask it to count sales.
-        { key = "sell", title = "Count what your crafts sell for", default = false,
-          note = ("The road also counts what each craft brings back when sold: a vendor's price for every one, and a recent "
-              .. "auction price less the 5%% cut for the first %d of each item. Not what the road uses itself, nor what's bound "
-              .. "to you. Needs Price the road on."):format(Professions.AUCTION_COPIES) },
+        -- The Leveling tab, on to start. Its own key: "sell" was a switch for the road itself, off to
+        -- start, and whatever a player set it to says nothing about this tab.
+        { key = "level", title = "Leveling tab", default = true,
+          note = "A third tab here with the cheapest way to level each of your professions once you sell what you make, beside the cheapest way to buy for it." },
     },
 })
 ns.CraftProfit = CraftProfit
@@ -353,6 +354,11 @@ end
 function CraftProfit:OnDisable()
     ns.ItemPrices.useAuctionator = false
     if self.events then self.events:UnregisterAllEvents() end
+end
+
+-- The Leveling tab switched on or off: an open window shows or drops it now.
+function CraftProfit:OnOption(key)
+    if key == "level" and ns.Window and ns.Window.IsOpen and ns.Window.IsOpen("craftprofit") then ns.Window.Refresh() end
 end
 
 ns.Command("profit", function()
