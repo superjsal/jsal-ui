@@ -25,8 +25,8 @@ OUT = ROOT / "jsalUI" / "Talents" / "TalentData.lua"
 REQUIRED_EDGE = "2"   # an arrow: the left talent is needed for the right one
 
 
-def rows(name):
-    with open(SRC / f"{name}.csv", newline="", encoding="utf-8") as f:
+def rows(name, src=SRC):
+    with open(pathlib.Path(src) / f"{name}.csv", newline="", encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 
@@ -50,15 +50,20 @@ def on_grid(members, nodes, step, top, bottom):
             and top - step / 2 <= float(nodes[n]["PosY"]) <= bottom + step / 2]
 
 
-def main():
-    build = sys.argv[1] if len(sys.argv) > 1 else "unknown"
-    nodes = {int(r["ID"]): r for r in rows("TraitNode")}
+def read_trees(src=SRC):
+    """Every class's trees from the talent tables in `src`: per class ID, (order, name, talents) per tree, each
+    talent (row, column, node, ranks, spell, needed node, its ranks); and a line per tree saying how it was laid
+    out. tools/what_changed.py reads a newer build's tables with it, to compare them talent by talent."""
+    def table(name):
+        return rows(name, src)
+
+    nodes = {int(r["ID"]): r for r in table("TraitNode")}
 
     # Each node's first entry: its ranks and its spell.
-    definition_spell = {int(r["ID"]): int(r["SpellID"]) for r in rows("TraitDefinition")}
-    entries = {int(r["ID"]): r for r in rows("TraitNodeEntry")}
+    definition_spell = {int(r["ID"]): int(r["SpellID"]) for r in table("TraitDefinition")}
+    entries = {int(r["ID"]): r for r in table("TraitNodeEntry")}
     node_entry = {}
-    for r in sorted(rows("TraitNodeXTraitNodeEntry"), key=lambda r: int(r["_Index"])):
+    for r in sorted(table("TraitNodeXTraitNodeEntry"), key=lambda r: int(r["_Index"])):
         node_entry.setdefault(int(r["TraitNodeID"]), entries.get(int(r["TraitNodeEntryID"])))
 
     def spell_of(node):
@@ -66,9 +71,9 @@ def main():
         return definition_spell.get(int(e["TraitDefinitionID"]), 0) if e else 0
 
     # The classic tables, matched by spell, for names, order and columns.
-    tabs = {int(r["ID"]): r for r in rows("TalentTab")}
+    tabs = {int(r["ID"]): r for r in table("TalentTab")}
     classic_by_spell = {}
-    for t in rows("Talent"):
+    for t in table("Talent"):
         for i in range(9):
             s = int(t[f"SpellRank_{i}"])
             if s:
@@ -76,19 +81,19 @@ def main():
 
     # Groups: a tree's three talent trees are its largest groups that sit
     # inside no other group.
-    group_tree = {int(r["ID"]): int(r["TraitTreeID"]) for r in rows("TraitNodeGroup")}
+    group_tree = {int(r["ID"]): int(r["TraitTreeID"]) for r in table("TraitNodeGroup")}
     group_nodes = defaultdict(set)
-    for r in rows("TraitNodeGroupXTraitNode"):
+    for r in table("TraitNodeGroupXTraitNode"):
         group_nodes[int(r["TraitNodeGroupID"])].add(int(r["TraitNodeID"]))
 
-    edges = [(int(e["LeftTraitNodeID"]), int(e["RightTraitNodeID"])) for e in rows("TraitEdge") if e["Type"] == REQUIRED_EDGE]
+    edges = [(int(e["LeftTraitNodeID"]), int(e["RightTraitNodeID"])) for e in table("TraitEdge") if e["Type"] == REQUIRED_EDGE]
     pairs = set(edges)
     needs = {}
     for a, b in edges:
         if (b, a) not in pairs:   # two-way arrows aren't a requirement
             needs[b] = a
 
-    class_trees = sorted({int(r["TraitTreeID"]) for r in rows("SkillLineXTraitTree")})
+    class_trees = sorted({int(r["TraitTreeID"]) for r in table("SkillLineXTraitTree")})
     step = grid_step(
         [float(r["PosY"]) for r in nodes.values() if int(r["TraitTreeID"]) == t] for t in class_trees
     )
@@ -137,6 +142,12 @@ def main():
                           f"{rows_used} rows, {cols_used} columns (shift {offset})")
         trees.sort()
         out[mask.bit_length()] = trees
+    return out, report
+
+
+def main():
+    build = sys.argv[1] if len(sys.argv) > 1 else "unknown"
+    out, report = read_trees()
 
     lines = [
         "-- Every class's three Forever talent trees, from the game's own talent",
