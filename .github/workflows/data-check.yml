@@ -5,7 +5,8 @@
 # something has changed, one issue, "Forever data check", says what, and each day's report is added
 # to it while it stands; GitHub emails the repo's owner about it. Once nothing has changed, the issue
 # is closed. It changes no file in the repo. "Since the last run" (the newest hotfix row and story
-# seen) is kept between runs in the Actions cache; with none, the check reaches back 8 days.
+# seen) is kept between runs in the Actions cache; with none, the check reaches back 8 days. A flagged
+# story or a hotfixed row stays listed, and the issue open, for 8 days from its date (--unattended).
 name: Forever data check
 
 on:
@@ -42,7 +43,7 @@ jobs:
           WHAT_CHANGED_STATE: ${{ github.workspace }}/.what-changed-state.json
         run: |
           set +e
-          python -I tools/what_changed.py --markdown > report.md
+          python -I tools/what_changed.py --markdown --unattended > report.md
           code=$?
           set -e
           cat report.md

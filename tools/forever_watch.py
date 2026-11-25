@@ -327,30 +327,34 @@ def _note(columns, column, was, now, where):
         c["now"][now] = where
 
 
-def hotfix_lines(found, counts, talents, builds, names, limit=12):
-    """The report on hotfix_findings(): ([lines], changed)."""
-    lines = []
-    ordered = sorted(found.items(), key=lambda kv: (not kv[1]["talent"], kv[0]))
-    for (table, record), f in ordered[:limit]:
-        what = []
+def hotfix_entries(found, talents, builds, names):
+    """Each hotfix_findings() row as ((table, record), its lines, when it was seen last, about a talent or not),
+    talents first."""
+    out = []
+    for (table, record), f in sorted(found.items(), key=lambda kv: (not kv[1]["talent"], kv[0])):
+        what, last = [], ""
         for column, c in f["columns"].items():
             news = ", ".join(f"{now} ({w[1]}, {w[2]}, {w[0][:16]})" for now, w in
                              sorted(c["now"].items(), key=lambda kv: kv[1], reverse=True))
             what.append(f"{column} {c['was']} to {news}")
+            last = max([last] + [w[0] for w in c["now"].values()])
         about = ""
         if f["nodes"]:
             node = sorted(f["nodes"])[0]
             about = ", " + talent_name(node, talents[node], names)
         elif table == "SpellName" and record.isdigit() and int(record) in names:
             about = f" ({names[int(record)]})"
-        lines.append(f"{table} {record}{about}: " + "; ".join(what)
-                     + ("; other rows of it still match what ships" if f["same"] else ""))
+        lines = [f"{table} {record}{about}: " + "; ".join(what)
+                 + ("; other rows of it still match what ships" if f["same"] else "")]
         ranks = f["columns"].get("MaxRanks", {}).get("now", {}) if table == "TraitNodeEntry" else {}
         lowest = min((int(x) for x in ranks if x.isdigit()), default=None)
         for node in sorted(f["nodes"]):
             lines += ["  " + line for line in builds_using(node, builds, lowest)]
-    if len(ordered) > limit:
-        lines.append(f"... and {len(ordered) - limit} more rows that differ")
+        out.append(((table, record), lines, last, f["talent"]))
+    return out
+
+
+def hotfix_tail(counts):
     tail = (f"{counts['forever']} Forever rows first seen since then ({counts['rows']} read): "
             f"{counts['same']} the same as what ships")
     words = {"other talents": "for talents jsal.ui's trees leave out", "not shipped": "for rows jsal.ui doesn't ship",
@@ -358,8 +362,47 @@ def hotfix_lines(found, counts, talents, builds, names, limit=12):
     for label, said in words.items():
         if counts[label]:
             tail += f", {counts[label]} {said}"
-    lines.append(tail)
-    return lines, bool(found)
+    return tail
+
+
+def _listed(groups, limit, more):
+    lines = []
+    for group in groups[:limit]:
+        lines += group
+    if len(groups) > limit:
+        lines.append(f"... and {len(groups) - limit} more {more}")
+    return lines
+
+
+def hotfix_lines(found, counts, talents, builds, names, limit=12):
+    """The report on hotfix_findings() alone, with nothing kept from before: ([lines], changed)."""
+    groups = [lines for _, lines, _, _ in hotfix_entries(found, talents, builds, names)]
+    return _listed(groups, limit, "rows that differ") + [hotfix_tail(counts)], bool(found)
+
+
+def _cutoff(now, days=FALLBACK_DAYS):
+    return (now or datetime.datetime.now(datetime.timezone.utc)) - datetime.timedelta(days=days)
+
+
+def keep_hotfixes(state, entries, unattended=False, now=None, limit=12):
+    """Adds this run's differing hotfix rows to the ones kept in `state` until accepted (what_changed.py
+    --accept), and gives every kept one's lines: ([lines], changed). Unattended (the daily workflow, where no one
+    accepts), a row is kept FALLBACK_DAYS days after it was seen last, then dropped."""
+    kept = state.get("hotfix_pending")
+    kept = kept if isinstance(kept, dict) else {}
+    for (table, record), lines, last, talent in entries:
+        kept[f"{table} {record}"] = {"lines": lines, "seen": last, "talent": talent}
+    if unattended:
+        cutoff = _cutoff(now).strftime("%Y-%m-%d %H:%M:%S")
+        kept = {k: v for k, v in kept.items() if str(v.get("seen") or "") >= cutoff}
+    state["hotfix_pending"] = kept
+    order = sorted(kept.items(), key=lambda kv: (not kv[1].get("talent"), kv[0]))
+    groups = [list(v.get("lines") or [k]) for k, v in order]
+    lines = _listed(groups, limit, "rows that differ")
+    if lines:
+        lines.insert(0, f"{len(kept)} hotfixed row{'' if len(kept) == 1 else 's'} differ from what ships, "
+                        "kept until accepted:")
+    return lines, bool(kept)
 
 
 # ---- Wowhead's Forever news ----
@@ -413,6 +456,56 @@ def news_lines(items, since_id, since_time):
     lines.insert(0, f"{len(new)} new stor{'y' if len(new) == 1 else 'ies'}, {flagged} flagged as data that may "
                     "have moved:")
     return lines, newest, flagged
+
+
+def news_watch(items, state, unattended=False, now=None):
+    """The stories since the last run, with the flagged ones kept in `state` and listed on every run until
+    accepted (what_changed.py --accept); unflagged ones are listed once. Unattended (the daily workflow), a
+    flagged story is kept FALLBACK_DAYS days from its date, then dropped. Gives ([lines], changed)."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    since_id = state.get("news_seen")
+    new = [i for i in items if (i["id"] > since_id if since_id else (i["date"] is None or i["date"] >= _cutoff(now)))]
+    kept = state.get("news_pending")
+    kept = kept if isinstance(kept, dict) else {}
+    others = []
+    for i in new:
+        flags = flags_of(i["title"])
+        if flags:
+            kept[str(i["id"])] = {"title": i["title"], "link": i["link"], "flags": flags,
+                                  "date": (i["date"] or now).isoformat()}
+        else:
+            others.append(i)
+    if unattended:
+        kept = {k: v for k, v in kept.items() if _when(v.get("date"), now) >= _cutoff(now)}
+    state["news_pending"] = kept
+    if items:
+        state["news_seen"] = max([i["id"] for i in items] + [since_id or 0])
+    lines = []
+    if kept:
+        lines.append(f"{len(kept)} flagged stor{'y' if len(kept) == 1 else 'ies'} (data may have moved), kept until "
+                     "accepted:")
+        for k, v in sorted(kept.items(), key=lambda kv: (_when(kv[1].get("date"), now), int(kv[0])), reverse=True):
+            lines.append(f"[{', '.join(v.get('flags') or [])}] {v.get('title')} "
+                         f"({_when(v.get('date'), now).strftime('%d %b')}) {v.get('link')}")
+    if others:
+        lines.append(f"{len(others)} other new stor{'y' if len(others) == 1 else 'ies'}:")
+        lines += [f"  {i['title']} ({i['date'].strftime('%d %b') if i['date'] else '?'})" for i in others]
+    return lines or ["No new story"], bool(kept)
+
+
+def _when(text, now):
+    try:
+        when = datetime.datetime.fromisoformat(str(text))
+        return when if when.tzinfo else when.replace(tzinfo=datetime.timezone.utc)
+    except ValueError:
+        return now
+
+
+def accept_pending(state):
+    """Records the kept flagged stories and hotfix rows as dealt with: how many of each there were."""
+    news, hotfixes = len(state.get("news_pending") or {}), len(state.get("hotfix_pending") or {})
+    state["news_pending"], state["hotfix_pending"] = {}, {}
+    return news, hotfixes
 
 
 # ---- the last run ----

@@ -30,9 +30,16 @@ Run: python -I tools/what_changed.py              the report, as text
      python -I tools/what_changed.py --markdown   the same, for a GitHub issue
      python -I tools/what_changed.py --accept-ui  after rebuilding the private tests' function lists
                                                   (forever_names_build.lua): records Gethe's commit
+     python -I tools/what_changed.py --accept     after looking at the flagged news stories and the
+                                                  hotfixed rows: records them as dealt with
+     python -I tools/what_changed.py --markdown --unattended   (the daily workflow) flagged stories and
+                                                  hotfixed rows are dropped 8 days after their date
 Exit code: 0 when nothing has changed, 10 when something has (the daily job opens an issue then). A
-news story counts as a change only when it is flagged. A hotfix page or feed that can't be read or
-isn't shaped as expected is said in the report and never fails the check.
+news story counts as a change only when it is flagged. A flagged story and a hotfixed row that differs
+from what ships are kept and listed on every run until --accept (a talent change in the tables, and
+the other sources, are listed until the data is rebuilt or --accept-ui). A hotfix page or feed that
+can't be read or isn't shaped as expected is said in the report and never fails the check, and a
+hotfix read that failed doesn't move "since the last run" on.
 "Since the last run" is kept in a small file: WHAT_CHANGED_STATE if set, or else
 .jsal-ui-what-changed.json in the home folder (one for every copy of the repo on a computer). With no
 file it reaches back FALLBACK_DAYS (8) days, which is more than the feed holds.
@@ -184,11 +191,12 @@ def talent_section(latest, builds):
     return lines, changed
 
 
-def hotfix_section(state, versions, builds):
-    """wago.tools' hotfix rows for Forever first seen since the last run, against what ships: ([lines], changed).
-    A page that can't be read or isn't understood is said, never raised."""
+def hotfix_section(state, versions, builds, unattended=False):
+    """wago.tools' hotfix rows for Forever first seen since the last run, against what ships, with the ones
+    kept from before until accepted: ([lines], changed). A page that can't be read or isn't understood is said,
+    never raised, and leaves "since" where it was."""
     since = state.get("hotfix_seen") or watch.fallback_since().strftime("%Y-%m-%d %H:%M:%S")
-    rows, notes, newest, capped = [], [], since, []
+    rows, notes, newest, capped, failed = [], [], since, [], False
     for search, pages in watch.HOTFIX_SEARCHES:
         for page in range(1, pages + 1):
             try:
@@ -196,9 +204,11 @@ def hotfix_section(state, versions, builds):
                 got, total = watch.parse_hotfix_page(text)
             except watch.NotUnderstood as e:
                 notes.append(f"hotfix page not understood ({search}: {e})")
+                failed = True
                 break
             except Exception as e:  # a download that fails is said, not hidden
                 notes.append(f"hotfix page couldn't be read ({search}: {e})")
+                failed = True
                 break
             rows += got
             newest = max([newest] + [str(r["created_at"]) for r in got if r.get("region_id") in watch.FOREVER_REGIONS])
@@ -210,9 +220,12 @@ def hotfix_section(state, versions, builds):
         talents = watch.talents_of(watch.build_talents.read_trees()[0])
         found, counts = watch.hotfix_findings(rows, since, watch.Shipped(ROOT),
                                               watch.talent_index(watch.build_talents.SRC), talents)
-        lines, changed = watch.hotfix_lines(found, counts, talents, builds, watch.spell_names())
+        entries = watch.hotfix_entries(found, talents, builds, watch.spell_names())
+        tail = [watch.hotfix_tail(counts)]
     except Exception as e:  # rows shaped some other way: said, not raised
-        lines, changed = [f"hotfix page not understood ({e})"], False
+        entries, tail, failed = [], [f"hotfix page not understood ({e})"], True
+    lines, changed = watch.keep_hotfixes(state, entries, unattended)
+    lines += tail
     lines.insert(0, f"Rows first seen since {since[:16]} (wago's time), Forever regions only:")
     if capped:
         notes.append(f"Read the newest rows only ({', '.join(capped)}); older rows since {since[:16]} weren't read, "
@@ -224,21 +237,26 @@ def hotfix_section(state, versions, builds):
     if changed:
         lines.append(f"{HOW}A hotfixed row is the live game's: the build's tables (fetch_tables.py) don't carry it. "
                      "Check it in game or on Wowhead before changing the data or a build")
-    state["hotfix_seen"] = newest
+    if changed:
+        lines.append(f"{HOW}Then: what_changed.py --accept (with the news), so they stop being listed")
+    if not failed:
+        state["hotfix_seen"] = newest
     return lines + notes, changed
 
 
-def news_section(state):
-    """Wowhead's Forever stories since the last run: ([lines], changed). A feed that can't be read is said."""
+def news_section(state, unattended=False):
+    """Wowhead's Forever stories since the last run, with the flagged ones kept until accepted: ([lines],
+    changed). A feed that can't be read is said, and the flagged ones kept from before are still listed."""
     try:
         items = watch.parse_feed(fetch(NEWS_FEED, agent=NEWS_AGENT))
-    except watch.NotUnderstood as e:
-        return [f"news feed not understood ({e})"], False
-    except Exception as e:  # a download that fails is said, not hidden
-        return [f"news feed couldn't be read ({e})"], False
-    lines, newest, flagged = watch.news_lines(items, state.get("news_seen"), watch.fallback_since())
-    state["news_seen"] = newest
-    return lines, flagged > 0
+    except Exception as e:  # a download that fails, or a feed not understood: said, not hidden
+        said = "not understood" if isinstance(e, watch.NotUnderstood) else "couldn't be read"
+        lines, changed = watch.news_watch([], state, unattended)
+        return [f"news feed {said} ({e})"] + [x for x in lines if x != "No new story"], changed
+    lines, changed = watch.news_watch(items, state, unattended)
+    if changed:
+        lines.append(f"{HOW}Read the flagged stories, then: what_changed.py --accept")
+    return lines, changed
 
 
 def wowsims_files(have, head):
@@ -255,6 +273,7 @@ def wowsims_files(have, head):
 
 def main():
     markdown = "--markdown" in sys.argv
+    unattended = "--unattended" in sys.argv
     known = json.loads(SOURCES.read_text(encoding="utf-8")) if SOURCES.exists() else {}
     state = watch.load_state(STATE)
     changed, sections = [], []
@@ -297,13 +316,13 @@ def main():
         sections.append(("Talent trees", talents))
 
     # Hotfixes.
-    hotfixes, hotfixed = hotfix_section(state, versions, builds)
+    hotfixes, hotfixed = hotfix_section(state, versions, builds, unattended)
     if hotfixed:
         changed.append("hotfixes")
     sections.append(("Hotfixes (wago.tools)", hotfixes))
 
     # Wowhead's Forever news.
-    news, flagged = news_section(state)
+    news, flagged = news_section(state, unattended)
     if flagged:
         changed.append("Forever news")
     sections.append(("Forever news (Wowhead)", news))
@@ -409,5 +428,16 @@ def accept_ui():
     return 0
 
 
+def accept_watch():
+    state = watch.load_state(STATE)
+    news, hotfixes = watch.accept_pending(state)
+    if not watch.save_state(STATE, state):
+        print(f"Couldn't write {STATE}")
+        return 1
+    print(f"Recorded as dealt with: {news} flagged stor{'y' if news == 1 else 'ies'}, {hotfixes} hotfixed "
+          f"row{'' if hotfixes == 1 else 's'} ({STATE})")
+    return 0
+
+
 if __name__ == "__main__":
-    sys.exit(accept_ui() if "--accept-ui" in sys.argv else main())
+    sys.exit(accept_ui() if "--accept-ui" in sys.argv else accept_watch() if "--accept" in sys.argv else main())
