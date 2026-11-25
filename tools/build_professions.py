@@ -19,6 +19,11 @@ Righteous Orb against a piece of leather: the price the game's item table gives 
 guess from its item level where the table has none (dusts and essences), and five times
 that for a hide, which comes from only a few skinnings in a hundred.
 
+And, for Crafting profit's "Count what your crafts sell for", what a vendor pays for each item a
+recipe makes (`sells`, ItemSparse's SellPrice, where it is above nothing) and which of those can't
+be sold at the auction house (`bound`: bound when picked up, or a quest's, ItemSparse's Bonding 1
+and 4).
+
 Run: python -I tools/build_professions.py 1.60.1.70790
 """
 
@@ -143,6 +148,9 @@ VENDOR_NAMES = {
 # of its recipes needs are written out; other professions' (an engineer's spanner, a smith's hammer)
 # aren't, as their roads don't make them.
 TOOL_LINES = {333}
+# ItemSparse's Bonding for an item that can't be sold at the auction house: bound when picked up (1),
+# or a quest's (4). 2 is bound when worn, which can be sold until then.
+BOUND = {"1", "4"}
 
 
 def worth(item):
@@ -258,6 +266,7 @@ def main():
     used_vendor = set()
     used = set()
     slots = {}
+    every = []
     for line_id, title, key in PROFESSIONS:
         recipes, seen = [], set()
         # A pattern is found by the name of the recipe it teaches, and two recipes can share a
@@ -311,6 +320,7 @@ def main():
                 if reagent in vendor:
                     used_vendor.add(reagent)
             recipes.append(flat)
+            every.append(flat)
             if line_id in TOOL_LINES:
                 for kind in totems.get(spell, []):
                     tools.setdefault(kind, []).append(spell)
@@ -371,6 +381,15 @@ def main():
     lines.append("    toolKinds = { " + ", ".join(f"[{k}] = {{ {kinds[k][0]}, {kinds[k][1]} }}" for k in sorted(used_kinds)) + " },")
     lines.append("    -- The items that are those tools, and the kind each is.")
     lines.append("    toolItems = { " + ", ".join(f"[{i}] = {tool_items[i]}" for i in sorted(tool_items)) + " },")
+    # What each item a recipe makes brings back from a vendor, and which can't go to the auction house.
+    crafted = sorted({flat[5] for flat in every if flat[5] and flat[5] in items})
+    sells = {i: int(items[i].get("SellPrice") or 0) for i in crafted if int(items[i].get("SellPrice") or 0) > 0}
+    bound = [i for i in crafted if (items[i].get("Bonding") or "0") in BOUND]
+    lines.append("    -- What a vendor pays for each item a recipe makes, in copper, where it pays anything; and the ones")
+    lines.append("    -- bound to you when made, or a quest's, which can't be sold at the auction house. For counting what")
+    lines.append("    -- your crafts sell for, an option of Crafting profit's.")
+    lines.append("    sells = { " + ", ".join(f"[{i}] = {sells[i]}" for i in sorted(sells)) + " },")
+    lines.append("    bound = { " + ", ".join(f"[{i}] = true" for i in bound) + " },")
     lines += ["}", ""]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(lines), encoding="utf-8", newline="\n")
@@ -379,7 +398,8 @@ def main():
         print("  " + line)
     print(f"  {len(used_vendor)} vendor reagents, {len(valued)} others valued, {len(slow)} recipes with a wait, {len(needs)} for a specialisation, {len(slots)} enchants with a slot, "
           f"{sum(len(v) for v in tools.values())} recipes that need a tool, "
-          f"{len(shops)} vendors selling {len(sellers)} of the vendor reagents")
+          f"{len(shops)} vendors selling {len(sellers)} of the vendor reagents, "
+          f"{len(sells)} crafted items a vendor buys, {len(bound)} bound or a quest's")
 
 
 if __name__ == "__main__":

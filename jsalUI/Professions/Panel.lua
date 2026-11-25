@@ -735,7 +735,7 @@ function Paint()
     local prices = ns.ItemPrices
     local key = table.concat({ skill, cap, tostring(rankAt), #mind.saved, tostring(Professions.Priced and Professions.Priced()),
         prices and prices.seen or 0, prices and prices.scans or 0, tostring(prices and prices.useAuctionator), bags, tostring(Professions.Plan),
-            tostring(Compat.Faction()) }, ";")
+            tostring(Compat.Faction()), tostring(Professions.Selling and Professions.Selling()) }, ";")
     local kept = plans[line]
     local road, totals, stuck
     if kept and kept.key == key then
