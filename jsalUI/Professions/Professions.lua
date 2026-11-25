@@ -250,6 +250,66 @@ Professions.ToolMaker = ToolMaker
 -- prices are weighed against each other by them, and one with a price missing is left out; a
 -- step where none has them all goes by the rough worth, every recipe alike.
 local priced, seen, whole
+-- Set by Plan for Crafting profit's Leveling tab (`how.every`): the road may take every recipe you can
+-- get, none that waits on a long cooldown, and a priced step is judged by its cost a point alone.
+local every = false
+
+-- A wait longer than this, in seconds, is a long one: Mooncloth's four days, the Arcanite transmute's
+-- two. The elemental transmutes' 23 hours and the quick ones (an hour, minutes) aren't.
+Professions.LONG = 86400
+
+local function LongWait(recipe)
+    local wait = Professions.Wait(recipe)
+    return wait ~= nil and wait > Professions.LONG
+end
+
+-- Whether an item comes only from a recipe with a long wait, in any profession (Mooncloth, an Arcanite
+-- Bar): worked out once from the data, as it never changes.
+local slowMade
+local function SlowMade(item)
+    if not slowMade then
+        slowMade = {}
+        local quick = {}
+        for _, source in pairs(Data) do
+            if type(source) == "table" and type(source.recipes) == "table" then
+                for _, flat in ipairs(source.recipes) do
+                    local made = flat[6]
+                    if made and made ~= 0 then
+                        local wait = Data.cooldown and Data.cooldown[flat[1]]
+                        if wait and wait > Professions.LONG then slowMade[made] = true else quick[made] = true end
+                    end
+                end
+            end
+        end
+        for made in pairs(quick) do slowMade[made] = nil end
+    end
+    return slowMade[item] == true
+end
+Professions.SlowMade = SlowMade
+
+-- Whether the Leveling tab's road leaves a recipe out for a long cooldown: its own, or one its
+-- materials come from. Kept a recipe, as it never changes.
+local barred = {}
+local function Barred(recipe)
+    local known = barred[recipe]
+    if known == nil then
+        known = LongWait(recipe)
+        for _, reagent in ipairs(recipe.reagents) do
+            if SlowMade(reagent.item) then known = true end
+        end
+        barred[recipe] = known
+    end
+    return known
+end
+Professions.Barred = Barred
+
+-- What makes an item, as the road counts it: on the Leveling tab's roads, nothing with a long wait
+-- (Mooncloth from Felcloth would be one every four days).
+local function Maker(line, item)
+    local recipe = MadeBy(line, item)
+    if recipe and every and LongWait(recipe) then return nil end
+    return recipe
+end
 
 local function Priced()
     return ns.CraftProfit ~= nil and ns.CraftProfit.running == true and ns.ItemPrices ~= nil
@@ -265,10 +325,23 @@ Professions.AUCTION_COPIES = 10
 
 -- What a vendor pays for each item a recipe makes (`Data.sells`, in copper) and the ones that can't go
 -- to the auction house (`Data.bound`) ship as one string, `Data.sellsPacked`, and become those two
--- tables the first time either is read. Only a road counting what its crafts sell for reads them
+-- tables the first time either is read; the dropped recipes' pattern items (`Data.patternsPacked`) become
+-- `patterns` the same way. Only a road counting what its crafts sell for reads them
 -- (Crafting profit's Leveling tab), so until that tab is shown they cost that string and no table. By item ID, each entry is the step from the item before in base
 -- 36, then "." and the price in base 36 where a vendor pays anything, then "!" for one that's bound.
 local function Unpack(data, key)
+    if key == "patterns" then
+        local packed = rawget(data, "patternsPacked")
+        if type(packed) ~= "string" then return nil end
+        local patterns, spell = {}, 0
+        for step, item in packed:gmatch("(%w+)%.(%w+)") do
+            spell = spell + tonumber(step, 36)
+            patterns[spell] = tonumber(item, 36)
+        end
+        rawset(data, "patterns", patterns)
+        rawset(data, "patternsPacked", nil)
+        return patterns
+    end
     if key ~= "sells" and key ~= "bound" then return nil end
     local packed = rawget(data, "sellsPacked")
     if type(packed) ~= "string" then return nil end
@@ -351,10 +424,26 @@ local function PatternPrice(spell)
     return vendor and vendor.copper and vendor.copper > 0 and vendor.copper or nil
 end
 
+-- What getting a recipe's pattern costs on the Leveling tab's road, in copper, or nil where no price is
+-- known: the cheapest vendor's who sells it to your side, else, for a dropped pattern, what it was
+-- seen for at the auction house (ItemPrices).
+local function PatternCost(recipe)
+    local price = PatternPrice(recipe.spell)
+    if price then return price end
+    local item = Data.patterns and Data.patterns[recipe.spell]
+    local prices = ns.ItemPrices
+    if item and prices and prices.Auction then
+        local seenFor = prices.Auction(item)
+        if seenFor and seenFor > 0 then return seenFor end
+    end
+    return nil
+end
+Professions.PatternCost = PatternCost
+
 -- Whether an item has a real price: one to buy it at, or one for all it's made from.
 local function HasPrice(line, item, depth)
     if ns.ItemPrices.Of(item) then return true end
-    local recipe = (depth or 0) < 2 and MadeBy(line, item)
+    local recipe = (depth or 0) < 2 and Maker(line, item)
     if not recipe then return false end
     for _, reagent in ipairs(recipe.reagents) do
         if not HasPrice(line, reagent.item, (depth or 0) + 1) then return false end
@@ -380,14 +469,16 @@ end
 -- of the road, two makings deep: a third of Leatherworking's road, which took 24 ms to plan and
 -- hitched the Professions page on every switch. Priced, the road's own `seen` keeps it, as prices
 -- can change between roads.
-local plainWorth = {}
+-- The Leveling tab's roads keep theirs apart (`every`), where what has a long wait isn't made.
+local plainWorth, everyWorth = {}, {}
 local function ItemWeight(line, item, depth)
     local key = (depth or 0) == 0 and priced and seen and item
     if key and seen[key] then return seen[key] end
-    local plain = (depth or 0) == 0 and not priced and plainWorth[line]
+    local worths = every and everyWorth or plainWorth
+    local plain = (depth or 0) == 0 and not priced and worths[line]
     if plain and plain[item] then return plain[item] end
     local rough = Data.vendor[item] or (Data.value and Data.value[item]) or 100
-    local recipe = (depth or 0) < 2 and MadeBy(line, item)
+    local recipe = (depth or 0) < 2 and Maker(line, item)
     local made
     if recipe then
         local w, real = 0, true
@@ -407,8 +498,8 @@ local function ItemWeight(line, item, depth)
     end
     if key then seen[key] = own end
     if (depth or 0) == 0 and not priced then
-        plainWorth[line] = plainWorth[line] or {}
-        plainWorth[line][item] = own
+        worths[line] = worths[line] or {}
+        worths[line][item] = own
     end
     return own
 end
@@ -420,7 +511,7 @@ end
 -- 105 Heavy Leather and 588 Medium and 444 Light for the same crafts.
 local function Makes(line, item)
     if Data.gathered and Data.gathered[item] then return nil end
-    local recipe = MadeBy(line, item)
+    local recipe = Maker(line, item)
     -- Nor is one made with a tool you don't hold: a Mote of Magic is made with the rod it goes into.
     if recipe and not Professions.HasTools(recipe) then return nil end
     return recipe
@@ -510,9 +601,12 @@ end
 -- made went through 41 pieces of Turtle Scale armour where Thick Leather and
 -- Silken Thread take you to the same skill for far less.
 -- A vein is no craft: its ore is only its icon.
+local everyWeight = {}
 local function Weight(line, recipe)
     if priced then
         if seen[recipe] then return seen[recipe] end
+    elseif every then
+        if everyWeight[recipe] then return everyWeight[recipe] end
     elseif recipe.weight then
         return recipe.weight
     end
@@ -522,6 +616,8 @@ local function Weight(line, recipe)
     end
     if priced then
         seen[recipe] = w
+    elseif every then
+        everyWeight[recipe] = w
     else
         recipe.weight = w
     end
@@ -696,6 +792,26 @@ function Professions.Buyable(spell, faction)
     return yes
 end
 
+-- Whether a recipe you don't know can be got, for the Leveling tab's road: a pattern a vendor of your
+-- side sells for coin, or for coin and a standing (Friendly to Exalted; not one that wants another
+-- currency); or a dropped pattern that can be bought at the auction house (Data.patterns: not bound
+-- when picked up). A quest's, and one only the other side's vendors sell, count once you have them.
+function Professions.Gettable(recipe, faction)
+    local how = recipe.how
+    if how ~= 2 and how ~= 3 then return false end
+    local data = ns.RecipeSources
+    local entry = data and data.recipes and data.recipes[recipe.spell]
+    if how == 2 or (entry and entry.v) then
+        if Professions.Buyable(recipe.spell, faction) then return true end
+        local sources = ns.RecipeSourceText
+        if entry and entry.v and (entry.n or 0) >= 4 and sources and sources.Vendors
+            and sources.Vendors(recipe.spell, faction)[1] ~= nil then
+            return true
+        end
+    end
+    return how == 3 and Data.patterns ~= nil and Data.patterns[recipe.spell] ~= nil
+end
+
 -- How many of a recipe the bags hold enough for.
 function Professions.CanMake(recipe)
     local most
@@ -806,7 +922,10 @@ end
 -- says; `copies`, how many of one item count at the auction price (AUCTION_COPIES when left out);
 -- `tally`, to add up what the crafts would bring back on a road that doesn't pick by it (the cheapest
 -- road, so the two can be weighed); and `keep` false, to leave the step in hand as it was, so the tab
--- never moves the Professions page's road. Counting or adding up, each step also has `spent` (what
+-- never moves the Professions page's road; and `every`, for that tab alone: the road may take every
+-- recipe you can get (Gettable), none whose materials wait on a long cooldown (Barred), and on a priced
+-- step a green recipe where its cost a point beats the yellow one's; a pattern to get is counted once,
+-- its step's `pattern` (copper, or false where no price is known). Counting or adding up, each step also has `spent` (what
 -- its crafts' materials cost, as Crafting profit prices a craft; nil while one has no price), `back`
 -- (what its crafts bring back when sold), `auction` (whether any of that is at the auction price, not
 -- only a vendor's), `atAuction` (how many copies are), `kept` (how many the road's own steps use as a
@@ -817,6 +936,7 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
     how = type(how) == "table" and how or {}
     local pricing = Priced() or (how.priced == true and ns.ItemPrices ~= nil)
     priced, seen, whole = pricing, pricing and {} or nil, {}
+    every = how.every == true
     selling = pricing and sell == true
     local tally = selling or (pricing and how.tally == true)
     copies = math.max(0, math.floor(tonumber(how.copies) or Professions.AUCTION_COPIES))
@@ -878,10 +998,39 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
     end
     -- A recipe the road may take at a skill: one you know, or one a trainer teaches or a
     -- vendor of your side sells for coin, once your skill reaches it.
+    -- On the Leveling tab's roads (`every`), also one you can get otherwise (Gettable), and never one
+    -- that waits on a long cooldown, known or not.
     local faction = Compat.Faction() or nil
+    local gettable = {}
     local function Open(recipe, mine, at)
         if (toolFrom[recipe] or 0) > at then return false end
-        return mine or (not Professions.Needs(recipe) and (recipe.how == 1 or (recipe.how == 2 and Professions.Buyable(recipe.spell, faction))) and recipe.learn <= at)
+        if every and Barred(recipe) then return false end
+        if mine then return true end
+        if Professions.Needs(recipe) or recipe.learn > at then return false end
+        if recipe.how == 1 then return true end
+        if every then
+            local can = gettable[recipe]
+            if can == nil then
+                can = Professions.Gettable(recipe, faction)
+                gettable[recipe] = can
+            end
+            return can
+        end
+        return recipe.how == 2 and Professions.Buyable(recipe.spell, faction)
+    end
+    -- A recipe whose pattern is got, not learned at a trainer; and what that costs, looked up once a road.
+    local function Fetched(recipe)
+        return recipe.how == 2 or (every and recipe.how == 3)
+    end
+    local costs = {}
+    local function Pattern(recipe)
+        if not every then return PatternPrice(recipe.spell) end
+        local cost = costs[recipe]
+        if cost == nil then
+            cost = PatternCost(recipe) or false
+            costs[recipe] = cost
+        end
+        return cost or nil
     end
     -- The road a point at a time from `stock`: its steps, the skill it reached, and whether
     -- anything you have made a recipe cheaper.
@@ -936,11 +1085,11 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
                     -- stops there and says so.
                     if chance >= Professions.LEAST and (not priced or AllPriced(line, recipe)) then
                         local cost = Cost(recipe) / chance + (mine and 0 or 0.01)
-                        if not mine and recipe.how == 2 then
+                        if not mine and Fetched(recipe) then
                             -- Priced, a pattern to buy adds its price, shared by the
                             -- points it can give before it turns green; else it
                             -- counts half again as costly.
-                            local pattern = priced and PatternPrice(recipe.spell)
+                            local pattern = priced and Pattern(recipe)
                             if pattern then
                                 cost = cost + pattern / math.max(1, math.floor((recipe.yellow + recipe.grey) / 2) - s)
                             else
@@ -967,8 +1116,10 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
             end
             if not best then break end
             -- Yellow and orange before green: a green one only as a last resort,
-            -- and the one in hand isn't kept once it has gone green.
-            if fair then
+            -- and the one in hand isn't kept once it has gone green. Not on the Leveling tab's
+            -- priced steps, where the cost a point decides: Runecloth Cuffs at under half a chance
+            -- cost a few silver a point, the Mooncloth Robe that was taken for being yellow 205g a craft.
+            if fair and not (every and priced) then
                 best, bestCost = fair, fairCost
                 if not stayFair then stayCost = nil end
             end
@@ -993,7 +1144,7 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
             else
                 local learn = not best.vein and not known(best.spell)
                 steps[#steps + 1] = { from = s, to = s + 1, recipe = best, exact = crafts, spread = spread,
-                                      learn = learn, buy = learn and best.how == 2 }
+                                      learn = learn, buy = learn and Fetched(best) }
                 if selling then steps[#steps].made = made end
             end
             s = s + 1
@@ -1025,7 +1176,7 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
                 if back > 0 then total = before + 100 * step.exact + math.max(0, total - before - 100 * step.exact - back) end
             end
             if step.buy then
-                total = total + (mode and PatternPrice(recipe.spell) or 0.5 * Weight(line, recipe) * step.exact)
+                total = total + (mode and Pattern(recipe) or 0.5 * Weight(line, recipe) * step.exact)
             end
         end
         return total
@@ -1103,8 +1254,8 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
     -- rest sell as any craft does.
     local sale
     if tally then
-        sale = { spent = 0, back = 0, unpriced = 0 }
-        local counted, uses = {}, {}
+        sale = { spent = 0, back = 0, unpriced = 0, patterns = 0 }
+        local counted, uses, fetched = {}, {}, {}
         for _, step in ipairs(steps) do
             for _, reagent in ipairs(step.recipe.reagents) do
                 uses[reagent.item] = (uses[reagent.item] or 0) + reagent.count * step.crafts
@@ -1116,6 +1267,16 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
             local recipe = step.recipe
             local cost = price and not recipe.vein and price(recipe) or nil
             step.spent = cost and cost * step.crafts or nil
+            -- On the Leveling tab's roads, a pattern to get is counted once, with the first step of it.
+            if every and step.buy and not fetched[recipe] then
+                fetched[recipe] = true
+                local pattern = Pattern(recipe)
+                step.pattern = pattern or false
+                if pattern then
+                    sale.patterns = sale.patterns + 1
+                    if step.spent then step.spent = step.spent + pattern else sale.spent = sale.spent + pattern end
+                end
+            end
             local each = math.max(1, recipe.makes or 1)
             local count = step.crafts * each
             local kept = recipe.item and math.min(count, uses[recipe.item] or 0) or 0
@@ -1145,8 +1306,23 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
         ns.char.roadHand = hands or {}
         ns.char.roadHand[slot] = inHand
     end
-    selling, sales, inside, copies = false, nil, nil, Professions.AUCTION_COPIES
+    selling, sales, inside, copies, every = false, nil, nil, Professions.AUCTION_COPIES, false
     return steps, totals, s < target and s or nil, made, sale
+end
+
+-- Crafting profit's Leveling tab's two roads, each as Plan's results in a list: the cheapest to buy,
+-- its sales only added up, and the one counting what its crafts sell for. Both weigh every recipe you
+-- can get and none that waits on a long cooldown (`every`). The counting road never ends dearer than
+-- the cheapest after selling: each is found a point at a time and priced whole after, so on a few price
+-- sets it could (Tailoring: 2g to 28g dearer, red "more in the end"), and where it would, the cheapest
+-- is the road too, and the tab says counting sales changes nothing here. Neither moves the page's road.
+function Professions.LevelRoads(line, skill, cap, known, rankAt, copies)
+    local cheap = { Professions.Plan(line, skill, cap, known, rankAt, false,
+        { priced = true, tally = true, copies = copies, keep = false, every = true }) }
+    local road = { Professions.Plan(line, skill, cap, known, rankAt, true, { priced = true, copies = copies, every = true }) }
+    local a, b = cheap[5], road[5]
+    if a and b and a.unpriced == 0 and b.unpriced == 0 and b.spent - b.back > a.spent - a.back then road = cheap end
+    return cheap, road
 end
 
 -- Where two roads over the same skills part (the one counting sales, `road`, against the cheapest,
