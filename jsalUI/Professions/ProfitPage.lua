@@ -491,14 +491,14 @@ end
 ---------------------------------------------------------------------------
 -- The Leveling tab (the option "Leveling tab", on to start): for this
 -- character only, the road to the cap of the crafting profession picked that
--- counts what its crafts sell for, against the cheapest road to buy for (the
--- Professions page's), as two cards; then the counting road a step a row,
+-- counts what its crafts sell for, against the cheapest road to buy for, as two
+-- cards, both with every recipe you can get (Professions.LevelRoads); then the counting road a step a row,
 -- each step that differs from the cheapest saying what it takes the place of.
 -- Nothing of it is made until it's first shown, and with the option off
 -- nothing of it is made at all. Both roads are priced whatever "Price the
 -- road" says, and neither moves the Professions page's road.
 ---------------------------------------------------------------------------
-local L = { kept = {}, rows = {}, chips = P.chips, room = 0, top = 0 }
+local L = { kept = {}, rows = {}, gets = {}, chips = P.chips, room = 0, top = 0 }
 P.level = L
 
 local function LevelOn()
@@ -617,9 +617,9 @@ function L.Roads(p)
     local kept = L.kept[line]
     if kept and kept.key == key then return kept end
     local function known(spell) return set[spell] end
-    -- The cheapest road, its sales only added up; it leaves the page's step in hand alone.
-    local cheap = { Prof.Plan(line, skill, cap, known, rankAt, false, { priced = true, tally = true, copies = copies, keep = false }) }
-    local road = { Prof.Plan(line, skill, cap, known, rankAt, true, { priced = true, copies = copies }) }
+    -- The cheapest road, its sales only added up (it leaves the page's step in hand alone), and the one
+    -- counting sales, never dearer in the end: both with every recipe you can get.
+    local cheap, road = Prof.LevelRoads(line, skill, cap, known, rankAt, copies)
     local marks, same = Prof.InPlaceOf(road[1], cheap[1])
     kept = { key = key, cheap = cheap[1], cheapSale = cheap[5], road = road[1], sale = road[5], stuck = road[3], marks = marks,
              same = same, seen = seen and true or false, rankAt = rankAt }
@@ -637,7 +637,8 @@ local function Sums(steps, sale)
         if step.auction then auction = true end
         if step.net then seen = true end
     end
-    return { spent = sale and sale.spent or 0, back = sale and sale.back or 0, crafts = crafts, auction = auction, seen = seen }
+    return { spent = sale and sale.spent or 0, back = sale and sale.back or 0, crafts = crafts, auction = auction, seen = seen,
+             patterns = sale and sale.patterns or 0 }
 end
 
 local function Card(view, x, w, heading, note, gold)
@@ -680,7 +681,7 @@ local function PaintCard(c, sums)
     local net = sums.spent - sums.back
     c.big:SetText(Silver(net < 0 and -net or net))
     c.label:SetText(net < 0 and "up after selling" or "after selling")
-    local line = Rough(sums.spent) .. " of mats"
+    local line = Rough(sums.spent) .. (sums.patterns > 0 and " of mats and patterns" or " of mats")
     if sums.back > 0 then
         line = line .. ", about " .. Rough(sums.back) .. (sums.auction and " back if they sell" or " back from a vendor")
     end
@@ -690,20 +691,26 @@ end
 
 -- The line under a step's name, where it differs from the cheapest road: what it takes the place
 -- of, each named in its quality's colour with its count, or with its skills where it's part of a
--- step. Only the first, and how many more, where all of them don't fit.
+-- step. Only the first, and how many more, where all of them don't fit; by its name alone where that
+-- still doesn't.
 local function InPlace(list, room, text)
     if #list == 0 then return "" end
-    local parts = {}
+    local parts, names = {}, {}
     for i, entry in ipairs(list) do
         local name, colour = RecipeLabel(entry.recipe)
         local tail = entry.whole and (" ×%d"):format(entry.crafts or 0) or (", " .. ns.Road.Span(entry, " to "))
-        parts[i] = ("|cff%s%s|r%s"):format(colour, name, tail)
+        names[i] = ("|cff%s%s|r"):format(colour, name)
+        parts[i] = names[i] .. tail
     end
+    local more = #parts > 1 and (" and %d more"):format(#parts - 1) or ""
     local words = "in place of " .. table.concat(parts, " and ")
     text:SetText(words)
     if #parts > 1 and Style.Wide(text, #words * 6) > room then
-        words = "in place of " .. parts[1] .. (" and %d more"):format(#parts - 1)
+        words = "in place of " .. parts[1] .. more
+        text:SetText(words)
     end
+    -- Still too long (a long name, as German's are): the first by its name alone.
+    if Style.Wide(text, #words * 6) > room then words = "in place of " .. names[1] .. more end
     return words
 end
 
@@ -762,8 +769,12 @@ local function StepRow(i)
         r[key]:SetJustifyH("RIGHT")
         r[key]:SetWordWrap(false)
     end
-    r.mats:SetPoint("RIGHT", r, "LEFT", END_MATS, 0)
     r.after:SetPoint("RIGHT", r, "LEFT", END_AFTER, 0)
+    -- Under MATS, where the step's pattern is got first: whether its price is in the number.
+    r.got = Style.Text(r, 11, "muted")
+    r.got:SetWidth(NUMBER_W)
+    r.got:SetJustifyH("RIGHT")
+    r.got:SetPoint("RIGHT", r, "LEFT", END_MATS, -9)
     r.how = Style.Text(r, 11, "muted")
     r.how:SetWidth(NUMBER_W)
     r.how:SetJustifyH("RIGHT")
@@ -825,6 +836,13 @@ local function PaintStep(r, step, list, line)
         r.mats:SetText("needs a price")
         r.mats:SetTextColor(Style.Color("muted"))
     end
+    -- A pattern got first: "with the pattern" where its price is in MATS, "pattern not counted" where
+    -- no price is known.
+    local got = step.spent and (step.pattern and "with the pattern" or (step.pattern == false and "pattern not counted")) or nil
+    r.mats:ClearAllPoints()
+    r.mats:SetPoint("RIGHT", r, "LEFT", END_MATS, got and 8 or 0)
+    r.got:SetShown(got ~= nil)
+    if got then r.got:SetText(got) end
     local back = step.back or 0
     r.back:ClearAllPoints()
     r.back:SetPoint("RIGHT", r, "LEFT", END_BACK, back > 0 and 8 or 0)
@@ -847,51 +865,75 @@ local function PaintStep(r, step, list, line)
     if Style.Retip then Style.Retip(r) end
 end
 
--- The list's items are the road's steps with, where a rank is ahead, the line where it's trained
--- among them (the `L.rankSlot`th). The kth item: "rank", or a step and its place on the road.
-local function Item(k)
-    local at = L.rankSlot
-    if at and k == at then return "rank" end
-    local i = (at and k > at) and k - 1 or k
-    return L.road and L.road[i], i
+-- The list's items: the road's steps; where a rank is ahead, the line where it's trained, before the
+-- `L.rankSlot`th step (or after the last); and above a step whose pattern is got first (the first step
+-- of it, its `pattern` set), the line saying where. Each { rank = true }, { get = step } or { step, i }.
+local function Items()
+    local items, road = {}, L.road or {}
+    for i = 1, #road + 1 do
+        if L.rankSlot == i then items[#items + 1] = { rank = true } end
+        local step = road[i]
+        if step then
+            if step.pattern ~= nil then items[#items + 1] = { get = step } end
+            items[#items + 1] = { step = step, i = i }
+        end
+    end
+    return items
 end
 
-local function Tall(k)
-    return k == L.rankSlot and ns.Road.LINE_H or STEP_H
+-- The slim line for a pattern got first, the nth on screen: made as it's first needed.
+local function GetRow(n)
+    local r = L.gets[n]
+    if r then return r end
+    r = ns.Road.GetLine(L.view, P.width, AT_CRAFT, 22)
+    r:EnableMouseWheel(true)
+    r:SetScript("OnMouseWheel", Guard(function(_, delta) L.Wheel(delta) end))
+    L.gets[n] = r
+    return r
 end
 
 -- The rows on screen, from where the wheel has the list, and the gold button under them. The wheel
 -- moves an item a notch, the rank's line one of them; it stops where the last items fill the room.
 function L.PaintRows()
     local road, marks = L.road or {}, L.marks or {}
-    local count = #road + (L.rankSlot and 1 or 0)
+    local items = Items()
+    local count = #items
+    local function Tall(k) return items[k].step and STEP_H or ns.Road.LINE_H end
     local last, used = count, 0
     while last > 0 and (used == 0 or used + Tall(last) <= L.room) do
         used = used + Tall(last)
         last = last - 1
     end
     L.offset = math.max(0, math.min(L.offset or 0, last))
-    local y, n, ranked = 0, 0, false
+    local y, n, got, ranked = 0, 0, 0, false
     for k = L.offset + 1, count do
         local h = Tall(k)
         if y > 0 and y + h > L.room then break end
-        local item, i = Item(k)
-        if item == "rank" then
+        local item = items[k]
+        if item.rank then
             L.rank:ClearAllPoints()
             L.rank:SetPoint("TOPLEFT", L.view, "TOPLEFT", 0, -(L.top + y))
             L.rank:Show()
             ranked = true
-        elseif item then
+        elseif item.get then
+            got = got + 1
+            local r = GetRow(got)
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", L.view, "TOPLEFT", 0, -(L.top + y))
+            ns.Road.PaintGetLine(r, item.get)
+            r:Show()
+        else
             n = n + 1
             local r = StepRow(n)
             r:ClearAllPoints()
             r:SetPoint("TOPLEFT", L.view, "TOPLEFT", 0, -(L.top + y))
-            PaintStep(r, item, marks[i] or {}, L.line)
+            PaintStep(r, item.step, marks[item.i] or {}, L.line)
             r:Show()
         end
         y = y + h
     end
     for slot = n + 1, #L.rows do L.rows[slot]:Hide() end
+    for slot = got + 1, #L.gets do L.gets[slot]:Hide() end
     if L.rank and not ranked then L.rank:Hide() end
     local crafting = {}
     for _, step in ipairs(road) do
@@ -948,7 +990,7 @@ function L.Build()
     end))
     L.box:SetScript("OnEditFocusLost", Guard(function(self) L.Take(self:GetText()) end))
     local cardW = (width - CARD_GAP) / 2
-    L.cheapCard = Card(view, 0, cardW, "CHEAPEST TO BUY", "your Professions page")
+    L.cheapCard = Card(view, 0, cardW, "CHEAPEST TO BUY", "every recipe you can get")
     L.sellCard = Card(view, cardW + CARD_GAP, cardW, "COUNTING SALES", "the steps below", true)
     L.notes = {}
     for i = 1, 3 do
@@ -1044,7 +1086,9 @@ function L.Paint()
     for _, h in ipairs(L.heads) do h:Hide() end
     L.road, L.marks, L.rankSlot = nil, nil, nil
     local cut = math.floor(ns.ItemPrices.CUT * 100 + 0.5)
-    P.about.note = ("Both roads run from your skill to the cap with the recipes you know, at what their materials cost you. "
+    P.about.note = ("Both roads run from your skill to the cap with every recipe you know or can get (a vendor's pattern, "
+        .. "or a dropped one at the auction house), none that waits on a long cooldown such as Mooncloth's, "
+        .. "at what their materials and patterns cost you. "
         .. "A craft counts at its auction price less the %d%% cut for the first %d of each item, the rest at what a vendor pays; "
         .. "not what the road uses itself, nor what's bound to you.\n%s"):format(cut, Copies(), PricesFrom(ns.ItemPrices.Counting()))
     if not picked then

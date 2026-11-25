@@ -7,6 +7,7 @@ data/professions):
   SpellEffect        the item each recipe makes (effect 24, "create item")
   ItemSparse         item names (patterns and vendor reagents) and prices
   SpellCooldowns     how long before a recipe can be made again (Mooncloth, the transmutes)
+  ItemEffect, ItemXItemEffect   the pattern item that teaches each recipe (an effect that teaches a spell)
   SpellName          each recipe's English name, and from an enchant's the slot it goes on
   SpellTotems        the tool a recipe needs: an enchant's rod
   TotemCategory      each kind of tool, its type and mask
@@ -24,6 +25,10 @@ recipe makes (ItemSparse's SellPrice, where it is above nothing) and which of th
 at the auction house (bound when picked up, or a quest's, ItemSparse's Bonding 1 and 4), packed in
 one string, `sellsPacked`, that Professions.lua turns into the tables `sells` and `bound` only when
 a road first counts sales: until then they cost the string alone.
+
+And, for Crafting profit's Leveling tab, the pattern item of each dropped recipe whose pattern can be
+sold at the auction house (not bound when picked up), so the road can price it there: packed the same
+way, `patternsPacked`, a table `patterns` only once a road asks.
 
 Run: python -I tools/build_professions.py 1.60.1.70790
 """
@@ -179,6 +184,27 @@ def pack_sales(sells, bound):
     return ",".join(out)
 
 
+def pack_patterns(patterns):
+    """Recipes in spell order, joined by commas: each the step from the spell before in base 36, then
+    "." and its pattern item in base 36."""
+    out, last = [], 0
+    for spell in sorted(patterns):
+        out.append(base36(spell - last) + "." + base36(patterns[spell]))
+        last = spell
+    return ",".join(out)
+
+
+def teachers():
+    """{spell: [pattern items]}: the items whose effect teaches a recipe (trigger 6, learn on use)."""
+    effects = {int(r["ID"]): r for r in rows(PROF, "ItemEffect")}
+    out = {}
+    for r in rows(PROF, "ItemXItemEffect"):
+        e = effects.get(int(r["ItemEffectID"]))
+        if e and e["TriggerType"] == "6" and int(e["SpellID"] or 0) > 0:
+            out.setdefault(int(e["SpellID"]), []).append(int(r["ItemID"]))
+    return out
+
+
 def worth(item):
     """What a material is worth, in copper, for weighing one road against another."""
     price = int(item.get("BuyPrice") or 0)
@@ -245,6 +271,7 @@ def main():
         m = PATTERN.match(item["Display_lang"])
         if m and int(item.get("BuyPrice") or 0) > 0:
             patterns.setdefault(m.group(2), (item_id, int(item["BuyPrice"]), int(item.get("RequiredSkillRank") or 0)))
+    teaches = teachers()
     vendor = {item_id: int(item.get("BuyPrice") or 0) for item_id, item in items.items()
               if item["Display_lang"] in VENDOR_NAMES and int(item.get("BuyPrice") or 0) > 0}
     known = learned()
@@ -293,6 +320,8 @@ def main():
     used = set()
     slots = {}
     every = []
+    # A dropped recipe's pattern that can be sold at the auction house: the lowest such item.
+    dropped = {}
     for line_id, title, key in PROFESSIONS:
         recipes, seen = [], set()
         # A pattern is found by the name of the recipe it teaches, and two recipes can share a
@@ -339,6 +368,11 @@ def main():
                 slow[spell] = waits[spell]
             if spell in special:
                 needs[spell] = special[spell]
+            if how == 3:
+                sold = sorted(i for i in teaches.get(spell, []) if i in items and PATTERN.match(items[i]["Display_lang"])
+                              and (items[i].get("Bonding") or "0") not in BOUND)
+                if sold:
+                    dropped[spell] = sold[0]
             flat = [spell, skill, max(yellow, skill), grey, how, item, count]
             for reagent, n in reagents[spell]:
                 flat += [reagent, n]
@@ -417,6 +451,10 @@ def main():
     lines.append("    -- before in base 36, \".\" and the price in base 36, \"!\" for bound; Professions.lua unpacks it into")
     lines.append("    -- `sells` and `bound` the first time a road reads either.")
     lines.append(f'    sellsPacked = "{pack_sales(sells, bound)}",')
+    lines.append("    -- The pattern item of each dropped recipe (how 3) that isn't bound when picked up, so it can be")
+    lines.append("    -- bought at the auction house: by spell, the step from the spell before in base 36, \".\" and the")
+    lines.append("    -- item in base 36. Professions.lua unpacks it into `patterns` the first time a road reads it.")
+    lines.append(f'    patternsPacked = "{pack_patterns(dropped)}",')
     lines += ["}", ""]
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text("\n".join(lines), encoding="utf-8", newline="\n")
@@ -426,7 +464,8 @@ def main():
     print(f"  {len(used_vendor)} vendor reagents, {len(valued)} others valued, {len(slow)} recipes with a wait, {len(needs)} for a specialisation, {len(slots)} enchants with a slot, "
           f"{sum(len(v) for v in tools.values())} recipes that need a tool, "
           f"{len(shops)} vendors selling {len(sellers)} of the vendor reagents, "
-          f"{len(sells)} crafted items a vendor buys, {len(bound)} bound or a quest's")
+          f"{len(sells)} crafted items a vendor buys, {len(bound)} bound or a quest's, "
+          f"{len(dropped)} dropped patterns that can be sold")
 
 
 if __name__ == "__main__":
