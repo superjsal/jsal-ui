@@ -76,6 +76,24 @@ SEEN_BY_OTHERS = json.loads(EGLINK.read_text(encoding="utf-8"))["trainers"] if E
 SOLD = {r["spell"] for t in SAVED["trainers"] for r in t["rows"] if r.get("spell")}
 SOLD |= {int(spell) for t in SEEN_BY_OTHERS.values() for spell in (t.get("services") or {})}
 
+# What each class trainer's Wowhead Forever page lists on its Trainer tab (tools/build_trainers.py
+# reads it too): a set of spells a trainer, whether or not anyone was seen buying them.
+WOWHEAD_TEACHES = ROOT / "data" / "trainers" / "wowhead-teaches.txt"
+
+
+def TrainerTabs():
+    tabs = []
+    if not WOWHEAD_TEACHES.exists():
+        return tabs
+    for line in WOWHEAD_TEACHES.read_text(encoding="utf-8").splitlines():
+        if not line.strip() or line.startswith("#"):
+            continue
+        tabs.append({int(pair.split(":")[0]) for field in line.split("|")[2:] for pair in field.split(",") if ":" in pair})
+    return tabs
+
+
+TABS = TrainerTabs()
+
 
 def others_price(service):
     """A service's full price in EG Link's data. Costs are kept by the standing they were seen at
@@ -113,7 +131,7 @@ def ShippedPrices(lines, class_id, spell_ids, weapon_ids, pet_to_beast, by_key=N
     pet trainer (which lists the pet's spells; kept under the Beast Training
     spell (kept under the Beast Training
     spell that teaches each) and a warlock's Grimoires, by the demon's spell
-    each teaches. Returns how many of the class's spells have a price."""
+    each teaches. Returns the class's spells that have a price."""
     spells, extra, weapons, pet = {}, {}, {}, {}
     # A trainer charges less the better your standing with its faction, so
     # the same spell is saved at several prices. The highest seen is the
@@ -211,7 +229,7 @@ def ShippedPrices(lines, class_id, spell_ids, weapon_ids, pet_to_beast, by_key=N
         lines.append("        petTrainer = { " + ", ".join(f"[{s}] = {{ {c}, {l} }}" for s, (c, l) in sorted(pet.items())) + " },")
     if grimoires:
         lines.append("        grimoires = { " + ", ".join(f"[{s}] = {c}" for s, c in sorted(grimoires.items())) + " },")
-    return len(spell_ids & set(spells))
+    return spell_ids & set(spells)
 
 
 # Class spells no trainer sells, and where they come from instead, as
@@ -246,10 +264,11 @@ BOOKS = {
 RACIAL_TRAINER = {5}
 
 
-def Elsewhere(class_id, spells, names, ranks, taught_by_trainer):
+def Elsewhere(class_id, spells, names, ranks, taught_by_trainer, priced=frozenset(), on_tabs=frozenset()):
     """{spell: "quest" | "book" | "portal" | "trainer"} for this class's
     spells that come from somewhere other than the class trainer seen, or
-    ("trainer") from another race's."""
+    ("trainer") from another race's, or ("trainer") one a trainer's Wowhead
+    page lists (`on_tabs`) that no visit has priced yet."""
     out = {}
     if not taught_by_trainer:
         return out
@@ -278,6 +297,10 @@ def Elsewhere(class_id, spells, names, ranks, taught_by_trainer):
         elif level >= 60 and name in sold_names and "Passive" not in rank:
             out[spell] = "book"
         elif class_id in RACIAL_TRAINER and race and rank.startswith("Rank ") and rank != "Rank 1":
+            out[spell] = "trainer"
+        # Listed for sale on a trainer's page, and no visit has shown its price: shown with "?"
+        # rather than left off (Lightwell Rank 2 and 3, sold to a priest with the talent).
+        elif spell in on_tabs and spell not in priced:
             out[spell] = "trainer"
     return out
 
@@ -313,6 +336,13 @@ def main():
 
     # Spells that come from talents, not trainers (a talent's first rank).
     talent_spells = {int(r["SpellID"]) for r in rows(TALENTS, "TraitDefinition")}
+    # Every rank of every talent, from the talent table, and each talent's first rank. Only for a
+    # talent the table above misses: a first rank there that no trainer lists, whose later ranks
+    # a trainer does (Lightwell).
+    talent_table = [[int(r[f"SpellRank_{i}"]) for i in range(9) if int(r[f"SpellRank_{i}"])] for r in rows(TALENTS, "Talent")]
+    talent_ranks_all = {s for ranks_ in talent_table for s in ranks_}
+    talent_firsts = {ranks_[0] for ranks_ in talent_table if ranks_}
+    on_any_tab = set().union(*TABS) if TABS else set()
 
     # Which school and weapon skill lines belong to which class: a school
     # counts only when it's that class's alone.
@@ -383,12 +413,22 @@ def main():
         by_name = defaultdict(list)
         for _, spell, _, _ in spells:
             by_name[names[spell]].append(spell)
-        talent_ranks = {}
+        talent_ranks, from_talent = {}, set()
         for name, ids in by_name.items():
             firsts = sorted(s for s in talent_spells if names.get(s) == name)
             if firsts and min(RankNumber(ranks, s) for s in ids) >= 2:
                 for spell in ids:
                     talent_ranks[spell] = firsts
+            # A talent whose first rank is in the class's list as if a trainer taught it, and no
+            # trainer lists it: the later ranks a trainer does list go with that first rank, which
+            # leaves the list, as a talent's first rank does.
+            only_talent = sorted(s for s in ids if s in talent_firsts and s not in SOLD and s not in on_any_tab)
+            if only_talent and not firsts:
+                for spell in ids:
+                    if spell in on_any_tab and spell not in talent_ranks_all and RankNumber(ranks, spell) >= 2:
+                        talent_ranks[spell] = only_talent
+                        from_talent.update(only_talent)
+        spells = [entry for entry in spells if entry[1] not in from_talent]
         weapon_spells = []
         for skill in sorted(set(weapons[class_id])):
             teach = [int(r["Spell"]) for r in by_line[skill] if names.get(int(r["Spell"])) and r["AcquireMethod"] == "2"]
@@ -417,7 +457,9 @@ def main():
         if class_id in DEMONS_FOR:
             lines.append("        demons = {")
             for line_id in DEMON_LINES:
-                taught = Trainable(by_line[line_id], names, ranks, levels)
+                # A "... Effect" spell is what an ability does, beside the ability itself (Devour
+                # Magic Effect, beside each Devour Magic rank): no Grimoire teaches it.
+                taught = [(l, s) for l, s in Trainable(by_line[line_id], names, ranks, levels) if not names[s].endswith(" Effect")]
                 if taught:
                     demon = skills[line_id]["DisplayName_lang"].replace("Pet - ", "")
                     lines.append(f'            {{ name = "{demon}", spells = {{ ' +
@@ -458,15 +500,18 @@ def main():
             # Each family's ID to its key above, for a client that names the family in its own language.
             ids = {i: name for i, name in family_ids.items() if name in families}
             lines.append("        familyIDs = { " + ", ".join(f'[{i}] = "{n}"' for i, n in sorted(ids.items())) + " },")
-        priced = ShippedPrices(lines, class_id, {s for _, s, _, _ in spells}, set(weapon_spells), pet_to_beast,
-                               {(names[s], ranks.get(s, "")): s for _, s, _, _ in spells}, demon_by_key)
+        priced_ids = ShippedPrices(lines, class_id, {s for _, s, _, _ in spells}, set(weapon_spells), pet_to_beast,
+                                   {(names[s], ranks.get(s, "")): s for _, s, _, _ in spells}, demon_by_key)
+        priced = len(priced_ids)
         spell_ids = {s for _, s, _, _ in spells}
+        # This class's trainers' pages: those listing at least three of its spells.
+        on_tabs = set().union(*[tab for tab in TABS if len(tab & spell_ids) >= 3]) if TABS else set()
         taught = set()
         for trainer in SAVED["trainers"]:
             ids = {r["spell"] for r in trainer["rows"] if r.get("spell")}
             if trainer["class"] == class_id and ids & spell_ids:
                 taught |= ids
-        elsewhere = Elsewhere(class_id, spells, names, ranks, taught)
+        elsewhere = Elsewhere(class_id, spells, names, ranks, taught, priced_ids, on_tabs & spell_ids)
         if elsewhere:
             lines.append("        elsewhere = { " + ", ".join(f'[{s}] = "{k}"' for s, k in sorted(elsewhere.items())) + " },")
         lines.append("    },")
