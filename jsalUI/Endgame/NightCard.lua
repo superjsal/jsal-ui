@@ -312,12 +312,21 @@ function ns.EndgameNightRounded(copper)
 end
 
 -- The words of a line's price: what the short ones cost, "you cook it" / "you make it", or
--- "no price". Returns the words and the copper (nil for none).
+-- "no price". Returns the words and the copper (nil for none). A line you make says so, and its copper
+-- is what the materials of the crafts it needs cost, where Crafting profit knows them; where it
+-- doesn't, there's no copper and the third result is false, so the total counts it as not priced.
 function ns.EndgameNightCost(line)
     local Shopping = ns.Shopping
     local recipe, profession
     if Shopping and Shopping.MakerOf then recipe, profession = Shopping.MakerOf(line.item) end
-    if recipe then return profession == 185 and "you cook it" or "you make it", nil, true end
+    if recipe then
+        local words = profession == 185 and "you cook it" or "you make it"
+        local Professions, CraftProfit = ns.Professions, ns.CraftProfit
+        local priced = CraftProfit and CraftProfit.CraftPrice and not (Professions and Professions.Priced and not Professions.Priced())
+        local each = priced and CraftProfit.CraftPrice(recipe)
+        if not each then return words, nil, false end
+        return words, each * math.ceil(line.short / math.max(1, recipe.makes or 1)), true
+    end
     local price = ns.ItemPrices and ns.ItemPrices.Of(line.item)
     if not price then return MUTED .. "no price|r", nil end
     local cost = price * line.short
@@ -440,8 +449,8 @@ function ns.EndgameNightPaint(card, p, room)
     local n = 0
     for _, line in ipairs(short) do
         toGet = toGet + line.short
-        local words, cost, made = ns.EndgameNightCost(line)
-        if cost then total = total + cost elseif not made then unpriced = unpriced + 1 end
+        local words, cost = ns.EndgameNightCost(line)
+        if cost then total = total + cost else unpriced = unpriced + 1 end
         local r = p.Row(n + 1)
         local h = Name(r, ns.EndgameItemName(line.item) or "...")
         if y + h <= limit then
