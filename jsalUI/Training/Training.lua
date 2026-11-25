@@ -218,10 +218,13 @@ local function Trainers(classID, classSpells, classNames, weaponIDs, weaponNames
 end
 
 -- The prices that ship with jsal.ui, seen at trainers in game, fill in
--- wherever this player hasn't been to a trainer yet.
+-- wherever this player hasn't been to a trainer yet. They are the full
+-- price, so a visit's lower one doesn't replace them: the visits are the
+-- whole account's, and one character's discount at a better standing isn't
+-- what his alt pays. A visit's higher price does.
 local function Shipped(prices, source)
     for id, cost in pairs(source.prices or {}) do
-        if prices.bySpell[id] == nil then prices.bySpell[id] = cost end
+        prices.bySpell[id] = Highest(prices.bySpell[id], cost)
         prices.listed[id] = true
         prices.haveTrainer = true
     end
@@ -229,10 +232,11 @@ local function Shipped(prices, source)
         if prices.extra[entry[1]] == nil then prices.extra[entry[1]] = entry[2] end
     end
     for id, cost in pairs(source.weaponPrices or {}) do
-        if not prices.weapons[id] then prices.weapons[id] = cost end
+        prices.weapons[id] = Highest(prices.weapons[id], cost)
     end
     for id, entry in pairs(source.petTrainer or {}) do
-        if not prices.pet[id] then prices.pet[id] = { cost = entry[1], level = entry[2] } end
+        local seen = prices.pet[id]
+        if seen then seen.cost = Highest(seen.cost, entry[1]) else prices.pet[id] = { cost = entry[1], level = entry[2] } end
     end
 end
 
@@ -241,7 +245,9 @@ end
 -- its spell, or (saved without one, on an English client) a name that says
 -- the ability and rank it teaches ("Grimoire of Firebolt (Rank 2)"), read
 -- against each demon spell's name in the game. A spell no book names takes
--- the price of another with its name and rank.
+-- the price of another with its name and rank. The highest seen is the full
+-- price, as for a trainer's spells: a demon trainer charges less at a better
+-- standing too.
 local function Grimoires(classID, source)
     local out, byKey = {}, {}
     for _, demon in ipairs(source.demons or {}) do
@@ -259,11 +265,11 @@ local function Grimoires(classID, source)
         if shop.class == classID and type(shop.rows) == "table" then
             for _, row in ipairs(shop.rows) do
                 if row.spell then
-                    out[row.spell] = row.cost
+                    out[row.spell] = Highest(out[row.spell], row.cost)
                 else
                     local name, rank = (row.name or ""):match("^Grimoire of (.-) %(Rank (%d+)%)$")
                     name = name or (row.name or ""):match("^Grimoire of (.+)$")
-                    for _, spell in ipairs(name and byKey[RankKey(name, rank)] or {}) do out[spell] = row.cost end
+                    for _, spell in ipairs(name and byKey[RankKey(name, rank)] or {}) do out[spell] = Highest(out[spell], row.cost) end
                 end
             end
         end
