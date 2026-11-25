@@ -985,6 +985,7 @@ local PLAN_KEEP = 600
 Gear.RETRY = RETRY
 -- The plans kept now, with the moment: a fresh set when what they're made from has changed.
 local function KeptNow()
+    if not Gear.running then Gear.Asked() end
     if Gear.bagsMoved then
         Gear.bagsMoved = nil
         local wearable = Gear.BagsWearable()
@@ -1556,6 +1557,7 @@ function Gear:OnEnable()
     if b then b:Show() end
     if Gear.StartStars then Gear.StartStars(self) end
     Gear.running = true
+    Gear.HearChanges(true)
     Gear.Warm()
 end
 
@@ -1563,16 +1565,36 @@ function Gear:OnDisable()
     if button then button:Hide() end
     if Gear.StopStars then Gear.StopStars(self) end
     Gear.running = false
+    -- Not heard from here on: the plans kept are let go, and the next one asked for listens again.
+    Gear.HearChanges(false)
+    Gear.PlansChanged()
 end
 
 -- What a slot's plan is worked out from changing: the plans kept between paints go (see
--- Gear.SlotPlan). Heard whether or not the Gear plan is on, as the dungeon guide and the
--- quest reward star ask for plans either way. A new level also fills the lists ahead again,
--- a moment after the event, once the level is the game's.
+-- Gear.SlotPlan). A new level also fills the lists ahead again, a moment after the event, once
+-- the level is the game's. With the Gear plan on, these are heard all the time. With it off,
+-- only the dungeon guide and the quest reward marks ask for plans, so they're heard only once
+-- one has been asked for (Gear.Asked): the first change that makes the plans again lets the
+-- frame go quiet until the next ask, and a bag change, only noted, quiets its own event until
+-- the next ask reads it.
+local CHANGES = { "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED",
+    "QUEST_TURNED_IN", "CHARACTER_POINTS_CHANGED", "TRAIT_CONFIG_UPDATED", "PLAYER_ENTERING_WORLD" }
 levels = CreateFrame("Frame")
-for _, event in ipairs({ "PLAYER_EQUIPMENT_CHANGED", "BAG_UPDATE_DELAYED", "PLAYER_LEVEL_UP", "SKILL_LINES_CHANGED",
-    "QUEST_TURNED_IN", "CHARACTER_POINTS_CHANGED", "TRAIT_CONFIG_UPDATED", "PLAYER_ENTERING_WORLD" }) do
-    levels:RegisterEvent(event)
+local hearing, heard = {}, 0
+local function Hear(event, on)
+    if (hearing[event] == true) == on then return end
+    hearing[event] = on or nil
+    heard = heard + (on and 1 or -1)
+    if on then
+        levels:RegisterEvent(event)
+        -- Bags not heard for a while are read again at the next ask.
+        if event == "BAG_UPDATE_DELAYED" then Gear.bagsMoved = true end
+    else
+        levels:UnregisterEvent(event)
+    end
+end
+function Gear.HearChanges(on)
+    for _, event in ipairs(CHANGES) do Hear(event, on) end
 end
 -- What a change of skills can change in a plan: which professions you have (a profession's gear
 -- is a goal for you alone) and whether you dual wield. A weapon skill going up changes neither,
@@ -1595,6 +1617,13 @@ local function RewardQuest(id)
     end
     return rewardQuests[id] == true
 end
+-- A plan asked for with the Gear plan off: the changes are heard from now, weighed against where
+-- skills stand now.
+function Gear.Asked()
+    if heard == #CHANGES then return end
+    if heard == 0 then Gear.skillsSeen = Skills() end
+    Gear.HearChanges(true)
+end
 -- `a`: the event's first value (for QUEST_TURNED_IN, the quest).
 function Gear.Changed(event, a)
     if event == "BAG_UPDATE_DELAYED" then
@@ -1616,5 +1645,12 @@ function Gear.Changed(event, a)
 end
 levels:SetScript("OnEvent", Guard(function(_, event, a)
     a = ns.Compat.Plain(a)
+    local stamp = Gear.planStamp
     Gear.Changed(event, a)
+    if Gear.running or heard == 0 then return end
+    if Gear.planStamp ~= stamp then
+        Gear.HearChanges(false)
+    elseif event == "BAG_UPDATE_DELAYED" then
+        Hear(event, false)
+    end
 end))
