@@ -51,9 +51,14 @@ so it comes from Wowhead too: data/gear/wowhead-shields.json, read by tools/wowh
 every shield in the game's Item table, white ones as well. GearData's `block` keeps the ones with
 block, and Gear.lua adds it to a shield's stats as Block Value.
 
-What a bought piece's tooltip says is read by tools/wowhead/requires.py for every piece sold by a
-vendor or for PvP (data/gear/wowhead-requires.json). A piece whose tooltip says it was added in Season
-of Discovery, which Forever may not have, is left out of GearData altogether.
+What a bought piece asks of a player is on its tooltip and in neither Wowhead's lists nor, for many of
+Forever's newer pieces, the game's ItemSparse: data/gear/wowhead-requires.json, read by
+tools/wowhead/requires.py for every piece sold by a vendor or for PvP. GearData's `standing` keeps the
+faction's ID and the standing a piece needs, by the game's numbers, and `rank` the PvP rank. An epic
+piece of the honor vendors' (RANK_VENDORS) is bought as an upgrade of its blue one with the
+Emboldened Seal of its slot (Blizzard's post on Forever's PvP), and only the seal's tooltip has a
+rank: such a piece takes its seal's rank, and `seal` says which seal. A piece whose tooltip says it
+was added in Season of Discovery, which Forever may not have, is left out of GearData altogether.
 
 Run: python -I tools/build_gear.py [--places <file>] [--out <file>]
 """
@@ -868,7 +873,7 @@ def main():
     block, lost = {}, []
     if SHIELDS.exists():
         block = {int(i): v for i, v in json.loads(SHIELDS.read_text(encoding="utf-8"))["block"].items() if v}
-    _rank, _seal, _standing, seasonal = requirements(data["items"])
+    rank, seal, standing, seasonal = requirements(data["items"])
     # A Season of Discovery piece is left out, but its place keeps its number, so no other line's moves.
     dropped = sorted(x for x in data["items"] if x[0] in seasonal)
     for item in sorted(data["items"], key=lambda i: i[0]):
@@ -972,6 +977,14 @@ def main():
         "    -- Each shield's own block (\"3 Block\" on its tooltip), which the game's item stats leave out,",
         "    -- \"item ID:block\" separated by \";\": every shield the game has, white ones too, from Wowhead.",
         "    block = " + lua_string(";".join(f"{i}:{v}" for i, v in sorted(block.items()))) + ",",
+        "    -- What a bought piece asks, from its tooltip on Wowhead. A standing with a faction: \"item ID:",
+        "    -- faction ID:standing\" separated by \";\", the standing as the game numbers it (3 Neutral, 4 Friendly,",
+        "    -- 5 Honored, 6 Revered, 7 Exalted). A PvP rank (1 to 14): \"item ID:rank\". An epic piece of the honor",
+        "    -- vendors' is an upgrade that takes its slot's Emboldened Seal, whose rank it has: \"item ID:seal's",
+        "    -- item ID\" in seal.",
+        "    standing = " + lua_string(";".join(f"{i}:{f}:{s}" for i, (f, s) in sorted(standing.items()) if i in kept)) + ",",
+        "    rank = " + lua_string(";".join(f"{i}:{r}" for i, r in sorted(rank.items()) if i in kept)) + ",",
+        "    seal = " + lua_string(";".join(f"{i}:{s}" for i, s in sorted(seal.items()) if i in kept)) + ",",
         *([
             "    -- A drop's other dungeons, past the one place in its line (the dungeon where it drops most):",
             "    -- \"item ID:\" then places by number, separated by \",\"; items by \";\". For the Dungeon guide's Trash card.",
@@ -988,7 +1001,8 @@ def main():
     print(f"{sum(len(v) for v in by_slot.values())} items in {len(rows)} slots, {len(places)} places, {len(quests)} quest rewards, {len(pct)} with a percent, {len(unique)} unique, {len(block)} shields' block ->{OUT.name} ({OUT.stat().st_size // 1024} KB)")
     if dungeons_of:
         print(f"{placed} drops placed in a dungeon from {places_file.name} ({to_boss} on a boss), {len(more)} in more than one")
-    print(f"{len(dropped)} from Season of Discovery left out"
+    print(f"{len([i for i in standing if i in kept])} need a standing, {len([i for i in rank if i in kept])} a PvP rank "
+          f"({len([i for i in seal if i in kept])} by their seal); {len(dropped)} from Season of Discovery left out"
           + (": " + "; ".join(f"{x[0]} {x[1]}" for x in sorted(dropped)) if dropped else ""))
     if lost:
         print(f"{len(lost)} drops in a zone of wings whose wing isn't known (WING_NPC): "
