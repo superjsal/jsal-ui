@@ -51,15 +51,16 @@ local function PaintForYou()
     O.Looked()
     if #me.todo > 0 then
         C.title:SetText(("%d %s waiting on you"):format(#me.todo, Plural(#me.todo, "order is", "orders are")))
-    elseif #me.waiting > 0 then
-        C.title:SetText(("%d %s you can make"):format(#me.waiting, Plural(#me.waiting, "order", "orders")))
+    elseif O.Acceptable(me.waiting) > 0 then
+        local can = O.Acceptable(me.waiting)
+        C.title:SetText(("%d %s you can make"):format(can, Plural(can, "order", "orders")))
     else
         C.title:SetText("Nothing is waiting on you")
     end
     C.sub:SetText("What guildmates asked for that you know how to make.")
     C.right:SetText(("%d open in the guild"):format(me.open))
     view.boxes[1]:Set("todo", #me.todo, "TO DO")
-    view.boxes[2]:Set("waiting", #me.waiting, "WAITING")
+    view.boxes[2]:Set("waiting", O.Acceptable(me.waiting), "WAITING")
     view.boxes[3]:Set("done", #me.done, "DONE")
     Reset(list)
     local waiting = false

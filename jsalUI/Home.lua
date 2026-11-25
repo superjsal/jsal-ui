@@ -390,7 +390,7 @@ function Today.Orders()
     local O = ns.Orders
     if not (O and O.running) then return nil end
     local mine, forMe = O.Mine(), O.ForMe()
-    local out = { you = #forMe.todo + #mine.sent, waiting = #mine.waiting + #forMe.waiting, making = #mine.making }
+    local out = { you = #forMe.todo + #mine.sent, waiting = #mine.waiting + O.Acceptable(forMe.waiting), making = #mine.making }
     if out.you + out.waiting + out.making == 0 then return nil end
     return out
 end
