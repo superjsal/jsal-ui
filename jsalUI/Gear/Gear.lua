@@ -884,6 +884,13 @@ local function Near(data, invType, level, classFile, classID, side)
     return kept
 end
 
+-- Whether a piece is of a raid that isn't in the game: the goal's own reading of where it
+-- comes from (Goal.From), so the near-level plan and At 60 leave out the same pieces.
+function Gear.NotYet(e)
+    local Goal = ns.GearGoal
+    return Goal and Goal.From(e).notYet or false
+end
+
 function Gear.Candidates(slot, level, classFile, classID, side)
     local data = ns.GearData
     local out = {}
@@ -906,7 +913,7 @@ function Gear.Candidates(slot, level, classFile, classID, side)
                 local e = Gear.Entry(data, id, req, ilvl, invType, q, kind, place)
                 e.needs = need or nil
                 e.lighter = row[9]
-                out[#out + 1] = e
+                if not Gear.NotYet(e) then out[#out + 1] = e end
             end
         end
     end
