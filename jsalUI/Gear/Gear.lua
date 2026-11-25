@@ -551,6 +551,19 @@ function Gear.Top(plan, skip)
     return top
 end
 
+-- Whether a plan has a better piece and every better piece is one only a raid drops (`raid`), so
+-- Gear.Top names none: the slot's better pieces are all for the raids.
+function Gear.OnlyRaidsBetter(plan)
+    local found = false
+    for _, o in ipairs(plan and plan.options or {}) do
+        if o.better then
+            if not o.raid then return false end
+            found = true
+        end
+    end
+    return found
+end
+
 -- Each place's upgrade for its line (`pick`: Gear.Top, the default, or Gear.Best), by its row's
 -- key; `rows` are the page's places ({ key, slot }), `plans` their plans by key. Where both places
 -- of a pair would take the same ring or trinket that can be worn only once, it's the upgrade of
