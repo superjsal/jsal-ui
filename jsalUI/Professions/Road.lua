@@ -393,6 +393,10 @@ local function NowMat(card, i)
     m.name:SetPoint("LEFT", 42, 0)
     m.name:SetJustifyH("LEFT")
     m.name:SetWordWrap(false)
+    -- How many of a short material's count are in the bank, right after the
+    -- name; the pill for where the rest is comes after it.
+    m.bank = Style.Tag(m, "", nil, true)
+    m.bank:SetPoint("LEFT", m.name, "RIGHT", 8, 0)
     m.tag = Style.Tag(m, "", nil, true)
     m.tag:SetPoint("LEFT", m.name, "RIGHT", 8, 0)
     Style.ItemTip(m, Road.Needs, nil, 0)
@@ -442,7 +446,7 @@ function Road.PaintNow(card, line, first, skill, trainer)
     end
     if (first.safe or 0) > first.crafts then facts[#facts + 1] = { "To be safe", ("make %d"):format(first.safe) } end
     card.facts = facts
-    local y, shown, short = NOW_TOP, 0, 0
+    local y, shown, short, fetch, crafts = NOW_TOP, 0, 0, 0, nil
     for i, reagent in ipairs(recipe.reagents) do
         shown = i
         local m = NowMat(card, i)
@@ -462,9 +466,11 @@ function Road.PaintNow(card, line, first, skill, trainer)
         -- enough of four hides that are all in the bank reads as four in
         -- your bags.
         local carried = Compat.ItemCount(reagent.item, false) or 0
-        local words
+        local banked = math.max(0, have - carried)
+        local words, kept
         if have >= need and carried < need then
             words, m.note = "bank", ("%d to fetch from your bank."):format(need - carried)
+            fetch = fetch + 1
         elseif have >= need then
             m.note = "You have enough."
         elseif price then
@@ -474,15 +480,34 @@ function Road.PaintNow(card, line, first, skill, trainer)
         else
             m.note = ("%d short."):format(need - have)
         end
+        -- Short with some of it in the bank: the count already has those in
+        -- it, and the line says how many, so "142 / 196" doesn't read as 142
+        -- in your bags. None in the bank, no pill.
+        if have < need and banked > 0 then
+            kept = ("%d in bank"):format(banked)
+            m.note = ("The %d you have includes the %d in your bank. "):format(have, banked) .. m.note
+        end
         if have < need then short = short + 1 end
+        m.bank:SetShown(kept ~= nil)
+        if kept then m.bank:Say(kept) end
+        m.tag:ClearAllPoints()
+        m.tag:SetPoint("LEFT", kept and m.bank or m.name, "RIGHT", kept and 6 or 8, 0)
         m.tag:SetShown(words ~= nil)
         if words then m.tag:Say(words) end
-        Fit(m.name, Compat.ItemName(reagent.item) or "...", card.width - 2 - 42 - 14 - 78 - (words and m.tag.wide + 8 or 0))
+        local room = card.width - 2 - 42 - 14 - 78 - (kept and m.bank.wide + 8 or 0) - (words and m.tag.wide + (kept and 6 or 8) or 0)
+        Fit(m.name, Compat.ItemName(reagent.item) or "...", room)
+        -- How many crafts bags and bank hold together, from the counts just
+        -- read, for the Craft button's tooltip.
+        local can = math.floor(have / math.max(1, reagent.count))
+        crafts = crafts and math.min(crafts, can) or can
         y = y + NOW_MAT
     end
+    card.withBank = crafts
     for i = shown + 1, #card.mats do card.mats[i]:Hide() end
     card.strip:SetShown(shown > 0)
-    card.sum:SetText(("%d material%s, %s"):format(shown, shown == 1 and "" or "s", short == 0 and "all in hand" or (short .. " short")))
+    -- "All in hand" reads as in your bags: what the bank covers says so.
+    local stand = (short > 0 and (short .. " short")) or (fetch > 0 and (fetch .. " in your bank")) or "all in hand"
+    card.sum:SetText(("%d material%s, %s"):format(shown, shown == 1 and "" or "s", stand))
     card.tall = shown > 0 and (y + NOW_STRIP) or NOW_TOP
     card:SetHeight(card.tall)
     if Style.Retip then Style.Retip(card) end

@@ -1100,6 +1100,8 @@ local function PaintList()
         local have = Compat.ItemCount(item, true)
         local e = { item = item, need = need, have = have, short = math.max(0, need - have), buying = buying[item] }
         if e.short == 0 then
+            -- How many of it are in the bank, for the enough line's words.
+            e.banked = math.max(0, have - Compat.ItemCount(item, false))
             enough[#enough + 1] = e
         else
             local price, where = PriceOf(item)
@@ -1188,14 +1190,22 @@ local function PaintList()
         frame.buyHead:Hide()
     end
     if #enough > 0 then
-        local shown = math.min(#enough, MAX_ENOUGH)
+        -- Enough only with what's in the bank says so: it's there, not in your bags.
+        local banked = false
+        for _, e in ipairs(enough) do if e.banked > 0 then banked = true break end end
+        local words = banked and "You have enough, with your bank" or "You have enough of"
+        frame.enough.label:SetText(words)
+        -- As many pictures as fit after the words, with room for "+N".
+        local fit = math.floor((WIDTH - PAD * 2 - Style.Wide(frame.enough.label, Guess(words)) - 10 - 30) / 22)
+        local shown = math.max(1, math.min(#enough, MAX_ENOUGH, fit))
         for i, icon in ipairs(frame.enough.icons) do
             local e = enough[i]
             icon:SetShown(i <= shown)
             if i <= shown then
                 icon.item = e.item
                 icon.icon:SetTexture(Compat.ItemIcon(e.item))
-                icon.note = ("You have %d of %d."):format(e.have, e.need)
+                icon.note = e.banked > 0 and ("You have %d of %d, %d in your bank."):format(e.have, e.need, e.banked)
+                    or ("You have %d of %d."):format(e.have, e.need)
             end
         end
         frame.enough.more:SetText(#enough > shown and ("+%d"):format(#enough - shown) or "")

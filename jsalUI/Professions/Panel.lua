@@ -357,6 +357,11 @@ local function CraftButton(card)
             GameTooltip:AddLine(self.why, Style.Color("muted"))
         else
             GameTooltip:AddLine(("Make %d with what's in your bags"):format(self.n or 0), Style.Color("text"))
+            -- The game crafts from your bags only; what the bank would add,
+            -- from the counts the card was painted with.
+            local step = card.craftStep
+            local more = step and (math.min(step.crafts, card.withBank or 0) - (self.n or 0)) or 0
+            if more > 0 then GameTooltip:AddLine(("%d more with what's in your bank"):format(more), Style.Color("muted")) end
         end
         GameTooltip:Show()
     end))
