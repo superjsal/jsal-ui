@@ -385,6 +385,39 @@ local function PrintSlow()
     end
 end
 
+-- What /jsal mem's own measuring cost, in ms: the measured start (`start`) and the weighing
+-- (`weigh`). It's saved, as the measured start is itself a reload, and the game's longest frame
+-- for an addon is kept from when the game started, through every reload, so /jsal perf can say
+-- where a longest of seconds came from. No clock an addon has tells a reload from a restart,
+-- but that longest only ever grows while the game runs: one now shorter than a cost kept (less
+-- MEASURED_SLACK, as the game's timer and jsal.ui's can differ a little) means the game has
+-- restarted since, and the cost goes.
+local MEASURED_SLACK = 0.9
+local function Peak()
+    local profiler, metric = C_AddOnProfiler, Enum and Enum.AddOnProfilerMetric
+    if not (profiler and profiler.GetAddOnMetric and metric and metric.PeakTime) then return nil end
+    local ok, peak = pcall(profiler.GetAddOnMetric, addonName, metric.PeakTime)
+    if ok then return tonumber(peak) end
+end
+local function Measured(peak)
+    local kept = ns.db and ns.db.measured
+    if type(kept) ~= "table" then return nil end
+    for _, key in ipairs({ "start", "weigh" }) do
+        local took = kept[key]
+        if type(took) ~= "number" or (peak and peak < took * MEASURED_SLACK) then kept[key] = nil end
+    end
+    if not (kept.start or kept.weigh) then
+        ns.db.measured = nil
+        return nil
+    end
+    return kept
+end
+local function NoteMeasured(key, took)
+    local kept = Measured(Peak()) or {}
+    if took > (kept[key] or 0) then kept[key] = took end
+    ns.db.measured = kept
+end
+
 local function StartModules()
     for _, module in ipairs(ns.moduleOrder) do
         -- Whether it was switched on as the game loaded: Settings compares
@@ -468,13 +501,23 @@ events:SetScript("OnEvent", function(self, event, arg1)
         self:UnregisterEvent("ADDON_LOADED")
     elseif event == "PLAYER_LOGIN" then
         local started = debugprofilestop()
-        if mem then mem.login = collectgarbage("count") end
+        -- A measured start clears the leftovers before its first reading and its last, as it
+        -- does round each part: the first part's clean-up frees what the whole game left while
+        -- loading, so without one here the start read as less than nothing.
+        if mem then
+            if mem.exact then collectgarbage("collect") end
+            mem.login = collectgarbage("count")
+        end
         -- The character's ID is surely known by now; no part has started yet.
         xpcall(function() ns.StartFreshIfRemade(ns.char, ns.db) end, Report)
         StartModules()
         RunAll(onLogin)
+        if mem then
+            if mem.exact then collectgarbage("collect") end
+            mem.started = collectgarbage("count")
+        end
         ns.timings.login = debugprofilestop() - started
-        if mem then mem.started = collectgarbage("count") end
+        if mem and mem.exact then NoteMeasured("start", ns.timings.login) end
     elseif event == "PLAYER_REGEN_ENABLED" and #waiting > 0 then
         local now = waiting
         waiting = {}
@@ -697,11 +740,25 @@ if mem then
         Most(Largest(ns.db or {}, {}, 8), 8)
     end
 
+    -- A growth in KB as a figure, or, below nothing, words: a clean-up inside the stretch freed
+    -- more of the game's leftovers than jsal.ui added, so what it added can't be read from it.
+    local function Grew(kb)
+        if kb >= 0 then return MB(kb) end
+        return "can't be told apart from the game's own clean-up this time"
+    end
+    -- The weighing runs in one frame: one of a tenth of a second or more is kept for /jsal perf.
+    local function NoteWeighing(started)
+        local took = debugprofilestop() - started
+        if took >= 100 then NoteMeasured("weigh", took) end
+    end
+
     ns.Command("mem", function()
+        local started = debugprofilestop()
         if not mem.exact then
             ns.db.memNext = true
             Tables()
-            ns.Print("For where the rest goes, type /reload, then /jsal mem again: the next start is measured part by part. It starts slower, that once.")
+            NoteWeighing(started)
+            ns.Print("For where the rest goes, type /reload, then /jsal mem again: the next start is measured part by part. It starts slower, that once, and /jsal perf shows it as jsal.ui's longest frame until you restart the game.")
             return
         end
         collectgarbage("collect")
@@ -720,12 +777,20 @@ if mem then
             last = mark[2]
         end
         files[#files + 1] = { "after the last part", (mem.files or last) - last }
-        ns.Print(("Reading the files: about %s (rough). The most, by the part whose file ends each stretch:"):format(MB((mem.files or 0) - (ns.memStarted or 0))))
+        -- The files are read before the saved settings, so before a start knows it's measured:
+        -- nothing clears the leftovers round this stretch, and the game's clean-ups run in it.
+        local read = (mem.files or 0) - (ns.memStarted or 0)
+        ns.Print(("Reading the files: %s. The most, by the part whose file ends each stretch:")
+            :format(read >= 0 and ("about " .. MB(read) .. " (rough)") or Grew(read)))
         Most(files, 10)
-        ns.Print(("Setting up once the settings exist: %s."):format(MB((mem.setup or 0) - (mem.files or 0))))
-        ns.Print(("Starting at login: %s. The parts that kept the most:"):format(MB((mem.started or 0) - (mem.login or 0))))
+        ns.Print(("Setting up once the settings exist: %s."):format(Grew((mem.setup or 0) - (mem.files or 0))))
+        -- Cleared either side, so this goes below nothing only if the start let go of more than it kept.
+        local kept = (mem.started or 0) - (mem.login or 0)
+        ns.Print(("Starting at login: %s. The parts that kept the most:")
+            :format(kept >= 0 and MB(kept) or "nothing kept overall, it let go of more than it made"))
         Most(mem.starts, 12)
         Tables()
+        NoteWeighing(started)
     end)
 end
 
@@ -749,16 +814,36 @@ ns.Command("perf", function()
         if name and Compat.IsAddOnLoaded(name) then
             local ok, average = pcall(profiler.GetAddOnMetric, name, metric.SessionAverageTime)
             local _, peak = pcall(profiler.GetAddOnMetric, name, metric.PeakTime)
-            if ok and average then rows[#rows + 1] = { name = name, average = average, peak = tonumber(peak) or 0 } end
+            local over = 0
+            if metric.CountTimeOver1000Ms then
+                local _, count = pcall(profiler.GetAddOnMetric, name, metric.CountTimeOver1000Ms)
+                over = math.floor(tonumber(count) or 0)
+            end
+            if ok and average then rows[#rows + 1] = { name = name, average = average, peak = tonumber(peak) or 0, over = over } end
         end
     end
     table.sort(rows, function(a, b) return a.average > b.average end)
-    -- The longest is the game's own, and a reload doesn't clear it: it read 134.8 ms through six
-    -- reloads, under words that said "since the last reload".
-    ns.Print("Average time each frame, and the longest single frame (the game keeps the longest through a reload):")
+    -- The longest is the game's own, kept from when the game started: a reload doesn't clear it.
+    ns.Print("Average time each frame, and the longest single frame since the game was started (a reload doesn't clear it):")
     for i = 1, math.min(10, #rows) do
         local r = rows[i]
-        print(("  %s: %.3f ms average, %.1f ms longest"):format(r.name, r.average, r.peak))
+        local over = r.over >= 1 and (", %d frame%s over a second"):format(r.over, r.over == 1 and "" or "s") or ""
+        print(("  %s: %.3f ms average, %.1f ms longest%s"):format(r.name, r.average, r.peak, over))
+    end
+    -- What /jsal mem's own measuring cost, when it's most of jsal.ui's longest: it's the
+    -- measuring, not play.
+    local peak = Peak()
+    local kept = peak and Measured(peak)
+    if kept then
+        local start, weigh = kept.start or 0, kept.weigh or 0
+        local function Seconds(ms) return ms >= 1000 and ("%.1f s"):format(ms / 1000) or ("%.0f ms"):format(ms) end
+        if start >= weigh and start >= peak / 2 then
+            ns.Print(("jsal.ui's longest includes the measured start after /jsal mem (about %s, that once). Restart the game to clear it.")
+                :format(Seconds(start)))
+        elseif weigh > start and weigh >= peak / 2 then
+            ns.Print(("jsal.ui's longest includes /jsal mem weighing what jsal.ui keeps (about %s). Restart the game to clear it.")
+                :format(Seconds(weigh)))
+        end
     end
 end)
 
