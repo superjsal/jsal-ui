@@ -321,7 +321,9 @@ function Fishing.CookNeeds()
     local key = table.concat({ cook.skill, cook.cap, count, seen and "seen" or "trainer" }, ";")
     if cooked.key == key then return cooked.needs end
     local rank = P.Rank(cook.cap)
-    local road = P.Plan(COOKING, cook.skill, cook.cap, function(spell) return set[spell] end, P.At(COOKING, rank))
+    -- The cheapest road, never one that counts what the dishes sell for (false): the guide's list stays
+    -- the same whatever Crafting profit's "Count what your crafts sell for" says, and its key needn't know.
+    local road = P.Plan(COOKING, cook.skill, cook.cap, function(spell) return set[spell] end, P.At(COOKING, rank), false)
     local needs = {}
     for _, step in ipairs(road or {}) do
         for _, reagent in ipairs(step.recipe and step.recipe.reagents or {}) do
