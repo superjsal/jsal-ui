@@ -981,6 +981,13 @@ end
 -- before the game gives the new level.
 Gear.planStamp = 0
 function Gear.PlansChanged() Gear.planStamp = Gear.planStamp + 1 end
+-- The stamp, for whatever keeps something on it (the gear goal's cards and estimates, what you
+-- wear's total): with the Gear plan off, reading it is an ask (Gear.Asked), so the next change of
+-- gear, level or quest moves it and what was kept on it is worked out again.
+function Gear.Stamp()
+    if not Gear.running then Gear.Asked() end
+    return Gear.planStamp
+end
 local PLAN_KEEP = 600
 Gear.RETRY = RETRY
 -- The plans kept now, with the moment: a fresh set when what they're made from has changed.
@@ -1087,10 +1094,10 @@ end
 -- hadn't loaded is short of that piece, and is kept for the one moment only.
 function Gear.WornTotal(weights)
     if not weights then return 0 end
-    local now = GetTime and GetTime()
+    local now, stamp = GetTime and GetTime(), Gear.Stamp()
     local kept = Gear.wornTotal
     if kept and now and kept.at and kept.weights == weights
-        and (kept.at == now or (not kept.short and kept.stamp == Gear.planStamp and now - kept.at < PLAN_KEEP)) then
+        and (kept.at == now or (not kept.short and kept.stamp == stamp and now - kept.at < PLAN_KEEP)) then
         return kept.total
     end
     local total, short = 0, false
@@ -1102,7 +1109,7 @@ function Gear.WornTotal(weights)
             if link and not stats then short = true end
         end
     end
-    Gear.wornTotal = { at = now, stamp = Gear.planStamp, weights = weights, total = total, short = short }
+    Gear.wornTotal = { at = now, stamp = stamp, weights = weights, total = total, short = short }
     return total
 end
 

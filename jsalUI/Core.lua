@@ -304,39 +304,42 @@ ns.NoteTime = NoteSlow
 
 -- The guards made (ns.Guard's and ns.Safe's), so a handler already guarded isn't wrapped again.
 local guarded = setmetatable({}, { __mode = "k" })
--- An OnUpdate that errors this many frames in a row stands down until the next reload. Its error
--- is the same each frame, and handing it to BugSack and the error list sixty times a second
--- costs time every frame for nothing. A click, an event or a timer is never stood down.
+-- An OnUpdate is called every frame whatever it did the frame before. After it has errored this
+-- many frames in a row its errors stop going to BugSack and the error list, until it runs clean
+-- once: the error is the same each frame, and handing it on sixty times a second costs time every
+-- frame for nothing. A click, an event or a timer hands on every error (the error list keeps a
+-- repeat as one entry and counts it).
 local MISSES = 20
--- Each OnUpdate's errors in a row, and those that stood down.
-local missed, stopped = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
+-- Each OnUpdate guard's errors in a row, by guard, so two frames given one function count apart.
+local missed = setmetatable({}, { __mode = "k" })
 
 local function Back(ok, ...)
     if ok then return ... end
 end
-local function Ticked(fn, ok, ...)
+-- The error handler for an OnUpdate past MISSES: the error is dropped, not handed on.
+local function Quiet() end
+local function Ticked(guard, ok, ...)
     if ok then
-        if missed[fn] then missed[fn] = nil end
+        if missed[guard] then missed[guard] = nil end
         return ...
     end
-    local n = (missed[fn] or 0) + 1
-    missed[fn] = n
-    if n >= MISSES then stopped[fn] = true end
+    local n = missed[guard] or 0
+    if n < MISSES then missed[guard] = n + 1 end
 end
 
 -- Wraps a script or timer jsal.ui hands the game, once, where it's set: an error in it is caught
 -- and goes to BugSack and the error list (which keeps a repeat as one entry and counts it), and
 -- the handler runs again next time as before, so one bad moment can't break the rest of its
 -- window or stop the handlers hooked after it. `script` is "OnUpdate" for one the game calls
--- every frame (MISSES). Every argument goes on (xpcall takes them in the game, as for ns.Safe)
--- and every value comes back; a call makes no table, function or string.
+-- every frame: it is always called, and only its reporting rests (MISSES). Every argument goes
+-- on (xpcall takes them in the game, as for ns.Safe) and every value comes back; a call makes no
+-- table, function or string.
 function ns.Guard(fn, script)
     if type(fn) ~= "function" or guarded[fn] then return fn end
     local guard
     if script == "OnUpdate" then
         guard = function(...)
-            if stopped[fn] then return end
-            return Ticked(fn, xpcall(fn, Report, ...))
+            return Ticked(guard, xpcall(fn, (missed[guard] or 0) < MISSES and Report or Quiet, ...))
         end
     else
         guard = function(...) return Back(xpcall(fn, Report, ...)) end
