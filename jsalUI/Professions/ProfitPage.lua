@@ -377,16 +377,34 @@ local function Chip(i)
             P.Paint(true)
         end
     end))
+    -- The tooltip's first line is shared by every tooltip in the game, so the body font put on it for the
+    -- hover is handed back when the pointer leaves and when the button is hidden under it.
+    local function GiveBack(self)
+        local first = self.fontWas and _G.GameTooltipTextLeft1
+        if first then first:SetFontObject(self.fontWas) end
+        self.fontWas = nil
+    end
     c:HookScript("OnEnter", Guard(function(self)
         if not self.why then return end
         GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
         GameTooltip:AddLine(self.why, Style.Color("muted"))
-        -- A tooltip's first line is drawn in the larger header font; this one is a plain note, so it takes the body's.
+        -- A first line is drawn in the larger header font; this one is a plain note, so it takes the body's.
         local first, body = _G.GameTooltipTextLeft1, _G.GameTooltipText
-        if first and body and first.SetFontObject then first:SetFontObject(body) end
+        if first and body and first.SetFontObject and first.GetFontObject and GameTooltip:GetOwner() == self then
+            GiveBack(self)
+            self.fontWas = first:GetFontObject()
+            first:SetFontObject(body)
+        end
         GameTooltip:Show()
     end))
-    c:HookScript("OnLeave", Guard(function() GameTooltip:Hide() end))
+    c:HookScript("OnLeave", Guard(function(self)
+        GiveBack(self)
+        GameTooltip:Hide()
+    end))
+    c:HookScript("OnHide", Guard(function(self)
+        GiveBack(self)
+        if GameTooltip:GetOwner() == self then GameTooltip:Hide() end
+    end))
     P.chips[i] = c
     return c
 end
