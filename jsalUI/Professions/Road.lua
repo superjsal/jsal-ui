@@ -606,6 +606,15 @@ function Road.PaintStop(s, step, trainer, skill)
     if Style.Retip then Style.Retip(s) end
 end
 
+-- A rank's stop or line: a click pins the trainer, and "show on map" is gold under the pointer.
+local function RankClicks(r)
+    r:SetScript("OnClick", Guard(function(self)
+        if self.trainer and ns.Trainers then ns.Trainers.Pin(self.trainer) end
+    end))
+    r:SetScript("OnEnter", Guard(function(self) self.link:SetTextColor(Style.Color("gold")) end))
+    r:SetScript("OnLeave", Guard(function(self) self.link:SetTextColor(Style.Color("muted")) end))
+end
+
 -- Learning the next rank, a gold stop where the road reaches its skill:
 -- what to do, who teaches it, and "show on map". A click pins the trainer.
 -- `across` a road, those are under the sign, a line each.
@@ -648,11 +657,37 @@ function Road.RankStop(parent, width, across)
         r.sub:SetPoint("LEFT", r.title, "RIGHT", 8, 0)
         r.sub:SetJustifyH("LEFT")
     end
-    r:SetScript("OnClick", Guard(function(self)
-        if self.trainer and ns.Trainers then ns.Trainers.Pin(self.trainer) end
-    end))
-    r:SetScript("OnEnter", Guard(function(self) self.link:SetTextColor(Style.Color("gold")) end))
-    r:SetScript("OnLeave", Guard(function(self) self.link:SetTextColor(Style.Color("muted")) end))
+    RankClicks(r)
+    return r
+end
+
+-- Learning the next rank as a slim line across a table of steps (Crafting profit's Leveling tab), in
+-- the table's own columns: "at 50" in gold where the skills are, what to do in gold at `craftX` with
+-- who teaches it muted after it, and "show on map" ending `right` in from the right edge, between two
+-- gold rules on a faint gold fill. PaintRankStop paints it, with the stop's words and its click.
+Road.LINE_H = 30
+function Road.RankLine(parent, width, craftX, right)
+    local r = CreateFrame("Button", nil, parent)
+    r:SetSize(width, Road.LINE_H)
+    r.width, r.slim, r.craftX, r.right = width, true, craftX, right or 0
+    local gr, gg, gb = Style.Color("gold")
+    Style.Fill(r, "gold"):SetColorTexture(gr, gg, gb, 0.06)
+    for _, side in ipairs({ "TOP", "BOTTOM" }) do
+        Style.Rule(r, side, "gold"):SetColorTexture(gr, gg, gb, 0.75)
+    end
+    r.level = Style.Text(r, 13, "gold", nil, true)
+    r.level:SetPoint("LEFT", 0, 0)
+    r.title = Style.Text(r, 13, "gold", nil, true)
+    r.title:SetPoint("LEFT", craftX, 0)
+    r.sub = Style.Text(r, 12, "muted")
+    r.sub:SetPoint("LEFT", r.title, "RIGHT", 8, 0)
+    r.sub:SetJustifyH("LEFT")
+    r.sub:SetWordWrap(false)
+    r.link = Style.Text(r, 11, "muted")
+    r.link:SetText("show on map")
+    r.link:SetPoint("RIGHT", -r.right, 0)
+    r.link:SetJustifyH("RIGHT")
+    RankClicks(r)
     return r
 end
 
@@ -663,7 +698,8 @@ function Road.PaintRankStop(r, line, rank, rankIndex, rankAt, skill)
     if Professions.RankFrom then what, about, who = Professions.RankFrom(line, rank.next) end
     local trainer = who or (not what and ns.Trainers and ns.Trainers.Nearest("skill" .. line, rankIndex + 1, rankAt)) or nil
     r.trainer = trainer
-    r.level:SetText(rankAt)
+    -- The slim line says where in the skills' own words ("at 50"); a stop's sign holds the number alone.
+    r.level:SetText(r.slim and ("at %d"):format(rankAt) or rankAt)
     local doing = what or (rank.next and ("train " .. rank.next)) or ""
     r.title:SetText(doing:sub(1, 1):upper() .. doing:sub(2) .. (skill >= rankAt and " now" or ""))
     local parts = {}
@@ -675,6 +711,8 @@ function Road.PaintRankStop(r, line, rank, rankIndex, rankAt, skill)
     local words = table.concat(parts, " · ")
     if r.across then
         r.sub:SetText(words)
+    elseif r.slim then
+        Fit(r.sub, words, r.width - r.craftX - Style.Wide(r.title, 110) - 8 - (trainer and (84 + r.right) or 0))
     else
         Fit(r.sub, words, r.width - (Road.SIGN + 12) - Style.Wide(r.title, 110) - 8 - (trainer and 84 or 0))
     end

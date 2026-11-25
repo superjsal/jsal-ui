@@ -417,7 +417,7 @@ end
 -- nothing of it is made at all. Both roads are priced whatever "Price the
 -- road" says, and neither moves the Professions page's road.
 ---------------------------------------------------------------------------
-local L = { kept = {}, rows = {}, chips = {}, fit = 0, top = 0 }
+local L = { kept = {}, rows = {}, chips = {}, room = 0, top = 0 }
 P.level = L
 
 local function LevelOn()
@@ -771,25 +771,52 @@ local function PaintStep(r, step, list, line)
     if Style.Retip then Style.Retip(r) end
 end
 
--- The rows on screen, from where the wheel has the list, and the gold button under them.
+-- The list's items are the road's steps with, where a rank is ahead, the line where it's trained
+-- among them (the `L.rankSlot`th). The kth item: "rank", or a step and its place on the road.
+local function Item(k)
+    local at = L.rankSlot
+    if at and k == at then return "rank" end
+    local i = (at and k > at) and k - 1 or k
+    return L.road and L.road[i], i
+end
+
+local function Tall(k)
+    return k == L.rankSlot and ns.Road.LINE_H or STEP_H
+end
+
+-- The rows on screen, from where the wheel has the list, and the gold button under them. The wheel
+-- moves an item a notch, the rank's line one of them; it stops where the last items fill the room.
 function L.PaintRows()
     local road, marks = L.road or {}, L.marks or {}
-    L.offset = math.max(0, math.min(L.offset or 0, #road - L.fit))
-    local shown = 0
-    for slot = 1, math.max(L.fit, #L.rows) do
-        local i = L.offset + slot
-        local step = slot <= L.fit and road[i]
-        if step then
-            local r = StepRow(slot)
-            r:ClearAllPoints()
-            r:SetPoint("TOPLEFT", L.view, "TOPLEFT", 0, -(L.top + (slot - 1) * STEP_H))
-            PaintStep(r, step, marks[i] or {}, L.line)
-            r:Show()
-            shown = slot
-        elseif L.rows[slot] then
-            L.rows[slot]:Hide()
-        end
+    local count = #road + (L.rankSlot and 1 or 0)
+    local last, used = count, 0
+    while last > 0 and (used == 0 or used + Tall(last) <= L.room) do
+        used = used + Tall(last)
+        last = last - 1
     end
+    L.offset = math.max(0, math.min(L.offset or 0, last))
+    local y, n, ranked = 0, 0, false
+    for k = L.offset + 1, count do
+        local h = Tall(k)
+        if y > 0 and y + h > L.room then break end
+        local item, i = Item(k)
+        if item == "rank" then
+            L.rank:ClearAllPoints()
+            L.rank:SetPoint("TOPLEFT", L.view, "TOPLEFT", 0, -(L.top + y))
+            L.rank:Show()
+            ranked = true
+        elseif item then
+            n = n + 1
+            local r = StepRow(n)
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", L.view, "TOPLEFT", 0, -(L.top + y))
+            PaintStep(r, item, marks[i] or {}, L.line)
+            r:Show()
+        end
+        y = y + h
+    end
+    for slot = n + 1, #L.rows do L.rows[slot]:Hide() end
+    if L.rank and not ranked then L.rank:Hide() end
     local crafting = {}
     for _, step in ipairs(road) do
         if not step.recipe.vein then crafting[#crafting + 1] = step end
@@ -797,7 +824,7 @@ function L.PaintRows()
     local shop = ns.Shopping ~= nil and ns.Shopping.running == true and #crafting > 0
     L.addRoad:SetShown(shop)
     L.addRoad:ClearAllPoints()
-    L.addRoad:SetPoint("TOPRIGHT", L.view, "TOPLEFT", P.width - 8, -(L.top + shown * STEP_H + 17))
+    L.addRoad:SetPoint("TOPRIGHT", L.view, "TOPLEFT", P.width - 8, -(L.top + y + 17))
     L.addRoad:SetScript("OnClick", Guard(function() ns.Shopping.TopUp(crafting) end))
     if shop then ns.Shopping.Track(L.addRoad, crafting) end
 end
@@ -870,6 +897,29 @@ function L.Build()
     L.empty = Style.Text(view, 13, "muted")
     L.empty:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -CARDS_Y)
     L.empty:SetWidth(width)
+    -- Where the next rank is trained: a slim line among the steps, in their columns, "show on map"
+    -- over the +.
+    L.rank = ns.Road.RankLine(view, width, AT_CRAFT, 22)
+    L.rank:EnableMouseWheel(true)
+    L.rank:SetScript("OnMouseWheel", Guard(function(_, delta) L.Wheel(delta) end))
+    L.rank:Hide()
+end
+
+-- Paints the line where the next rank is trained with the road's own words, and says where it goes
+-- among the steps: before the first from its skill, first once you're at it, last where the road
+-- stops short of it. Nil with no rank ahead.
+local function RankAhead(picked, rankAt, road)
+    local Prof = ns.Professions
+    local rank = Prof.Rank(picked.cap)
+    if not (rankAt and rank.next) then return nil end
+    local index = 1
+    for i, r in ipairs(Prof.RANKS) do if r == rank then index = i end end
+    ns.Road.PaintRankStop(L.rank, picked.line, rank, index, rankAt, picked.skill)
+    if picked.skill >= rankAt then return 1 end
+    for i, step in ipairs(road) do
+        if step.from >= rankAt then return i end
+    end
+    return #road + 1
 end
 
 -- The heads of the columns, `y` down, and the rule under them.
@@ -942,7 +992,7 @@ function L.Paint()
     for _, region in ipairs({ L.cheapCard, L.sellCard, L.rule, L.addRoad, L.empty }) do region:Hide() end
     for _, t in ipairs(L.notes) do t:Hide() end
     for _, h in ipairs(L.heads) do h:Hide() end
-    L.road, L.marks = nil, nil
+    L.road, L.marks, L.rankSlot = nil, nil, nil
     local cut = math.floor(ns.ItemPrices.CUT * 100 + 0.5)
     P.about.note = ("Both roads run from your skill to the cap with the recipes you know, at what their materials cost you. "
         .. "A craft counts at its auction price less the %d%% cut for the first %d of each item, the rest at what a vendor pays; "
@@ -960,6 +1010,11 @@ function L.Paint()
         P.title:SetText(("%s is at %d, its cap"):format(picked.name, picked.skill))
         P.sub:SetText(rank.next and ("Nothing left to level until you learn %s."):format(rank.next)
             or "Nothing left to level: that's as far as it goes.")
+        -- The rank to learn, alone where the cards would be.
+        L.top = CARDS_Y
+        L.room = P.height - FOOT_H - 48 - L.top
+        L.road = {}
+        L.rankSlot = RankAhead(picked, ns.Professions.At(picked.line, rank), L.road)
         L.PaintRows()
         return
     end
@@ -1006,8 +1061,9 @@ function L.Paint()
     local heads = HEADS_Y + (y - NOTE_Y)
     PlaceHeads(heads)
     L.top = heads + 29
-    L.fit = math.max(1, math.floor((P.height - FOOT_H - 48 - L.top) / STEP_H))
+    L.room = P.height - FOOT_H - 48 - L.top
     L.road, L.marks = o.road, o.marks
+    L.rankSlot = RankAhead(picked, o.rankAt, o.road)
     L.PaintRows()
 end
 
