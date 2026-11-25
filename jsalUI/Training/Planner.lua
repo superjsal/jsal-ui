@@ -666,8 +666,9 @@ Window.Page("training", function(page)
         return s
     end
 
-    -- A visit's cost in words: the sum of what isn't skipped or free, "?"
-    -- where a price hasn't been seen, nothing where there's nothing to pay.
+    -- A visit's cost in words: the sum of what isn't skipped or free, "from"
+    -- before it where a price hasn't been seen (the sum is only part of it), "?"
+    -- where none has, nothing where there's nothing to pay.
     -- `round`: to the silver, for under a sign on the road, where copper is
     -- only three more things to read.
     local function StopCost(spells, round)
@@ -678,7 +679,8 @@ Window.Page("training", function(page)
             end
         end
         if round and sum >= 100 then sum = sum - sum % 100 end
-        return sum > 0 and Compat.Money(sum) or (missing and "|cff9a9688?|r" or "")
+        if sum > 0 then return (missing and "from " or "") .. Compat.Money(sum) end
+        return missing and "|cff9a9688?|r" or ""
     end
 
     -- A pet ability's picture: its tooltip's lines (PetLines), dimmed when it waits on the
@@ -727,7 +729,7 @@ Window.Page("training", function(page)
             end
             local exact = StopCost(list)
             s.sign.title = (first and "Your next visit: level " or "Level ") .. stop
-            s.sign.line = ("%d spell%s"):format(count, count == 1 and "" or "s") .. (exact ~= "" and (" for " .. exact) or "")
+            s.sign.line = ("%d spell%s"):format(count, count == 1 and "" or "s") .. (exact == "" and "" or (exact:find("^from ") and (" " .. exact) or (" for " .. exact)))
             Glyphs(list, x + (STOP_W - GLYPHS_W) / 2, SIGN + 8 + 16 + 8, GLYPHS_W, "glyphs")
         end
         for _, pool in ipairs({ "stops", "glyphs" }) do
@@ -1083,7 +1085,9 @@ Window.Page("training", function(page)
 
         -- The sums: this visit, and what's left after it or how much short.
         ui.visitCost:SetText(cost > 0 and Compat.Money(cost) or (unknown > 0 and "?" or "Nothing"))
-        ui.spareLabel:SetText(short and "Short by" or "Left after")
+        -- With a price unseen, the sum is the least it comes to: so short by at least, left at most.
+        local partial = unknown > 0
+        ui.spareLabel:SetText(short and (partial and "Short by at least" or "Short by") or (partial and "Left after, at most" or "Left after"))
         ui.spareText:SetText(Compat.Money(math.abs(money - cost)))
         ui.spareText:SetTextColor(Style.Color(short and "red" or "green"))
         ui.spareLabel:SetShown(cost > 0)
