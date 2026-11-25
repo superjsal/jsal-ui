@@ -6,7 +6,8 @@ teaches (matched by name inside its profession, as build_professions.py does). T
 players opened on Forever who sells a pattern Wowhead's pages don't give them, from EG Link
 (data/vendors/eglink-vendors.json: data from Efficient Games, https://efficient.games, CC BY 4.0),
 matched by the pattern's item ID. Wowhead's vendor pages miss many of a side's sellers, and a
-pattern sold on both sides read as one side's only.
+pattern sold on both sides read as one side's only. The faction a vendor's standing is with is the
+pattern item's own, from the game's ItemSparse table (MinFactionID).
 
 Run: python -I tools/build_recipe_sources.py
 """
@@ -38,6 +39,12 @@ HORDE_MAPS = {1454, 1456, 1458, 1411, 1412, 1420, 1421, 1413}
 # same and honored a tenth less.
 STANDING_SHARE = {"4": 1.0, "5": 1.0, "6": 0.9}
 OUT = ROOT / "jsalUI" / "Professions" / "RecipeSources.lua"
+SPARSE = ROOT / "data" / "professions" / "ItemSparse.csv"
+# The factions whose standing a pattern's vendor asks, by the game's ID, in English: the addon asks the game for
+# the name in the player's language and falls back on these. Read on Wowhead's Forever faction links
+# (25 Nov 2026); the game's tables here carry the ID but not the name.
+FACTION_NAMES = {59: "Thorium Brotherhood", 270: "Zandalar Tribe", 529: "Argent Dawn", 576: "Timbermaw Hold",
+                 609: "Cenarion Circle", 2740: "Kirin Tor", 2758: "Nightclaw Druids", 2787: "Earthen Ring"}
 
 LINES = {"alchemy": 171, "blacksmithing": 164, "enchanting": 333, "engineering": 202, "leatherworking": 165,
          "tailoring": 197, "cooking": 185, "first-aid": 129}
@@ -127,8 +134,15 @@ def eglink_sellers(items, known, sellers):
     return added, npcs
 
 
+def item_factions():
+    """Each item a standing with a faction is needed for: {item: faction ID}, from ItemSparse."""
+    with open(SPARSE, newline="", encoding="utf-8") as f:
+        return {int(r["ID"]): int(r["MinFactionID"]) for r in csv.DictReader(f) if int(r["MinFactionID"] or 0) > 0}
+
+
 def main():
     data = json.loads(SRC.read_text(encoding="utf-8"))
+    faction_of = item_factions()
     names = {int(r["ID"]): r["Name_lang"] for r in rows("SpellName")}
     by_name = {}
     for r in rows("SkillLineAbility"):
@@ -171,6 +185,9 @@ def main():
                 least = min(for_coin) if for_coin else 1
                 if least:
                     entry["n"] = least
+                # The faction that standing is with: the pattern item's own.
+                if least >= 4 and faction_of.get(item):
+                    entry["f"] = faction_of[item]
             vendor_ids = {npc_id for npc_id, _ in vendors}
             for n, kind, ident, zone, category in more:
                 if kind == 5 and n and "q" not in entry:
@@ -224,8 +241,9 @@ def main():
         "    -- A recipe, by its spell: v its vendors (vendor, price in copper, how many",
         "    -- in stock or 0 for always), n what the easiest of them asks besides coin (a",
         "    -- standing, 4 friendly to 7 exalted, or 1 for another currency; none when coin",
-        "    -- is enough), q its quest, zone and side, d the one mob or chest",
-        "    -- that drops it and its zone, w when it drops from many.",
+        "    -- is enough), f the faction that standing is with (factions, below), q its",
+        "    -- quest, zone and side, d the one mob or chest that drops it and its zone, w",
+        "    -- when it drops from many.",
         "    recipes = {",
     ]
     for spell in sorted(recipes):
@@ -234,6 +252,8 @@ def main():
             parts.append("v = { " + ", ".join(str(x) for x in entry["v"]) + " }")
         if "n" in entry:
             parts.append(f"n = {entry['n']}")
+        if "f" in entry:
+            parts.append(f"f = {entry['f']}")
         if "q" in entry:
             parts.append(f"q = {{ {lua_string(entry['q'][0])}, {entry['q'][1]}, {entry['q'][2]} }}")
         if "d" in entry:
@@ -241,11 +261,24 @@ def main():
         if "w" in entry:
             parts.append("w = true")
         lines.append(f"        [{spell}] = {{ " + ", ".join(parts) + " },")
+    used_factions = sorted({entry["f"] for entry in recipes.values() if "f" in entry})
+    lines += [
+        "    },",
+        "    -- A faction a standing is with, by the game's ID: its English name, for when the",
+        "    -- game gives none.",
+        "    factions = {",
+    ]
+    for faction in used_factions:
+        if faction not in FACTION_NAMES:
+            print(f"  no name for faction {faction}: add it to FACTION_NAMES")
+            continue
+        lines.append(f"        [{faction}] = {lua_string(FACTION_NAMES[faction])},")
     lines += ["    },", "}", ""]
     OUT.write_text("\n".join(lines), encoding="utf-8", newline="\n")
     print(f"-> {OUT.relative_to(ROOT)} ({OUT.stat().st_size // 1024} KB)")
     print(f"  {len(recipes)} recipes, {len(used)} vendors; {unmatched} list items matched no recipe")
     print("  " + ", ".join(f"{k} {v}" for k, v in counts.items()))
+    print(f"  {sum(1 for e in recipes.values() if 'f' in e)} recipes with a faction, {len(used_factions)} factions")
 
 
 if __name__ == "__main__":

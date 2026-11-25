@@ -727,13 +727,10 @@ function Road.GetLine(parent, width, craftX, right)
     return r
 end
 
--- The standing a vendor asks for, by the data's number for it. Which faction's it is isn't in the data,
--- so the line names the standing alone.
-local STANDING = { [4] = "Friendly", [5] = "Honored", [6] = "Revered", [7] = "Exalted" }
-
 -- Paints the line for a step whose pattern is got before it (its `pattern`: the copper it's counted at, or
 -- false where no price is known): from a vendor of your side, by name, with the zone, the standing it
--- asks and the price; else at the auction house, a world drop or a mob's, at the price last seen there.
+-- asks and with whom (RecipeSourceText.Standing) and the price; else at the auction house, a world drop or
+-- a mob's, at the price last seen there.
 function Road.PaintGetLine(r, step)
     local recipe = step.recipe
     local sources = ns.RecipeSourceText
@@ -747,8 +744,8 @@ function Road.PaintGetLine(r, step)
     if v then
         title = "Buy the pattern from " .. v.name
         parts[#parts + 1] = sources.Area and sources.Area(v.area) or nil
-        local standing = entry and entry.n and STANDING[entry.n]
-        if standing then parts[#parts + 1] = "needs " .. standing end
+        local standing = sources.Standing and sources.Standing(recipe.spell)
+        if standing then parts[#parts + 1] = standing end
         if v.stock and v.stock > 0 then parts[#parts + 1] = "limited stock" end
         if cost then parts[#parts + 1] = Compat.Money(cost) end
     else

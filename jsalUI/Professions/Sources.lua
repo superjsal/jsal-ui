@@ -34,6 +34,31 @@ end
 
 local function OtherSide(faction) return OTHER[SIDE[faction]] or "other side" end
 
+-- The standing a vendor asks for, by the data's number for it.
+local STANDING = { [4] = "Friendly", [5] = "Honored", [6] = "Revered", [7] = "Exalted" }
+
+-- A faction's name by its ID: the game's, in the player's language, else the English one the data keeps.
+function Sources.FactionName(id)
+    if not id then return nil end
+    local get = C_Reputation and C_Reputation.GetFactionDataByID
+    local info = get and get(id)
+    local name = type(info) == "table" and info.name or nil
+    if type(name) == "string" and name ~= "" then return name end
+    local data = Data()
+    return data and data.factions and data.factions[id] or nil
+end
+
+-- What the easiest vendor of a recipe asks besides coin, in a few words: "needs Honored with Cenarion
+-- Circle", or the standing alone where the faction isn't known. Nil for coin alone, or another currency.
+function Sources.Standing(spell)
+    local data = Data()
+    local entry = data and data.recipes[spell]
+    local standing = entry and entry.n and STANDING[entry.n]
+    if not standing then return nil end
+    local faction = Sources.FactionName(entry.f)
+    return faction and ("needs %s with %s"):format(standing, faction) or ("needs " .. standing)
+end
+
 -- The vendors that sell a recipe to your side, the ones that never run out
 -- first and then the cheapest, and how many sell it only to the other side.
 function Sources.Vendors(spell, faction)
