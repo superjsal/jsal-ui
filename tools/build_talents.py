@@ -59,12 +59,23 @@ def on_grid(members, nodes, step, top, bottom):
 
 
 def read_corrections(path=CORRECTIONS):
-    """The confirmed hotfix corrections (hotfix_corrections.json), or none when there's no file."""
+    """The confirmed hotfix corrections (hotfix_corrections.json). The file must be there and read: without it the
+    build would quietly put the hotfixed talents back as the tables have them, so a missing or unreadable file
+    stops the build. A file whose list is empty is fine."""
+    path = pathlib.Path(path)
     try:
-        text = pathlib.Path(path).read_text(encoding="utf-8")
+        corrections = json.loads(path.read_text(encoding="utf-8"))["corrections"]
+        if not isinstance(corrections, list):
+            raise ValueError('"corrections" is not a list')
+        for c in corrections:
+            if not isinstance(c, dict) or "node" not in c or not c.get("confirmed"):
+                raise ValueError("an entry has no node or doesn't say how it was confirmed")
     except FileNotFoundError:
-        return []
-    return json.loads(text)["corrections"]
+        raise SystemExit(f"build_talents: {path} is missing. It holds the talent hotfixes the tables don't carry; "
+                         "restore it (an empty \"corrections\" list if there are none).")
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        raise SystemExit(f"build_talents: {path} can't be read ({e.__class__.__name__}: {e}); fix it before building.")
+    return corrections
 
 
 def correct(corrections, tables):
