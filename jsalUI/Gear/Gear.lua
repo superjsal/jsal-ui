@@ -543,10 +543,13 @@ end
 -- one only a raid drops (`raid`): Run next near your level sends you to
 -- dungeons alone, and the slot would have nothing there. Nor a craft that binds when made, of a
 -- profession you don't have (`cant`): you can't wear it, so it's left in the list, not named best.
+-- Nor one that asks a standing or a PvP rank you don't have (`unmet`): it stays in the list, marked.
+-- What reads this (the slot's line, how many slots can be better, Run next) never names such a piece.
 function Gear.Top(plan, skip)
     local top
     for _, o in ipairs(plan and plan.options or {}) do
-        if o.better and not o.unknown and not o.raid and not o.cant and o.id ~= skip and (not top or (o.share or 0) > (top.share or 0)) then top = o end
+        if o.better and not o.unknown and not o.raid and not o.cant and not o.unmet and o.id ~= skip
+            and (not top or (o.share or 0) > (top.share or 0)) then top = o end
     end
     return top
 end
@@ -937,10 +940,228 @@ function Gear.InRaids(e)
 end
 
 -- Whether a piece is one you can't get, as the goal reads it (Goal.CanGet): a craft that binds
--- when made, of a profession you don't have.
+-- when made, of a profession you don't have, or a piece that asks a standing or a PvP rank you
+-- don't have (Gear.OutOfReach, below).
 function Gear.CantGet(e)
     local Goal = ns.GearGoal
     return Goal and Goal.CanGet and not Goal.CanGet(e) or false
+end
+
+---------------------------------------------------------------------------
+-- What a bought piece asks of you besides coin, and whether you have it: a standing with a
+-- faction, or a PvP rank (GearData's `standing`, `rank` and `seal`). Every name is the game's, in
+-- your language: the faction's from its ID, the standing's and the rank's from the game's own words.
+---------------------------------------------------------------------------
+-- A piece's asks by its ID, read once: `faction` and `standing` (the standing as the game numbers
+-- it, 3 Neutral to 7 Exalted), `rank` (1 to 14), and for an honor vendor's epic upgrade `seal`, the
+-- seal it takes, whose rank it has. Nil for a piece that asks nothing.
+local requires
+function Gear.Requires(id)
+    local data = ns.GearData
+    if not (requires and requires.from == data) then
+        requires = { from = data, by = {} }
+        local by = requires.by
+        for item, faction, standing in ((data and data.standing) or ""):gmatch("(%d+):(%d+):(%d+)") do
+            by[tonumber(item)] = { faction = tonumber(faction), standing = tonumber(standing) }
+        end
+        for item, rank in ((data and data.rank) or ""):gmatch("(%d+):(%d+)") do
+            local need = by[tonumber(item)] or {}
+            need.rank = tonumber(rank)
+            by[tonumber(item)] = need
+        end
+        for item, seal in ((data and data.seal) or ""):gmatch("(%d+):(%d+)") do
+            local need = by[tonumber(item)]
+            if need then need.seal = tonumber(seal) end
+        end
+    end
+    return id and requires.by[id] or nil
+end
+
+-- Where you stand, read from the game when first asked and kept until its events say it may have
+-- changed (Gear.StandingMoved), so nothing is asked of the game while a page paints. `factions` by
+-- ID, each { reaction (1 Hated to 8 Exalted, as the game counts), name }; `rank` your PvP rank, the
+-- higher of the one you hold and the highest you've reached (0 for none). False where the game has
+-- no way to ask: nothing is judged on that, and a piece reads as it did before.
+local stand = { factions = {} }
+-- Forever's PvP rank is a renown track of a faction of its own (the game's PVP_RANK_POINTS_FACTION_ID),
+-- and its words are numbered from Rank_1 in the game's list of ranks: a piece's rank 1 is that one.
+local PVP_RANK_FACTION = 2800
+local RANK_1 = (Enum and Enum.PvPRanks and Enum.PvPRanks.Rank_1) or 5
+-- The standing of a faction you've never met, as you'd start with most: Neutral.
+local NEUTRAL = 4
+local function Plain(v)
+    local C = ns.Compat
+    if C and C.Plain then return C.Plain(v) end
+    return v
+end
+local function ReadFaction(id)
+    local get = C_Reputation and C_Reputation.GetFactionDataByID
+    if not get then return false end
+    local ok, data = pcall(get, id)
+    data = ok and type(data) == "table" and data or nil
+    local reaction = data and tonumber(Plain(data.reaction)) or nil
+    local name = data and Plain(data.name) or nil
+    -- A faction you've never met: the game may give nothing for it, or nothing to stand on.
+    if not reaction or reaction < 1 then reaction = NEUTRAL end
+    return { reaction = reaction, name = type(name) == "string" and name ~= "" and name or nil }
+end
+local function ReadRank()
+    local life = GetPVPLifetimeStats
+    local renown = C_MajorFactions and C_MajorFactions.GetMajorFactionProgressionInfo
+    if not (life or renown) then return false end
+    local most = 0
+    if life then
+        local ok, _, highest = pcall(life)
+        highest = ok and tonumber(Plain(highest)) or nil
+        if highest and highest >= RANK_1 then most = highest - RANK_1 + 1 end
+    end
+    if renown then
+        local ok, info = pcall(renown, PVP_RANK_FACTION)
+        local now = ok and type(info) == "table" and tonumber(Plain(info.renownLevel)) or nil
+        if now and now > most then most = now end
+    end
+    return most
+end
+local heardStand
+local function Listen()
+    if heardStand or not CreateFrame then return end
+    heardStand = CreateFrame("Frame")
+    for _, event in ipairs({ "UPDATE_FACTION", "PLAYER_PVP_RANK_CHANGED", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED" }) do
+        pcall(heardStand.RegisterEvent, heardStand, event)
+    end
+    heardStand:SetScript("OnEvent", Guard(function() Gear.StandingMoved() end))
+end
+local function Faction(id)
+    if stand.factions[id] == nil then
+        Listen()
+        stand.factions[id] = ReadFaction(id)
+    end
+    return stand.factions[id] or nil
+end
+local function Rank()
+    if stand.rank == nil then
+        Listen()
+        stand.rank = ReadRank()
+    end
+    return stand.rank or nil
+end
+
+-- The game says a standing or your rank may have moved (UPDATE_FACTION comes with every bit of
+-- reputation): a second later the factions read so far and the rank are read again, and only a
+-- change makes the plans again. `now`: at once, saying whether anything changed.
+local looking = false
+local function Look()
+    looking = false
+    local changed = false
+    for id, was in pairs(stand.factions) do
+        local now = ReadFaction(id)
+        if (now and now.reaction) ~= (was and was.reaction) or (now and now.name) ~= (was and was.name) then changed = true end
+        stand.factions[id] = now
+    end
+    if stand.rank ~= nil then
+        local now = ReadRank()
+        if now ~= stand.rank then stand.rank, changed = now, true end
+    end
+    if changed then
+        Gear.PlansChanged()
+        if ns.Window and ns.Window.Refresh then ns.Window.Refresh() end
+    end
+    return changed
+end
+function Gear.StandingMoved(now)
+    if now then return Look() end
+    if looking then return end
+    looking = true
+    local C = ns.Compat
+    if C and C.After then C.After(1, Look) else Look() end
+end
+
+-- The game's own words, in your language and your character's form of them: a standing's
+-- ("FACTION_STANDING_LABEL6", Honored) and a PvP rank's ("PVP_RANK_8_1"). Kept once read; nil where
+-- the game has none. The English standings are for that alone.
+local said = {}
+local STANDING_WORDS = { "Hated", "Hostile", "Unfriendly", "Neutral", "Friendly", "Honored", "Revered", "Exalted" }
+local function GameWord(key)
+    if said[key] == nil then
+        local word
+        if GetText then
+            local ok, text = pcall(GetText, key, UnitSex and UnitSex("player") or 2)
+            if ok and type(text) == "string" and text ~= "" then word = text end
+        end
+        if not word and type(_G[key]) == "string" and _G[key] ~= "" then word = _G[key] end
+        said[key] = word or false
+    end
+    return said[key] or nil
+end
+local function StandingWord(reaction)
+    return GameWord("FACTION_STANDING_LABEL" .. reaction) or STANDING_WORDS[reaction] or tostring(reaction)
+end
+-- A rank's word as your side says it, else its number.
+local function RankWord(rank)
+    local alliance = ns.Compat and ns.Compat.Faction and ns.Compat.Faction() == "Alliance"
+    return GameWord("PVP_RANK_" .. (RANK_1 + rank - 1) .. "_" .. (alliance and 1 or 0)) or tostring(rank)
+end
+
+-- Whether you have each part of what a piece asks: the standing, then the rank; nil for a part it
+-- doesn't ask, or the game can't say.
+local function Has(need)
+    local hasStanding, hasRank
+    if need.faction then
+        local f = Faction(need.faction)
+        if f then hasStanding = f.reaction - 1 >= need.standing end
+    end
+    if need.rank then
+        local rank = Rank()
+        if rank then hasRank = rank >= need.rank end
+    end
+    return hasStanding, hasRank
+end
+
+-- Whether a piece (an entry, or its ID) asks a standing or a PvP rank the game says you don't have:
+-- one you can't get now. False for one that asks nothing, or where the game can't say.
+function Gear.OutOfReach(e)
+    local need = Gear.Requires(type(e) == "table" and e.id or e)
+    if not need then return false end
+    local hasStanding, hasRank = Has(need)
+    return hasStanding == false or hasRank == false
+end
+
+-- What a piece asks, as its line in the Gear plan says it, and whether you have it: "Honored with
+-- Silverwing Sentinels", true; "Honored with Stormpike Guard", false (the line puts "Needs" before
+-- it); "PvP rank Master Sergeant". The part you don't have, where there's one; a faction the game
+-- gives no name for, its standing alone. Nil for a piece that asks nothing.
+function Gear.NeedText(id)
+    local need = Gear.Requires(id)
+    if not need then return nil end
+    local hasStanding, hasRank = Has(need)
+    local standing, rank
+    if need.faction then
+        local f = Faction(need.faction)
+        local word = StandingWord(need.standing + 1)
+        standing = (f and f.name) and (word .. " with " .. f.name) or word
+    end
+    if need.rank then rank = "PvP rank " .. RankWord(need.rank) end
+    if hasRank == false and hasStanding ~= false then return rank, false end
+    if standing then return standing, hasStanding ~= false end
+    return rank, hasRank ~= false
+end
+
+-- Where you stand against what a piece asks, for its tooltip, when you don't have it: "Not yet:
+-- you're Friendly with Stormpike Guard", "Not yet: your highest PvP rank is Sergeant", "Not yet: you
+-- have no PvP rank". Nil when you have it, it asks nothing, or the game can't say.
+function Gear.StandText(id)
+    local need = Gear.Requires(id)
+    if not need then return nil end
+    local hasStanding, hasRank = Has(need)
+    if hasStanding == false then
+        local f = Faction(need.faction)
+        return "Not yet: you're " .. StandingWord(f.reaction) .. (f.name and (" with " .. f.name) or "")
+    end
+    if hasRank == false then
+        local rank = Rank()
+        return rank > 0 and ("Not yet: your highest PvP rank is " .. RankWord(rank)) or "Not yet: you have no PvP rank"
+    end
+    return nil
 end
 
 function Gear.Candidates(slot, level, classFile, classID, side)
@@ -1418,6 +1639,10 @@ function Gear.Plan(slot, spec, only)
         -- One in your bags is had already, wherever it drops.
         o.raid = not o.held and Gear.InRaids(o) or nil
         o.cant = not o.held and Gear.CantGet(o) or nil
+        -- What it asks (a standing, a PvP rank), in the words its line says, and whether that's out of
+        -- your reach now: such a piece stays in the list, marked, after all you can get (`unmet`).
+        o.need, o.needMet = Gear.NeedText(o.id)
+        o.unmet = not o.held and Gear.OutOfReach(o) or nil
         anyMain = anyMain or Main(o.stats)
         o.share = (total > 0 and o.score > worn.score + 0.01) and (o.score - worn.score) / total or nil
     end
@@ -1474,6 +1699,8 @@ function Gear.Plan(slot, spec, only)
         if a.starred ~= b.starred then return a.starred end
         -- A piece in your bags comes next: nothing is nearer.
         if (a.held or false) ~= (b.held or false) then return a.held == true end
+        -- One that asks a standing or a PvP rank you don't have comes after everything you can get.
+        if (a.unmet or false) ~= (b.unmet or false) then return not a.unmet end
         if Later(a) ~= Later(b) then return not Later(a) end
         if a.score ~= b.score then return a.score > b.score end
         return a.id < b.id

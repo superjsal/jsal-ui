@@ -190,7 +190,8 @@ end
 
 -- The Gear plan's lines in jsal.ui's section of an item's tooltip: how much
 -- better it is than what you wear (or, muted, that all it gains is stats
--- your spec doesn't count), then the gold lines of a starred one. On
+-- your spec doesn't count), then where you stand when it asks a standing or a
+-- PvP rank you don't have yet, then the gold lines of a starred one. On
 -- the quest reward with the crown, the same line in gold with the crown (the
 -- arrow until a restart brings the crown's picture), as the best of the
 -- rewards: the section says it once, with nothing added below.
@@ -213,6 +214,12 @@ function Gear.TooltipLines(lines, id, tooltip)
             local r, g, b = ns.Style.Color("muted")
             lines:AddLine(uncounted, r, g, b)
         end
+    end
+    -- The game's own line above already says what it asks ("Requires Stormpike Guard - Honored").
+    local stand = Gear.StandText and Gear.StandText(id)
+    if stand then
+        local r, g, b = ns.Style.Color("secondary")
+        lines:AddLine(stand, r, g, b)
     end
     if Gear.Starred()[id] then
         lines:AddLine(Gear.STAR .. " Starred in your gear plan", 0.89, 0.69, 0.29)
