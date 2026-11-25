@@ -282,9 +282,9 @@ end
 if Data then setmetatable(Data, { __index = Unpack }) end
 
 -- While a road counts sales, or adds up what its crafts would bring back (Plan sets these): whether it
--- picks by them, what each item it makes sells for (looked up once a road), every material a recipe
--- it could take uses, which it would use up itself rather than sell (a bolt, Heavy Leather, a bar),
--- and how many copies of one item count at the auction price.
+-- picks by them, what each item it makes sells for (looked up once a road), the materials the road
+-- keeps for itself while it picks its steps (`inside`: what a step of it makes and a step of it uses,
+-- a bolt, Heavy Leather, a bar), and how many copies of one item count at the auction price.
 local selling, sales, inside, copies = false, nil, nil, Professions.AUCTION_COPIES
 
 -- What one of an item a recipe makes sells for: the auction price less the house's cut, where one
@@ -321,9 +321,9 @@ end
 
 -- What `crafts` crafts of a recipe bring back on the road, `made` copies of its item counted before
 -- them: the road's first `copies` at the auction price, the rest at a vendor's. Nothing for a recipe
--- that makes no item (an enchant, a vein), one the road uses itself (a material of a recipe it could
--- take, or a tool: a rod), or one that can't be sold. Also how many copies were counted at the
--- auction price, and that price after the cut (false where none beats a vendor's).
+-- that makes no item (an enchant, a vein), one the road keeps for itself while it picks (`inside`), a
+-- tool (a rod), or one that can't be sold. Also how many copies were counted at the auction price, and
+-- that price after the cut (false where none beats a vendor's).
 local function Credit(recipe, made, crafts)
     local item = recipe.item
     if not item or recipe.vein or (inside and inside[item]) or (Data.toolItems and Data.toolItems[item])
@@ -805,8 +805,9 @@ end
 -- never moves the Professions page's road. Counting or adding up, each step also has `spent` (what
 -- its crafts' materials cost, as Crafting profit prices a craft; nil while one has no price), `back`
 -- (what its crafts bring back when sold), `auction` (whether any of that is at the auction price, not
--- only a vendor's), `atAuction` (how many copies are) and `net` (its item's auction price after the
--- cut, false where none beats a vendor's); and a fifth result has the road's `spent` and `back` added
+-- only a vendor's), `atAuction` (how many copies are), `kept` (how many the road's own steps use as a
+-- material, so not sold) and `net` (its item's auction price after the cut, false where none beats a
+-- vendor's); and a fifth result has the road's `spent` and `back` added
 -- up, with `unpriced`, how many steps had no cost.
 function Professions.Plan(line, skill, target, known, breakAt, sell, how)
     how = type(how) == "table" and how or {}
@@ -827,12 +828,11 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
             recipes[#recipes + 1] = recipe
         end
     end
-    if tally then
-        inside = {}
-        for _, recipe in ipairs(recipes) do
-            for _, reagent in ipairs(recipe.reagents) do inside[reagent.item] = true end
-        end
-    end
+    -- Nothing is kept back while the road is first found: a craft counts as sold unless the road
+    -- itself uses it, which is known once the road is (below). Counting every material of every
+    -- recipe it could take as kept left the Rugged Armor Kit unsold, as two recipes nobody's road
+    -- takes use it.
+    if tally then inside = {} end
     -- The step in hand, as the last road had it, until the skill reaches its end: the road
     -- starts on it and keeps it unless another beats it by STAY, the rule a road already keeps
     -- to from one point to the next. So two near-equal steps don't trade places from one look to
@@ -1034,6 +1034,23 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
     -- to less, counting what you have either way, is kept. Only then: finding it twice every
     -- time took twice as long.
     local steps, s, used = Walk(Stock(true))
+    -- Counting sales, a road that sold what it then uses (bolts it makes, then a robe of them) is
+    -- found once more with those materials kept: they come back as a robe, not as bolts sold.
+    if selling then
+        local makes, keep, again = {}, {}, false
+        for _, step in ipairs(steps) do
+            if step.recipe.item then makes[step.recipe.item] = true end
+        end
+        for _, step in ipairs(steps) do
+            for _, reagent in ipairs(step.recipe.reagents) do
+                if makes[reagent.item] then keep[reagent.item], again = true, true end
+            end
+        end
+        if again then
+            inside = keep
+            steps, s, used = Walk(Stock(true))
+        end
+    end
     local back = false
     if used then
         local left = {}
@@ -1078,18 +1095,31 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
     for item, need in pairs(made) do totals[item] = (totals[item] or 0) + need end
     -- Counting sales, or adding them up: each step's two numbers, gold spent on materials and gold
     -- back, and the road's.
+    -- Copies the road's own steps use as a material are kept back (`kept`), as many as they use; the
+    -- rest sell as any craft does.
     local sale
     if tally then
         sale = { spent = 0, back = 0, unpriced = 0 }
-        local counted = {}
+        local counted, uses = {}, {}
+        for _, step in ipairs(steps) do
+            for _, reagent in ipairs(step.recipe.reagents) do
+                uses[reagent.item] = (uses[reagent.item] or 0) + reagent.count * step.crafts
+            end
+        end
+        inside = nil
         local price = ns.CraftProfit and ns.CraftProfit.CraftPrice
         for _, step in ipairs(steps) do
             local recipe = step.recipe
             local cost = price and not recipe.vein and price(recipe) or nil
             step.spent = cost and cost * step.crafts or nil
-            local back, first, net = Credit(recipe, recipe.item and counted[recipe.item] or 0, step.crafts)
+            local each = math.max(1, recipe.makes or 1)
+            local count = step.crafts * each
+            local kept = recipe.item and math.min(count, uses[recipe.item] or 0) or 0
+            if kept > 0 then uses[recipe.item] = uses[recipe.item] - kept end
+            local back, first, net = Credit(recipe, recipe.item and counted[recipe.item] or 0, (count - kept) / each)
             step.back, step.auction, step.atAuction, step.net = math.floor(back + 0.5), first > 0, first, net
-            if recipe.item then counted[recipe.item] = (counted[recipe.item] or 0) + step.crafts * math.max(1, recipe.makes or 1) end
+            step.kept = kept
+            if recipe.item then counted[recipe.item] = (counted[recipe.item] or 0) + count - kept end
             if step.spent then sale.spent = sale.spent + step.spent else sale.unpriced = sale.unpriced + 1 end
             sale.back = sale.back + step.back
         end

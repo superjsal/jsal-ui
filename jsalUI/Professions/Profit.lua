@@ -317,9 +317,12 @@ function CraftProfit:OnEnable()
         for _, event in ipairs(ns.ItemPrices.EVENTS) do pcall(events.RegisterEvent, events, event) end
     end
     pcall(events.RegisterEvent, events, "GET_ITEM_INFO_RECEIVED")
+    -- The Leveling tab's roads count what's in your bags: a change works them out again, the next
+    -- time they're drawn, and now if the tab is on screen (once for a burst of changes).
+    pcall(events.RegisterEvent, events, "BAG_UPDATE_DELAYED")
     events:RegisterEvent("AUCTION_HOUSE_SHOW")
     events:RegisterEvent("AUCTION_HOUSE_CLOSED")
-    local naming = false
+    local naming, bagging = false, false
     events:SetScript("OnEvent", ns.Safe(CraftProfit, function(_, event, arg1)
         arg1 = Compat.Plain(arg1)
         if event == "AUCTION_HOUSE_SHOW" or event == "AUCTION_HOUSE_CLOSED" then
@@ -327,6 +330,16 @@ function CraftProfit:OnEnable()
             CraftProfit.atAuction = event == "AUCTION_HOUSE_SHOW"
             CraftProfit.changes = (CraftProfit.changes or 0) + 1
             if not CraftProfit.atAuction then CraftProfit.WarmSoon(3) end
+        elseif event == "BAG_UPDATE_DELAYED" then
+            CraftProfit.bags = (CraftProfit.bags or 0) + 1
+            local level = ns.CraftProfitPage and ns.CraftProfitPage.level
+            if not bagging and level and level.view and level.view:IsShown() and ns.Window.IsOpen("craftprofit") then
+                bagging = true
+                Compat.After(0.3, ns.Safe(CraftProfit, function()
+                    bagging = false
+                    if level.view:IsShown() and ns.Window.IsOpen("craftprofit") then level.Paint() end
+                end))
+            end
         elseif event == "GET_ITEM_INFO_RECEIVED" then
             -- A name or quality comes a moment after it's first asked for:
             -- paint once for a burst of them.

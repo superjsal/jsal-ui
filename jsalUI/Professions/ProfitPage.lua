@@ -487,7 +487,8 @@ local function RecipeLabel(recipe)
 end
 
 -- Both roads for a profession, worked out once and kept while nothing they're worked out from has
--- changed: the skill and cap, the recipes known, the prices, the number in the box.
+-- changed: the skill and cap, the recipes known, the prices, the number in the box, and what's in
+-- your bags (the road counts what you hold; CraftProfit.bags moves when the game says they changed).
 function L.Roads(p)
     local Prof, prices = ns.Professions, ns.ItemPrices
     local skill, cap, line = p.skill, p.cap, p.line
@@ -507,7 +508,8 @@ function L.Roads(p)
     for _ in pairs(set) do count = count + 1 end
     local copies = Copies()
     local key = table.concat({ skill, cap, tostring(rankAt), seen and "seen" or "trainer", count, prices.seen or 0, prices.scans or 0,
-        tostring(prices.useAuctionator), copies, ns.CraftProfit.changes or 0, tostring(Compat.Faction()), tostring(Prof.Plan) }, ";")
+        tostring(prices.useAuctionator), copies, ns.CraftProfit.changes or 0, ns.CraftProfit.bags or 0, tostring(Compat.Faction()),
+        tostring(Prof.Plan) }, ";")
     local kept = L.kept[line]
     if kept and kept.key == key then return kept end
     local function known(spell) return set[spell] end
@@ -820,7 +822,7 @@ function L.Build()
     for i = 1, 3 do
         local t = Style.Text(view, 13, "muted")
         t:SetWidth(width)
-        t:SetWordWrap(false)
+        t:SetJustifyH("LEFT")
         L.notes[i] = t
     end
     L.heads = {}
@@ -888,7 +890,8 @@ end
 function L.Paint()
     if not L.view then L.Build() end
     L.view:Show()
-    L.box:SetText(tostring(Copies()))
+    -- Not while it's being typed in: a repaint (a bag, a price) would wipe what's typed.
+    if not L.box:HasFocus() then L.box:SetText(tostring(Copies())) end
     local mine = Crafting()
     local picked
     for _, p in ipairs(mine) do if p.line == L.line then picked = p end end
@@ -962,14 +965,16 @@ function L.Paint()
         t:SetPoint("TOPLEFT", L.view, "TOPLEFT", 0, -y)
         t:SetText(words)
         t:Show()
-        y = y + NOTE_H
+        -- A line longer than the page goes on to a second: what's under it moves down.
+        local wide = (t.GetUnboundedStringWidth and t:GetUnboundedStringWidth()) or Style.Wide(t, #words * 7)
+        y = y + NOTE_H * math.max(1, math.ceil(wide / P.width))
     end
     if not o.seen then Note(("Open your %s window once so this uses the recipes you know."):format(picked.name)) end
     if not (cheap.seen or mineSums.seen) then
         Note("No auction prices yet for what you make, so it's all counted at what a vendor pays. Search for your crafts at the auction house and they count.")
     end
     if o.stuck then Note(("Past %d, only patterns you'd have to find give skill."):format(o.stuck)) end
-    local heads = HEADS_Y + n * NOTE_H
+    local heads = HEADS_Y + (y - NOTE_Y)
     PlaceHeads(heads)
     L.top = heads + 29
     L.fit = math.max(1, math.floor((P.height - FOOT_H - 48 - L.top) / STEP_H))
