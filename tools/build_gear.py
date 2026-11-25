@@ -41,6 +41,11 @@ DUNGEON_SHARE below), so a world drop that a few dungeon creatures also drop sta
 others, where there are any, go in GearData's `more`, read only by the Dungeon guide's Trash card.
 Outdoors, or nowhere read, it keeps no place.
 
+A place in one of the guide's dungeons is named as the guide names the dungeon, by Wowhead's zone ID, and
+in Blackrock Spire and Dire Maul, which Wowhead has as one zone each and the guide as a dungeon for each
+wing, by the wing of the creature that drops the piece, by its ID (place_name and WING_NPC below). A boss
+that fights first under another name (build_dungeons.py's FIRST_NAME) is named as the guide's card is.
+
 A shield's own block ("3 Block" on its tooltip) is left out of the game's item stats and its tables,
 so it comes from Wowhead too: data/gear/wowhead-shields.json, read by tools/wowhead/shields.py for
 every shield in the game's Item table, white ones as well. GearData's `block` keeps the ones with
@@ -434,14 +439,143 @@ def checked(spec, out):
         out.setdefault("ITEM_MOD_SPELL_HEALING_DONE_SHORT", out["ITEM_MOD_SPELL_POWER_SHORT"])
 
 
-def where(item, zones):
+# The guide's dungeons that share a Wowhead zone (its LFG IDs, as build_dungeons.py's DUNGEONS).
+LOWER_SPIRE, UPPER_SPIRE, MAUL_EAST, MAUL_WEST, MAUL_NORTH = 31, 43, 33, 35, 37
+# Which wing a creature that isn't a boss is in, by NPC ID: Wowhead puts every one in the one zone, and no list the
+# guide has says. A boss needs no line here: its wing is the one whose boss lists have its pieces (wings() below).
+# A piece of a creature in a zone of wings that is in neither keeps the zone's own name, and the build says so.
+WING_NPC = {
+    LOWER_SPIRE: {
+        # Its rares, and what is summoned there.
+        9596, 9718, 10376,         # Bannok Grimaxe (the Firebrand Legion's champion), Ghok Bashguud (the Bloodaxe's), Crystal Fang
+        9217, 9218, 9219,          # Spirestone Lord Magus, Spirestone Battle Lord, Spirestone Butcher
+        10263,                     # Burning Felguard, brought by the Bloodaxe Summoners
+        16080,                     # Mor Grayhoof, summoned in War Master Voone's room
+        # Its clans and creatures: the Scarshield, Smolderthorn, Spirestone, Firebrand and Bloodaxe, and the spiders.
+        9045, 9097, 9098, 9257, 9258, 9416,          # Scarshield Acolyte, Legionnaire, Spellbinder, Warlock, Raider, Worg
+        9239, 9240, 9241, 9265, 9266, 9267, 9268, 9269,  # Smolderthorn Mystic, Shadow Priest, Headhunter, Shadow Hunter,
+                                                         # Witch Doctor, Axe Thrower, Berserker, Seer
+        9197, 9198, 9199, 9200, 9201, 9216,          # Spirestone Battle Mage, Mystic, Enforcer, Reaver, Ogre Magus, Warlord
+        9259, 9260, 9261, 9262, 9263, 9264,          # Firebrand Grunt, Legionnaire, Darkweaver, Invoker, Dreadweaver, Pyromancer
+        9583, 9692, 9693, 9696, 9716, 9717,          # Bloodaxe Veteran, Raider, Evoker, Worg, Warmonger, Summoner
+        9701, 10177, 10374, 10375,                   # Spire Scorpid, Spire Scarab, Spire Spider, Spire Spiderling
+    },
+    UPPER_SPIRE: {
+        10339,                     # Gyth, Rend's dragon in Rend's fight
+        10264, 10899, 10509,       # Solakar Flamewreath (the Rookery's), Goraluk Anvilcrack, Jed Runewatcher
+        # The Blackhand Legion, the Rage Talon and chromatic dragonkin, the Rookery.
+        9817, 9818, 9819, 10316, 10317, 10318, 10319, 10742, 10762,  # Blackhand Dreadweaver, Summoner, Veteran, Incarcerator,
+                                                                     # Elite, Assassin, Iron Guard, Dragon Handler, Thug
+        9096, 10083, 10366, 10371, 10372,            # Rage Talon Dragonspawn, Flamescale, Dragon Guard, Captain, Fire Tongue
+        10442, 10447, 10814,                         # Chromatic Whelp, Chromatic Dragonspawn, Chromatic Elite Guard
+        10258, 10683,                                # Rookery Guardian, Rookery Hatcher
+    },
+    MAUL_EAST: {16097, 13196},     # Isalien, summoned at Alzzin's; Phase Lasher
+    MAUL_WEST: {11480, 11459},     # Arcane Aberration, by the pylons; Ironbark Protector
+    MAUL_NORTH: {11448},           # Gordok Warlock
+}
+# The same for what is looted from an object, by its object ID.
+WING_OBJECT = {
+    UPPER_SPIRE: {175245},         # Father Flame, in the Rookery
+    MAUL_NORTH: {179564},          # Gordok Tribute, the chest the ogres leave King Gordok's heir
+}
+_wings = None
+
+
+def wings():
+    """What place_name needs, read once: by Wowhead zone, the guide's dungeons there ({LFG ID: name}); by item ID, the
+    guide's dungeons whose boss lists or Trash list have it (jsalUI/Dungeons/DungeonLoot.lua, built by build_dungeons.py,
+    by encounter ID); by NPC and object ID, its wing in a zone of wings; and by Wowhead zone and the name a boss fights
+    under first, the name the guide's card has."""
+    global _wings
+    if _wings is not None:
+        return _wings
+    from build_dungeons import DUNGEONS, FIRST_NAME, NPC_NAME, WOWHEAD_ZONE, dungeon_rows  # noqa: E402
+    from luadata import seq, table_after  # noqa: E402
+    by_zone = {}
+    for lfg, z in WOWHEAD_ZONE.items():
+        by_zone.setdefault(z, {})[lfg] = DUNGEONS[lfg][1]
+    rows = dungeon_rows()
+    wing_of = {e: row[3] for row in rows for _, e, _ in row[7]}
+    lists = {}
+    loot = ROOT / "jsalUI" / "Dungeons" / "DungeonLoot.lua"
+    if loot.exists():
+        text = loot.read_text(encoding="utf-8")
+        for encounter, drops in table_after(text, "ns.DungeonLoot =").items():
+            for drop in seq(drops):
+                lists.setdefault(drop[1], set()).add(wing_of.get(encounter))
+        for lfg, ids in table_after(text, "ns.DungeonTrash =").items():
+            for i in seq(ids):
+                lists.setdefault(i, set()).add(lfg)
+    npc = {n: lfg for lfg, ids in WING_NPC.items() for n in ids}
+    obj = {n: lfg for lfg, ids in WING_OBJECT.items() for n in ids}
+    # A boss's wing: the one whose lists have the pieces Wowhead says it drops (a piece on two wings' lists says nothing).
+    found = {}
+    for item in json.loads((SRC / "wowhead-items.json").read_text(encoding="utf-8"))["items"]:
+        for s in item[11] or []:
+            here = by_zone.get(s[3]) if s and len(s) > 3 else None
+            if s and s[1] == 1 and s[2] and here and len(here) > 1:
+                mine = [lfg for lfg in lists.get(item[0], ()) if lfg in here]
+                if len(mine) == 1:
+                    found.setdefault(s[2], set()).add(mine[0])
+    for n, lfgs in sorted(found.items()):
+        if len(lfgs) > 1 or (n in npc and npc[n] not in lfgs):
+            raise SystemExit(f"NPC {n}'s pieces are on the boss lists of {sorted(lfgs | {npc.get(n)} - {None})}: "
+                             "which wing is it in? (WING_NPC in tools/build_gear.py)")
+        npc[n] = lfgs.pop()
+    renamed = {}
+    for row in rows:
+        for _, e, name in row[7]:
+            if e in FIRST_NAME:
+                renamed[(WOWHEAD_ZONE[row[3]], FIRST_NAME[e])] = NPC_NAME.get(e, name)
+    names = {lfg: d[1] for lfg, d in DUNGEONS.items()}
+    _wings = {"zones": by_zone, "names": names, "lists": lists, "npc": npc, "object": obj, "renamed": renamed}
+    return _wings
+
+
+def place_name(zone, zones, npc=None, obj=None, item=None):
+    """A Wowhead zone's name as a place: one of the guide's dungeons by the guide's name, and in a zone of wings, the
+    wing of the creature (`npc`) or object (`obj`) that drops it, else the wing whose lists have the `item`; anything
+    else by zones.json ("" for none). A creature Wowhead gives no zone for (a boss its dungeon's page doesn't list:
+    tools/wowhead/bosses.py's NPC_ID) is in the one dungeon whose lists have the item, if there is one. And whether it
+    needed a wing it didn't find."""
+    w = wings()
+    if not zone and npc and item is not None:
+        mine = {x for x in w["lists"].get(item, ()) if x in w["names"]}
+        if len(mine) == 1:
+            return w["names"][mine.pop()], False
+    here = w["zones"].get(zone)
+    if here and len(here) == 1:
+        return next(iter(here.values())), False
+    if here:
+        lfg = w["npc"].get(npc) if npc else w["object"].get(obj) if obj else None
+        if lfg is None and item is not None:
+            mine = [x for x in w["lists"].get(item, ()) if x in here]
+            lfg = mine[0] if len(mine) == 1 else None
+        if lfg is not None:
+            return here[lfg], False
+        return zones.get(str(zone), ""), True
+    return (zones.get(str(zone), "") if zone else ""), False
+
+
+def boss_name(zone, name):
+    """A creature's name as the guide's card has it: a boss that fights first under another name, by its card's."""
+    return wings()["renamed"].get((zone, name), name)
+
+
+def where(item, zones, lost=None):
+    """An item's source kind and place. A drop in a zone of wings whose wing isn't known goes in `lost`."""
     sources = item[10] or []
     more = (item[11] or [[]])[0] if item[11] else None
     kind = SOURCE.get(sources[0], "") if sources else ""
     place = ""
     if more:
-        name, mtype, _mid, zone, _c = more
-        zone_name = zones.get(str(zone), "") if zone else ""
+        name, mtype, mid, zone, _c = more
+        zone_name, missing = place_name(zone, zones, mid if mtype == 1 else None, mid if mtype == 2 else None, item[0])
+        if missing and kind == "Drop" and lost is not None:
+            lost.append((item[0], name or "no one named", zone_name))
+        if mtype == 1:
+            name = boss_name(zone, name)
         if kind == "Crafted":
             place = ""
         elif mtype == 5:
@@ -515,20 +649,21 @@ def dungeon_places(read, zones, inside, bosses, levels=None):
         count, outof = npc.get("count") or 0, npc.get("outof") or 0
         rate = count / outof if count > 0 and outof > 0 else 0
         for z in npc.get("zones") or []:
-            if z not in inside or not zones.get(str(z)):
+            name = place_name(z, zones, npc.get("npc"))[0] if z in inside else ""
+            if not name:
                 continue
             boss = is_boss(npc["name"], bosses.get(z, ()))
-            here = best.setdefault(z, {"trash": None, "boss": None})
+            here = best.setdefault(name, {"trash": None, "boss": None, "zone": z})
             key = "boss" if boss else "trash"
             if here[key] is None or rate > here[key][0]:
-                here[key] = (rate, npc["name"])
+                here[key] = (rate, boss_name(z, npc["name"]))
     places = []
-    for z, here in best.items():
-        level = levels.get(z, 999)
+    for name, here in best.items():
+        level = levels.get(here["zone"], 999)
         if here["trash"]:
-            places.append((here["trash"][0], level, zones[str(z)]))
+            places.append((here["trash"][0], level, name))
         else:
-            places.append((here["boss"][0], level, here["boss"][1] + " · " + zones[str(z)]))
+            places.append((here["boss"][0], level, here["boss"][1] + " · " + name))
     places.sort(key=lambda p: (-p[0], p[1], p[2]))
     return [p for _rate, _level, p in places]
 
@@ -536,16 +671,17 @@ def dungeon_places(read, zones, inside, bosses, levels=None):
 def shares(read, zones, inside):
     """How much of an item each dungeon's creatures drop, as shares of all its droppers: by Wowhead's
     drop counts where the page gives any (a creature without one counts 0), else by how many creatures.
-    ({zone ID: share}, the dungeons' share together, "count" or "creatures")."""
+    ({dungeon's place name: share}, the dungeons' share together, "count" or "creatures")."""
     npcs = (read or {}).get("npcs") or []
     by_count = any((n.get("count") or 0) > 0 for n in npcs)
     total, at = 0, {}
     for n in npcs:
         weight = max(n.get("count") or 0, 0) if by_count else 1
         total += weight
-        z = next((z for z in n.get("zones") or [] if z in inside and zones.get(str(z))), None)
-        if z is not None:
-            at[z] = at.get(z, 0) + weight
+        names = (place_name(z, zones, n.get("npc"))[0] for z in n.get("zones") or [] if z in inside)
+        name = next((x for x in names if x), None)
+        if name is not None:
+            at[name] = at.get(name, 0) + weight
     if not total:
         return {}, 0, "creatures"
     each = {z: w / total for z, w in at.items()}
@@ -558,8 +694,7 @@ def placed(read, zones, inside, bosses, levels, set_piece):
     least DUNGEON_SHARE; otherwise none. (places, why)."""
     every = dungeon_places(read, zones, inside, bosses, levels)
     each, inside_share, by = shares(read, zones, inside)
-    why = {"set": set_piece, "share": inside_share, "by": by,
-           "dungeons": {zones[str(z)]: s for z, s in each.items()}}
+    why = {"set": set_piece, "share": inside_share, "by": by, "dungeons": dict(each)}
     if not every:
         why["rule"] = "no dungeon creature"
         return [], why
@@ -569,7 +704,7 @@ def placed(read, zones, inside, bosses, levels, set_piece):
     if inside_share < MOSTLY_IN_DUNGEONS:
         why["rule"] = "mostly elsewhere"
         return [], why
-    keep = {zones[str(z)] for z, s in each.items() if s >= DUNGEON_SHARE}
+    keep = {name for name, s in each.items() if s >= DUNGEON_SHARE}
     places = [p for p in every if p.split(" · ")[-1] in keep]
     why["rule"] = "mostly in dungeons" if places else "no dungeon with a real share"
     return places, why
@@ -697,7 +832,7 @@ def main():
     kinds = {"": 0, "Drop": 1, "Quest": 2, "Vendor": 3, "Crafted": 4, "PvP": 5}
     reagents, raid = craft_reagents(), []
     pct, unique = {}, []
-    block = {}
+    block, lost = {}, []
     if SHIELDS.exists():
         block = {int(i): v for i, v in json.loads(SHIELDS.read_text(encoding="utf-8"))["block"].items() if v}
     for item in sorted(data["items"], key=lambda i: i[0]):
@@ -708,7 +843,7 @@ def main():
             pct[item_id] = short
         if len(item) > 13 and item[13]:
             unique.append(item_id)
-        kind, place = where(item, zones)
+        kind, place = where(item, zones, lost)
         if kind == "Drop" and place == "" and item_id in dungeons_of:
             place, *others = dungeons_of[item_id]
             placed += 1
@@ -809,6 +944,9 @@ def main():
     print(f"{sum(len(v) for v in by_slot.values())} items in {len(rows)} slots, {len(places)} places, {len(quests)} quest rewards, {len(pct)} with a percent, {len(unique)} unique, {len(block)} shields' block ->{OUT.name} ({OUT.stat().st_size // 1024} KB)")
     if dungeons_of:
         print(f"{placed} drops placed in a dungeon from {places_file.name} ({to_boss} on a boss), {len(more)} in more than one")
+    if lost:
+        print(f"{len(lost)} drops in a zone of wings whose wing isn't known (WING_NPC): "
+              + "; ".join(f"{i} from {who} at {at or 'no name'}" for i, who, at in lost))
 
 
 if __name__ == "__main__":
