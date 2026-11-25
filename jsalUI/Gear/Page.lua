@@ -689,6 +689,8 @@ Window.Page("gear", function(page)
     -- for one upgrade at a time and is filled again for another as the list scrolls (FillInView).
     -- `POOL` is the most the view can show, with a part of a row at each end.
     local rows = {}
+    -- A paint was left out while the plan was made again (a star's): the list goes to the top with it.
+    local starMoved
     local POOL = math.ceil(VIEW_H / OPT_H) + 1
     -- An upgrade: its picture, its name with its tag beside it (best for you, wear it now), how
     -- it's got and where under it, the level it needs, what it adds, and a star.
@@ -941,8 +943,8 @@ Window.Page("gear", function(page)
         -- Back to the top for another slot; kept in range otherwise.
         optList:SetHeight(math.max(1, shown * OPT_H))
         local most = math.max(0, shown * OPT_H - viewH)
-        scroll:SetVerticalScroll((chosen ~= paintedSlot or filter.moved) and 0 or math.min(scroll:GetVerticalScroll() or 0, most))
-        paintedSlot, filter.moved = chosen, nil
+        scroll:SetVerticalScroll((chosen ~= paintedSlot or filter.moved or starMoved) and 0 or math.min(scroll:GetVerticalScroll() or 0, most))
+        paintedSlot, filter.moved, starMoved = chosen, nil, nil
         scroll:UpdateScrollChildRect()
         scroll:Place()
         if shown == 0 then
@@ -1053,10 +1055,15 @@ Window.Page("gear", function(page)
             end))
         end
         -- At the right: the picked slot's upgrades, or with none picked where to go for them.
+        -- A star throws the kept plans away, and the picked slot's is made again a frame later
+        -- (Fill): its list on screen meanwhile is left as it is, not blanked; the move to the top
+        -- comes with the new plan. A first open, another slot or a list not shown yet paints as it stands.
+        local stay = chosen and chosen == paintedSlot and list:IsShown() and not filter.moved
+            and plans[chosen].pending and #listed > 0
         list:SetShown(chosen ~= nil)
         runs:SetShown(chosen == nil)
         if chosen then
-            PaintList(plans)
+            if stay then starMoved = true else PaintList(plans) end
         else
             runs:Paint(NearRuns(slotRows, plans), ns.GearGoal.BEFORE, nil)
         end
