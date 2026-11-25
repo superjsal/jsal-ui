@@ -362,6 +362,39 @@ local function ChipLines()
     return lines, mine
 end
 
+-- The note a button that can't be picked gives when pointed at: jsal.ui's own small box under it, its words in
+-- the game's tooltip body font. (The game's tooltip draws a first line as a title and puts that font back
+-- itself, so no note can be the body's size there.) One box, made once and moved to whichever button asks;
+-- `ChipNote(button, words)` shows it, `ChipNote(button)` hides it if it is that button's.
+local NOTE_WIDE = 260
+local function ChipNote(owner, words)
+    local box = P.chipNote
+    if not words then
+        if box and box.owner == owner then box.owner = nil; box:Hide() end
+        return
+    end
+    if not box then
+        box = CreateFrame("Frame", nil, UIParent)
+        box:SetFrameStrata("TOOLTIP")
+        box.look = Style.Box(box, 5, "titleBar", "cardLine")
+        box.text = Style.Text(box, 12, "muted", nil, nil, true)
+        if _G.GameTooltipText and box.text.SetFontObject then box.text:SetFontObject(_G.GameTooltipText) end
+        box.text:SetTextColor(Style.Color("muted"))
+        box.text:SetPoint("TOPLEFT", 8, -6)
+        box.text:SetWordWrap(true)
+        P.chipNote = box
+    end
+    box.owner = owner
+    box.text:SetWidth(NOTE_WIDE)
+    box.text:SetText(words)
+    local wide = math.min(NOTE_WIDE, math.ceil(box.text:GetStringWidth()) + 2)
+    box.text:SetWidth(wide)
+    box:SetSize(wide + 16, math.ceil(box.text:GetStringHeight()) + 12)
+    box:ClearAllPoints()
+    box:SetPoint("TOP", owner, "BOTTOM", 0, -4)
+    box:Show()
+end
+
 local function Chip(i)
     local c = P.chips[i]
     if c then return c end
@@ -377,34 +410,11 @@ local function Chip(i)
             P.Paint(true)
         end
     end))
-    -- The tooltip's first line is shared by every tooltip in the game, so the body font put on it for the
-    -- hover is handed back when the pointer leaves and when the button is hidden under it.
-    local function GiveBack(self)
-        local first = self.fontWas and _G.GameTooltipTextLeft1
-        if first then first:SetFontObject(self.fontWas) end
-        self.fontWas = nil
-    end
     c:HookScript("OnEnter", Guard(function(self)
-        if not self.why then return end
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:AddLine(self.why, Style.Color("muted"))
-        -- A first line is drawn in the larger header font; this one is a quiet note, so it takes the small font, a step under the body's.
-        local first, body = _G.GameTooltipTextLeft1, _G.GameTooltipTextSmall
-        if first and body and first.SetFontObject and first.GetFontObject and GameTooltip:GetOwner() == self then
-            GiveBack(self)
-            self.fontWas = first:GetFontObject()
-            first:SetFontObject(body)
-        end
-        GameTooltip:Show()
+        if self.why then ChipNote(self, self.why) end
     end))
-    c:HookScript("OnLeave", Guard(function(self)
-        GiveBack(self)
-        GameTooltip:Hide()
-    end))
-    c:HookScript("OnHide", Guard(function(self)
-        GiveBack(self)
-        if GameTooltip:GetOwner() == self then GameTooltip:Hide() end
-    end))
+    c:HookScript("OnLeave", Guard(function(self) ChipNote(self, nil) end))
+    c:HookScript("OnHide", Guard(function(self) ChipNote(self, nil) end))
     P.chips[i] = c
     return c
 end
