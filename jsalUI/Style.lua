@@ -932,13 +932,15 @@ end
 -- "tab" is one of a row of choices (a page's tabs, a filter, a spec), a pill:
 -- the chosen one, set with SetSelected, has gold words on a dim gold fill in
 -- a gold line, so a gold fill stays the mark of the main action.
+-- A "tab" that's switched off is drawn as any switched-off button, the well in
+-- a quiet line with muted words, never chosen or lit.
 -- "done" says something is already done: muted words in a quiet line, not
 -- lit under the pointer, though a click still does what it says.
 -- A tone overrides the kind for a game's answer buttons: "right" is gold,
 -- "wrong" is dimmed.
 local function PaintButton(b)
     local enabled = b:IsEnabled()
-    local chosen = b.kind == "tab" and b.selected and not b.tone
+    local chosen = b.kind == "tab" and b.selected and enabled and not b.tone
     local lit = enabled and (b.hover or b.down) and true or false
     local fill, line, text
     if b.tone == "right" then
@@ -954,7 +956,7 @@ local function PaintButton(b)
         fill, line, text = "gold", "gold", "onGold"
     elseif chosen then
         fill, line, text = "needFill", "gold", "gold"
-    elseif b.kind == "tab" then
+    elseif b.kind == "tab" and enabled then
         fill, line, text = lit and "wellHover" or "well", "lineStrong", lit and "text" or "secondary"
     else
         fill = (b.down and enabled) and "titleBar" or (lit and "wellHover" or "well")

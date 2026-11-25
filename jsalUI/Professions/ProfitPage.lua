@@ -289,12 +289,8 @@ end
 -- The rows for the profession chosen and the search.
 local function Pick(v, keep)
     local all, names, count = Rows(v, keep)
-    local counts, lines = {}, {}
-    for _, row in ipairs(all) do
-        if not counts[row.line] then counts[row.line] = 0; lines[#lines + 1] = row.line end
-        counts[row.line] = counts[row.line] + 1
-    end
-    table.sort(lines, function(a, b) return (ns.Professions.Name(a) or "") < (ns.Professions.Name(b) or "") end)
+    local counts = {}
+    for _, row in ipairs(all) do counts[row.line] = (counts[row.line] or 0) + 1 end
     if v.line and not counts[v.line] then v.line = nil end
     local find = P.search and strtrim(P.search:GetText() or ""):lower() or ""
     local shown, losing = {}, 0
@@ -306,40 +302,125 @@ local function Pick(v, keep)
             shown[#shown + 1] = row
         end
     end
-    return shown, all, names or {}, lines, counts, losing, count
+    return shown, all, names or {}, counts, losing, count
 end
 
-local function PaintChips(v, all, lines, counts)
-    local list = { { line = nil, label = "All", n = #all } }
-    for _, line in ipairs(lines) do list[#list + 1] = { line = line, label = ns.Professions.Name(line) or "?", n = counts[line] } end
-    -- As many lines as they need: every profession's button is wider than the
-    -- window, and what's under them moves down to make room.
-    local x, row = 0, 0
-    for i = 1, math.max(#list, #P.chips) do
-        local c = P.chips[i]
-        local entry = list[i]
-        if entry and not c then
-            c = Style.Button(P.page, "", "tab", 60)
-            c:SetHeight(26)
-            c:SetScript("OnClick", Guard(function(self)
-                View().line = self.line
-                P.Paint(true)
-            end))
-            P.chips[i] = c
+---------------------------------------------------------------------------
+-- The professions' buttons: one row for all three tabs, the same buttons in the same order, places
+-- and widths on each, so nothing moves between tabs. On the two lists a button reads its profession
+-- and how many rows it has; on Leveling, this character's crafting professions read their skill and
+-- the rest are switched off with their name alone. A profession of this character's with no rows
+-- yet (its window never opened) is switched off on the lists. A switched-off button says why when
+-- pointed at, and a click on it does nothing.
+---------------------------------------------------------------------------
+-- Why a button is switched off, each in one place.
+local WHY_ALL = "Leveling is one profession at a time"
+local WHY_OTHER = "Not one of %s's professions"
+local WHY_GATHER = "%s levels as you gather, not by crafting"
+local WHY_UNOPENED = "Open your %s window once and its recipes show here."
+
+local function FirstName()
+    local name = Compat.MyName and Compat.MyName()
+    return type(name) == "string" and name:match("^(%S+)") or "This character"
+end
+
+local function HasRecipes(line)
+    local source = line and ns.ProfessionData[line]
+    return type(source) == "table" and type(source.recipes) == "table"
+end
+
+-- The buttons' professions, by name: every one your characters' recipes are in, and each of this
+-- character's own that has recipes; and this character's, by line. Read from what's kept, with no
+-- row worked out, so Leveling has the same buttons without the lists' rows.
+local function ChipLines()
+    local set, mine = ns.CraftProfit.Lines(), {}
+    for _, p in ipairs(ns.Professions.Mine()) do
+        set[p.line] = true
+        mine[p.line] = p
+    end
+    local lines = {}
+    for line in pairs(set) do
+        if HasRecipes(line) then lines[#lines + 1] = line end
+    end
+    table.sort(lines, function(a, b) return (ns.Professions.Name(a) or "") < (ns.Professions.Name(b) or "") end)
+    return lines, mine
+end
+
+local function Chip(i)
+    local c = P.chips[i]
+    if c then return c end
+    c = Style.Button(P.page, "", "tab", 60)
+    c:SetHeight(26)
+    c:SetScript("OnClick", Guard(function(self)
+        if self.why then return end
+        if View().tab == "level" then
+            P.level.line, P.level.offset = self.line, 0
+            P.level.Paint()
+        else
+            View().line = self.line
+            P.Paint(true)
         end
-        if c then
-            c:SetShown(entry ~= nil)
-            if entry then
-                c.line = entry.line
-                c:SetLabel(("%s  |cff%s%d|r"):format(entry.label, Style.hex.muted, entry.n))
-                local w = math.max(60, math.floor((c.label:GetStringWidth() or 0) + 24))
-                c:SetWidth(w)
-                if x > 0 and x + w > P.width then x, row = 0, row + 1 end
-                c:ClearAllPoints()
-                c:SetPoint("TOPLEFT", P.page.heading, "BOTTOMLEFT", x, -58 - row * CHIP_ROW)
-                c:SetSelected(v.line == entry.line)
-                x = x + w + 8
+    end))
+    c:HookScript("OnEnter", Guard(function(self)
+        if not self.why then return end
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine(self.why, Style.Color("muted"))
+        GameTooltip:Show()
+    end))
+    c:HookScript("OnLeave", Guard(function() GameTooltip:Hide() end))
+    P.chips[i] = c
+    return c
+end
+
+-- A button's width: the widest it can read on any tab (its profession and the most rows it could
+-- have, every recipe of it, or the skill), measured with those words before its own go on.
+local function ChipWidth(c, widest)
+    c:SetLabel(widest)
+    return math.max(60, math.floor(Style.Wide(c.label, #widest * 8) + 24))
+end
+
+-- `counts`: each profession's rows on the list tab shown, and `total` all of them; nil on Leveling.
+-- As many lines as they need: what's under them moves down to make room.
+local function PaintChips(v, counts, total)
+    local level = counts == nil
+    local lines, mine = ChipLines()
+    local who = FirstName()
+    local most = 0
+    for _, line in ipairs(lines) do most = most + #ns.ProfessionData[line].recipes end
+    local tail = "  |cff" .. Style.hex.muted
+    local x, row = 0, 0
+    P.chipsEnd = 0
+    for i = 1, math.max(#lines + 1, #P.chips) do
+        local here = i <= #lines + 1
+        local c = here and Chip(i) or P.chips[i]
+        c:SetShown(here)
+        if here then
+            local line = lines[i - 1]
+            local name = line and (ns.Professions.Name(line) or "?") or "All"
+            local p = line and mine[line]
+            local n, why
+            if level then
+                if not line then why = WHY_ALL
+                elseif not p then why = WHY_OTHER:format(who)
+                elseif ns.Professions.IsGathering(line) then why = WHY_GATHER:format(name)
+                else n = p.skill end
+            elseif line and not counts[line] then
+                why = WHY_UNOPENED:format(name)
+            else
+                n = line and counts[line] or total
             end
+            local widest = line and math.max(#ns.ProfessionData[line].recipes, p and p.skill or 0) or most
+            local w = ChipWidth(c, name .. tail .. widest .. "|r")
+            c:SetLabel(n and (name .. tail .. n .. "|r") or name)
+            c.line, c.why = line, why
+            c:SetEnabled(why == nil)
+            c:SetWidth(w)
+            if x > 0 and x + w > P.width then x, row = 0, row + 1 end
+            c:ClearAllPoints()
+            c:SetPoint("TOPLEFT", P.page.heading, "BOTTOMLEFT", x, -58 - row * CHIP_ROW)
+            c:SetSelected(why == nil and ((level and line == P.level.line) or (not level and v.line == line)))
+            x = x + w + 8
+            if row == 0 then P.chipsEnd = x - 8 end
         end
     end
     P.Layout(row * CHIP_ROW)
@@ -417,7 +498,7 @@ end
 -- nothing of it is made at all. Both roads are priced whatever "Price the
 -- road" says, and neither moves the Professions page's road.
 ---------------------------------------------------------------------------
-local L = { kept = {}, rows = {}, chips = {}, fit = 0, top = 0 }
+local L = { kept = {}, rows = {}, chips = P.chips, room = 0, top = 0 }
 P.level = L
 
 local function LevelOn()
@@ -487,9 +568,17 @@ local function Crafting()
     return out
 end
 
-local function FirstName()
-    local name = Compat.MyName and Compat.MyName()
-    return type(name) == "string" and name:match("^(%S+)") or "This character"
+-- The line under the tab's title: where the road leaves you once what it makes is sold, and,
+-- where some of it sells at auction, that the house's cut is already counted.
+local function Outcome(net, auction, cut)
+    local sold = auction and "after selling what you make" or "after selling what you make to a vendor"
+    local n = math.floor(net + 0.5)
+    local words
+    if n < 0 then words = ("You'd end up about %s ahead %s."):format(Rough(-n), sold)
+    elseif n > 0 then words = ("It would cost you about %s, even %s."):format(Rough(n), sold)
+    else words = ("You'd come out about even %s."):format(sold) end
+    if auction then words = words .. (" The auction house's %d%% cut is already taken off."):format(cut) end
+    return words
 end
 
 -- A recipe's name and its quality's colour.
@@ -758,25 +847,52 @@ local function PaintStep(r, step, list, line)
     if Style.Retip then Style.Retip(r) end
 end
 
--- The rows on screen, from where the wheel has the list, and the gold button under them.
+-- The list's items are the road's steps with, where a rank is ahead, the line where it's trained
+-- among them (the `L.rankSlot`th). The kth item: "rank", or a step and its place on the road.
+local function Item(k)
+    local at = L.rankSlot
+    if at and k == at then return "rank" end
+    local i = (at and k > at) and k - 1 or k
+    return L.road and L.road[i], i
+end
+
+local function Tall(k)
+    return k == L.rankSlot and ns.Road.LINE_H or STEP_H
+end
+
+-- The rows on screen, from where the wheel has the list, and the gold button under them. The wheel
+-- moves an item a notch, the rank's line one of them; it stops where the last items fill the room.
 function L.PaintRows()
     local road, marks = L.road or {}, L.marks or {}
-    L.offset = math.max(0, math.min(L.offset or 0, #road - L.fit))
-    local shown = 0
-    for slot = 1, math.max(L.fit, #L.rows) do
-        local i = L.offset + slot
-        local step = slot <= L.fit and road[i]
-        if step then
-            local r = StepRow(slot)
-            r:ClearAllPoints()
-            r:SetPoint("TOPLEFT", L.view, "TOPLEFT", 0, -(L.top + (slot - 1) * STEP_H))
-            PaintStep(r, step, marks[i] or {}, L.line)
-            r:Show()
-            shown = slot
-        elseif L.rows[slot] then
-            L.rows[slot]:Hide()
-        end
+    local count = #road + (L.rankSlot and 1 or 0)
+    local last, used = count, 0
+    while last > 0 and (used == 0 or used + Tall(last) <= L.room) do
+        used = used + Tall(last)
+        last = last - 1
     end
+    L.offset = math.max(0, math.min(L.offset or 0, last))
+    local y, n, ranked = 0, 0, false
+    for k = L.offset + 1, count do
+        local h = Tall(k)
+        if y > 0 and y + h > L.room then break end
+        local item, i = Item(k)
+        if item == "rank" then
+            L.rank:ClearAllPoints()
+            L.rank:SetPoint("TOPLEFT", L.view, "TOPLEFT", 0, -(L.top + y))
+            L.rank:Show()
+            ranked = true
+        elseif item then
+            n = n + 1
+            local r = StepRow(n)
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", L.view, "TOPLEFT", 0, -(L.top + y))
+            PaintStep(r, item, marks[i] or {}, L.line)
+            r:Show()
+        end
+        y = y + h
+    end
+    for slot = n + 1, #L.rows do L.rows[slot]:Hide() end
+    if L.rank and not ranked then L.rank:Hide() end
     local crafting = {}
     for _, step in ipairs(road) do
         if not step.recipe.vein then crafting[#crafting + 1] = step end
@@ -784,7 +900,7 @@ function L.PaintRows()
     local shop = ns.Shopping ~= nil and ns.Shopping.running == true and #crafting > 0
     L.addRoad:SetShown(shop)
     L.addRoad:ClearAllPoints()
-    L.addRoad:SetPoint("TOPRIGHT", L.view, "TOPLEFT", P.width - 8, -(L.top + shown * STEP_H + 17))
+    L.addRoad:SetPoint("TOPRIGHT", L.view, "TOPLEFT", P.width - 8, -(L.top + y + 17))
     L.addRoad:SetScript("OnClick", Guard(function() ns.Shopping.TopUp(crafting) end))
     if shop then ns.Shopping.Track(L.addRoad, crafting) end
 end
@@ -806,14 +922,15 @@ end
 function L.Build()
     local page, width = P.page, P.width
     local view = CreateFrame("Frame", nil, page)
-    view:SetPoint("TOPLEFT", page.heading, "BOTTOMLEFT", 0, 0)
+    -- Under the professions' buttons, as far down as they reach.
+    view:SetPoint("TOPLEFT", page.heading, "BOTTOMLEFT", 0, -(P.extra or 0))
     view:SetSize(width, P.height)
     view:EnableMouseWheel(true)
     view:SetScript("OnMouseWheel", Guard(function(_, delta) L.Wheel(delta) end))
     L.view = view
-    -- Whose professions these are, at the right end of the buttons' line.
+    -- Whose professions these are, at the right end of the buttons' first line.
     L.who = Style.Text(view, 12, "muted")
-    L.who:SetPoint("TOPRIGHT", view, "TOPLEFT", width, -64)
+    L.who:SetPoint("TOPRIGHT", page.heading, "BOTTOMLEFT", width, -64)
     L.who:SetJustifyH("RIGHT")
     -- In the search box's place: "Sell [10] of each at auction, the rest to a vendor".
     L.after = Style.Text(view, 13, "secondary")
@@ -857,6 +974,29 @@ function L.Build()
     L.empty = Style.Text(view, 13, "muted")
     L.empty:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -CARDS_Y)
     L.empty:SetWidth(width)
+    -- Where the next rank is trained: a slim line among the steps, in their columns, "show on map"
+    -- over the +.
+    L.rank = ns.Road.RankLine(view, width, AT_CRAFT, 22)
+    L.rank:EnableMouseWheel(true)
+    L.rank:SetScript("OnMouseWheel", Guard(function(_, delta) L.Wheel(delta) end))
+    L.rank:Hide()
+end
+
+-- Paints the line where the next rank is trained with the road's own words, and says where it goes
+-- among the steps: before the first from its skill, first once you're at it, last where the road
+-- stops short of it. Nil with no rank ahead.
+local function RankAhead(picked, rankAt, road)
+    local Prof = ns.Professions
+    local rank = Prof.Rank(picked.cap)
+    if not (rankAt and rank.next) then return nil end
+    local index = 1
+    for i, r in ipairs(Prof.RANKS) do if r == rank then index = i end end
+    ns.Road.PaintRankStop(L.rank, picked.line, rank, index, rankAt, picked.skill)
+    if picked.skill >= rankAt then return 1 end
+    for i, step in ipairs(road) do
+        if step.from >= rankAt then return i end
+    end
+    return #road + 1
 end
 
 -- The heads of the columns, `y` down, and the rule under them.
@@ -870,35 +1010,6 @@ local function PlaceHeads(y)
     L.rule:ClearAllPoints()
     L.rule:SetPoint("TOPLEFT", L.view, "TOPLEFT", 0, -(y + 21))
     L.rule:Show()
-end
-
-local function LevelChips(mine)
-    local x = 0
-    for i = 1, math.max(#mine, #L.chips) do
-        local c, p = L.chips[i], mine[i]
-        if p and not c then
-            c = Style.Button(L.view, "", "tab", 60)
-            c:SetHeight(26)
-            c:SetScript("OnClick", Guard(function(self)
-                L.line, L.offset = self.line, 0
-                L.Paint()
-            end))
-            L.chips[i] = c
-        end
-        if c then
-            c:SetShown(p ~= nil)
-            if p then
-                c.line = p.line
-                c:SetLabel(("%s  |cff%s%d|r"):format(p.name, Style.hex.muted, p.skill))
-                local w = math.max(60, math.floor(Style.Wide(c.label, #p.name * 8 + 40) + 24))
-                c:SetWidth(w)
-                c:ClearAllPoints()
-                c:SetPoint("TOPLEFT", L.view, "TOPLEFT", x, -58)
-                c:SetSelected(p.line == L.line)
-                x = x + w + 8
-            end
-        end
-    end
 end
 
 -- Paints the tab, building it the first time.
@@ -923,19 +1034,21 @@ function L.Paint()
         picked = picked or mine[1]
         L.line, L.offset = picked and picked.line or nil, 0
     end
-    LevelChips(mine)
+    PaintChips(View(), nil)
     local who = FirstName()
     L.who:SetText(#mine > 0 and (who .. "'s own professions") or "")
+    -- Where the buttons reach it, it gives way.
+    L.who:SetShown(P.chipsEnd + 16 + Style.Wide(L.who, #L.who:GetText() * 7) <= P.width)
     for _, region in ipairs({ L.cheapCard, L.sellCard, L.rule, L.addRoad, L.empty }) do region:Hide() end
     for _, t in ipairs(L.notes) do t:Hide() end
     for _, h in ipairs(L.heads) do h:Hide() end
-    L.road, L.marks = nil, nil
+    L.road, L.marks, L.rankSlot = nil, nil, nil
     local cut = math.floor(ns.ItemPrices.CUT * 100 + 0.5)
     P.about.note = ("Both roads run from your skill to the cap with the recipes you know, at what their materials cost you. "
         .. "A craft counts at its auction price less the %d%% cut for the first %d of each item, the rest at what a vendor pays; "
         .. "not what the road uses itself, nor what's bound to you.\n%s"):format(cut, Copies(), PricesFrom(ns.ItemPrices.Counting()))
     if not picked then
-        P.title:SetText("Leveling")
+        P.title:SetText("Nothing to level yet")
         P.sub:SetText("")
         L.empty:SetText(who .. " has no crafting profession yet. Learn one at a trainer and it shows here.")
         L.empty:Show()
@@ -944,18 +1057,24 @@ function L.Paint()
     end
     if picked.skill >= picked.cap then
         local rank = ns.Professions.Rank(picked.cap)
-        P.title:SetText(("%s is at %d, as far as it goes%s."):format(picked.name, picked.skill,
-            rank.next and (" until you learn " .. rank.next) or ""))
-        P.sub:SetText("")
+        P.title:SetText(("%s is at %d, its cap"):format(picked.name, picked.skill))
+        P.sub:SetText(rank.next and ("Nothing left to level until you learn %s."):format(rank.next)
+            or "Nothing left to level: that's as far as it goes.")
+        -- The rank to learn, alone where the cards would be.
+        L.top = CARDS_Y
+        L.room = P.height - FOOT_H - 48 - L.top - P.extra
+        L.road = {}
+        L.rankSlot = RankAhead(picked, ns.Professions.At(picked.line, rank), L.road)
         L.PaintRows()
         return
     end
     local o = L.Roads(picked)
     local cheap, mineSums = Sums(o.cheap, o.cheapSale), Sums(o.road, o.sale)
     local net = mineSums.spent - mineSums.back
-    P.title:SetText(net > 0 and ("%s to %d for about %s, once they sell"):format(picked.name, picked.cap, Rough(net))
-        or ("%s to %d, and about %s up once they sell"):format(picked.name, picked.cap, Rough(-net)))
-    P.sub:SetText(("From %d, counting what your crafts bring back after the auction house takes %d%%."):format(picked.skill, cut))
+    P.title:SetText(("Level %s %d to %d"):format(picked.name, picked.skill, picked.cap))
+    -- A road with no step (nothing known gives skill from here) has nothing to sell: the line under the
+    -- cards says why.
+    P.sub:SetText(#o.road > 0 and Outcome(net, mineSums.auction, cut) or "")
     PaintCard(L.cheapCard, cheap)
     PaintCard(L.sellCard, mineSums)
     L.cheapCard.side:SetText("")
@@ -992,8 +1111,9 @@ function L.Paint()
     local heads = HEADS_Y + (y - NOTE_Y)
     PlaceHeads(heads)
     L.top = heads + 29
-    L.fit = math.max(1, math.floor((P.height - FOOT_H - 48 - L.top) / STEP_H))
+    L.room = P.height - FOOT_H - 48 - L.top - P.extra
     L.road, L.marks = o.road, o.marks
+    L.rankSlot = RankAhead(picked, o.rankAt, o.road)
     L.PaintRows()
 end
 
@@ -1004,8 +1124,6 @@ function P.Mode(level)
     if level then
         P.bar:Hide()
         P.empty:Hide()
-        for _, c in ipairs(P.chips) do c:Hide() end
-        P.Layout(0)
     end
     if L.view then L.view:SetShown(level) end
 end
@@ -1023,10 +1141,10 @@ function P.Paint(keep, stay)
         L.Paint()
         return
     end
-    local shown, all, names, lines, counts, losing, count = Pick(v, keep)
+    local shown, all, names, counts, losing, count = Pick(v, keep)
     local s = Sort(v)
     SortRows(shown, s)
-    PaintChips(v, all, lines, counts)
+    PaintChips(v, counts, #all)
     PaintHeads(v)
     PaintFoot(v, all, names, losing, count)
     -- With the list sorted by its main number, what has no price waits
@@ -1101,6 +1219,7 @@ function P.Layout(extra)
     P.list:SetHeight(P.listH - extra)
     P.visible = math.max(1, math.floor((P.listH - extra) / ROW_H))
     for i = P.visible + 1, #P.rows do P.rows[i]:Hide() end
+    if L.view then At(L.view, "TOPLEFT", 0, 0) end
 end
 
 -- The wheel: three rows a turn.

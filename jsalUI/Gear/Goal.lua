@@ -1091,11 +1091,12 @@ local function Cached(id)
 end
 
 -- Of the items a goal owes (ID: anything), those still on their way from the game: not loaded as it was
--- worked out. One loaded and still owed (a tooltip that hasn't a skill line yet) isn't waited on.
+-- worked out (true), and those loaded and still owed (a tooltip without lines yet, or stats that come
+-- back empty): "loaded", which only arriving or being given up on settles, as loading alone doesn't.
 local function Coming(ids)
     local out = {}
     for id in pairs(ids) do
-        if not Cached(id) then out[id] = true end
+        out[id] = Cached(id) and "loaded" or true
     end
     return out
 end
@@ -1321,8 +1322,8 @@ end
 function Goal.Settled(read, beforeOnly)
     local ids = read and (beforeOnly and read.comingBefore or read.coming)
     if not ids or next(ids) == nil then return false end
-    for id in pairs(ids) do
-        if not (Gear.CameAfter(id, read.arrived) or Gear.GivenUp(id) or Cached(id)) then return false end
+    for id, how in pairs(ids) do
+        if not (Gear.CameAfter(id, read.arrived) or Gear.GivenUp(id) or (how ~= "loaded" and Cached(id))) then return false end
     end
     return true
 end
@@ -1331,8 +1332,18 @@ end
 -- seconds), so a piece the game never sends is given up on in the end, and the goal can settle.
 function Goal.AskAgain(read, beforeOnly)
     local ids = read and (beforeOnly and read.comingBefore or read.coming)
-    for id in pairs(ids or {}) do
-        if not (Gear.CameAfter(id, read.arrived) or Gear.GivenUp(id) or Cached(id)) then Gear.Stats(id) end
+    for id, how in pairs(ids or {}) do
+        if not (Gear.CameAfter(id, read.arrived) or Gear.GivenUp(id) or (how ~= "loaded" and Cached(id))) then
+            -- One already loaded gives no event: each look counts as an ask, so it's given up on in the
+            -- end, and once it reads it's like one that came (the goal can settle on it).
+            if how == "loaded" then
+                local entry = Gear.Lookup(id)
+                local need = (entry and entry.skilled) and Gear.SkillNeed(id) or false
+                if Gear.Stats(id) and need ~= nil then ids[id] = true end
+            else
+                Gear.Stats(id)
+            end
+        end
     end
 end
 

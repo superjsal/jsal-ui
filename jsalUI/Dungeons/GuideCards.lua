@@ -116,6 +116,61 @@ function ns.DungeonGuide.Cards(guide, Kit)
         return tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255
     end
 
+    -- The Gear plan's star on a piece, as the plan draws its own (Gear/Page.lua): the game's yellow one once
+    -- the piece is starred; made grey, at 0.6, on one that isn't yet.
+    local function StarLook(star, on)
+        star.on = on
+        star.tex:SetDesaturated(not on)
+        star.tex:SetAlpha(on and 1 or 0.6)
+    end
+    -- Pointing at a star says what the Gear plan's star says.
+    local function StarTip(star)
+        GameTooltip:SetOwner(star, "ANCHOR_RIGHT")
+        GameTooltip:SetText(star.on and "Starred" or "Star it")
+        GameTooltip:AddLine(star.on and "Click to take the star off."
+            or "Keeps it on top here, and marks it wherever it turns up.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end
+    -- A click on a star. A starred piece's comes off by the Gear plan's own toggle, which saves it and repaints
+    -- the guide. A grey one stars the piece by the plan's own add, as its add box does: the piece goes on the
+    -- plan ("Added by you") as well as starred, so a piece that's no better than what you wear keeps its star
+    -- and has a place on the plan. When the add can't take it, what the add says is said in chat.
+    local function StarClick(star, id)
+        local Gear = ns.Gear
+        if not (id and Gear) then return end
+        if star.on then
+            if Gear.ToggleStar then Gear.ToggleStar(id) end
+        elseif Gear.Add then
+            local said, ok = Gear.Add(tostring(id))
+            if not ok and said ~= "waiting" and ns.Print then ns.Print(said) end
+        end
+    end
+    -- Whether the pointer is on a star, its wider room to click included (`reach` more each way). In the game
+    -- the pointer going onto a star takes it off what's under the star, which is told the pointer left: what
+    -- shows the star asks this before it hides it, or the star would go from under the pointer.
+    local function OnStar(star)
+        local r = star.reach or 0
+        return star:IsShown() and star:IsMouseOver(r, -r, -r, r) and true or false
+    end
+
+    -- A line's star and tag in their places: the tag after the star while the star shows, else after the name;
+    -- the name cut short where it would leave them no room.
+    local function Fit(it)
+        local shown = it.star:IsShown() and true or false
+        it.tag:ClearAllPoints()
+        it.tag:SetPoint("LEFT", shown and it.star or it.name, "RIGHT", 8, 0)
+        local room = cardW - 58 - 14 - METER_W - 12 - (it.tagW or 0) - (shown and 20 or 0)
+        local wide = it.wide
+        it.name:SetWidth((type(wide) ~= "number" or wide <= 0 or wide > room) and room or 0)
+    end
+    -- The line under the pointer shows the grey star after its name when its piece is one you could star, and
+    -- moves its tag over for it; it goes when the pointer leaves. A starred piece's star always shows.
+    local function Offer(it, on)
+        if it.starred or not it.canStar then return end
+        it.star:SetShown(on)
+        Fit(it)
+    end
+
     -- A piece for you, a line across its boss's card: its picture in
     -- a line of its quality's colour, its name with a tag after it, what it
     -- is under the name, and at the right how often it drops over a bar
@@ -151,36 +206,33 @@ function ns.DungeonGuide.Cards(guide, Kit)
         it.tag = Style.Tag(it, "", nil, true)
         it.tag:SetPoint("LEFT", it.name, "RIGHT", 8, 0)
         -- A piece you starred in your Gear plan has the plan's own star
-        -- after its name (the game's yellow one), and its tag after that.
-        -- It answers a click as the Gear plan's star does, by the plan's own
-        -- toggle, which saves it and repaints the guide; pointing at it says
-        -- what the plan's star says.
+        -- after its name (the game's yellow one), and its tag after that;
+        -- under the pointer, a piece you could star has it grey there. It
+        -- answers a click as the Gear plan's star does (StarClick), and
+        -- pointing at it says what the plan's star says.
         it.star = CreateFrame("Button", nil, it)
         it.star:SetSize(14, 14)
         it.star:SetPoint("LEFT", it.name, "RIGHT", 6, 0)
         -- As much room to click as the Gear plan's star has (26 across), round the small picture.
+        it.star.reach = 6
         it.star:SetHitRectInsets(-6, -6, -6, -6)
         it.star.tex = it.star:CreateTexture(nil, "ARTWORK")
         it.star.tex:SetAllPoints()
         it.star.tex:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_1")
-        it.star:SetScript("OnClick", Guard(function(self)
-            local line = self:GetParent()
-            if line.item and ns.Gear and ns.Gear.ToggleStar then ns.Gear.ToggleStar(line.item) end
-        end))
+        it.star:SetScript("OnClick", Guard(function(self) StarClick(self, self:GetParent().item) end))
         it.star:SetScript("OnEnter", Guard(function(self)
             -- Its line stays lit while the pointer is on its star.
             B.hover = self:GetParent()
             B.Glow()
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(self.on and "Starred" or "Star it")
-            GameTooltip:AddLine(self.on and "Click to take the star off."
-                or "Keeps it on top here, and marks it wherever it turns up.", 1, 1, 1, true)
-            GameTooltip:Show()
+            StarTip(self)
         end))
         it.star:SetScript("OnLeave", Guard(function(self)
             GameTooltip:Hide()
-            if B.hover == self:GetParent() then B.hover = nil end
+            local line = self:GetParent()
+            if B.hover == line then B.hover = nil end
             B.Glow()
+            -- Off the star and off its line too: the grey star goes.
+            if not line:IsMouseOver() then Offer(line, false) end
         end))
         it.slot = Style.Text(it, 12, "muted")
         it.slot:SetPoint("BOTTOMLEFT", it.line, "BOTTOMRIGHT", 12, 0)
@@ -192,6 +244,7 @@ function ns.DungeonGuide.Cards(guide, Kit)
             DropTip(self)
             B.hover = self
             B.Glow()
+            Offer(self, true)
         end))
         it:SetScript("OnLeave", Guard(function(self)
             GameTooltip:Hide()
@@ -199,14 +252,44 @@ function ns.DungeonGuide.Cards(guide, Kit)
             if B.lit == self then B.mark, B.lit, self.lit = nil, nil, nil end
             if B.hover == self then B.hover = nil end
             B.Glow()
+            -- Gone onto its own star, the star stays.
+            if not OnStar(self.star) then Offer(self, false) end
         end))
         card.items[i] = it
         return it
     end
 
+    -- The grey star at the top right of an ALSO DROPS picture under the pointer, where its piece is one you
+    -- could star, as a starred quest reward has its star: one a card, made the first time a picture wants it,
+    -- on the strip and not on the picture, which is drawn faint. It answers a click and the pointer as a
+    -- line's star does.
+    local function StripStar(strip)
+        if strip.star then return strip.star end
+        local star = CreateFrame("Button", nil, strip)
+        star:SetSize(14, 14)
+        -- A little more room to click than it's drawn, not so much that it covers the picture.
+        star.reach = 3
+        star:SetHitRectInsets(-3, -3, -3, -3)
+        star.tex = star:CreateTexture(nil, "ARTWORK")
+        star.tex:SetAllPoints()
+        star.tex:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_1")
+        StarLook(star, false)
+        star:SetScript("OnClick", Guard(function(self) StarClick(self, self.small and self.small.item) end))
+        star:SetScript("OnEnter", Guard(StarTip))
+        star:SetScript("OnLeave", Guard(function(self)
+            GameTooltip:Hide()
+            -- Off the star and off its picture too: it goes.
+            if not (self.small and self.small:IsMouseOver()) then self:Hide() end
+        end))
+        star:Hide()
+        strip.star = star
+        return star
+    end
+
     -- A piece on the strip along its boss's card's foot: its picture, small
     -- and grey. Pointing at it says what it is, how often it drops, and why
-    -- it isn't for you where that's so.
+    -- it isn't for you where that's so; on one you could star, the grey star
+    -- shows at its top right.
     local function Small(card, i)
         if card.smalls[i] then return card.smalls[i] end
         local s = CreateFrame("Frame", nil, card.strip)
@@ -220,8 +303,26 @@ function ns.DungeonGuide.Cards(guide, Kit)
         s:SetAlpha(0.55)
         s.away = true
         s:EnableMouse(true)
-        s:SetScript("OnEnter", Guard(DropTip))
-        s:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
+        s:SetScript("OnEnter", Guard(function(self)
+            DropTip(self)
+            local strip = self:GetParent()
+            if not self.canStar then
+                if strip.star then strip.star:Hide() end
+                return
+            end
+            local star = StripStar(strip)
+            star.small = self
+            star:ClearAllPoints()
+            star:SetPoint("CENTER", self, "TOPRIGHT", -3, -3)
+            star:SetFrameLevel(self:GetFrameLevel() + 2)
+            star:Show()
+        end))
+        s:SetScript("OnLeave", Guard(function(self)
+            GameTooltip:Hide()
+            -- Gone onto its star, the star stays.
+            local star = self:GetParent().star
+            if star and star.small == self and not OnStar(star) then star:Hide() end
+        end))
         card.smalls[i] = s
         return s
     end
@@ -325,6 +426,9 @@ function ns.DungeonGuide.Cards(guide, Kit)
             if type(p.game) == "string" then trades[p.game] = true end
         end
         local mine, others, forYou, sure = {}, {}, 0, 0
+        -- What can go in a slot of the Gear plan, by the game's slot names: only such a piece can be starred
+        -- from here, by the plan's own add.
+        local slotted = ns.Gear and ns.Gear.Add and ns.Gear.INVTYPE or {}
         for k, entry in ipairs(list) do
             local _, _, _, _, _, _, subclass, _, equipLoc, _, classID, subclassID = ItemInfo(entry.id)
             entry.at, entry.known = k, classID ~= nil
@@ -349,6 +453,8 @@ function ns.DungeonGuide.Cards(guide, Kit)
                 end
             end
             entry.away = entry.cant or entry.classes or (entry.recipe and not entry.prof and not entry.starred)
+            -- One you could star: you can wear it, and it goes in a gear slot (a recipe doesn't).
+            entry.canStar = not entry.away and not entry.recipe and slotted[equipLoc or ""] ~= nil
             if entry.starred or entry.better then forYou = forYou + 1 end
             local to = entry.away and others or mine
             to[#to + 1] = entry
@@ -422,6 +528,7 @@ function ns.DungeonGuide.Cards(guide, Kit)
     local function PaintLoot(card, m)
         for _, it in ipairs(card.items) do it:Hide() end
         for _, s in ipairs(card.smalls) do s:Hide() end
+        if card.strip.star then card.strip.star:Hide() end
         card.strip:Hide()
         card.edge:Hide()
         if m.none then
@@ -451,19 +558,16 @@ function ns.DungeonGuide.Cards(guide, Kit)
                 local pct = math.floor(-entry.loss * 100 + 0.5)
                 words = pct < 1 and "a little worse" or ("-" .. pct .. "%")
             end
-            local tagW = SetTag(it, kind, words)
-            it.starred = entry.starred
-            it.star.on = entry.starred
-            it.star:SetShown(entry.starred)
-            it.tag:ClearAllPoints()
-            it.tag:SetPoint("LEFT", entry.starred and it.star or it.name, "RIGHT", 8, 0)
-            if entry.starred then tagW = tagW + 20 end
+            it.tagW = SetTag(it, kind, words)
+            it.starred, it.canStar = entry.starred, entry.canStar
+            StarLook(it.star, entry.starred)
+            -- The gold star always; the grey one only on the line under the pointer, which a repaint keeps.
+            it.star:SetShown(entry.starred or (entry.canStar and B.hover == it) or false)
             it.name:SetWidth(0)
             it.name:SetText(("|cff%s%s|r"):format(Style.Quality(q), name or entry.item.n or "..."))
             it.line:SetColorTexture(Hex3(Style.Quality(q)))
-            local room = cardW - 58 - 14 - METER_W - 12 - tagW
-            local wide = it.name.GetStringWidth and it.name:GetStringWidth()
-            if type(wide) ~= "number" or wide <= 0 or wide > room then it.name:SetWidth(room) end
+            it.wide = it.name.GetStringWidth and it.name:GetStringWidth()
+            Fit(it)
             local slot = equipLoc and equipLoc ~= "" and _G[equipLoc] or nil
             local parts = {}
             -- Recipes and other things you don't wear have a blank slot name.
@@ -500,7 +604,7 @@ function ns.DungeonGuide.Cards(guide, Kit)
                 local s = Small(card, k)
                 s:ClearAllPoints()
                 s:SetPoint("TOPLEFT", entry.x, -(8 + entry.y))
-                s.item = entry.id
+                s.item, s.canStar = entry.id, entry.canStar
                 local _, _, _, _, _, _, _, _, _, texture = ItemInfo(entry.id)
                 s.icon:SetTexture(texture or Compat.ItemIcon(entry.id) or "Interface\\Icons\\INV_Misc_QuestionMark")
                 local chance, seen = entry.chance or entry.guessed, Seen(entry)

@@ -22,9 +22,98 @@ ItemPrices.CUT = 0.05
 -- a search. These two numbers are the ones to turn as the economy settles.
 ItemPrices.OLD = 3 * DAY
 ItemPrices.FORGET = 7 * DAY
+-- At most this many prices are kept for a realm, the longest since seen let
+-- go first. A week of searching kept 6,921 on a busy realm; this is room
+-- for every item the auction house lists, and stops a runaway at about
+-- half a megabyte. In a session it may run SLACK over, so a scan of
+-- thousands doesn't sort the lot at every new price.
+ItemPrices.LIMIT = 10000
+ItemPrices.SLACK = 1000
+
+-- How a price is kept: for each realm, a flat table by item ID whose value
+-- is one number, the price and when it was seen packed together: price *
+-- 2^32 + the server time in seconds. A table for each item held 190 bytes
+-- of memory; one number holds 47. A price of 2^21 copper (about 209 gold)
+-- or more, or a time that isn't a whole number of seconds, won't pack
+-- exactly into the 53 bits a number has, and keeps the older form, a small
+-- table { price = , seen = }. Only Pack, Read and Slim know these forms.
+local SPAN = 4294967296   -- 2^32: room for the server time until 2106
+local TOP = 2097152       -- 2^21: TOP * SPAN is 2^53
+
+local function Whole(n, below)
+    return n >= 0 and n < below and n == math.floor(n)
+end
+
+-- One price as one number, or nil when it won't pack exactly.
+local function Pack(price, seen)
+    if Whole(price, TOP) and Whole(seen, SPAN) then return price * SPAN + seen end
+end
+
+-- A kept price, either form: its copper and when it was seen; nil when it
+-- isn't a price. An old row without a time reads as seen at 0, as it always
+-- did.
+local function Read(kept)
+    if type(kept) == "number" then
+        local price = math.floor(kept / SPAN)
+        return price, kept - price * SPAN
+    elseif type(kept) == "table" and type(kept.price) == "number" then
+        return kept.price, tonumber(kept.seen) or 0
+    end
+end
+
+-- Lets go of the longest since seen in one realm's prices until no more
+-- than `keep` are left: oldest first, then by item ID, so it's the same
+-- whatever order the table is walked in. Gives how many went.
+local function Trim(prices, keep)
+    local items, when = {}, {}
+    for item, kept in pairs(prices) do
+        items[#items + 1] = item
+        local _, seen = Read(kept)
+        when[item] = seen or -1
+    end
+    local over = #items - keep
+    if over <= 0 then return 0 end
+    table.sort(items, function(a, b)
+        if when[a] ~= when[b] then return when[a] < when[b] end
+        if type(a) ~= type(b) then return type(a) < type(b) end
+        return a < b
+    end)
+    for i = 1, over do prices[items[i]] = nil end
+    return over
+end
+
+-- How many prices each realm's table holds, once counted, so a new price
+-- can tell when it's past LIMIT without counting again.
+local counts = setmetatable({}, { __mode = "k" })
+
+-- Rewrites the remembered prices saved in the older form, a table for each
+-- item, as one number each, on every realm. Loses nothing: every price and
+-- when it was seen read the same after; a row that won't pack, or isn't a
+-- price at all, is left as it was. Run again, it changes nothing. Gives how
+-- many it rewrote.
+function ItemPrices.Slim()
+    local all = type(ns.db.ahPrices) == "table" and ns.db.ahPrices or {}
+    local changed = 0
+    for _, prices in pairs(all) do
+        if type(prices) == "table" then
+            for item, kept in pairs(prices) do
+                if type(kept) == "table" then
+                    local price, seen = Read(kept)
+                    local packed = price and Pack(price, seen)
+                    if packed then
+                        prices[item] = packed
+                        changed = changed + 1
+                    end
+                end
+            end
+        end
+    end
+    return changed
+end
 
 -- Lets go of the remembered prices past FORGET, on every realm, and of
--- anything there that isn't a price. Gives how many went.
+-- anything there that isn't a price, then of the longest since seen past
+-- LIMIT. Gives how many went.
 function ItemPrices.Sweep()
     local all = type(ns.db.ahPrices) == "table" and ns.db.ahPrices or {}
     local now, gone = Compat.ServerTime(), 0
@@ -32,17 +121,35 @@ function ItemPrices.Sweep()
         if type(prices) ~= "table" then
             all[realm] = nil
         else
-            for item, seen in pairs(prices) do
-                if type(seen) ~= "table" or type(seen.price) ~= "number"
-                    or now - (tonumber(seen.seen) or 0) > ItemPrices.FORGET then
+            local left = 0
+            for item, kept in pairs(prices) do
+                local price, seen = Read(kept)
+                if not price or now - seen > ItemPrices.FORGET then
                     prices[item] = nil
                     gone = gone + 1
+                else
+                    left = left + 1
                 end
             end
+            if left > ItemPrices.LIMIT then
+                local over = Trim(prices, ItemPrices.LIMIT)
+                gone, left = gone + over, left - over
+            end
+            counts[prices] = left
             if next(prices) == nil then all[realm] = nil end
         end
     end
     return gone
+end
+
+-- At login the saved prices are rewritten in the packed form, and the ones
+-- too old to keep let go, so a session that never prices an item doesn't
+-- carry them.
+if ns.OnLogin then
+    ns.OnLogin(function()
+        ItemPrices.Slim()
+        ItemPrices.Sweep()
+    end)
 end
 
 -- Prices remembered from your own searches, for this realm. The first ask
@@ -59,12 +166,28 @@ local function Remembered()
     return ns.db.ahPrices[realm]
 end
 
+-- An item's price from your own searches on this realm: its copper and
+-- when it was seen (server time), or nil. The one way to read one.
+function ItemPrices.Searched(item)
+    return Read(Remembered()[item])
+end
+
 -- How many prices have been seen since the game loaded: a window that keeps
 -- what it worked out from prices works it out again once this has moved.
 ItemPrices.seen = 0
 function ItemPrices.See(item, unit)
     if not (item and unit and unit > 0) then return end
-    Remembered()[item] = { price = math.floor(unit), seen = Compat.ServerTime() }
+    local prices = Remembered()
+    local count = counts[prices]
+    if not count then
+        count = 0
+        for _ in pairs(prices) do count = count + 1 end
+    end
+    if prices[item] == nil then count = count + 1 end
+    local price, now = math.floor(unit), Compat.ServerTime()
+    prices[item] = Pack(price, now) or { price = price, seen = now }
+    if count > ItemPrices.LIMIT + ItemPrices.SLACK then count = count - Trim(prices, ItemPrices.LIMIT) end
+    counts[prices] = count
     ItemPrices.seen = ItemPrices.seen + 1
 end
 
@@ -141,10 +264,10 @@ function ItemPrices.Auction(item)
         counted.auctionator = (counted.auctionator or 0) + 1
         return price, age, "auctionator"
     end
-    local seen = Remembered()[item]
-    if type(seen) == "table" and type(seen.price) == "number" then
+    local searched, seen = ItemPrices.Searched(item)
+    if searched then
         counted.searched = (counted.searched or 0) + 1
-        return seen.price, math.max(0, Compat.ServerTime() - (tonumber(seen.seen) or 0)), "searched"
+        return searched, math.max(0, Compat.ServerTime() - seen), "searched"
     end
 end
 

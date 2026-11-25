@@ -612,7 +612,12 @@ function Gear.SkillNeed(id)
         return nil
     end
     local data = tip(id)
-    if not (data and data.lines) then return nil end
+    if not (data and data.lines) then
+        -- Loaded, but the tooltip has no lines yet: counted as an ask, so it's looked at again in two
+        -- seconds and given up on after five, not waited on for good.
+        Mark(id)
+        return nil
+    end
     local found = false
     for _, line in ipairs(data.lines) do
         local name, skill = (line.leftText or ""):match(SkillPattern())

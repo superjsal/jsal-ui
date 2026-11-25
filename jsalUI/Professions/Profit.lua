@@ -146,6 +146,20 @@ function CraftProfit.Known()
     return known, names
 end
 
+-- The professions your characters know recipes of, as a set by line, from the kept lists alone: no
+-- recipe is looked up, so the page's buttons can be laid out without working out its rows.
+function CraftProfit.Lines()
+    local lines = {}
+    for _, entry in pairs(Characters()) do
+        if type(entry) == "table" then
+            for line, list in pairs(entry) do
+                if type(list) == "table" and #list > 0 then lines[line] = true end
+            end
+        end
+    end
+    return lines
+end
+
 ---------------------------------------------------------------------------
 -- Costing.
 ---------------------------------------------------------------------------
