@@ -105,6 +105,17 @@ local function LearnNote(recipe)
     return HOW[recipe.how] or "other"
 end
 
+-- How often a craft with a cooldown can be made, for its row's muted note: a wait of an hour or more (a
+-- few minutes' is no limit). Its profit is still one craft's; this says how few crafts there can be.
+local function WaitNote(recipe)
+    local wait = ns.Professions and ns.Professions.Wait and ns.Professions.Wait(recipe)
+    if not wait or wait < 3600 then return nil end
+    local hours = math.floor(wait / 3600 + 0.5)
+    if hours == 1 then return "once an hour" end
+    if hours < 36 then return ("once every %d hours"):format(hours) end
+    return ("once every %d days"):format(math.floor(wait / DAY + 0.5))
+end
+
 -- What a row is sorted by in a column, or nil when it has none.
 local function Value(row, key)
     if key == "name" then return (Name(row)):lower() end
@@ -256,6 +267,8 @@ local function PaintRow(r, row)
     r.icon:SetTexture(row.item and Compat.ItemIcon(row.item) or select(2, Compat.SpellInfo(row.spell)))
     local text = ("|cff%s%s|r"):format(Colour(row), Name(row))
     if row.known == false then text = text .. ("  |cff%s· %s|r"):format(Style.hex.muted, LearnNote(row.recipe)) end
+    local wait = WaitNote(row.recipe)
+    if wait then text = text .. ("  |cff%s· %s|r"):format(Style.hex.muted, wait) end
     r.cells[1]:SetText(text)
     PaintProfitCells(r, row)
     r.add:SetShown(ns.Shopping ~= nil and ns.Shopping.running == true)

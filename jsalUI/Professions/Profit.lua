@@ -8,8 +8,9 @@
 -- Prices come from ItemPrices: Auctionator's when it's installed, else your
 -- own auction house searches. Each material costs the least of buying it
 -- (vendor or auction house) and making it from a recipe one of your
--- characters knows. A recipe missing any price shows no profit at all, and
--- says which item nobody has seen.
+-- characters knows, unless that recipe waits on a long cooldown. A recipe
+-- missing any price shows no profit at all, and says which item nobody has
+-- seen.
 local _, ns = ...
 local Compat, Professions = ns.Compat, ns.Professions
 
@@ -208,12 +209,16 @@ local DEPTH = 2
 local Cost
 local function ItemCost(item, makers, depth)
     local best, how, age = ns.ItemPrices.Of(item)
-    -- Every known recipe that makes it is tried, and the cheapest counts.
+    -- Every known recipe that makes it is tried, and the cheapest counts. Not one that waits on a long
+    -- cooldown (the Leveling tab's rule, Professions.LongWait): an Arcanite Bar comes once in two days, so
+    -- the three an Arcanite Rod takes, and every rod after, are bought.
     for _, recipe in ipairs(depth < DEPTH and makers[item] or {}) do
-        local made, missing, madeAge = Cost(recipe, makers, depth + 1)
-        if not missing then
-            made = made / math.max(1, recipe.makes or 1)
-            if not best or made < best then best, how, age = made, "craft", madeAge end
+        if not Professions.LongWait(recipe) then
+            local made, missing, madeAge = Cost(recipe, makers, depth + 1)
+            if not missing then
+                made = made / math.max(1, recipe.makes or 1)
+                if not best or made < best then best, how, age = made, "craft", madeAge end
+            end
         end
     end
     if not best then return nil, item end

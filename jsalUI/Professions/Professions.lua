@@ -262,6 +262,7 @@ local function LongWait(recipe)
     local wait = Professions.Wait(recipe)
     return wait ~= nil and wait > Professions.LONG
 end
+Professions.LongWait = LongWait
 
 -- Whether an item comes only from a recipe with a long wait, in any profession (Mooncloth, an Arcanite
 -- Bar): worked out once from the data, as it never changes.
