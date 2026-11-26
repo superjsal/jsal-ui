@@ -191,25 +191,44 @@ def season_items():
     return {int(i) for i, v in items.items() if v.get("sod")}, {int(i) for i in items}
 
 
-def season_recipes(data=None, by_name=None):
-    """The recipes only Season of Discovery's patterns teach, {spell: a pattern's name}: a recipe that
-    also has a pattern of its own (the Argent Dawn's Golden Mantle of the Dawn, which Season of Discovery
-    sells again under a new item) is kept. build_professions.py leaves these out of the recipe lists."""
-    data = data or json.loads(SRC.read_text(encoding="utf-8"))
-    by_name = by_name or recipe_spells()
+def item_teaches():
+    """The recipes each item teaches, by the game's IDs: {item: {spell}}, from ItemEffect and
+    ItemXItemEffect (an effect that teaches a spell when used, trigger 6), as build_professions.py reads them."""
+    effects = {}
+    with open(ROOT / "data" / "professions" / "ItemEffect.csv", newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            if r["TriggerType"] == "6" and int(r["SpellID"] or 0) > 0:
+                effects[r["ID"]] = int(r["SpellID"])
+    out = {}
+    with open(ROOT / "data" / "professions" / "ItemXItemEffect.csv", newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            if r["ItemEffectID"] in effects:
+                out.setdefault(int(r["ItemID"]), set()).add(effects[r["ItemEffectID"]])
+    return out
+
+
+def season_recipes():
+    """The recipes only Season of Discovery's patterns teach, {spell: a pattern's name}, by the spell each
+    pattern teaches in the game's tables (never by name: Recipe: Mildly-Irradiated Rejuvenation Potion teaches
+    Mildly Irradiated Rejuvenation Potion). A recipe another named item teaches too is kept: the Argent Dawn's
+    Golden Mantle of the Dawn, which Season of Discovery sells again under a new item. A Season of Discovery item that
+    teaches nothing in the tables stops the build, unless its row says what it is ("teaches": why not), so none
+    is missed. build_professions.py leaves these recipes out of the recipe lists, and this build gives them no
+    source."""
+    rows_ = json.loads(SEASON.read_text(encoding="utf-8"))["items"]
     sod, _read = season_items()
-    taught, kept = {}, set()
-    for prof, items in data["lists"].items():
-        for item, name, *_ in items:
-            m = PATTERN.match(name)
-            spell = m and by_name.get((LINES[prof], m.group(2)))
-            if not spell:
-                continue
-            if item in sod:
-                taught.setdefault(spell, name)
-            else:
-                kept.add(spell)
-    return {spell: name for spell, name in taught.items() if spell not in kept}
+    teaches = item_teaches()
+    unmatched = sorted(i for i in sod if not teaches.get(i) and not rows_[str(i)].get("teaches"))
+    if unmatched:
+        sys.exit("season-of-discovery.json: these Season of Discovery patterns teach no recipe in the game's tables: "
+                 + "; ".join(f"{i} {rows_[str(i)].get('name')}" for i in unmatched))
+    # Another item counts only where the game's ItemSparse names it: the tables also hold nameless items
+    # (250390 to 250399, Wowhead Forever has no page for them) teaching the Scarlet Soldier's plans and the rest.
+    with open(SPARSE, newline="", encoding="utf-8") as f:
+        named = {int(r["ID"]) for r in csv.DictReader(f) if r["Display_lang"]}
+    kept = {spell for item, spells in teaches.items() if item not in sod and item in named for spell in spells}
+    return {spell: rows_[str(item)].get("name") for item in sorted(sod) for spell in sorted(teaches.get(item, ()))
+            if spell not in kept}
 
 
 def holidays():
@@ -323,6 +342,10 @@ def main():
                 entry.pop("w", None)
             if not entry:
                 del recipes[spell]
+
+    # A Season of Discovery recipe has no source, whatever other item's name matches it.
+    for spell in season_recipes():
+        recipes.pop(spell, None)
 
     for spell, event in holiday_spells.items():
         if spell in by_name.values():

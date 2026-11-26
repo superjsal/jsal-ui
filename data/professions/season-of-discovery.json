@@ -34,7 +34,7 @@
 "238649":{"sod":true,"name":"Recipe: Specklefin Feast"},
 "238650":{"sod":true,"name":"Recipe: Grand Lobster Banquet"},
 "238789":{"sod":true,"name":"Schematic: Semisafe Transporter: New Avalon"},
-"239021":{"sod":true,"name":"Carrie's Cookbook"},
+"239021":{"sod":true,"name":"Carrie's Cookbook","teaches":"No recipe in the game's tables: a book, not a pattern (its tooltip names no recipe)"},
 "239149":{"sod":true,"name":"Pattern: Crusader's Knapsack"},
 "239150":{"sod":true,"name":"Pattern: Crimson Dawnwoven Bag"},
 "239222":{"sod":true,"name":"Schematic: Pop-Up Shrub"},
