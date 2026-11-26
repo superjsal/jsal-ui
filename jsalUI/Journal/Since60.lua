@@ -114,7 +114,7 @@ function S60.Road(data, now)
     for id, b in pairs(data.bosses or {}) do
         local known = N and N.Boss and N.Boss(id)
         if type(b) == "table" and b.first and (b.lv or 0) >= 60 and known and known.name then
-            out.firsts[#out.firsts + 1] = { t = b.first, key = DayKey(b.first), name = known.name, raid = known.dungeon and known.dungeon.raid or nil }
+            out.firsts[#out.firsts + 1] = { t = b.first, key = DayKey(b.first), name = known.name, id = id, raid = known.dungeon and known.dungeon.raid or nil }
         end
     end
     table.sort(out.firsts, function(a, b) return a.t < b.t end)

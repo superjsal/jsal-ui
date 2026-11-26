@@ -217,15 +217,15 @@ function Road.Moment(e)
     local s, I = tostring(e.s or ""), Road.ICONS
     if e.k == "kill" then
         local name = s:match("^First kill: (.+) %([^%)]*%)$") or s:match("^First kill: (.+)$")
-        return name and { rank = 3, label = "First kill", name = name, icon = I .. "Ability_DualWield" }
+        return name and { rank = 3, label = "First kill", name = name, icon = I .. "Ability_DualWield", pic = true }
     elseif e.k == "boss" then
         local name = e.boss or s:match("^Defeated (.+) in ") or s:match("^Defeated (.+)$")
-        return name and { rank = 1, label = "Dungeon boss", name = name, icon = I .. "INV_Misc_Head_Dragon_01" }
+        return name and { rank = 1, label = "Dungeon boss", name = name, icon = I .. "INV_Misc_Head_Dragon_01", pic = true, id = tonumber(e.id) }
     elseif e.k == "loot" then
         local name, q = s:match(": (.+)$"), tonumber(e.q) or 3
         local icon = e.item and C_Item and C_Item.GetItemIconByID and Compat.Plain(C_Item.GetItemIconByID(e.item))
         return name and { rank = q >= 4 and 1 or 5, label = q >= 5 and "Legendary" or (q == 4 and "New epic" or "New blue"), name = name,
-                          icon = icon or (I .. "INV_Misc_QuestionMark"), quality = q }
+                          icon = icon or (I .. "INV_Misc_QuestionMark"), quality = q, pic = true, item = tonumber(e.item) }
     elseif e.k == "prof" then
         local rank, prof = s:match("^(%S+) (.+)$")
         if not rank then return nil end
@@ -237,6 +237,17 @@ function Road.Moment(e)
     elseif e.k == "guild" then
         local word, guild = s:match("^(%S+) (.+)$")
         return guild and { rank = 4, label = word, name = guild, icon = I .. "INV_Shirt_GuildTabard_01" }
+    end
+    return nil
+end
+
+-- A dungeon boss's face: the model the Dungeons page shows for it, by the game's encounter ID (never by
+-- name). Nil for a boss it has none for.
+function Road.Face(id)
+    if not id then return nil end
+    for _, d in pairs(ns.DungeonMaps or {}) do
+        local b = type(d.bosses) == "table" and d.bosses[id]
+        if b and b[4] then return b[4] end
     end
     return nil
 end
@@ -433,7 +444,7 @@ Window.Page("journal", function(page)
     -- level, four numbers, your road (a stretch a zone, a dot a level, the
     -- highlights under it; at 60 it goes on as SINCE 60, a dot a night), your
     -- most used moves, and six small counts.
-    local M = { ICONS = "Interface\\Icons\\", HERO_H = 112, PANEL_Y = 146, GAP = 4, HEAD_END = 84, LIGHT_H = 58, ROW_H = 66, STEM_UP = 34, STEM_DOWN = 36, TIE_UP = 24, TIE_DOWN = 28,
+    local M = { ICONS = "Interface\\Icons\\", HERO_H = 112, PANEL_Y = 146, GAP = 4, HEAD_END = 84, LIGHT_H = 58, PIC_H = 40, PIC_W = 42, ROW_H = 66, STEM_UP = 34, STEM_DOWN = 36, TIE_UP = 24, TIE_DOWN = 28,
                 panels = {}, stops = {}, lights = {}, signs = {}, nums = {}, counts = {}, chips = {}, artCache = {},
                 CIRCLE = "Interface\\AddOns\\jsalUI\\Media\\Round\\circle" }
     M.PANEL_H = height - 52 - M.PANEL_Y - 170
@@ -442,8 +453,8 @@ Window.Page("journal", function(page)
     -- Rows of highlights that fit above the road (under the heading block) and below it (above the foot).
     M.ROWS_UP = math.max(1, math.floor((M.ROAD_Y - M.STEM_UP - M.HEAD_END + (M.ROW_H - M.LIGHT_H)) / M.ROW_H))
     M.ROWS_DOWN = math.max(1, math.floor((M.PANEL_H - 4 - M.ROAD_Y - M.STEM_DOWN + (M.ROW_H - M.LIGHT_H)) / M.ROW_H))
-    M.COUNT_ICON = { "Ability_Hunter_AspectOfTheMonkey", "Ability_Hunter_EagleEye", "INV_Misc_Rune_01", "INV_Misc_Coin_01",
-                     "INV_Misc_Head_Dragon_01", "Ability_Warrior_Challange" }
+    M.COUNT_ICON = { "Ability_Hunter_AspectOfTheMonkey", "Ability_Hunter_EagleEye", "INV_Misc_Coin_02", "INV_Misc_Coin_01",
+                     "INV_Misc_Head_Dragon_01", "Ability_Rogue_FeignDeath" }
     -- A zone's quiet colour where its map can't be drawn, picked by its map (or name) so it's the same each
     -- time; and the dungeons' red, behind the nights since 60.
     M.WASH = { { 0.42, 0.58, 0.38 }, { 0.60, 0.50, 0.34 }, { 0.40, 0.50, 0.64 }, { 0.64, 0.58, 0.40 }, { 0.62, 0.40, 0.34 },
@@ -646,6 +657,36 @@ Window.Page("journal", function(page)
     end
     M.Untip = function() GameTooltip:Hide() end
 
+    -- A highlight's tooltip, what its words said: the kind and the name. An item shows the game's own item
+    -- tooltip when it has the link (its name in its quality's colour), the kind and where under it; without
+    -- the link, the kind and the name in the quality's colour.
+    function M.LightTip(self)
+        if not self.tip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        local rest = 2
+        if self.item and GameTooltip.SetItemByID then
+            GameTooltip:SetItemByID(self.item)
+            if (GameTooltip:NumLines() or 0) > 0 then
+                GameTooltip:AddLine(self.kind or "", 0.77, 0.75, 0.69)
+            else
+                self.item = nil
+            end
+        end
+        if not (self.item and GameTooltip:NumLines() > 0) then
+            if self.quality then
+                local hex = Style.Quality(self.quality)
+                GameTooltip:SetText(self.kind or "")
+                GameTooltip:AddLine(self.words or "", tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255)
+            else
+                GameTooltip:SetText(self.tip[1])
+            end
+        end
+        for i = rest, #self.tip do
+            GameTooltip:AddLine(self.tip[i], 0.77, 0.75, 0.69)
+        end
+        GameTooltip:Show()
+    end
+
     -- A stretch: its zone behind it, its name, its time and what it held.
     function M.Panel(i)
         local p = M.panels[i]
@@ -779,6 +820,7 @@ Window.Page("journal", function(page)
         h.stem = h:CreateTexture(nil, "BACKGROUND")
         h.stem:SetColorTexture(Style.Color("lineStrong"))
         h.stem:SetWidth(1)
+        h.edge = h:CreateTexture(nil, "BORDER")
         h.icon = h:CreateTexture(nil, "ARTWORK")
         h.icon:SetSize(24, 24)
         h.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -791,7 +833,7 @@ Window.Page("journal", function(page)
             line:SetJustifyH("CENTER")
         end
         h:EnableMouse(true)
-        h:SetScript("OnEnter", Guard(M.Tip))
+        h:SetScript("OnEnter", Guard(M.LightTip))
         h:SetScript("OnLeave", Guard(M.Untip))
         M.lights[i] = h
         return h
@@ -1034,11 +1076,18 @@ Window.Page("journal", function(page)
         -- they spread out, the rest left out. A name too long for its room gives up its last words, whole;
         -- its tooltip has it all.
         for _, h in ipairs(candidates) do
-            M.measureLabel:SetText(h.label or "")
-            local nameW
-            h.shown, nameW = M.Shorten(h.name or "", M.measureName, Road.NAME_W)
-            local wide = math.max(24, Style.Wide(M.measureLabel, #(h.label or "") * 6), nameW)
-            h.w = math.min(Road.NAME_W, math.ceil(wide)) + 2
+            if h.pic then
+                -- A boss or an item is its picture alone; its words are in the tooltip.
+                h.w, h.lh = M.PIC_W, M.PIC_H
+                h.face = Road.Face(h.id)
+            else
+                M.measureLabel:SetText(h.label or "")
+                local nameW
+                h.shown, nameW = M.Shorten(h.name or "", M.measureName, Road.NAME_W)
+                local wide = math.max(24, Style.Wide(M.measureLabel, #(h.label or "") * 6), nameW)
+                h.w = math.min(Road.NAME_W, math.ceil(wide)) + 2
+                h.lh = M.LIGHT_H
+            end
         end
         -- (Nothing left to read in the measures.)
         M.measureLabel:SetText("")
@@ -1066,19 +1115,55 @@ Window.Page("journal", function(page)
             -- Below the road: the picture first, its words under it. Above: the words first and the
             -- picture last, beside the stem.
             local top
+            local lh = h.lh
             if h.up then
-                top = roadY - M.STEM_UP - M.LIGHT_H - (h.row - 1) * M.ROW_H
+                top = roadY - M.STEM_UP - lh - (h.row - 1) * M.ROW_H
             else
                 top = roadY + M.STEM_DOWN + (h.row - 1) * M.ROW_H
             end
             f:ClearAllPoints()
             f:SetPoint("TOPLEFT", M.layer, "TOPLEFT", h.left, -top)
-            f:SetSize(h.w, M.LIGHT_H)
+            f:SetSize(h.w, lh)
             f.stem:ClearAllPoints()
-            f.stem:SetPoint("TOP", M.layer, "TOPLEFT", h.x, h.up and -(top + M.LIGHT_H) or y - M.TIE_DOWN)
+            f.stem:SetPoint("TOP", M.layer, "TOPLEFT", h.x, h.up and -(top + lh) or y - M.TIE_DOWN)
             f.stem:SetPoint("BOTTOM", M.layer, "TOPLEFT", h.x, h.up and -(roadY - M.TIE_UP) or -top)
             f.icon:ClearAllPoints()
-            f.icon:SetPoint("TOP", M.layer, "TOPLEFT", h.x, -(h.up and (top + M.LIGHT_H - 24) or top))
+            if h.pic then
+                -- The picture in a frame: its quality's colour for an item, a quiet line for a boss.
+                f.edge:ClearAllPoints()
+                f.edge:SetPoint("TOP", M.layer, "TOPLEFT", h.x, -top)
+                f.edge:SetSize(M.PIC_H, M.PIC_H)
+                if h.quality then
+                    local hex = Style.Quality(h.quality)
+                    f.edge:SetColorTexture(tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255, 1)
+                else
+                    f.edge:SetColorTexture(Style.Color("lineStrong"))
+                end
+                f.edge:Show()
+                f.icon:SetSize(M.PIC_H - 4, M.PIC_H - 4)
+                f.icon:SetPoint("CENTER", f.edge, "CENTER")
+                f.icon:SetShown(not h.face)
+                if h.face then
+                    if not f.model then
+                        f.model = CreateFrame("PlayerModel", nil, f)
+                        f.model:SetSize(M.PIC_H - 4, M.PIC_H - 4)
+                    end
+                    f.model:ClearAllPoints()
+                    f.model:SetPoint("CENTER", f.edge, "CENTER")
+                    -- Shown first: the game loads a model only into a frame that's showing.
+                    f.model:Show()
+                    if f.model.ClearModel then f.model:ClearModel() end
+                    f.model:SetDisplayInfo(h.face)
+                elseif f.model then
+                    f.model:Hide()
+                end
+            else
+                f.edge:Hide()
+                if f.model then f.model:Hide() end
+                f.icon:SetSize(24, 24)
+                f.icon:SetPoint("TOP", M.layer, "TOPLEFT", h.x, -(h.up and (top + lh - 24) or top))
+                f.icon:Show()
+            end
             f.label:ClearAllPoints()
             f.name:ClearAllPoints()
             f.label:SetPoint("TOP", f, "TOP", 0, h.up and -15 or -28)
@@ -1086,8 +1171,9 @@ Window.Page("journal", function(page)
             f.icon:SetTexture(h.icon or (M.ICONS .. "INV_Misc_QuestionMark"))
             f.label:SetWidth(h.w)
             f.name:SetWidth(h.w)
-            f.label:SetText(h.label or "")
-            f.name:SetText(h.shown or h.name or "")
+            f.label:SetText(h.pic and "" or h.label or "")
+            f.name:SetText(h.pic and "" or h.shown or h.name or "")
+            f.kind, f.words, f.item, f.quality = h.label, h.name, h.item, h.quality
             if h.quality then
                 local hex = Style.Quality(h.quality)
                 f.name:SetTextColor(tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255)
@@ -1293,7 +1379,7 @@ Window.Page("journal", function(page)
                 table.insert(M.byDay[key], h)
             end
             for _, f in ipairs(M.since.firsts) do
-                OnDay(f.key, { rank = 1, label = f.raid and "Raid boss" or "First kill", name = f.name, icon = M.ICONS .. "INV_Misc_Head_Dragon_01", t = f.t, where = "First kill at 60" })
+                OnDay(f.key, { rank = 1, label = f.raid and "Raid boss" or "First kill", name = f.name, id = f.id, pic = true, icon = M.ICONS .. "INV_Misc_Head_Dragon_01", t = f.t, where = "First kill at 60" })
             end
             for _, e in ipairs(type(book.events) == "table" and book.events or {}) do
                 if e.k == "loot" and (tonumber(e.q) or 0) >= 4 and life.since60 and (e.t or 0) >= life.since60 then
@@ -1340,15 +1426,20 @@ Window.Page("journal", function(page)
         local bosses = J.Bosses() or 0
         if at60 then bosses = math.max(bosses, S60.Kills(life)) end
         local firsts = at60 and S60.FirstKills(life) or nil
-        local camped = J.Total("camped") or 0
         M.Say(M.counts[1], Count(J.Stat("jumps")), "Jumps", hours >= 1 and Rate(J.Stat("jumps") or 0, hours, " an hour") or "")
         M.Say(M.counts[2], Count(J.Total("flights")), "Flights taken", "")
-        M.Say(M.counts[3], Count(J.Total("hearths")), "Hearths used", camped > 0 and Counted(camped, "campfire") or "")
+        M.Say(M.counts[3], Gold(J.Stat("spent")), "Gold spent", "")
         M.Say(M.counts[4], Gold(J.Total("earned")), "Gold earned", source and ("most from " .. source) or "")
         M.Say(M.counts[5], Count(bosses), bosses == 1 and "Dungeon boss" or "Dungeon bosses",
             firsts and ("%d first kill%s at 60"):format(firsts, firsts == 1 and "" or "s") or "")
-        local won, lost = J.Total("duelsWon") or 0, J.Total("duelsLost") or 0
-        M.Say(M.counts[6], ("%d-%d"):format(won, lost), "Duels won and lost", "")
+        -- The wipes on every dungeon boss fought, as kept boss by boss.
+        local wipes, fought = 0, 0
+        for _, b in pairs(type(life.bosses) == "table" and life.bosses or {}) do
+            if type(b) == "table" then
+                wipes, fought = wipes + (tonumber(b.wipes) or 0), fought + 1
+            end
+        end
+        M.Say(M.counts[6], Count(wipes), wipes == 1 and "Dungeon wipe" or "Dungeon wipes", fought > 0 and ("in %d %s"):format(fought, fought == 1 and "boss" or "bosses") or "")
         local counted = ("Distance and jumps are counted since %s."):format((date("%d %B %Y", book.since or Compat.ServerTime()):gsub("^0", "")))
         M.nums[2].tip = { "Travelled", counted }
         M.counts[1].tip = { "Jumps", counted }
