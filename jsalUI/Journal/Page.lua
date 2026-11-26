@@ -121,7 +121,7 @@ Road.CREDIT = "Zone pictures by teebling, barrens.chat"
 -- keeps), then the place's maps, every floor and wing (Classic's map IDs, for a client that has them). The two
 -- kinds of ID are looked up apart: 229 is Blackrock Spire's instance and a floor of Gnomeregan. Upper
 -- Blackrock Spire shares the lower spire's instance and maps, so it is told by its bosses (`wing`: its ID in
--- Dungeons\DungeonData.lua). A place not here (Forever's own dungeons, for now) keeps its wash.
+-- Dungeons\DungeonData.lua). Forever's own dungeons are in Road.FOREVER below.
 Road.DUNGEON_ART = "Interface\\AddOns\\jsalUI\\Media\\Dungeons\\"
 Road.DUNGEONS = {
     ragefire = { 389, 213 },
@@ -163,6 +163,33 @@ for name, ids in pairs(Road.DUNGEONS) do
     end
 end
 
+-- Forever's own dungeons, which have no picture of teebling's: each shows the first floor of Santiago Reyes's map of
+-- it, made dim and muted as the others are (Media\Maps\Road, tools\build_forever_art.py). One entry a dungeon, by
+-- its instance's map ID: its picture (`file`, in Media\Maps\Road) and its own credit, said under the road while the
+-- picture is in view (none for one that needs none). Another picture for one dungeon is a change to its entry alone.
+Road.FOREVER_ART = "Interface\\AddOns\\jsalUI\\Media\\Maps\\Road\\"
+Road.REYES = "Dungeon maps by Santiago Reyes \194\183 Atlas de Azeroth: Forever \194\183 sreyesmaps.com"
+Road.FOREVER = {
+    [3065] = { file = "hallofthanes", credit = Road.REYES },    -- Hall of Thanes
+    [2999] = { file = "lordaeron", credit = Road.REYES },    -- Ruins of Lordaeron
+    [2998] = { file = "excavation", credit = Road.REYES },    -- Excavation Site: Wetlands
+    [2959] = { file = "dalaran", credit = Road.REYES },    -- City of Dalaran
+    [2970] = { file = "drowned", credit = Road.REYES },    -- The Drowned City
+    [3039] = { file = "kroldok", credit = Road.REYES },    -- Krol'dok Stronghold
+    [2994] = { file = "alcaz", credit = Road.REYES },    -- Alcaz Prison
+    [2974] = { file = "blackmaw", credit = Road.REYES },    -- Blackmaw Hold
+    [3001] = { file = "shaper", credit = Road.REYES },    -- The Shaper's Terrace
+}
+
+-- Whose a picture is, said under the road while it's in view: a Forever dungeon's own credit (nil for none),
+-- else teebling's.
+function Road.CreditOf(file)
+    for _, e in pairs(Road.FOREVER) do
+        if e.file and file == Road.FOREVER_ART .. e.file .. ".jpg" then return e.credit end
+    end
+    return Road.CREDIT
+end
+
 -- Whether one of `bosses` (encounter IDs) is fought in dungeon `wing` (its ID in Dungeons\DungeonData.lua).
 function Road.InWing(wing, bosses)
     for _, d in ipairs(ns.DungeonData or {}) do
@@ -191,8 +218,10 @@ function Road.Picture(id, bosses)
     return Road.DungeonFile(id and Road.DUNGEON_MAP[id], bosses)
 end
 
--- A dungeon's picture by its instance's map ID, or nil.
+-- A dungeon's picture by its instance's map ID (Forever's own as Road.FOREVER says), or nil.
 function Road.InstancePicture(map, bosses)
+    local own = map and Road.FOREVER[map]
+    if own then return own.file and (Road.FOREVER_ART .. own.file .. ".jpg") or nil end
     return Road.DungeonFile(map and Road.INSTANCE[map], bosses)
 end
 
@@ -207,12 +236,14 @@ function Road.InstanceOf(zone, book)
     if not instanceNames then
         instanceNames = {}
         local twice = {}
-        for map in pairs(Road.INSTANCE) do
-            local ok, name = pcall(function() return GetRealZoneText and GetRealZoneText(map) end)
-            name = ok and Compat.Plain(name) or nil
-            if type(name) == "string" and name ~= "" then
-                if instanceNames[name] and instanceNames[name] ~= map then twice[name] = true end
-                instanceNames[name] = map
+        for _, places in ipairs({ Road.INSTANCE, Road.FOREVER }) do
+            for map in pairs(places) do
+                local ok, name = pcall(function() return GetRealZoneText and GetRealZoneText(map) end)
+                name = ok and Compat.Plain(name) or nil
+                if type(name) == "string" and name ~= "" then
+                    if instanceNames[name] and instanceNames[name] ~= map then twice[name] = true end
+                    instanceNames[name] = map
+                end
             end
         end
         for name in pairs(twice) do instanceNames[name] = nil end
@@ -296,8 +327,9 @@ end
 -- Where a level was mostly spent: the zone with the most time on it that isn't a city, Road.CITY for one
 -- spent only in cities, or for a level kept before zones were, the zone it was left in, else where its
 -- moments put it. With `lv`, a level left in a city (or never noted) takes the zone the level began in
--- (where the one before it was left); the second answer is then true: a guess from where it began.
--- nil where none of that is a zone, or isn't known.
+-- (where the one before it was left); the second answer is then true: a guess from where it began. A level with
+-- none of that takes the zone its deaths were in (the first that isn't a city; only a city's: Road.CITY); the
+-- second answer is then "died", a guess from where you died. nil where none of that is a zone, or isn't known.
 function Road.LevelZone(row, book, lv)
     if type(row) ~= "table" then return nil end
     if type(row.zones) == "table" and next(row.zones) then
@@ -314,7 +346,25 @@ function Road.LevelZone(row, book, lv)
     if type(before) == "table" and type(before.left) == "string" and not Road.IsCity(before.left, book) then
         return before.left, true
     end
+    local city = false
+    for _, zone in ipairs(lv and Road.DiedIn(book, lv) or {}) do
+        if not Road.IsCity(zone, book) then return zone, "died" end
+        city = true
+    end
+    if city then return Road.CITY end
     return nil
+end
+
+-- The zones a level's deaths were in, as the Journal kept them, in the order you died; each once.
+function Road.DiedIn(book, lv)
+    local out, seen = {}, {}
+    for _, e in ipairs(type(book) == "table" and type(book.events) == "table" and book.events or {}) do
+        if type(e) == "table" and e.k == "death" and tonumber(e.lv) == lv and type(e.z) == "string" and e.z ~= "" and not seen[e.z] then
+            seen[e.z] = true
+            out[#out + 1] = e.z
+        end
+    end
+    return out
 end
 
 -- The stretches from level 1 to `top`, oldest first: { key, zone, levels, from, to, seconds, deaths },
@@ -353,8 +403,9 @@ function Road.Stretches(book, top)
                 local key = zone and ("zone:" .. zone) or "plain"
                 for _, w in ipairs(waiting) do Into(key, zone, w) end
                 waiting = {}
+                -- (A level placed by its deaths is neither: it says nothing of where the stretch began.)
                 local told
-                if zone then told = guess == true end
+                if zone and guess ~= "died" then told = guess == true end
                 Into(key, zone, lv, told)
             end
         end
@@ -712,7 +763,9 @@ Window.Page("journal", function(page)
     local M = { ICONS = "Interface\\Icons\\", HERO_H = 112, PANEL_Y = 146, GAP = 4, HEAD_END = 84, LIGHT_H = 58, PIC_H = 32, PIC_W = Road.PIC_W, ROW_H = 66, STEM_UP = 34, STEM_DOWN = 36, TIE_UP = 2, TIE_DOWN = 2,
                 panels = {}, stops = {}, lights = {}, signs = {}, nums = {}, counts = {}, chips = {}, artCache = {},
                 CIRCLE = "Interface\\AddOns\\jsalUI\\Media\\Round\\circle" }
-    M.PANEL_H = height - 52 - M.PANEL_Y - 170
+    -- Under the road, UNDER for whose the pictures are, then the card of moves and counts (CARD_H).
+    M.UNDER, M.CARD_H = 20, 158
+    M.PANEL_H = height - 52 - M.PANEL_Y - M.UNDER - M.CARD_H
     -- The road runs along the middle of the room under a stretch's heading block.
     M.ROAD_Y = math.floor((M.HEAD_END + M.PANEL_H) / 2)
     -- Rows of highlights that fit above the road (under the heading block) and below it (above the foot).
@@ -833,17 +886,18 @@ Window.Page("journal", function(page)
     M.roadHead:SetPoint("TOPLEFT", 0, -(M.PANEL_Y - 22))
     M.legend = Style.Text(summary, 11, "muted")
     M.legend:SetPoint("LEFT", M.roadHead, "RIGHT", 14, 0)
-    -- Whose the zone pictures are, on the heading's line while one is in view, where it fits beside the legend.
+    -- Whose the pictures in view are, one line under the road at its right, in the room kept for it between the
+    -- road and the card under it: shown whenever a picture is in view, whatever the heading's line holds.
     M.credit = Style.Text(summary, 11, "muted")
-    M.credit:SetPoint("TOPRIGHT", 0, -(M.PANEL_Y - 21))
+    M.credit:SetPoint("TOPRIGHT", 0, -(M.PANEL_Y + M.PANEL_H + 4))
+    M.credit:SetWidth(width)
     M.credit:SetJustifyH("RIGHT")
     M.credit:SetWordWrap(false)
-    M.credit:SetText(Road.CREDIT)
     M.credit:Hide()
-    function M.ShowCredit(on)
-        local room = width - 18 - 24
-            - Style.Wide(M.roadHead, #(M.roadHead:GetText() or "") * 7) - 14 - Style.Wide(M.legend, #(M.legend:GetText() or "") * 6)
-        M.credit:SetShown(on and Style.Wide(M.credit, #Road.CREDIT * 6) <= room)
+    -- `credits`: each picture's credit in view, teebling's first, each once.
+    function M.ShowCredit(credits)
+        M.credit:SetText(table.concat(credits, "  ·  "))
+        M.credit:SetShown(#credits > 0)
     end
 
     -- The road itself: the stretches behind, and over them the road, its dots, you, and the highlights.
@@ -1359,7 +1413,10 @@ Window.Page("journal", function(page)
                             s.tip = { "Level " .. stop, ("%s  ·  %s  ·  %s  ·  %s"):format(Hours(secs), Counted(row.foes, "kill"),
                                 Counted(row.quests, "quest"), Counted(deaths, "death")) }
                             local zone, guess = Road.LevelZone(row, M.book, stop)
-                            if type(zone) == "string" and not u.stretch.plain then table.insert(s.tip, (guess and "Began in " or "Mostly in ") .. zone) end
+                            -- (A level placed by its deaths has them said under it.)
+                            if type(zone) == "string" and not u.stretch.plain and guess ~= "died" then
+                                table.insert(s.tip, (guess and "Began in " or "Mostly in ") .. zone)
+                            end
                             for _, z in ipairs(M.diedIn[stop] or {}) do table.insert(s.tip, "Died in " .. z) end
                         else
                             s.tip = { "Level " .. stop, "Before the Journal began" }
@@ -1378,14 +1435,22 @@ Window.Page("journal", function(page)
             if nights and u.newest and mine then headX = math.floor(start + spacing * (#u.stops + 0.5) + 0.5) end
             x = x + w
         end
-        local pictured = false
-        for i = 1, panelCount do if M.panels[i].pictured then pictured = true end end
+        -- Whose each picture in view is: teebling's first, then the others as they come, each once.
+        local credits, said = {}, {}
+        for i = 1, panelCount do
+            local file = M.panels[i].pictured
+            local credit = file and Road.CreditOf(file)
+            if credit and not said[credit] then
+                said[credit] = true
+                if credit == Road.CREDIT then table.insert(credits, 1, credit) else credits[#credits + 1] = credit end
+            end
+        end
         for i = panelCount + 1, #M.panels do
             local p = M.panels[i]
             p:Hide()
             if p.pictured then M.ZoneArt(p, nil, nil); p.artKey = nil end
         end
-        M.ShowCredit(pictured)
+        M.ShowCredit(credits)
         for i = stopCount + 1, #M.stops do M.stops[i]:Hide() end
 
         -- The gold: from the first stop in view (or the road's start, with more behind) to you, or across
@@ -1623,8 +1688,8 @@ Window.Page("journal", function(page)
     -- They stand together in one muted card under the road, the road's own fill, as wide as it is.
     M.PAD = 14
     M.card = CreateFrame("Frame", nil, summary)
-    M.card:SetPoint("TOPLEFT", 0, -(M.PANEL_Y + M.PANEL_H + 12))
-    M.card:SetSize(width, 158)
+    M.card:SetPoint("TOPLEFT", 0, -(M.PANEL_Y + M.PANEL_H + M.UNDER))
+    M.card:SetSize(width, M.CARD_H)
     Style.Fill(M.card, "well")
     M.movesHead = Style.Text(M.card, 12, "gold", nil, true)
     M.movesHead:SetPoint("TOPLEFT", M.PAD, -14)
