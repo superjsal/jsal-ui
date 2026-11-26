@@ -77,8 +77,6 @@ local Road = {
     -- The capitals' maps (Stormwind, Orgrimmar, Ironforge, Thunder Bluff, Darnassus, Undercity): a city
     -- is the bank and the trainer, not levelling, so it never has a stretch of its own.
     CITIES = { [1453] = true, [1454] = true, [1455] = true, [1456] = true, [1457] = true, [1458] = true },
-    -- Their English names: only for a zone whose map the game can't name.
-    CITY_NAMES = { ["Stormwind City"] = true, Orgrimmar = true, Ironforge = true, ["Thunder Bluff"] = true, Darnassus = true, Undercity = true },
     CITY = {},
     -- Azeroth and its two continents, whose maps hold every zone's.
     WORLDS = { 947, 1414, 1415 },
@@ -113,13 +111,29 @@ function Road.MapOf(zone, book)
     return mapIndex[zone]
 end
 
+-- The capitals' names as the game gives them, by asking it for each capital's map: only for a moment
+-- whose zone has no map ID. Never an English name, which a German or Russian client doesn't send.
+local cityNames
+local function CityNames()
+    if not cityNames then
+        cityNames = {}
+        local Map = C_Map
+        for id in pairs(Road.CITIES) do
+            local ok, info = pcall(function() return Map and Map.GetMapInfo and Map.GetMapInfo(id) end)
+            local name = ok and type(info) == "table" and Compat.Plain(info.name)
+            if type(name) == "string" then cityNames[name] = true end
+        end
+    end
+    return cityNames
+end
+
 -- The game's maps asked again (a test changes the game's language).
-function Road.ForgetMaps() mapIndex = nil end
+function Road.ForgetMaps() mapIndex, cityNames = nil, nil end
 
 function Road.IsCity(zone, book)
     local id = Road.MapOf(zone, book)
     if id then return Road.CITIES[id] == true end
-    return Road.CITY_NAMES[zone] == true
+    return type(zone) == "string" and CityNames()[zone] == true
 end
 
 -- Where a level was mostly spent: the zone with the most time on it that isn't a city, Road.CITY for one
@@ -908,7 +922,7 @@ Window.Page("journal", function(page)
                         -- A date under the first, and then as often as there's room for one.
                         local every = math.max(1, math.ceil(46 / spacing))
                         label = ((k - 1) % every == 0) and (date("%d %b", stop.t):gsub("^0", "")) or ""
-                        size = 8 + 10 * math.sqrt(secs / mostNight)
+                        size = 6 + 14 * math.sqrt(secs / mostNight)
                         s.tip = { (date("%A %d %B", stop.t):gsub(" 0", " ")), table.concat(stop.places, ", "),
                                   ("%s  ·  %s  ·  %s"):format(S60.Bosses(stop.kills), Hours(stop.secs), S60.Wipes(stop.wipes)) }
                         if deaths > 0 then table.insert(s.tip, S60.Died(deaths)) end
@@ -919,7 +933,7 @@ Window.Page("journal", function(page)
                         colour = u.stretch.before and "lineStrong" or (stop == M.records.quick and "green") or "gold"
                         local every = spacing >= 20 and 1 or (spacing >= 8 and 5 or 10)
                         label = (stop % every == 0 or k == 1) and tostring(stop) or ""
-                        size = u.stretch.before and 6 or (8 + 10 * math.sqrt(secs / mostLevel))
+                        size = u.stretch.before and 6 or (6 + 14 * math.sqrt(secs / mostLevel))
                         if type(row) == "table" then
                             s.tip = { "Level " .. stop, ("%s  ·  %s  ·  %s  ·  %s"):format(Hours(secs), Counted(row.foes, "kill"),
                                 Counted(row.quests, "quest"), Counted(deaths, "death")) }
