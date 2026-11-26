@@ -1295,6 +1295,26 @@ Window.Page("journal", function(page)
         return a .. " to " .. b
     end
 
+    -- The day a block's bosses fell, or the days from the first to the last; nil when none has a time.
+    function M.BlockDays(bosses)
+        local first, last
+        for _, b in ipairs(bosses) do
+            if b.t then first, last = math.min(first or b.t, b.t), math.max(last or b.t, b.t) end
+        end
+        return first and M.Days(first, last) or nil
+    end
+
+    -- A block with no room under the road (another dungeon's at the same level, or the next level's) goes
+    -- over it, as deep as the room under the heading lets it, rather than be left out.
+    function M.Overflow(below, above)
+        for _, h in ipairs(below) do
+            if h.tall and not h.row then
+                h.rows = math.floor((M.ROAD_Y - M.STEM_UP - h.lh - M.HEAD_END) / M.ROW_H) + 1
+                above[#above + 1] = h
+            end
+        end
+    end
+
     -- A dungeon's bosses in the block on a highlight's edge: each its face (its portrait cut round, on the
     -- well's colour; the dragon's head with none known), FACE_STEP apart, the last row centred. Nil hides them.
     function M.Block(f, bosses)
@@ -1677,14 +1697,7 @@ Window.Page("journal", function(page)
             h.up = false
             placed[#placed + 1] = h
         end
-        -- A block with no room under the road (another dungeon's at the same level, or the next level's) goes
-        -- over it, as deep as the room under the heading lets it, rather than be left out.
-        for _, h in ipairs(below) do
-            if h.tall and not h.row then
-                h.rows = math.floor((M.ROAD_Y - M.STEM_UP - h.lh - M.HEAD_END) / M.ROW_H) + 1
-                above[#above + 1] = h
-            end
-        end
+        M.Overflow(below, above)
         for _, h in ipairs(Road.Place(above, v.left + 2, v.left + v.area - 2, M.ROWS_UP)) do
             h.up = true
             placed[#placed + 1] = h
@@ -1785,15 +1798,7 @@ Window.Page("journal", function(page)
             else
                 f.name:SetTextColor(Style.Color(h.colour or "text"))
             end
-            local when = h.t and M.Day(h.t) or nil
-            if h.bosses then
-                -- A block's bosses: the day they fell, or the days from the first to the last.
-                local first, last
-                for _, b in ipairs(h.bosses) do
-                    if b.t then first, last = math.min(first or b.t, b.t), math.max(last or b.t, b.t) end
-                end
-                when = first and M.Days(first, last) or nil
-            end
+            local when = h.bosses and M.BlockDays(h.bosses) or (h.t and M.Day(h.t) or nil)
             f.tip = { (((h.bosses or (h.pic and h.label == "Dungeon boss")) and "" or h.label or "") .. " " .. (h.name or "")):gsub("^%s+", ""), h.where or (h.lv and ("Level " .. h.lv)) or "", when }
             f:Show()
         end
