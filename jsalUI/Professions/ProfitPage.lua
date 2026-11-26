@@ -378,7 +378,14 @@ local function ChipNote(owner, words)
         box:SetFrameStrata("TOOLTIP")
         box.look = Style.Box(box, 5, "titleBar", "cardLine")
         box.text = Style.Text(box, 12, "muted", nil, nil, true)
-        if _G.GameTooltipText and box.text.SetFontObject then box.text:SetFontObject(_G.GameTooltipText) end
+        -- The tooltip body's size, in jsal.ui's own SemiBold face.
+        if _G.GameTooltipText and box.text.SetFontObject then
+            box.text:SetFontObject(_G.GameTooltipText)
+            local _, size = box.text:GetFont()
+            box.text:SetFont(Style.boldFont, size or 12, "")
+        else
+            box.text:SetFont(Style.boldFont, 12, "")
+        end
         box.text:SetTextColor(Style.Color("muted"))
         box.text:SetPoint("TOPLEFT", 8, -6)
         box.text:SetWordWrap(true)
