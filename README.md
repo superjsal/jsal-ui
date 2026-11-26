@@ -77,6 +77,7 @@ Quick buttons, a flight bar that times your flights, a waypoint label, a vendor 
 - Items, drop chances, recipe sources and leveling builds: [Wowhead](https://www.wowhead.com/forever)'s Forever pages.
 - Quests, trainers and vendors: [pfQuest](https://github.com/shagu/pfQuest) and [EG Link](https://github.com/JIVESCORP/eg-link-output-wowf) (data from [Efficient Games](https://efficient.games)).
 - The maps of Forever's own dungeons: Santiago Reyes, from his *Atlas de Azeroth: Forever*, used with his permission. See more at [sreyesmaps.com](https://sreyesmaps.com).
+- The zone pictures behind your road in the Journal: teebling's Classic wallpapers, from [barrens.chat](https://barrens.chat).
 - Everything else: the game's own tables.
 
 How each table is rebuilt is in [`tools/README.md`](tools/README.md). Who made what, and on what terms, is in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
@@ -95,5 +96,6 @@ Its pictures, sounds and name are jsal's and stay with jsal.ui: the pals, the ic
 "jsal.ui". A fork needs its own.
 
 Some parts are other people's and keep their own terms: Santiago Reyes's dungeon maps (used with his permission),
+teebling's zone pictures,
 the Outfit and Inter fonts, data from WoWSims, pfQuest and EG Link, and the game's own data. Who made what is in
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

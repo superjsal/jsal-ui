@@ -10,6 +10,13 @@ The maps of Forever's own dungeons in the Dungeon guide (`jsalUI/Media/Maps/`) a
 and are credited under each map. All rights are his. They are not covered by jsal.ui's licence, and nobody may
 reuse them from here: ask him.
 
+## Zone pictures: teebling
+
+The zone pictures behind the stretches of the Journal's road (`jsalUI/Media/Zones/`) are teebling's Classic
+wallpapers, shared on [barrens.chat](https://barrens.chat) (barrens.chat/viewtopic.php?f=5&t=902, 28 December 2018) free for
+non-commercial use with credit and a link to barrens.chat. jsal.ui is free; they are made smaller, cut and darkened
+for the road, and credited on the road itself. They are not covered by jsal.ui's licence.
+
 ## Fonts: Outfit and Inter
 
 - **Outfit** (`jsalUI/Media/Fonts/Outfit-Regular.ttf`, `Outfit-SemiBold.ttf`): Copyright 2021 The Outfit Project
