@@ -309,7 +309,7 @@ local function Paint()
         time:SetTextColor(Style.Color("text"))
         fill:Hide()
         knob:Hide()
-        note:SetText(current.early and "Landing at the next stop" or "This route isn't in the game's flight tables yet")
+        note:SetText(current.early and "Landing at the next stop" or "No flight time known for this route yet")
     end
 end
 

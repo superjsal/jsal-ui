@@ -282,7 +282,7 @@ local SOURCE_WORDS = {
     j = "jsal.ui players on the quest (Drop log)",
     w = "what Wowhead Forever has seen drop",
     o = "what Wowhead Forever has seen drop",
-    classic = "pfQuest (Classic's: on Forever many drop less)",
+    classic = "pfQuest (from Classic; many drop less on Forever)",
 }
 local SOURCE_ORDER = { "own", "p", "e", "j", "w", "o", "classic" }
 
@@ -363,18 +363,18 @@ function QuestTags.ShowCard(owner, questID)
     tip:SetOwner(owner, "ANCHOR_LEFT")
     tip:SetText(C_QuestLog.GetTitleForQuestID(questID) or "Quest", Rgb("text"))
     Add(tip, QuestTags.ChainLine(questID), "muted")
-    if not QuestTags.Taken(questID) then Add(tip, "Not taken yet: counted from the quest's full objectives.", "muted") end
+    if not QuestTags.Taken(questID) then Add(tip, "You don't have this quest yet, so this counts all of it.", "muted") end
     local rows, total, unknown = QuestTags.Work(questID)
     local seconds, fights = QuestTags.FightSeconds()
     local _, _, colour, minutes = QuestTags.Tags(questID)
     tip:AddLine(" ")
     if unknown then
-        Add(tip, ("Annoyance: unknown. How often %s drops isn't known."):format(unknown), "muted")
+        Add(tip, ("Time to finish not known: %s's drop rate isn't known."):format(unknown), "muted")
     elseif total <= 0 then
         Add(tip, C_QuestLog.IsComplete(questID) and "Ready to turn in." or "Nothing to fight for.", "muted")
     else
         local whole = math.max(1, math.floor(minutes + 0.5))
-        Add(tip, ("Annoyance: about %s"):format(whole == 1 and "a minute" or (whole .. " minutes")), colour)
+        Add(tip, ("About %s to finish"):format(whole == 1 and "a minute" or (whole .. " minutes")), colour)
         local opens = false
         for _, r in ipairs(rows) do
             if r.wowhead == "o" then opens = true end

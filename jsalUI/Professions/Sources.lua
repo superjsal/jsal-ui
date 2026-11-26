@@ -72,6 +72,22 @@ end
 -- A standing by the data's number for it: "Friendly" to "Exalted".
 function Sources.StandingWord(n) return STANDING[n] end
 
+-- Any standing by the data's number for it, the game's own less one: 0 Hated to 7 Exalted.
+local STANDINGS = { [0] = "Hated", "Hostile", "Unfriendly", "Neutral", "Friendly", "Honored", "Revered", "Exalted" }
+function Sources.StandingName(n) return STANDINGS[n] end
+
+-- Your standing with a faction, by its ID, on the data's numbers (3 Neutral, 4 Friendly to 7 Exalted), from the
+-- game; nil where the game doesn't say.
+function Sources.YourStanding(id)
+    if not id then return nil end
+    local reaction
+    local get = C_Reputation and C_Reputation.GetFactionDataByID
+    local info = get and get(id)
+    if type(info) == "table" then reaction = info.reaction end
+    if type(reaction) ~= "number" or reaction < 1 or reaction > 8 then return nil end
+    return reaction - 1
+end
+
 -- The same in a few words: "needs Honored with Cenarion Circle", or the standing alone where the faction
 -- isn't known.
 function Sources.Standing(spell, faction)

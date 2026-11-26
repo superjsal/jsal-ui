@@ -298,11 +298,12 @@ end
 local cooked = { key = nil, needs = {} }
 
 -- The fish (and anything else) Cooking's road to its rank's cap takes, by item: the first step that
--- takes it ({ from, to }). Empty without Cooking. Worked out again only when Cooking's skill, cap or
--- known recipes change.
+-- takes it ({ from, to }). The road is the one road, the Professions page's (Professions.OneRoad): up to a
+-- fork and the way you picked there. Empty without Cooking. Worked out again only when Cooking's skill, cap,
+-- known recipes, the prices seen or your pick at its fork change.
 function Fishing.CookNeeds()
     local P = ns.Professions
-    if not (P and P.Mine and P.Plan) then return {} end
+    if not (P and P.Mine and P.OneRoad) then return {} end
     local cook
     for _, p in ipairs(P.Mine()) do
         if p.line == COOKING then cook = p end
@@ -318,12 +319,14 @@ function Fishing.CookNeeds()
     end
     local count = 0
     for _ in pairs(set) do count = count + 1 end
-    local key = table.concat({ cook.skill, cook.cap, count, seen and "seen" or "trainer" }, ";")
+    local prices = ns.ItemPrices
+    local key = table.concat({ cook.skill, cook.cap, count, seen and "seen" or "trainer", prices and prices.seen or 0,
+        prices and prices.scans or 0, P.PickKey(COOKING) }, ";")
     if cooked.key == key then return cooked.needs end
     local rank = P.Rank(cook.cap)
-    -- The cheapest road, never one that counts what the dishes sell for (false): the guide's list stays
-    -- the same whatever Crafting profit's Leveling tab works out, and its key needn't know.
-    local road = P.Plan(COOKING, cook.skill, cook.cap, function(spell) return set[spell] end, P.At(COOKING, rank), false)
+    -- The cheapest road, never one that counts what the dishes sell for: the guide's list stays the same
+    -- whatever Crafting profit's Leveling tab works out.
+    local road = P.OneRoad(COOKING, cook.skill, cook.cap, function(spell) return set[spell] end, P.At(COOKING, rank)).steps
     local needs = {}
     for _, step in ipairs(road or {}) do
         for _, reagent in ipairs(step.recipe and step.recipe.reagents or {}) do

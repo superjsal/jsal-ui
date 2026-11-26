@@ -677,7 +677,7 @@ local function BuildParts()
     local hint = Style.Text(ui.parts, 11, "muted")
     hint:SetPoint("TOPLEFT", 0, -(CARE_Y + CARE_H + 8))
     hint:SetWidth(PEN_W)
-    hint:SetText("Point at a button for what it does and how you earn more. Click your pal for a pat or stroke it, right-click for a trick, the grass to call it over, a dropping to scoop it.")
+    hint:SetText("Point at a button for what it does and how you earn more. Click your pal to pat it; right-click for a trick. Click the grass to call it, a dropping to scoop it.")
     -- The eggs you hold: what they are, then one picture each to click.
     ui.eggLine = Style.Text(ui.parts, 12, "secondary")
     ui.eggLine:SetPoint("TOPLEFT", 0, -366)

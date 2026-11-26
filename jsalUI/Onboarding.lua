@@ -184,7 +184,7 @@ function Setup.BuildChoices()
     if ready then list[#list + 1] = { key = "ready", title = "Ready-made build", sub = ready.name, build = ready } end
     if not kept then list[#list + 1] = { key = "own", title = "Build my own", sub = "Opens Build after this" } end
     list[#list + 1] = { key = "import", title = "Import from Wowhead", sub = "Paste a calculator link" }
-    list[#list + 1] = { key = "later", title = "Later", sub = "Nothing is followed yet" }
+    list[#list + 1] = { key = "later", title = "Later", sub = "No build chosen yet" }
     local now
     if kept and active == kept then
         now = "keep"
@@ -554,7 +554,7 @@ local function ChoiceTile(parent)
 end
 
 BUILD.plan = function(page)
-    Heading(page, "Plan", "Your road to 60, a page for each part of it. Build is the one to choose; the rest are read from your character.")
+    Heading(page, "Plan", "Your road to 60, a page for each part. You choose a build; jsal.ui sets up the rest from your character.")
 
     -- Build, with the gold edge: it's the one that waits on the player.
     local build = Box(page, INNER, 124, 6, "well", "cardLine")
@@ -583,7 +583,7 @@ BUILD.plan = function(page)
     end
     local none = Style.Text(build, 13, "muted")
     none:SetPoint("TOPLEFT", 18, -72)
-    none:SetText("Your talents haven't been read yet. Choose a build in Build once they have.")
+    none:SetText("jsal.ui hasn't seen your talents yet. Choose a build on the Build page later.")
 
     local tiles = {}
     local Paint
@@ -866,7 +866,7 @@ local function BarPicture(parent)
 end
 
 BUILD.screen = function(page)
-    Heading(page, "Look", "What jsal.ui puts on your screen. Switch off any of it; Unlock, in the dashboard's title bar, moves every piece.")
+    Heading(page, "Look", "What jsal.ui adds to your screen. Switch off what you don't want. To move things, press Unlock at the top of the dashboard.")
 
     -- A piece of screen, with the bar and the minimap button on it.
     local leftW = INNER - SIDE_W - 28
