@@ -1145,6 +1145,7 @@ Window.Page("gear", function(page)
     -- when the batch is done, once every frame has heard the items come.
     local waiting, came, other = nil, {}, false
     page:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+    pcall(page.RegisterEvent, page, "ITEM_DATA_LOAD_RESULT")
     page:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
     page:SetScript("OnEvent", ns.Safe(G, function(_, event, id)
         id = Compat.Plain(id)
@@ -1155,7 +1156,7 @@ Window.Page("gear", function(page)
             Add()
         end
         if not page:IsVisible() then return end
-        if event == "GET_ITEM_INFO_RECEIVED" then came[#came + 1] = id else other = true end
+        if event == "GET_ITEM_INFO_RECEIVED" or event == "ITEM_DATA_LOAD_RESULT" then came[#came + 1] = id else other = true end
         if waiting then return end
         waiting = true
         Compat.After(0.3, ns.Safe(G, function()

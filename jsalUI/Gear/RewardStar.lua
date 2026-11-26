@@ -200,6 +200,7 @@ local function WaitForItems()
         end))
     end
     waiter:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+    pcall(waiter.RegisterEvent, waiter, "ITEM_DATA_LOAD_RESULT")
 end
 
 -- Whether the crown's picture is there: a new file loads only once the game restarts, so

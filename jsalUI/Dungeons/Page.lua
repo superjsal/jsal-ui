@@ -1070,6 +1070,7 @@ Window.Page("dungeons", function(page)
     -- They come one by one, so the page repaints once for a batch.
     local waiting
     page:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+    pcall(page.RegisterEvent, page, "ITEM_DATA_LOAD_RESULT")
     page:SetScript("OnEvent", Guard(function(_, event)
         -- The quest log changed: the list's marks are read again, a moment later for a run of changes.
         if event == "QUEST_LOG_UPDATE" then

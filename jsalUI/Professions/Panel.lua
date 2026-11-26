@@ -39,7 +39,8 @@ local Paint
 -- What a switch between professions in their window would work out again each time, kept by
 -- profession, so the panel keeps up with the window: which recipes you know, asked of the game
 -- one by one, until it says you learned one; and the road, while nothing it comes from has changed.
--- `bags` moves when the game says your bags changed. `painted` is the profession last drawn.
+-- `bags` moves when the game says your bags changed (the road itself is the one answer Professions.OneRoad keeps
+-- for the panel and the Professions page alike). `painted` is the profession last drawn.
 local knownBy, plans, bags, painted = {}, {}, 0, nil
 -- The tab showing: the road with what it needs, or the recipes to learn.
 local tab = "road"
@@ -1369,7 +1370,7 @@ function Panel:OnEnable()
     local events = CreateFrame("Frame")
     events:RegisterEvent("ADDON_LOADED")
     for _, event in ipairs({ "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED", "SKILL_LINES_CHANGED",
-                             "BAG_UPDATE_DELAYED", "ITEM_DATA_LOAD_RESULT", "NEW_RECIPE_LEARNED" }) do
+                             "BAG_UPDATE_DELAYED", "ITEM_DATA_LOAD_RESULT", "GET_ITEM_INFO_RECEIVED", "NEW_RECIPE_LEARNED" }) do
         pcall(events.RegisterEvent, events, event)
     end
     -- A burst of updates (crafting, item names arriving) repaints once. On

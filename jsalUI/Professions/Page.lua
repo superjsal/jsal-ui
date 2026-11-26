@@ -808,7 +808,9 @@ Window.Page("professions", function(page)
     -- Each profession's road as last worked out, kept while nothing it's worked out from has
     -- changed: your skill and cap, the recipes you know, what's in your bags, and the prices. A
     -- name the game loads redraws the page, and so does every switch between professions,
-    -- and neither works the road out again. `bags` moves when the game says your bags changed.
+    -- and neither works the road out again. `bags` moves when the game says your bags changed; the page then asks
+    -- Professions.OneRoad again, which keeps one answer for the page and the panel alike and works it out again
+    -- only where the change touched an item the road reads.
     local plans, bags = {}, 0
     local Paint
     -- Where the road's auction prices came from and how old the oldest is, in a line, worked out with the road:
@@ -1105,7 +1107,7 @@ Window.Page("professions", function(page)
         if page:IsVisible() then TimedPaint() end
     end)
     local events = CreateFrame("Frame")
-    for _, event in ipairs({ "SKILL_LINES_CHANGED", "BAG_UPDATE_DELAYED", "ITEM_DATA_LOAD_RESULT" }) do
+    for _, event in ipairs({ "SKILL_LINES_CHANGED", "BAG_UPDATE_DELAYED", "ITEM_DATA_LOAD_RESULT", "GET_ITEM_INFO_RECEIVED" }) do
         pcall(events.RegisterEvent, events, event)
     end
     local queued = false
