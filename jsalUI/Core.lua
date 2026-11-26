@@ -543,12 +543,16 @@ afterFight.frame:SetScript("OnEvent", ns.Safe(afterFight, function()
 end))
 
 -- In a fight: says "<what> opens once combat ends." and opens it with open() when the fight is
--- over, in place of anything asked for before.
-function ns.OpenAfterCombat(key, what, open)
-    if afterFight.failed then return ns.Print(what .. " can't open in combat. Try again once combat ends.") end
+-- over, in place of anything asked for before. `quiet`: no line in chat (the dashboard a fight
+-- closed comes back without being asked for).
+function ns.OpenAfterCombat(key, what, open, quiet)
+    if afterFight.failed then
+        if quiet then return end
+        return ns.Print(what .. " can't open in combat. Try again once combat ends.")
+    end
     afterFight.asked = { key = key, what = what, open = open }
     afterFight.frame:RegisterEvent("PLAYER_REGEN_ENABLED")
-    ns.Print(what .. " opens once combat ends.")
+    if not quiet then ns.Print(what .. " opens once combat ends.") end
 end
 
 -- Forgets what's waiting to open after the fight: anything, or only `key`. `say` tells the
