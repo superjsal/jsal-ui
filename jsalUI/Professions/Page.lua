@@ -30,8 +30,10 @@ local PITCH, STOP_W, FIRST_X, YOU_X, BAND_H = 160, 152, 56, 30, 26
 local ACROSS = 6                    -- stops that fit across the page at that pitch
 local SIGN, ROAD_H = Road.SIGN, Road.ACROSS_H + 4
 -- A fork's ways: a card each, WAY_W wide (narrower where they wouldn't fit across) and WAY_H tall, WAY_GAP
--- apart, in a row that puts the road FORK_ROW lower.
-local WAY_W, WAY_H, WAY_GAP, FORK_ROW = 236, 38, 8, 44
+-- apart, in a row that puts the road FORK_ROW lower: past the road's usual 10 px of air under the heading, the
+-- label's 12 and 4 more to the cards, the cards, and FORK_AIR (the same 10) before the road.
+local WAY_W, WAY_H, WAY_GAP, FORK_AIR = 236, 38, 8, 10
+local FORK_ROW = 12 + 4 + WAY_H + FORK_AIR
 
 Window.Page("professions", function(page)
     local width, height = Window.fullWidth, Window.contentHeight
@@ -265,7 +267,7 @@ Window.Page("professions", function(page)
         -- The fork's cards: from the sign where the ways part, as the road scrolls; never off the page.
         if forkAt then
             forkRow:ClearAllPoints()
-            forkRow:SetPoint("BOTTOMLEFT", scroll, "TOPLEFT", math.max(0, math.min(forkAt - at, width - forkWide)), 10)
+            forkRow:SetPoint("BOTTOMLEFT", scroll, "TOPLEFT", math.max(0, math.min(forkAt - at, width - forkWide)), FORK_AIR)
         end
     end
     scroll:EnableMouseWheel(true)
@@ -286,6 +288,11 @@ Window.Page("professions", function(page)
     forkWords:SetPoint("LEFT", roadHead, "LEFT", 150, 0)
     forkWords:SetWordWrap(false)
     forkWords:Hide()
+    -- A quiet line over the cards, at their left, saying what they are and that one is taken.
+    local forkLabel = Style.Text(forkRow, 10, "muted")
+    forkLabel:SetPoint("BOTTOMLEFT", forkRow, "TOPLEFT", 0, 4)
+    forkLabel:SetJustifyH("LEFT")
+    forkLabel:SetWordWrap(false)
     local wayCards = {}
     local function WayCard(i)
         if wayCards[i] then return wayCards[i] end
@@ -342,6 +349,7 @@ Window.Page("professions", function(page)
         forkWide = n * w + (n - 1) * WAY_GAP
         forkRow:SetSize(forkWide, WAY_H)
         forkAt = signX
+        forkLabel:SetText(("Ways to go from %d to %d: pick one"):format(fork.from, fork.to))
         forkWords:SetText(("\194\183  %s ways from %d to %d"):format(COUNT[n] or tostring(n), fork.from, fork.to))
         local sources = ns.RecipeSourceText
         for i, way in ipairs(ways) do
