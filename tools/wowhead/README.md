@@ -32,6 +32,12 @@ keeps what it has read; they confirm it, and running the same script again carri
      reads the tooltip of every piece sold by a vendor or for PvP, and the eight Emboldened Seals, into
      `data/gear/wowhead-requires.json`. It carries on if run again; `--all` reads them all afresh. Then
      `build_gear.py` again (it says how many need a standing or a rank, and names each piece it left out).
+   - **The level a piece with none needs (about 400 pages, about 15 minutes, no browser):** Wowhead's lists
+     give no required level for some pieces (Battlegear of Heroism's newer IDs, item level 60), and the plan
+     took them as for any level. `python -I tools/wowhead/levels.py` reads each such piece's own Wowhead data
+     (and the box a piece comes out of) into `data/gear/wowhead-levels.json`; it carries on if run again,
+     `--all` reads them all afresh. Then `build_gear.py` again: it says how many levels it filled, how many
+     are still not known (GearData's `nolevel`), and names each placeholder it left out ("DNT HEAD").
 2. **Where the placeless set pieces drop (91 item pages at level 50, about 15 minutes):**
    - A drop Wowhead names no one place for (the dungeon set bracers and belts drop from ordinary
      creatures in several dungeons) takes its dungeons from its own page's "Dropped by" list, for

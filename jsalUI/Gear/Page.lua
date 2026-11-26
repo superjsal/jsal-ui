@@ -198,7 +198,7 @@ local LINE_SOURCE_R = LINE_GAIN_R + LINE_GAIN_W + 8
 -- Where an item comes from, in two parts: how it's got (crafted, a quest, who drops it), and
 -- where or from whom. Profession gear says who can wear it, in red when you can't (yet). And
 -- the level it needs, as its own column's text: red while it's above yours, nothing for
--- profession gear, "any" for an item that needs none.
+-- profession gear, "any" for an item that needs none, "?" for one whose level no source gives.
 local function Where(o)
     local G = ns.Gear
     local source = G.Source(o)
@@ -216,7 +216,7 @@ local function Where(o)
     end
     local level = ""
     if not o.needs then
-        level = (o.req or 0) > 0 and ((o.soon and RED or "") .. o.req .. (o.soon and "|r" or "")) or "any"
+        level = o.noLevel and "?" or (o.req or 0) > 0 and ((o.soon and RED or "") .. o.req .. (o.soon and "|r" or "")) or "any"
     end
     return how, place, level
 end
