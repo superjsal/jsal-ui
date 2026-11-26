@@ -2174,6 +2174,15 @@ function Professions.ForkRoad(line, fork, taken)
     return steps, totals, fork.stuck, false
 end
 
+-- How many different materials a fork's way `taken` (its place in `fork.ways`) takes, with the steps before the
+-- fork: what the page's materials box has to have room for.
+local ForkRoad = Professions.ForkRoad
+function Professions.ForkMaterials(line, fork, taken)
+    local n = 0
+    for _ in pairs((select(2, ForkRoad(line, fork, taken)))) do n = n + 1 end
+    return n
+end
+
 -- Your picks at forks, a profession each: ns.char.roadFork[line] = { key, way } (kept in memory instead while a
 -- beta pretends a side or a skill). One a profession, so they stay few.
 function Professions.Picks()
@@ -2310,6 +2319,9 @@ function Professions.OneRoad(line, skill, cap, known, rankAt, how)
         end
         if same then return kept.road end
     end
+    -- `peek`: only what is already worked out, nil where it isn't (the page sizes a box by the other way's road
+    -- without working that out for it).
+    if how.peek then return nil end
     bagReads = {}
     local road = Solve(line, skill, cap, known, rankAt, how)
     -- (Its key is taken once it's worked out: that sets the step in hand, and drops a pick for another fork.)
