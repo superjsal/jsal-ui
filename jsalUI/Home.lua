@@ -1333,7 +1333,7 @@ local function ProfessionsCard(parent, width)
 
     return c, function()
         local P = ns.Professions
-        local mine = P and P.Mine() or {}
+        local mine = P and (P.Cards and P.Cards() or P.Mine()) or {}
         local level = UnitLevel("player") or 1
         c.empty:SetText(#mine == 0 and "No professions yet. Learn one and how to level it shows here." or "")
         for i, l in ipairs(c.lines) do

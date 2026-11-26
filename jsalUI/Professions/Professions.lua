@@ -137,6 +137,57 @@ function Professions.Mine(real)
     return out
 end
 
+-- The gathering professions, which have no recipes and no road, so Mine() leaves them out:
+-- Herbalism and Skinning are primaries, Fishing a secondary.
+local GATHERING = { [182] = "Herbalism", [393] = "Skinning", [356] = "Fishing" }
+
+-- Your gathering professions from the game's list, in Mine's shape. For the cards that name
+-- a character's professions; nothing that reads Mine() sees them.
+function Professions.Gathering()
+    local out = {}
+    if not GetProfessions then return out end
+    local count, places = Places(GetProfessions())
+    for i = 1, count do
+        local index = places[i]
+        if index then
+            local name, icon, skill, cap, _, _, line = GetProfessionInfo(index)
+            if line and GATHERING[line] then
+                out[#out + 1] = { line = line, name = GATHERING[line], game = name, icon = icon, skill = skill or 0, cap = cap or 0 }
+            end
+        end
+    end
+    return out
+end
+
+-- Where a profession sits on a card with room for few: crafting primaries first (they have a road
+-- to 300), then the gathering ones, then Cooking, Fishing and First Aid. Both primaries are
+-- always shown, and First Aid, which isn't one, gives way last.
+local CARD_ORDER = { Herbalism = 2, Skinning = 3, Cooking = 4, Fishing = 5, ["First Aid"] = 6 }
+-- A list of { name = ... } in that order. A copy; what's saved by an older version, with no
+-- gathering in it, sorts the same.
+function Professions.CardOrder(list)
+    local out = {}
+    for i, p in ipairs(list or {}) do out[i] = { p = p, at = i, rank = CARD_ORDER[p.name] or 1 } end
+    table.sort(out, function(a, b)
+        if a.rank ~= b.rank then return a.rank < b.rank end
+        return a.at < b.at
+    end)
+    for i, o in ipairs(out) do out[i] = o.p end
+    return out
+end
+
+-- What a character's cards list: its professions, gathering ones too, in the cards' order.
+-- `real`: the game's list even while a beta pretends a skill.
+function Professions.Cards(real)
+    local mine = Professions.Mine(real)
+    local pretend = not real and ns.Pretend and ns.Pretend.Professions and ns.Pretend.Professions()
+    if pretend then return mine end
+    local all = {}
+    for _, p in ipairs(mine) do all[#all + 1] = p end
+    for _, p in ipairs(Professions.Gathering()) do all[#all + 1] = p end
+    return Professions.CardOrder(all)
+end
+
 -- The skill lines this character has now, as { [line] = true }: what it has kept of a profession it
 -- has dropped isn't one. Nil when the game's list is empty (it can be, early at login), and then
 -- what's kept all counts.
