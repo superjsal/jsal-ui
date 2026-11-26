@@ -942,18 +942,28 @@ Window.Page("journal", function(page)
     M.roadHead:SetPoint("TOPLEFT", 0, -(M.PANEL_Y - 22))
     M.legend = Style.Text(summary, 11, "muted")
     M.legend:SetPoint("LEFT", M.roadHead, "RIGHT", 14, 0)
-    -- Whose the pictures in view are, one line under the road at its right, in the room kept for it between the
-    -- road and the card under it: shown whenever a picture is in view, whatever the heading's line holds.
+    -- Whose the pictures are, one line at the page's foot, bottom right, under the card of moves: always
+    -- shown, saying the credit for every picture the road can show (teebling's first, then each dungeon
+    -- map's maker once).
     M.credit = Style.Text(summary, 11, "muted")
-    M.credit:SetPoint("TOPRIGHT", 0, -(M.PANEL_Y + M.PANEL_H + 4))
+    M.credit:SetPoint("TOPRIGHT", 0, -(height - 52 + 6))
     M.credit:SetWidth(width)
     M.credit:SetJustifyH("RIGHT")
     M.credit:SetWordWrap(false)
-    M.credit:Hide()
-    -- `credits`: each picture's credit in view, teebling's first, each once.
-    function M.ShowCredit(credits)
+    function M.ShowCredit()
+        local credits, said = { Road.CREDIT }, { [Road.CREDIT] = true }
+        local ids = {}
+        for id in pairs(Road.FOREVER) do ids[#ids + 1] = id end
+        table.sort(ids)
+        for _, id in ipairs(ids) do
+            local credit = Road.FOREVER[id].credit
+            if credit and not said[credit] then
+                said[credit] = true
+                credits[#credits + 1] = credit
+            end
+        end
         M.credit:SetText(table.concat(credits, "  ·  "))
-        M.credit:SetShown(#credits > 0)
+        M.credit:Show()
     end
 
     -- The road itself: the stretches behind, and over them the road, its dots, you, and the highlights.
@@ -1315,8 +1325,8 @@ Window.Page("journal", function(page)
         end
     end
 
-    -- A dungeon's bosses in the block on a highlight's edge: each its face (its portrait cut round, on the
-    -- well's colour; the dragon's head with none known), FACE_STEP apart, the last row centred. Nil hides them.
+    -- A dungeon's bosses in the block on a highlight's edge: each its face (its portrait cut round, bare; the
+    -- dragon's head with none known), FACE_STEP apart, the last row centred. Nil hides them.
     function M.Block(f, bosses)
         f.cells = f.cells or {}
         local list = bosses or {}
@@ -1325,9 +1335,7 @@ Window.Page("journal", function(page)
         for k, b in ipairs(list) do
             local c = f.cells[k]
             if not c then
-                c = { back = f:CreateTexture(nil, "ARTWORK", nil, 1), icon = f:CreateTexture(nil, "ARTWORK", nil, 2),
-                      face = f:CreateTexture(nil, "ARTWORK", nil, 2) }
-                c.back:SetColorTexture(Style.Color("well"))
+                c = { icon = f:CreateTexture(nil, "ARTWORK", nil, 2), face = f:CreateTexture(nil, "ARTWORK", nil, 2) }
                 c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
                 for _, t in pairs(c) do t:SetSize(step - 2, step - 2) end
                 M.Mask(f, c.face)
@@ -1343,7 +1351,6 @@ Window.Page("journal", function(page)
             local face = Road.Face(b.id)
             local drawn = face ~= nil and SetPortraitTextureFromCreatureDisplayID ~= nil and pcall(SetPortraitTextureFromCreatureDisplayID, c.face, face)
             c.icon:SetTexture(b.icon or (M.ICONS .. "INV_Misc_Head_Dragon_01"))
-            c.back:Show()
             c.face:SetShown(drawn)
             c.icon:SetShown(not drawn)
         end
@@ -1565,22 +1572,12 @@ Window.Page("journal", function(page)
             if nights and u.newest and mine then headX = math.floor(start + spacing * (#u.stops + 0.5) + 0.5) end
             x = x + w
         end
-        -- Whose each picture in view is: teebling's first, then the others as they come, each once.
-        local credits, said = {}, {}
-        for i = 1, panelCount do
-            local file = M.panels[i].pictured
-            local credit = file and Road.CreditOf(file)
-            if credit and not said[credit] then
-                said[credit] = true
-                if credit == Road.CREDIT then table.insert(credits, 1, credit) else credits[#credits + 1] = credit end
-            end
-        end
         for i = panelCount + 1, #M.panels do
             local p = M.panels[i]
             p:Hide()
             if p.pictured then M.ZoneArt(p, nil, nil); p.artKey = nil end
         end
-        M.ShowCredit(credits)
+        M.ShowCredit()
         for i = stopCount + 1, #M.stops do M.stops[i]:Hide() end
 
         -- The gold: from the first stop in view (or the road's start, with more behind) to you, or across
