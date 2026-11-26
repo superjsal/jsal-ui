@@ -767,56 +767,62 @@ function Road.RankLine(parent, width, craftX, right)
     return r
 end
 
--- Getting a step's pattern first, as a slim line like the rank's just above the step (Crafting profit's
--- Leveling tab): "at 281" in gold where the skills are, what to do in gold, where it's got and what it
--- costs muted after it, and "show on map" where the vendor's spot is known. A click pins that vendor.
-function Road.GetLine(parent, width, craftX, right)
-    local r = Road.RankLine(parent, width, craftX, right)
-    r:SetScript("OnClick", Guard(function(self)
-        if self.vendor and ns.RecipeSourceText then ns.RecipeSourceText.Pin(self.vendor, self.faction) end
-    end))
-    return r
-end
-
--- Paints the line for a step whose pattern is got before it (its `pattern`: the copper it's counted at, or
--- false where no price is known): from a vendor of your side, by name, with the zone, the standing it
--- asks and with whom (RecipeSourceText.Standing) and the price; else at the auction house, a world drop or
--- a mob's, at the price last seen there.
-function Road.PaintGetLine(r, step)
+-- What getting a step's pattern first takes, for the line at the foot of its row on Crafting profit's
+-- Leveling tab (its `pattern`: the copper it's counted at, or false where no price is known). `words`: one
+-- line of where it's got, what it asks and its price; from a vendor of your side by name, with the zone,
+-- the standing asked and with whom (RecipeSourceText.Standing), whether the stock runs out; else a mob's
+-- drop or the auction house, at the price last seen there. `pin`: the recipe, where that vendor's spot is
+-- known (RecipeSourceText.Pin takes it with `faction`). `facts`: the same a line each, for its tooltip, as
+-- Road.Needs has them.
+function Road.PatternNeed(step)
     local recipe = step.recipe
     local sources = ns.RecipeSourceText
     local faction = Compat.Faction() or nil
     local data = ns.RecipeSources
     local entry = data and data.recipes and data.recipes[recipe.spell]
     local v = sources and sources.Vendors and sources.Vendors(recipe.spell, faction)[1]
+    local function Area(id) return sources and sources.Area and sources.Area(id) or nil end
     local cost = step.pattern
-    local title
-    local parts = {}
+    local parts, facts = {}, {}
     if v then
-        title = "Buy the pattern from " .. v.name
-        parts[#parts + 1] = sources.Area and sources.Area(v.area) or nil
+        local zone = Area(v.area)
         local standing = sources.Standing and sources.Standing(recipe.spell, faction)
-        if standing then parts[#parts + 1] = standing end
-        if v.stock and v.stock > 0 then parts[#parts + 1] = "limited stock" end
-        if cost then parts[#parts + 1] = Compat.Money(cost) end
-    else
-        if entry and entry.d then
-            local zone = sources and sources.Area and sources.Area(entry.d[2])
-            title = "Get the pattern"
-            parts[#parts + 1] = "drops from " .. entry.d[1] .. (zone and (", " .. zone) or "")
-            parts[#parts + 1] = "or at the auction house"
-        else
-            title = "Buy the pattern at the auction house"
-            parts[#parts + 1] = (entry and entry.w) and "a world drop" or "a drop"
+        local price = cost and Compat.Money(cost) or "no price seen yet"
+        parts[1] = "Buy from " .. v.name
+        facts[1] = { "Sold by", v.name }
+        if zone then
+            parts[#parts + 1] = zone
+            facts[#facts + 1] = { zone }
         end
-        parts[#parts + 1] = cost and ("about " .. Compat.Money(cost)) or "no price seen yet"
+        if standing then
+            parts[#parts + 1] = standing
+            facts[#facts + 1] = { "Asks", (standing:gsub("^needs ", "")) }
+        end
+        if v.stock and v.stock > 0 then parts[#parts + 1] = "limited stock" end
+        parts[#parts + 1] = price
+        facts[#facts + 1] = { "Price", price }
+        if v.stock and v.stock > 0 then facts[#facts + 1] = { "Stock", ("only %d in stock"):format(v.stock) } end
+    else
+        local price = cost and ("about " .. Compat.Money(cost)) or "no price seen yet"
+        if entry and entry.d then
+            local zone = Area(entry.d[2])
+            parts[1] = "Drops from " .. entry.d[1] .. (zone and (", " .. zone) or "")
+            parts[2] = "or at the auction house"
+            facts[1] = { "Drops from", entry.d[1] }
+            if zone then facts[#facts + 1] = { zone } end
+            facts[#facts + 1] = { "or at the auction house" }
+        else
+            local drop = (entry and entry.w) and "a world drop" or "a drop"
+            parts[1] = "Buy at the auction house"
+            parts[2] = drop
+            facts[1] = { "From", "the auction house" }
+            facts[2] = { drop }
+        end
+        parts[#parts + 1] = price
+        facts[#facts + 1] = { "Price", price }
     end
     local pin = v and v.map and v.map > 0 and v.x and recipe.spell or nil
-    r.vendor, r.faction = pin, faction
-    r.level:SetText(("at %d"):format(step.from))
-    r.title:SetText(title)
-    r.link:SetShown(pin ~= nil)
-    Fit(r.sub, table.concat(parts, " · "), r.width - r.craftX - Style.Wide(r.title, #title * 7) - 8 - (pin and (84 + r.right) or 0))
+    return { words = table.concat(parts, " · "), pin = pin, faction = faction, facts = facts }
 end
 
 -- Says what the next rank takes and who teaches it. Some ranks aren't a
