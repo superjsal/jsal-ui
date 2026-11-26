@@ -319,6 +319,8 @@ Window.Page("professions", function(page)
                 WayTone(bar)
                 GameTooltip:Hide()
             end))
+            -- Tabs repaints every segment on a click; put the words' tones back, also when the way taken is clicked.
+            b:HookScript("OnClick", Guard(function() WayTone(bar) end))
         end
         wayBars[n] = bar
         return bar
