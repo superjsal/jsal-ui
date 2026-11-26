@@ -103,8 +103,9 @@ function Gear.Add(text)
     local slot = invType and Gear.SlotOf(invType)
     if not slot then return info.name .. " isn't something you wear in a gear slot.", false end
     local _, classFile = UnitClass("player")
-    -- Usable now, or once you reach the item's level (mail for a hunter at 40).
-    local level = UnitLevel("player") or 1
+    -- Usable now, or once you reach the item's level (mail for a hunter at 40). Now is the Gear
+    -- plan's level (Gear.Level, 60 while pretending), the game's where that isn't loaded.
+    local level = Gear.Level and Gear.Level() or UnitLevel("player") or 1
     local function Usable(at)
         return Gear.ForClass(classFile, at, info.classID, info.subclassID, info.equipLoc) ~= false
             or Gear.CanWear(classFile, at, info.classID, info.subclassID)
@@ -132,6 +133,8 @@ function Gear.Tidy(equipSlot)
     end
     if not slot then return end
     local _, classFile = UnitClass("player")
+    -- The game's level, never a pretended one: a star cleared here is gone from what's saved, so
+    -- it goes only for what you can really wear.
     local level = UnitLevel("player") or 1
     local weights = Gear.Weights()
     local worn = Worn(slot, weights)

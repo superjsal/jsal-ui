@@ -158,6 +158,16 @@ local function ClassFile()
     return classFile
 end
 
+-- Your level, as every part of the Gear plan reads it: the game's, or while a beta's /jsal pretend 60
+-- is on, 60 (Pretend.Level), so the plan, its header and its lines can be seen as a 60's before you
+-- are one. Only the level: what you wear, your bags, standings and ranks stay your own. The plans
+-- kept are kept for the level they were made at, so pretend on or off makes them again.
+function Gear.Level()
+    local P = ns.Pretend
+    if P and P.Level then return P.Level() end
+    return UnitLevel and UnitLevel("player") or 1
+end
+
 -- Your class's three talent trees, with the points you've spent in each,
 -- from the Build Planner's reading of your talents.
 function Gear.Trees()
@@ -1313,7 +1323,7 @@ local function KeptNow()
         end
     end
     local now = GetTime and GetTime()
-    local level = UnitLevel and UnitLevel("player") or 1
+    local level = Gear.Level()
     local kept = Gear.slotPlans
     if not (kept and now and kept.at and kept.stamp == Gear.planStamp and kept.level == level and now - kept.at < PLAN_KEEP) then
         kept = { at = now, stamp = Gear.planStamp, level = level }
@@ -1432,7 +1442,7 @@ local function Placed(id, equipLoc, classID, subclassID, quiet)
     local invType = Gear.INVTYPE[equipLoc or ""]
     local slot = invType and Gear.SlotOf(invType)
     if not slot then return nil end
-    local classFile, level = ClassFile(), UnitLevel("player") or 1
+    local classFile, level = ClassFile(), Gear.Level()
     if Gear.ForClass(classFile, level, classID, subclassID, invType) == false
         and not Gear.CanWear(classFile, level, classID, subclassID) then return false end
     -- Nothing goes in the off hand under a two-hander.
@@ -1550,7 +1560,7 @@ function Gear.Plan(slot, spec, only)
     end
     local t = debugprofilestop()
     local weights = Gear.Weights(spec)
-    local level = UnitLevel("player") or 1
+    local level = Gear.Level()
     local _, classFile, classID = UnitClass("player")
     -- What you wear: for rings and trinkets, the weaker of the two, as an
     -- upgrade replaces that one; or the one place asked for (`only`), when
@@ -1927,7 +1937,7 @@ end
 -- is a goal for you alone) and whether you dual wield. A weapon skill going up changes neither,
 -- and the game says skills changed for that too.
 local function Skills()
-    local parts = { Gear.DualWields(ClassFile(), UnitLevel and UnitLevel("player") or 1) and "dual wield" or "" }
+    local parts = { Gear.DualWields(ClassFile(), Gear.Level()) and "dual wield" or "" }
     local P = ns.Professions
     local ok, mine = pcall(function() return P and P.Mine and P.Mine() end)
     for _, p in ipairs(ok and mine or {}) do parts[#parts + 1] = tostring(p.name) end
