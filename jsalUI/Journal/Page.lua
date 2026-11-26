@@ -412,10 +412,12 @@ function Road.Moment(e)
     return nil
 end
 
--- A dungeon boss's face: the model the Dungeons page shows for it, by the game's encounter ID (never by
--- name). Nil for a boss it has none for.
+-- A dungeon boss's face: its creature display ID, by the game's encounter ID (never by name), for its
+-- flat portrait: every boss's table, else the model the Dungeons page's map keeps for a boss it places.
+-- Nil for a boss none is known for.
 function Road.Face(id)
     if not id then return nil end
+    if ns.BossFaces and ns.BossFaces[id] then return ns.BossFaces[id] end
     for _, d in pairs(ns.DungeonMaps or {}) do
         local b = type(d.bosses) == "table" and d.bosses[id]
         if b and b[4] then return b[4] end
@@ -1519,27 +1521,34 @@ Window.Page("journal", function(page)
                 else
                     f.edge:SetColorTexture(Style.Color("lineStrong"))
                 end
-                f.edge:Show()
                 f.icon:SetSize(M.PIC_H - 4, M.PIC_H - 4)
                 f.icon:SetPoint("CENTER", f.edge, "CENTER")
-                f.icon:SetShown(not h.face)
-                if h.face then
-                    if not f.model then
-                        f.model = CreateFrame("PlayerModel", nil, f)
-                        f.model:SetSize(M.PIC_H - 4, M.PIC_H - 4)
+                -- A boss with a known face: its flat portrait, cut round, in a ring in place of the square
+                -- line. A picture drawn once, not a model the game keeps drawing.
+                local face = h.face ~= nil and SetPortraitTextureFromCreatureDisplayID ~= nil
+                if face then
+                    if not f.portrait then
+                        f.ring = Style.Dot(f, M.PIC_H, "BORDER")
+                        f.ring:Paint("lineStrong")
+                        f.portrait = f:CreateTexture(nil, "ARTWORK")
+                        f.portrait:SetSize(M.PIC_H - 4, M.PIC_H - 4)
+                        M.Mask(f, f.portrait)
                     end
-                    f.model:ClearAllPoints()
-                    f.model:SetPoint("CENTER", f.edge, "CENTER")
-                    -- Shown first: the game loads a model only into a frame that's showing.
-                    f.model:Show()
-                    if f.model.ClearModel then f.model:ClearModel() end
-                    f.model:SetDisplayInfo(h.face)
-                elseif f.model then
-                    f.model:Hide()
+                    f.ring:ClearAllPoints()
+                    f.ring:SetPoint("CENTER", f.edge, "CENTER")
+                    f.portrait:ClearAllPoints()
+                    f.portrait:SetPoint("CENTER", f.edge, "CENTER")
+                    face = pcall(SetPortraitTextureFromCreatureDisplayID, f.portrait, h.face)
+                end
+                f.edge:SetShown(not face)
+                f.icon:SetShown(not face)
+                if f.portrait then
+                    f.ring:SetShown(face)
+                    f.portrait:SetShown(face)
                 end
             else
                 f.edge:Hide()
-                if f.model then f.model:Hide() end
+                if f.portrait then f.ring:Hide(); f.portrait:Hide() end
                 f.icon:SetSize(24, 24)
                 f.icon:SetPoint("TOP", M.layer, "TOPLEFT", h.x, -(h.up and (top + lh - 24) or top))
                 f.icon:Show()
