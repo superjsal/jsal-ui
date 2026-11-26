@@ -35,9 +35,16 @@ keeps what it has read; they confirm it, and running the same script again carri
    - **The level a piece with none needs (about 400 pages, about 15 minutes, no browser):** Wowhead's lists
      give no required level for some pieces (Battlegear of Heroism's newer IDs, item level 60), and the plan
      took them as for any level. `python -I tools/wowhead/levels.py` reads each such piece's own Wowhead data
-     (and the box a piece comes out of) into `data/gear/wowhead-levels.json`; it carries on if run again,
+     (and the box a piece comes out of, and the class boxes a quest gives, which name their pieces on their
+     tooltips, with each piece's item set) into `data/gear/wowhead-levels.json`; it carries on if run again,
      `--all` reads them all afresh. Then `build_gear.py` again: it says how many levels it filled, how many
      are still not known (GearData's `nolevel`), and names each placeholder it left out ("DNT HEAD").
+   - **Where a bought piece Wowhead names no vendor for is sold (about 235 item pages, about 40 minutes):** its
+     page says only "This item can be purchased in Ironforge (6) and Orgrimmar (2)". Start the receiver writing
+     to a scratch file (`python -I tools/wowhead/receive.py <scratchpad>/sold-fresh.json`); in the browser on a
+     wowhead.com/forever page, the `window.__soldIds` line `python -I tools/wowhead/sold.py` prints, then the
+     whole of `sold.js`; watch `window.__sold`. Then `python -I tools/wowhead/sold.py --merge
+     <scratchpad>/sold-fresh.json` folds it into `data/gear/wowhead-sold.json`, and `build_gear.py` again.
 2. **Where the placeless set pieces drop (91 item pages at level 50, about 15 minutes):**
    - A drop Wowhead names no one place for (the dungeon set bracers and belts drop from ordinary
      creatures in several dungeons) takes its dungeons from its own page's "Dropped by" list, for

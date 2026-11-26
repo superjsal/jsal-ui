@@ -64,13 +64,20 @@ Wowhead's lists give no required level for some pieces (the newer IDs of the dun
 Heroism's Breastplate, item level 60): read as 0, an item-level-60 piece was one for any level, and the Endgame
 goal said it "can be had now" at 16. data/gear/wowhead-levels.json, read by tools/wowhead/levels.py from each
 such piece's own Wowhead data, gives the level where it has one; a piece that comes out of a container (a
-quest's box of set pieces) takes the container's. A piece above LOW item level that still has none, and isn't
+quest's box of set pieces) takes the container's, and so does one that the class box a quest gives names on its
+tooltip ("Unstoppable Helm and Chestpiece Set": Crown and Breastplate of Heroism), matched by name within the
+piece's own item set. A piece above LOW item level that still has none, and isn't
 crafted (a craft's level is its skill's), is in GearData's `nolevel`: the plan reads it as "level not known",
 never as any level. The same read says which of them Season of Discovery added, and they are left out too.
 
 Blizzard's placeholders and test pieces are on Wowhead's lists as well ("DNT HEAD", "Test Dagger", "Monster -
 Sword 1H - ..."): by their names (PLACEHOLDER), or with no source, no level and no look in a slot that shows
 on the character, they are left out of GearData.
+
+Wowhead names no vendor for some bought pieces (Battlegear of Heroism's: "This item can be purchased in Ironforge
+(6) and Orgrimmar (2)"). data/gear/wowhead-sold.json keeps, by item ID, the zones its vendors stand in, by zone ID,
+with how many and whose side they are; GearData's `sold` has them, most vendors first, and `soldzones` their
+names (zones.json's, else the game's map of the area), for when the game gives none.
 
 Run: python -I tools/build_gear.py [--places <file>] [--out <file>]
 """
@@ -89,6 +96,7 @@ PLACES = SRC / "wowhead-places.json"
 SHIELDS = SRC / "wowhead-shields.json"
 REQUIRES = SRC / "wowhead-requires.json"
 LEVELS = SRC / "wowhead-levels.json"
+SOLD = SRC / "wowhead-sold.json"
 # Item level at or below which a piece with no required level is one for any level (tools/wowhead/levels.py's LOW).
 LOW = 25
 # Blizzard's names for what isn't a real piece: "DNT" (do not translate), [TMP] and [PH], a creature's
@@ -863,10 +871,59 @@ def read_levels():
     return {int(i): v for i, v in json.loads(LEVELS.read_text(encoding="utf-8"))["items"].items()}
 
 
-def level_of(item, levels):
+def near(a, b):
+    """Whether two names are the same but for at most one letter left out, added or changed (a box's tooltip
+    names "Crown of Heroisml" and "Handguard of Heroism")."""
+    if a == b:
+        return True
+    if abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) > len(b):
+        a, b = b, a
+    i = 0
+    while i < len(a) and a[i] == b[i]:
+        i += 1
+    return a[i + 1:] == b[i + 1:] if len(a) == len(b) else a[i:] == b[i + 1:]
+
+
+def named_boxes(items, levels):
+    """The level each set piece takes from the class boxes whose tooltips name it (wowhead-levels.json's `has`),
+    by item ID: the lowest of them. A box's names are matched only to the pieces of one item set (each piece's
+    `set`, from its own tooltip): the set where the most of them match, and none where two sets match as many, as
+    the old set and the new share names ("Breastplate of Heroism" is 21997 and 226862). A name matches a piece's
+    in any case, or a letter off, and only where no other piece of the set matches it as well."""
+    by_set = {}
+    for x in items:
+        s = levels.get(x[0], {}).get("set")
+        if s:
+            by_set.setdefault(s, []).append((x[0], x[1].casefold()))
+    out = {}
+    for _box, read in sorted(levels.items()):
+        if not read.get("has") or not read.get("l"):
+            continue
+        found = {}
+        for s, pieces in by_set.items():
+            ids = []
+            for name in read["has"]:
+                name = name.casefold()
+                same = [i for i, n in pieces if n == name] or [i for i, n in pieces if near(n, name)]
+                if len(same) == 1:
+                    ids.append(same[0])
+            if ids:
+                found[s] = ids
+        most = max((len(v) for v in found.values()), default=0)
+        best = [s for s, v in found.items() if len(v) == most]
+        if len(best) != 1:
+            continue
+        for i in found[best[0]]:
+            out[i] = min(out.get(i, read["l"]), read["l"])
+    return out
+
+
+def level_of(item, levels, named=None):
     """An item's required level, and whether it is known: Wowhead's list's; else its own page's; else, for a piece
-    that comes out of a container, the lowest the containers need. One with none is known only at or below LOW
-    item level (a piece for any level)."""
+    that comes out of a container, the lowest the containers need; else the level of the class boxes that name it
+    (`named`, from named_boxes). One with none is known only at or below LOW item level (a piece for any level)."""
     if item[3]:
         return item[3], True
     own = levels.get(item[0], {}).get("l")
@@ -876,7 +933,38 @@ def level_of(item, levels):
     boxes = [b for b in boxes if b]
     if boxes:
         return min(boxes), True
+    if named and item[0] in named:
+        return named[item[0]], True
     return 0, item[4] <= LOW
+
+
+def read_sold(zones):
+    """Where each bought piece Wowhead names no vendor for is sold, from wowhead-sold.json: by item ID, a list of
+    (zone ID, side), most vendors first (then by zone ID); and every such zone's name, by zone ID: zones.json's,
+    else the game's map of the area (data/maps). ({}, {}) without the file."""
+    if not SOLD.exists():
+        return {}, {}
+    read = json.loads(SOLD.read_text(encoding="utf-8"))["items"]
+    maps = {}
+    path = ROOT / "data" / "maps"
+    if (path / "UiMap.csv").exists() and (path / "UiMapAssignment.csv").exists():
+        with open(path / "UiMap.csv", newline="", encoding="utf-8") as f:
+            names = {r["ID"]: r["Name_lang"] for r in csv.DictReader(f)}
+        with open(path / "UiMapAssignment.csv", newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                if r["AreaID"] != "0" and r["UiMapID"] in names:
+                    maps.setdefault(int(r["AreaID"]), names[r["UiMapID"]])
+    out, named = {}, {}
+    for item_id, entry in read.items():
+        here = sorted(((int(z), v["n"], v.get("side", 0)) for z, v in (entry.get("zones") or {}).items()),
+                      key=lambda z: (-z[1], z[0]))
+        if here:
+            out[int(item_id)] = [(z, side) for z, _n, side in here]
+            for z, _n, _side in here:
+                name = zones.get(str(z)) or maps.get(z)
+                if name:
+                    named[z] = name
+    return out, named
 
 
 def placeholder(item, levels):
@@ -936,7 +1024,9 @@ def main():
     dropped = sorted(x for x in data["items"] if x[0] in seasonal)
     fake = sorted(x for x in data["items"] if x[0] in junk)
     seasonal = seasonal | junk
-    nolevel, filled = [], 0
+    named = named_boxes(data["items"], levels)
+    sold, sold_zones = read_sold(zones)
+    nolevel, filled, by_name, sold_here = [], 0, 0, {}
     for item in sorted(data["items"], key=lambda i: i[0]):
         item_id, _name, quality, req, ilvl, slot, cls, sub, side, reqclass = item[:10]
         gone = item_id in seasonal
@@ -947,9 +1037,13 @@ def main():
         if len(item) > 13 and item[13] and not gone:
             unique.append(item_id)
         kind, place = where(item, zones, None if gone else lost)
-        req, known = level_of(item, levels)
+        req, known = level_of(item, levels, named)
         if not gone and not item[3] and req:
             filled += 1
+            if level_of(item, levels)[0] == 0:
+                by_name += 1
+        if kind == "Vendor" and place == "" and item_id in sold and not gone:
+            sold_here[item_id] = sold[item_id]
         if not known and kind != "Crafted" and not gone:
             nolevel.append(item_id)
         if kind == "Drop" and place == "" and item_id in dungeons_of:
@@ -1025,6 +1119,11 @@ def main():
         "    -- Pieces whose required level no source gives (Wowhead's lists, their own pages, the container they",
         "    -- come out of), separated by \";\": their line's 0 isn't \"any level\", and the plan says it isn't known.",
         "    nolevel = " + lua_string(";".join(str(i) for i in sorted(nolevel))) + ",",
+        "    -- Where a vendor's piece Wowhead names no vendor for is sold: \"item ID:\" then each zone ID \"/\" whose",
+        "    -- side its vendors are (1 Alliance, 2 Horde, 0 both), separated by \",\", most vendors first; items by \";\".",
+        "    sold = " + lua_string(";".join(f"{i}:" + ",".join(f"{z}/{s}" for z, s in v) for i, v in sorted(sold_here.items()))) + ",",
+        "    -- Those zones' names, by zone ID, for when the game doesn't give one.",
+        "    soldzones = { " + ", ".join(f"[{z}] = {lua_string(sold_zones[z])}" for z in sorted({z for v in sold_here.values() for z, _s in v}) if z in sold_zones) + " },",
         "    -- Items got by a quest, a vendor or a craft that need a raid first, separated by \";\".",
         "    raid = " + lua_string(";".join(str(i) for i in sorted(raid))) + ",",
         "    -- The Barrens' and Warsong Gulch's quartermasters' twin pieces, \"Horde:Alliance\", separated by",
@@ -1073,7 +1172,8 @@ def main():
     print(f"{len([i for i in standing if i in kept])} need a standing, {len([i for i in rank if i in kept])} a PvP rank "
           f"({len([i for i in seal if i in kept])} by their seal); {len(dropped)} from Season of Discovery left out"
           + (": " + "; ".join(f"{x[0]} {x[1]}" for x in sorted(dropped)) if dropped else ""))
-    print(f"{filled} levels filled from {LEVELS.name} that Wowhead's lists left out; {len(nolevel)} still not known; "
+    print(f"{filled} levels filled from {LEVELS.name} that Wowhead's lists left out ({by_name} by the class box that names"
+          f" the piece); {len(nolevel)} still not known; {len(sold_here)} bought pieces with their vendors' zones from {SOLD.name}; "
           f"{len(fake)} placeholders left out" + (": " + "; ".join(f"{x[0]} {x[1]}" for x in fake) if fake else ""))
     if lost:
         print(f"{len(lost)} drops in a zone of wings whose wing isn't known (WING_NPC): "
