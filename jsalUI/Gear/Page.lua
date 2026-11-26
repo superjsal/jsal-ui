@@ -184,8 +184,8 @@ end
 local MUTED = "|cff9a9688"
 -- A slot's line where every better piece asks what you don't have, by what they lack
 -- (Gear.OnlyOutOfReachBetter).
-local LACKS = { standing = "Better needs a standing", rank = "Better needs a PvP rank",
-                both = "Better needs a standing or rank" }
+local LACKS = { standing = "Better needs reputation", rank = "Better needs a PvP rank",
+                both = "Better needs reputation or a PvP rank" }
 -- On a slot's line, from the left: what you wear's picture, a small arrow, the upgrade's picture
 -- and its name; what it adds stands in a column that ends this far from the right, a quiet ›
 -- after it.
@@ -399,7 +399,7 @@ local function PaintNearLines(lines, slotRows, plans, chosen, P)
     end
     lines:Arrange(slotRows, function(g)
         local c = counts[g] or { 0, 0 }
-        return ("%d of %d can be better"):format(c[1], c[2])
+        return ("%d of %d have an upgrade"):format(c[1], c[2])
     end)
     return better, slots, checking
 end
@@ -675,7 +675,7 @@ Window.Page("gear", function(page)
     end, true)
     NearLineParts(lines)
     local rightW = width - P.LEFT_W - P.COL_GAP
-    local runs = P.Runs(view, rightW, bodyH, nil, nil, function() chosen = nil Paint() end, "ranked by the upgrades for you")
+    local runs = P.Runs(view, rightW, bodyH, nil, nil, function() chosen = nil Paint() end, "most upgrades for you first")
 
     -- The picked slot: its heading with the way back, the chips that choose which kinds of
     -- source show, its upgrades in a card that scrolls, and the box to add one.
@@ -706,8 +706,8 @@ Window.Page("gear", function(page)
     local order = Style.Text(list, 12, "muted")
     order:SetPoint("TOPLEFT", card, "BOTTOMLEFT", 0, -6)
     -- One line under the card: the shorter words where the longer would run past it.
-    order:SetText("Best for you, then starred, in your bags and added, then what you can wear, by what they add.")
-    if Style.Wide(order, 0) > rightW then order:SetText("Best for you, then starred, in your bags and added, then by what they add.") end
+    order:SetText("Best for you first, then starred, then in your bags, then the rest by how much better.")
+    if Style.Wide(order, 0) > rightW then order:SetText("Best for you first, then starred, then in your bags, then by how much better.") end
 
     -- The rows that draw the upgrades in view. The list keeps its full height, so it scrolls as far
     -- and its bar stands where it would, but only the upgrades in view have a row: a row stands in
@@ -862,7 +862,7 @@ Window.Page("gear", function(page)
         local how, place, needs = Where(o)
         -- What it asks, where where it's from would be: green with a check when you have it ("Honored
         -- with Silverwing Sentinels"), red when you don't ("Needs PvP rank Master Sergeant").
-        if o.need then place = o.needMet and (GREEN .. o.need .. "|r") or (RED .. "Needs " .. o.need .. "|r") end
+        if o.need then place = o.needMet and (GREEN .. o.need .. "|r") or (RED .. o.need .. "|r") end
         r.must, r.ticked = o.need ~= nil, (o.need ~= nil and o.needMet) and true or false
         r.how:SetText(how)
         r.where:SetText(place)
@@ -980,8 +980,8 @@ Window.Page("gear", function(page)
         card:SetHeight(bodyH - LIST_TOP - extra - NOTE_H)
         viewH = VIEW_H - extra
         scroll:SetHeight(viewH)
-        local count = filter.count:GetText() or ""
-        listHead.title:SetText(row.label:upper() .. (count ~= "" and (" · " .. count:upper()) or ""))
+        -- The count of upgrades is the All chip's; the heading is only the slot.
+        listHead.title:SetText(row.label:upper())
         -- "best for you" is the slot's own upgrade: a unique ring or trinket that's the pair's
         -- other place's is listed, untagged.
         local top = G.Tops(slotRows, plans)[chosen]
@@ -1008,9 +1008,10 @@ Window.Page("gear", function(page)
         scroll:Place()
         if shown == 0 then
             empty:SetText(plan.twoHand and "Your two-hander takes both hands, so nothing goes in the off hand. Wear a one-handed weapon to see what could."
-                or #plan.options > 0 and ("None of this slot's upgrades is of a kind you've chosen: %d hidden. Click All to see everything."):format(#plan.options)
+                or #plan.options > 1 and ("Your filter hides all %d upgrades here. Click All to see them."):format(#plan.options)
+                or #plan.options > 0 and "Your filter hides the upgrade here. Click All to see it."
                 or plan.waiting > 0 and "Checking the items near your level..."
-                or "Nothing better for this slot near your level that we know of yet.")
+                or "No upgrade known for this slot near your level yet.")
             empty:Show()
         else
             empty:Hide()
@@ -1105,7 +1106,8 @@ Window.Page("gear", function(page)
         local className = UnitClass("player") or ""
         hero.who:SetText(("%s %s, level %d"):format(trees[spec].name, className:lower(), level)
             .. (G.CustomWeights(spec) and "  ·  |cffe3b04byour weights|r" or ""))
-        hero.range:SetText(("By your weights, from what you can wear at %d to %d"):format(math.max(1, level - G.BELOW), level + G.ABOVE))
+        hero.range:SetText(("Upgrades you can wear at levels %d to %d, by your stat weights"):format(math.max(1, level - G.BELOW),
+            math.min(level + G.ABOVE, ns.GearGoal and ns.GearGoal.LEVEL or 60)))
         -- Still checking: look again in a couple of seconds by itself. An item asked for again
         -- after two seconds had nothing to repaint the page, which said "checking..." until a
         -- /reload. Once at a time; stops when nothing is waited on.
