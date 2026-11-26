@@ -554,13 +554,16 @@ end
 -- place), so the road can still be cut by zone once those moments are
 -- trimmed. A moment before every level-up kept has the level the journal
 -- began at, when its first moment is still there to say so; otherwise it's
--- left without one. Run at every login: it only fills what's missing, so
--- twice is the same as once.
+-- left without one. The level you're on has no level-up to say where it was
+-- spent, so it takes the place of its newest moment that isn't a level-up
+-- (`seen`). Run at every login: it only fills what's missing, so twice is the
+-- same as once.
 ---------------------------------------------------------------------------
 function Journal.Convert(j)
     if type(j) ~= "table" or type(j.events) ~= "table" then return end
     local levels = type(j.levels) == "table" and j.levels or {}
     local lv
+    local top, newest = 0, {}
     for _, e in ipairs(j.events) do
         if type(e) == "table" then
             if e.k == "start" then lv = tonumber((tostring(e.s or "")):match("level (%d+)")) or tonumber(j.startLevel) end
@@ -571,8 +574,12 @@ function Journal.Convert(j)
                 if type(row) == "table" and row.zones == nil and row.left == nil and e.z then row.left = e.z end
             end
             if e.lv == nil then e.lv = lv elseif type(e.lv) == "number" then lv = e.lv end
+            if e.k ~= "level" and type(e.lv) == "number" and type(e.z) == "string" and e.z ~= "" then newest[e.lv] = e.z end
         end
     end
+    for n in pairs(levels) do if type(n) == "number" and n > top then top = n end end
+    local row = levels[top]
+    if type(row) == "table" and row.zones == nil and row.left == nil and row.seen == nil and newest[top] then row.seen = newest[top] end
 end
 
 ---------------------------------------------------------------------------

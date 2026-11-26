@@ -160,9 +160,11 @@ function Road.IsCity(zone, book)
 end
 
 -- Where a level was mostly spent: the zone with the most time on it that isn't a city, Road.CITY for one
--- spent only in cities, or for a level kept before zones were, the zone it was left in (nil where that was
--- a city, or isn't known).
-function Road.LevelZone(row, book)
+-- spent only in cities, or for a level kept before zones were, the zone it was left in, else where its
+-- moments put it. With `lv`, a level left in a city (or never noted) takes the zone the level began in
+-- (where the one before it was left); the second answer is then true: a guess from where it began.
+-- nil where none of that is a zone, or isn't known.
+function Road.LevelZone(row, book, lv)
     if type(row) ~= "table" then return nil end
     if type(row.zones) == "table" and next(row.zones) then
         local best, most = nil, -1
@@ -172,6 +174,12 @@ function Road.LevelZone(row, book)
         return best or Road.CITY
     end
     if type(row.left) == "string" and not Road.IsCity(row.left, book) then return row.left end
+    if type(row.seen) == "string" and not Road.IsCity(row.seen, book) then return row.seen end
+    local levels = lv and type(book) == "table" and type(book.levels) == "table" and book.levels or nil
+    local before = levels and levels[lv - 1]
+    if type(before) == "table" and type(before.left) == "string" and not Road.IsCity(before.left, book) then
+        return before.left, true
+    end
     return nil
 end
 
@@ -183,12 +191,15 @@ function Road.Stretches(book, top)
     local first = top
     for lv in pairs(levels) do if type(lv) == "number" and lv >= 1 and lv < first then first = lv end end
     local out, waiting = {}, {}
-    local function Into(key, zone, lv)
+    local function Into(key, zone, lv, guess)
         local s = out[#out]
         if not s or s.key ~= key then
-            s = { key = key, zone = zone, plain = key == "plain" or nil, before = key == "before" or nil, levels = {}, seconds = 0, deaths = 0 }
+            s = { key = key, zone = zone, plain = key == "plain" or nil, before = key == "before" or nil, levels = {}, seconds = 0, deaths = 0, sure = 0, unsure = 0 }
             out[#out + 1] = s
         end
+        if guess == true then s.unsure = s.unsure + 1 elseif guess == false then s.sure = s.sure + 1 end
+        -- A stretch is a guess when every level in it was placed by where it began.
+        s.guess = (s.unsure > 0 and s.sure == 0) or nil
         local row = levels[lv]
         s.levels[#s.levels + 1] = lv
         if type(row) == "table" then s.seconds, s.deaths = s.seconds + (row.seconds or 0), s.deaths + (row.deaths or 0) end
@@ -198,7 +209,8 @@ function Road.Stretches(book, top)
         if lv < first then
             Into("before", nil, lv)
         else
-            local zone, last = Road.LevelZone(levels[lv], book), out[#out]
+            local zone, guess = Road.LevelZone(levels[lv], book, lv)
+            local last = out[#out]
             if zone == Road.CITY and last and not last.before then
                 Into(last.key, last.zone, lv)
             elseif zone == Road.CITY then
@@ -207,7 +219,9 @@ function Road.Stretches(book, top)
                 local key = zone and ("zone:" .. zone) or "plain"
                 for _, w in ipairs(waiting) do Into(key, zone, w) end
                 waiting = {}
-                Into(key, zone, lv)
+                local told
+                if zone then told = guess == true end
+                Into(key, zone, lv, told)
             end
         end
     end
@@ -981,11 +995,11 @@ Window.Page("journal", function(page)
             p.name:SetText(s.plain and M.Upper(range) or M.Upper(s.zone))
             p.time:SetText(Hours(u.seconds))
             p.soFar:SetText(mine and "so far" or "")
-            local words = (s.plain and "where isn't known" or range) .. "  ·  " .. M.Deaths(u.deaths)
+            local words = (s.plain and "where isn't known" or range) .. (s.guess and "  ·  began here" or "") .. "  ·  " .. M.Deaths(u.deaths)
             p.sub:SetText(words)
             -- A narrow stretch drops the word "levels" first.
             if not s.plain and Style.Wide(p.sub, #words * 6.2) > w then
-                p.sub:SetText((from == to and tostring(from) or ("%d to %d"):format(from, to)) .. "  ·  " .. M.Deaths(u.deaths))
+                p.sub:SetText((from == to and tostring(from) or ("%d to %d"):format(from, to)) .. (s.guess and "  ·  began here" or "") .. "  ·  " .. M.Deaths(u.deaths))
             end
         end
         local zone = (not s.plain and not s.before) and s.zone or nil
@@ -1063,8 +1077,8 @@ Window.Page("journal", function(page)
                         if type(row) == "table" then
                             s.tip = { "Level " .. stop, ("%s  ·  %s  ·  %s  ·  %s"):format(Hours(secs), Counted(row.foes, "kill"),
                                 Counted(row.quests, "quest"), Counted(deaths, "death")) }
-                            local zone = Road.LevelZone(row, M.book)
-                            if type(zone) == "string" and not u.stretch.plain then table.insert(s.tip, "Mostly in " .. zone) end
+                            local zone, guess = Road.LevelZone(row, M.book, stop)
+                            if type(zone) == "string" and not u.stretch.plain then table.insert(s.tip, (guess and "Began in " or "Mostly in ") .. zone) end
                             for _, z in ipairs(M.diedIn[stop] or {}) do table.insert(s.tip, "Died in " .. z) end
                         else
                             s.tip = { "Level " .. stop, "Before the Journal began" }
