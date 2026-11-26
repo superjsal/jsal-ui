@@ -9,7 +9,7 @@ local Style, Compat, Tree = ns.Style, ns.Compat, ns.TalentTree
 
 local Helper = ns.NewModule("talents", {
     title = "Talent helper",
-    note = "Names the next talent in your plan when a point comes in, and marks it in the talent window.",
+    note = "Names the next talent in your build when a point comes in, and marks it in the talent window.",
     -- The one part that starts off: it speaks up about a player's talents unasked, so it waits to
     -- be switched on, in the welcome or in Settings.
     defaultOn = false,
@@ -60,7 +60,7 @@ local function Build()
     where:SetWidth(392)
     where:SetText("Learn it on your Build page.")
 
-    local open = Style.Button(toast, "Open plan", "primary", 96)
+    local open = Style.Button(toast, "Open Build", "primary", 96)
     open:SetHeight(26)
     open:SetPoint("BOTTOMLEFT", 14, 12)
     open:SetScript("OnClick", Guard(function()

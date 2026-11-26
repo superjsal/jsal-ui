@@ -11,7 +11,7 @@ ns.SuggestedBuilds = {
     {
         id = "wowhead-warrior-arms", class = 1,
         name = "Arms leveling", spec = "Arms",
-        source = "Wowhead's Arms Warrior leveling guide",
+        source = "Wowhead's leveling guide",
         link = "https://www.wowhead.com/forever/talent-calc/warrior/vkndmh05323213032215201-05500105_t0_r95/0CbbFEHgdKMNpqqrqqqrt1BChhhfhh0dbbb",
         order = {
             105956, 105956, 105956, 105957, 105957, 105952, 105952, 105954,
@@ -26,7 +26,7 @@ ns.SuggestedBuilds = {
     {
         id = "wowhead-paladin-retribution", class = 2,
         name = "Retribution leveling", spec = "Retribution",
-        source = "Wowhead's Retribution Paladin leveling guide",
+        source = "Wowhead's leveling guide",
         link = "https://www.wowhead.com/forever/talent-calc/paladin/vkndmh050250002-501-05233011201301351_t0/2BCEhJddmNdRqgSt0BE1Ac0JD",
         order = {
             105706, 105706, 105706, 105706, 105706, 105705, 105705, 105701,
@@ -41,7 +41,7 @@ ns.SuggestedBuilds = {
     {
         id = "wowhead-hunter-beast-mastery", class = 3,
         name = "Beast Mastery leveling", spec = "Beast Mastery",
-        source = "Wowhead's Beast Mastery Hunter leveling guide",
+        source = "Wowhead's leveling guide",
         link = "https://www.wowhead.com/forever/talent-calc/hunter/v25320001505101251-0053052001-4_t0_r4/0ACbbbghhhhmhkkkpQkkRs1CFDGk2aaaa",
         order = {
             104960, 104960, 104960, 104960, 104960, 104975, 104975, 104976,
@@ -56,7 +56,7 @@ ns.SuggestedBuilds = {
     {
         id = "wowhead-rogue-combat", class = 4,
         name = "Combat leveling", spec = "Combat",
-        source = "Wowhead's Combat Rogue leveling guide",
+        source = "Wowhead's leveling guide",
         link = "https://www.wowhead.com/forever/talent-calc/rogue/vkndmh02510320201-3200330112012321551_t0/1B0B1AffEjKfhPQsRntVwtttt0cccFccGJdm",
         order = {
             105741, 105741, 105723, 105723, 105708, 105708, 105708, 105737,
@@ -71,7 +71,7 @@ ns.SuggestedBuilds = {
     {
         id = "wowhead-priest-shadow", class = 5,
         name = "Shadow leveling", spec = "Shadow",
-        source = "Wowhead's Shadow Priest leveling guide",
+        source = "Wowhead's leveling guide",
         link = "https://www.wowhead.com/forever/talent-calc/priest/vkndmh02330500003-3-30542201201312051_t0/0B2CEFahJaaNmdQdddSt0cccDffM1A2p0fff",
         order = {
             105850, 105850, 105833, 105833, 105833, 105833, 105833, 105830,
@@ -86,7 +86,7 @@ ns.SuggestedBuilds = {
     {
         id = "wowhead-shaman-enhancement", class = 7,
         name = "Enhancement leveling", spec = "Enhancement",
-        source = "Wowhead's Enhancement Shaman leveling guide",
+        source = "Wowhead's leveling guide",
         link = "https://www.wowhead.com/forever/talent-calc/shaman/vkndmh05330310201-0520303110212122-053_t0_r2/1BEcchGjpnpmmSRq2BC0BFccgcdddJm",
         order = {
             104753, 104753, 104753, 104753, 104753, 104755, 104755, 104755,
@@ -101,7 +101,7 @@ ns.SuggestedBuilds = {
     {
         id = "wowhead-mage-frost", class = 8,
         name = "Frost leveling", spec = "Frost",
-        source = "Wowhead's Frost Mage leveling guide",
+        source = "Wowhead's leveling guide",
         link = "https://www.wowhead.com/forever/talent-calc/mage/vkndmh2032050030003--053500031100331251_t0/2BDcckjcPhhSrQttttvth0ACDFJP",
         order = {
             105779, 105779, 105779, 105779, 105779, 105777, 105777, 105777,
@@ -116,7 +116,7 @@ ns.SuggestedBuilds = {
     {
         id = "wowhead-warlock-demonology", class = 9,
         name = "Demonology leveling", spec = "Demonology",
-        source = "Wowhead's Demonology Warlock leveling guide",
+        source = "Wowhead's leveling guide",
         link = "https://www.wowhead.com/forever/talent-calc/warlock/vkndmh25500300131-0015003231201301351_t0/1DHGMJQkpsTcVw0CABFKjm",
         order = {
             105906, 105906, 105906, 105906, 105906, 105899, 105899, 105903,
@@ -131,7 +131,7 @@ ns.SuggestedBuilds = {
     {
         id = "wowhead-druid-feral", class = 11,
         name = "Feral leveling", spec = "Feral",
-        source = "Wowhead's Feral Druid leveling guide",
+        source = "Wowhead's leveling guide",
         link = "https://www.wowhead.com/forever/talent-calc/druid/vkndmh050022-53200002123112125011-055_t0/1AbbbCjHKpQnmrSmmTwz2BC0BFE",
         order = {
             104938, 104938, 104938, 104938, 104938, 104939, 104939, 104939,
