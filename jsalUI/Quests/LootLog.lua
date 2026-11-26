@@ -24,7 +24,7 @@ local Compat = ns.Compat
 
 local LootLog = ns.NewModule("lootlog", {
     title = "Drop log",
-    note = "Counts how often the creatures you loot have the quest items you're after, so quest tags can use Forever's own drop chances where few players have been. Quest items only; it stays on your computer apart from what its guild sharing sends. /jsal drops shows what it has.",
+    note = "Counts how often your kills drop the quest items you need, so quest tags get better drop chances. Quest items only; it stays on your computer apart from what its guild sharing sends. /jsal drops shows what it has.",
     options = {
         -- Sending something of yours to other players, so it's a choice of its own: on to
         -- start, as the guild's other parts are, once the Drop log itself is turned on.

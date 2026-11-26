@@ -48,6 +48,7 @@ local function PaintForYou()
     end
     local O = ns.Orders
     local me, roster, list = O.ForMe(), Roster(), view.list
+    local nothing = #me.todo + #me.waiting + #me.sent + #me.unconfirmed + #me.done == 0
     O.Looked()
     if #me.todo > 0 then
         C.title:SetText(("%d %s waiting on you"):format(#me.todo, Plural(#me.todo, "order is", "orders are")))
@@ -55,9 +56,10 @@ local function PaintForYou()
         local can = O.Acceptable(me.waiting)
         C.title:SetText(("%d %s you can make"):format(can, Plural(can, "order", "orders")))
     else
-        C.title:SetText("Nothing is waiting on you")
+        C.title:SetText("No orders for you")
     end
-    C.sub:SetText("What guildmates asked for that you know how to make.")
+    -- With nothing to show, the empty line below says what the subtitle would.
+    C.sub:SetText(nothing and "" or "What guildmates asked for that you know how to make.")
     C.right:SetText(("%d open in the guild"):format(me.open))
     view.boxes[1]:Set("todo", #me.todo, "TO DO")
     view.boxes[2]:Set("waiting", O.Acceptable(me.waiting), "WAITING")
@@ -114,12 +116,12 @@ local function PaintForYou()
         Head(list, "done", "DONE", #me.done, "shown for 3 days")
         for _, o in ipairs(me.done) do Done(list, o, "made for", o.by) end
     end
-    if #me.todo + #me.waiting + #me.sent + #me.unconfirmed + #me.done == 0 then
-        Note(list, "No orders for you right now. When a guildmate orders something you know how to make, it shows here and you're told in chat.")
+    if nothing then
+        Note(list, "When a guildmate orders something you can make, it shows here and in chat.")
     end
     Close(list)
     C.foot:SetText((me.other > 0 and ("%d more open %s for a profession you don't have. "):format(me.other, Plural(me.other, "order is", "orders are")) or "")
-        .. "Mail an order, or hand it over in a trade, and it's marked sent for you. Enchants are done in a trade: whisper to arrange where to meet.")
+        .. "Mail or trade an order and it's marked sent. Enchants need a trade: whisper to meet up.")
     C.Later(waiting)
 end
 
@@ -364,7 +366,7 @@ local function PaintCrafters()
     local roster = Roster()
     C.title:SetText(("%d %s"):format(sharing, Plural(sharing, "guildmate shares their recipes", "guildmates share their recipes")))
     C.sub:SetText("Search what you need, then order it or whisper its maker.")
-    C.foot:SetText("Click a profession to see what they make with it. Order puts it on Your orders, ready to post.")
+    C.foot:SetText("Click a profession to see what they make. Order adds it to Your orders, ready to post.")
     if not IsInGuild() then
         Note(list, "Guild crafters shows what your guildmates can make. Join a guild to use it.")
     elseif sharing == 0 then

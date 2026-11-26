@@ -96,7 +96,7 @@ function ns.DungeonGuide.Cards(guide, Kit)
         if not card.note then
             card.note = Style.Text(card.head, 12, "muted")
             card.note:SetPoint("TOPLEFT", 14, -31)
-            card.note:SetText("From the dungeon's ordinary creatures")
+            card.note:SetText("Dropped by trash")
         end
         card.note:Show()
     end
@@ -592,7 +592,7 @@ function ns.DungeonGuide.Cards(guide, Kit)
             local more = {}
             if it.seen then more[#more + 1] = (it.seen:gsub("^%l", string.upper)) .. "." end
             if entry.starred then more[#more + 1] = "Starred in your Gear plan." end
-            if entry.loss then more[#more + 1] = "By your Gear plan's weights it's no longer better than what you wear." end
+            if entry.loss then more[#more + 1] = "Not an upgrade any more: what you wear is as good." end
             it.more = #more > 0 and more or nil
             it.icon:SetTexture(texture or Compat.ItemIcon(entry.id) or "Interface\\Icons\\INV_Misc_QuestionMark")
             it:Show()

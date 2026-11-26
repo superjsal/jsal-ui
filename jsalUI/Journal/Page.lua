@@ -707,7 +707,7 @@ Window.Page("journal", function(page)
     -- level, four numbers, your road (a stretch a zone, a dot a level, the
     -- highlights under it; at 60 it goes on as SINCE 60, a dot a night), your
     -- most used moves, and six small counts.
-    local M = { ICONS = "Interface\\Icons\\", HERO_H = 112, PANEL_Y = 146, GAP = 4, HEAD_END = 84, LIGHT_H = 58, PIC_H = 40, PIC_W = Road.PIC_W, ROW_H = 66, STEM_UP = 34, STEM_DOWN = 36, TIE_UP = 24, TIE_DOWN = 28,
+    local M = { ICONS = "Interface\\Icons\\", HERO_H = 112, PANEL_Y = 146, GAP = 4, HEAD_END = 84, LIGHT_H = 58, PIC_H = 32, PIC_W = Road.PIC_W, ROW_H = 66, STEM_UP = 34, STEM_DOWN = 36, TIE_UP = 2, TIE_DOWN = 2,
                 panels = {}, stops = {}, lights = {}, signs = {}, nums = {}, counts = {}, chips = {}, artCache = {},
                 CIRCLE = "Interface\\AddOns\\jsalUI\\Media\\Round\\circle" }
     M.PANEL_H = height - 52 - M.PANEL_Y - 170
@@ -1143,8 +1143,10 @@ Window.Page("journal", function(page)
         if h then return h end
         h = CreateFrame("Frame", nil, M.layer)
         h.stem = h:CreateTexture(nil, "BACKGROUND")
-        h.stem:SetColorTexture(Style.Color("lineStrong"))
-        h.stem:SetWidth(1)
+        -- Two pixels of gold, half faded, so it reads and still sits behind the road's stops.
+        local sr, sg, sb = Style.Color("gold")
+        h.stem:SetColorTexture(sr, sg, sb, 0.5)
+        h.stem:SetWidth(2)
         h.edge = h:CreateTexture(nil, "BORDER")
         h.icon = h:CreateTexture(nil, "ARTWORK")
         h.icon:SetSize(24, 24)
@@ -1559,7 +1561,7 @@ Window.Page("journal", function(page)
                 f.name:SetTextColor(Style.Color(h.colour or "text"))
             end
             local when = h.t and (date("%d %B", h.t):gsub("^0", "")) or nil
-            f.tip = { ((h.label or "") .. " " .. (h.name or "")):gsub("^%s+", ""), h.where or (h.lv and ("Level " .. h.lv)) or "", when }
+            f.tip = { ((h.pic and h.label == "Dungeon boss" and "" or h.label or "") .. " " .. (h.name or "")):gsub("^%s+", ""), h.where or (h.lv and ("Level " .. h.lv)) or "", when }
             f:Show()
         end
         for i = #placed + 1, #M.lights do M.lights[i]:Hide() end
@@ -1811,14 +1813,14 @@ Window.Page("journal", function(page)
         M.Say(M.counts[4], Gold(J.Total("earned")), "Gold earned", source and ("most from " .. source) or "")
         M.Say(M.counts[5], Count(bosses), bosses == 1 and "Dungeon boss" or "Dungeon bosses",
             firsts and ("%d first kill%s at 60"):format(firsts, firsts == 1 and "" or "s") or "")
-        -- The wipes on every dungeon boss fought, as kept boss by boss.
-        local wipes, fought = 0, 0
+        -- The wipes on every dungeon boss, as kept boss by boss; the line under says on how many bosses they
+        -- happened (only those that cost at least one), and is empty when there are none.
+        local wipes, wiped = 0, 0
         for _, b in pairs(type(life.bosses) == "table" and life.bosses or {}) do
-            if type(b) == "table" then
-                wipes, fought = wipes + (tonumber(b.wipes) or 0), fought + 1
-            end
+            local w = type(b) == "table" and tonumber(b.wipes) or 0
+            if w > 0 then wipes, wiped = wipes + w, wiped + 1 end
         end
-        M.Say(M.counts[6], Count(wipes), wipes == 1 and "Dungeon wipe" or "Dungeon wipes", fought > 0 and ("in %d %s"):format(fought, fought == 1 and "boss" or "bosses") or "")
+        M.Say(M.counts[6], Count(wipes), wipes == 1 and "Dungeon wipe" or "Dungeon wipes", wiped > 0 and ("on %d %s"):format(wiped, wiped == 1 and "boss" or "bosses") or "")
         local counted = ("Distance and jumps are counted since %s."):format((date("%d %B %Y", book.since or Compat.ServerTime()):gsub("^0", "")))
         M.nums[2].tip = { "Travelled", counted }
         M.counts[1].tip = { "Jumps", counted }
