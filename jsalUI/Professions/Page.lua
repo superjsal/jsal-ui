@@ -748,7 +748,7 @@ Window.Page("professions", function(page)
             words[1] = ("Not in these numbers: %d %s%s, with no price seen yet."):format(math.ceil(items[1].count), Compat.ItemName(items[1].item) or "...",
                 #items > 1 and (" and %d more"):format(#items - 1) or "")
         end
-        if (sale.unseen or 0) > 0 then words[#words + 1] = "Nor patterns whose price isn't seen yet." end
+        if (sale.unseen or 0) > 0 then words[#words + 1] = "Patterns with no price seen yet are left out too." end
         if #words > 0 then
             unpriced:SetText(table.concat(words, " "))
             unpriced:ClearAllPoints()
