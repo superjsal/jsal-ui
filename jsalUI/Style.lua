@@ -1303,18 +1303,20 @@ end
 -- best; "green" has green words, for what's good for you, and "red" red
 -- ones, for what's worse; none is a plain
 -- fill, for what a thing is. Say(text) changes its words, Tone(tone) its
--- colours. `small` is the size for a row in a dense list.
+-- colours. `small` is the size for a row in a dense list. `size`, where
+-- given, is its words' own size, the pill as tall as they need: one in a
+-- row of ordinary words reads at their size.
 local TAG_TONES = { gold = { "gold", "onGold" }, green = { "line", "green" }, red = { "line", "red" }, plain = { "line", "secondary" } }
 
-function Style.Tag(parent, words, tone, small)
+function Style.Tag(parent, words, tone, small, size)
     local t = CreateFrame("Frame", nil, parent)
-    t:SetHeight(small and 16 or 20)
+    t:SetHeight(size and (size + 5) or (small and 16 or 20))
     t.fill = Style.Pill(t, nil, "line")
-    t.text = Style.Text(t, small and 10 or 11, "secondary", nil, true)
+    t.text = Style.Text(t, size or (small and 10 or 11), "secondary", nil, true)
     t.text:SetPoint("CENTER")
     function t:Say(text)
         self.text:SetText(text)
-        self.wide = Style.Wide(self.text, #text * (small and 5.2 or 6)) + (small and 14 or 18)
+        self.wide = Style.Wide(self.text, #text * (size and size * 0.5 or (small and 5.2 or 6))) + (small and 14 or 18)
         self:SetWidth(self.wide)
     end
     function t:Tone(to)
