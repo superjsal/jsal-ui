@@ -1008,16 +1008,27 @@ end
 -- in a small pill after them: nil for none, `hot` for a gold one, a number
 -- that waits on you. With `width` the segments share that much evenly, else
 -- each is as wide as what it says; `small` is the size for a narrow window.
+-- A segment takes the click as the mouse goes down: a page drawn again while
+-- the button is held (a name the game has just loaded hides and shows the
+-- page's parts) would otherwise lose it at the release. Each segment's click
+-- reaches the pill's edges and halfway across the gap to the next, so no part
+-- of the pill misses, and a segment darkens while it's held, the chosen one
+-- too, so a press on it is felt though nothing changes.
 function Style.Tabs(parent, items, onPick, width, small)
     local bar = CreateFrame("Frame", nil, parent)
     local high, pad, badgeHigh = small and 20 or 24, small and 10 or 16, small and 14 or 18
     bar:SetHeight(high + 6)
     Style.PillBox(bar, "titleBar", "line")
     bar.buttons, bar.byKey = {}, {}
+    -- The fill alone, for a press: a page may have tinted the words itself.
+    local function Press(b)
+        b.box.fill:SetShown(b.selected == true or b.down == true)
+        b.box.fill:Paint(b.down and "well" or "wellHover")
+    end
     local function Paint(b)
         local lit = b.selected or b.hover
         b.box.line:SetShown(b.selected == true)
-        b.box.fill:SetShown(b.selected == true)
+        Press(b)
         b.label:SetTextColor(Style.Color(lit and "text" or "secondary"))
     end
     for i, item in ipairs(items) do
@@ -1033,18 +1044,27 @@ function Style.Tabs(parent, items, onPick, width, small)
         b.count = Style.Text(b.badge, small and 10 or 11, "secondary", nil, true)
         b.count:SetPoint("CENTER")
         b.badge:Hide()
+        b:RegisterForClicks("LeftButtonDown")
         b:SetScript("OnClick", Guard(function()
             bar:Pick(b.key)
             if onPick then onPick(b.key) end
         end))
+        b:SetScript("OnMouseDown", Guard(function(_, button) b.down = button == "LeftButton"; Press(b) end))
+        b:SetScript("OnMouseUp", Guard(function() b.down = false; Press(b) end))
+        b:SetScript("OnHide", Guard(function() b.down = false; Press(b) end))
         b:SetScript("OnEnter", Guard(function() b.hover = true; Paint(b) end))
         b:SetScript("OnLeave", Guard(function() b.hover = false; Paint(b) end))
         bar.buttons[i], bar.byKey[b.key] = b, b
     end
     -- Each segment's words, and its number, in the middle of it.
+    -- Each segment's click reaches past it: up and down to the pill's edges, out
+    -- to its ends at the first and last, and a pixel into the gap either side.
     function bar:Layout()
         local x = 3
         local each = width and math.floor((width - 6 - (#self.buttons - 1) * 2) / #self.buttons)
+        local tall = self:GetHeight()
+        local rim = math.max(0, math.floor(((type(tall) == "number" and tall or high + 6) - high) / 2))
+        local first, last
         for _, b in ipairs(self.buttons) do
             b:SetShown(not b.gone)
             if not b.gone then
@@ -1056,8 +1076,14 @@ function Style.Tabs(parent, items, onPick, width, small)
                 b:SetPoint("LEFT", x, 0)
                 b.label:ClearAllPoints()
                 b.label:SetPoint("LEFT", math.floor((wide - inner) / 2), 0)
+                b:SetHitRectInsets(-1, -1, -rim, -rim)
+                first, last = first or b, b
                 x = x + wide + 2
             end
+        end
+        if first then
+            first:SetHitRectInsets(-3, first == last and -3 or -1, -rim, -rim)
+            if last ~= first then last:SetHitRectInsets(-1, -3, -rim, -rim) end
         end
         self:SetWidth(x + 1)
     end
