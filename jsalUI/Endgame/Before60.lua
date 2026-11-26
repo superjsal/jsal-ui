@@ -1,7 +1,7 @@
--- The Endgame page's two small parts below level 60: BUILD FOR 60 (the build that goes with your set, and the
+-- The Endgame page's two small parts below level 60: BUILD FOR 60 (whether talents go with your set, and the
 -- levelling build you follow until then with how many of its 51 points are spent), and RAID NIGHT folded to
--- one line ("9 consumables for a Weave hunter's raid, about 21g 37s a night · Show ›"), which opens the card
--- as it is at 60 and folds it again, remembered per character.
+-- one line ("9 consumables for your raid, about 21g 37s a night · Show ›"), which opens the card as it is at
+-- 60 and folds it again, remembered per character. The set's name is said once, on the goal card above.
 local _, ns = ...
 -- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
 local Guard = ns.Guard or function(fn) return fn end
@@ -63,7 +63,7 @@ function ns.EndgameBuild(parent, width)
             local ok, s = pcall(Goal.Summary)
             own = ok and s and s.own or false
         end
-        name:SetText(build and build.name or (own and "None goes with a set of your own" or "None goes with this set"))
+        name:SetText(build and "Talents for this set" or (own and "None goes with a set of your own" or "None goes with this set"))
         local followed = ns.TalentTree and ns.TalentTree.Active and ns.TalentTree.Active()
         local unspent = Compat.UnspentTalentPoints and Compat.UnspentTalentPoints() or 0
         local spent = math.max(0, math.min(51, (level or 1) - 9 - (tonumber(unspent) or 0)))
@@ -94,7 +94,8 @@ function ns.EndgameNightOneNight()
     return #lines, total, priced
 end
 
--- RAID NIGHT folded to a line, `width` wide; Show opens the card and Hide folds it. Paint() returns its height.
+-- RAID NIGHT folded to a line, `width` wide; Show opens the card and Hide folds it. Paint() returns its height:
+-- the words take a second line rather than be cut, where they and their coins don't fit on one.
 function ns.EndgameNightLine(parent, width, changed)
     local RN = ns.RaidNight
     local bar = CreateFrame("Frame", nil, parent)
@@ -106,7 +107,6 @@ function ns.EndgameNightLine(parent, width, changed)
     local words = Style.Text(bar, 13, "secondary")
     words:SetPoint("LEFT", title, "RIGHT", 16, 0)
     words:SetJustifyH("LEFT")
-    words:SetWordWrap(false)
     local show = Link(bar, "Show ›", function()
         local s = RN.Saved()
         s.open = (not s.open) or nil
@@ -115,23 +115,36 @@ function ns.EndgameNightLine(parent, width, changed)
     show:SetPoint("RIGHT", -PAD, 0)
     bar.words, bar.show = words, show
 
+    -- The words on one line where they fit, else on two, the bar as tall as they need. Their width with the
+    -- coins in it: the game's own measure where it has one, else a guess of 7 a letter and 14 a coin.
+    local function Fit(text, room)
+        words:SetWordWrap(false)
+        words:SetWidth(room)
+        words:SetText(text)
+        local need = words.GetUnboundedStringWidth and words:GetUnboundedStringWidth()
+        if type(need) ~= "number" or need <= 0 then
+            local plain = text:gsub("|T.-|t", ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+            local _, coins = text:gsub("|T", "")
+            need = Style.Wide(words, #plain * 7 + coins * 14)
+        end
+        local two = need > room
+        words:SetWordWrap(two)
+        bar:SetHeight(two and 70 or 52)
+        return two and 70 or 52
+    end
+
     function bar.Paint()
-        local spec, list, setName = RN.Spec()
+        local spec, list = RN.Spec()
         local open = RN.Saved().open == true
         show:Say(open and "Hide ‹" or "Show ›")
         show:SetShown(list ~= nil)
         local room = width - 2 * PAD - Style.Wide(title, 80) - 16 - Style.Wide(show.text, 50) - 16
-        words:SetWidth(room)
         if not list then
-            words:SetText(("WoWSims gives no consumables for %s yet."):format(RN.SpecWords(spec)))
-            return 52
+            return Fit(("WoWSims gives no consumables for %s yet."):format(RN.SpecWords(spec)), room)
         end
         local n, total, priced = ns.EndgameNightOneNight()
-        local className = UnitClass("player")
-        local whose = ("a %s%s's raid"):format(setName and (setName .. " ") or "", (className or "character"):lower())
         local cost = priced > 0 and (", about %s a night"):format(Compat.Money(ns.EndgameNightRounded(total))) or ""
-        words:SetText(("%d consumables for %s%s"):format(n, whose, cost))
-        return 52
+        return Fit(("%d consumables for your raid%s"):format(n, cost), room)
     end
     return bar
 end

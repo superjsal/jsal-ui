@@ -676,16 +676,18 @@ function L.Roads(p)
     local copies = Copies()
     local key = table.concat({ skill, cap, tostring(rankAt), seen and "seen" or "trainer", count, prices.seen or 0, prices.scans or 0,
         tostring(prices.useAuctionator), copies, ns.CraftProfit.changes or 0, ns.CraftProfit.bags or 0, tostring(Compat.Faction()),
-        tostring(Prof.Plan) }, ";")
+        tostring(Prof.Plan), tostring(Prof.OneRoad), Prof.PickKey(line) }, ";")
     local kept = L.kept[line]
     if kept and kept.key == key then return kept end
     local function known(spell) return set[spell] end
-    -- The cheapest road, its sales only added up (it leaves the page's step in hand alone), and the one
-    -- counting sales, never dearer in the end: both with every recipe you can get.
+    -- The cheapest road, its sales only added up: the one road, the Professions page's, to a fork and the way
+    -- picked there (`forkAt` while it waits at the fork); and the one counting sales, never dearer in the end:
+    -- both with every recipe you can get.
     local cheap, road = Prof.LevelRoads(line, skill, cap, known, rankAt, copies)
     local marks, same = Prof.InPlaceOf(road[1], cheap[1])
+    local one = cheap.one
     kept = { key = key, cheap = cheap[1], cheapSale = cheap[5], road = road[1], sale = road[5], stuck = road[3], marks = marks,
-             same = same, seen = seen and true or false, rankAt = rankAt }
+             same = same, seen = seen and true or false, rankAt = rankAt, forkAt = one and one.waits and one.fork.from or nil }
     L.kept[line] = kept
     L.worked = (L.worked or 0) + 1
     return kept
@@ -701,7 +703,8 @@ local function Sums(steps, sale)
         if step.net then seen = true end
     end
     return { spent = sale and sale.spent or 0, back = sale and sale.back or 0, crafts = crafts, auction = auction, seen = seen,
-             patterns = sale and sale.patterns or 0 }
+             patterns = sale and sale.patterns or 0, unseen = sale and sale.unseen or 0, missing = sale and sale.missing or {},
+             priced = sale and sale.seen or false }
 end
 
 local function Card(view, x, w, heading, note, gold)
@@ -749,7 +752,19 @@ local function PaintCard(c, sums)
         line = line .. ", about " .. Rough(sums.back) .. (sums.auction and " back if they sell" or " back from a vendor")
     end
     c.line:SetText(line)
-    c.foot:SetText(("about %d craft%s"):format(sums.crafts, sums.crafts == 1 and "" or "s"))
+    -- A material or a pattern with no price seen isn't in the numbers (never a guess): the foot says so, the
+    -- material by name where there's one, "plus 30 Copper Bar not priced".
+    local items = {}
+    for item, count in pairs(sums.missing) do items[#items + 1] = { item = item, count = count } end
+    table.sort(items, function(a, b) if a.count ~= b.count then return a.count > b.count end return a.item < b.item end)
+    local foot = ("about %d craft%s"):format(sums.crafts, sums.crafts == 1 and "" or "s")
+    if #items > 0 then
+        local first = items[1]
+        foot = foot .. (" · plus %d %s%s not priced"):format(math.ceil(first.count), Compat.ItemName(first.item) or "...",
+            #items > 1 and (" and %d more"):format(#items - 1) or "")
+    end
+    if sums.unseen > 0 then foot = foot .. " · plus patterns not priced yet" end
+    c.foot:SetText(foot)
 end
 
 -- What a step takes the place of on the cheapest road, each recipe once: their names, and the colours
@@ -814,6 +829,11 @@ local function StepFacts(r, step, line, list)
     r.needs, r.crafts = recipe.reagents, step.crafts
     local facts = Road.Facts(step, Road.TrainerFor(line, step))
     InPlaceFacts(list, facts)
+    -- A tool bought from a vendor is no craft: its price is in its facts already, and it gives no point.
+    if step.bought then
+        r.facts = facts
+        return
+    end
     local cost, sells = ns.CraftProfit.CraftPrice(recipe)
     if cost then
         facts[#facts + 1] = { "To make", Compat.Money(cost) }
@@ -1302,7 +1322,9 @@ function L.Paint()
     if not (cheap.seen or mineSums.seen) then
         Note("No auction prices yet for what you make, so it's all counted at what a vendor pays. Search for your crafts at the auction house and they count.")
     end
+    if not cheap.priced and next(cheap.missing) ~= nil then Note("No auction prices yet: search the auction house to price this road") end
     if o.stuck then Note(("Past %d, only patterns you'd have to find give skill."):format(o.stuck)) end
+    if o.forkAt then Note(("Cheapest stops at %d, where the road forks: choose your way on the Professions page."):format(o.forkAt)) end
     local heads = HEADS_Y + (y - NOTE_Y)
     PlaceHeads(heads)
     L.top = heads + 29

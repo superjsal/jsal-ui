@@ -266,7 +266,7 @@ function ns.EndgameSet(parent, width)
     end
 
     -- The build for 60 that goes with your set; Open Build opens the Build Planner on it, or as it is when none
-    -- does. Below 60, the levelling build you follow until then.
+    -- does. Below 60, the levelling build you follow until then. The set's name is said once, over the pips.
     local function PaintBuild(at60, s)
         local Goal = ns.GearGoal
         local key, setName = Goal.SetKey()
@@ -281,10 +281,10 @@ function ns.EndgameSet(parent, width)
             if at60 then buildLine:SetText("") else Fits(buildLine, untilThen, inner) end
             return
         end
-        buildName:SetText(build.name .. ", a build for 60")
+        buildName:SetText("Talents for this set")
         if at60 then
             local words = s.own and ("Simmed with WoWSims' %s set, which yours began as"):format(setName or "")
-                or ("Simmed with your %s set"):format(setName or "")
+                or "Simmed with your set"
             Fits(buildLine, { words .. ((followed == build) and (MUTED .. " · you follow it|r") or ""), words,
                               s.own and ("Simmed with WoWSims' %s set"):format(setName or "") or "Simmed with your set" }, inner)
         else
