@@ -13,7 +13,7 @@ local Style, Compat, Window = ns.Style, ns.Compat, ns.Window
 
 local WINDOW_W, WINDOW_H = 1240, 960
 local OPT_H = 48               -- an upgrade's line in the picked slot's card
-local GAIN_W = 118             -- room for what an upgrade adds ("+14 AP, +3 Sta")
+local GAIN_W = 156             -- room for what an upgrade adds ("+14 AP, +3 Sta")
 local LEVEL_W = 36             -- an upgrade's level column
 local FILTER_H = 34            -- the row of chips over the upgrades, and the room under it
 local EMPTY_ALPHA = 0.6         -- the game's picture of an empty place, dimmed to read as empty
