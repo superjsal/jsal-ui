@@ -13,6 +13,31 @@ local Gear = ns.NewModule("gear", {
 })
 ns.Gear = Gear
 
+-- An item's name, link, quality and picture, as the game last gave them, kept by its ID: the game
+-- lets an item it has sent go again (a tooltip's item coming in can push others out), and a page
+-- drawn then read "..." where the name had been, and the name again a moment later. A name never
+-- changes, so the one given once stands. One the game hasn't sent is asked for, and nil until it comes.
+local named = {}
+function Gear.ItemInfo(id)
+    if not id then return nil end
+    local had = named[id]
+    if had then return had[1], had[2], had[3], had[4] end
+    local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    if not get then return nil end
+    local name, link, quality, _, _, _, _, _, _, texture = get(id)
+    if name then
+        named[id] = { name, link, quality, texture }
+    elseif C_Item and C_Item.RequestLoadItemDataByID then
+        C_Item.RequestLoadItemDataByID(id)
+    end
+    return name, link, quality, texture
+end
+-- Whether an item's name has been given (Gear.ItemInfo): a page that shows it has nothing to draw
+-- again when the game sends it once more.
+function Gear.Named(id)
+    return id ~= nil and named[id] ~= nil
+end
+
 ---------------------------------------------------------------------------
 -- What each class wears and wields, shared with the dungeon guide. Weapons
 -- by the game's weapon types (0 one-handed axe, 1 two-handed axe, 2 bow,
@@ -267,8 +292,22 @@ local askedAt = {}
 -- so one waiting on a few items can tell whether one of its own has (Gear.CameAfter).
 Gear.arrived = 0
 local cameAt = {}
-function Gear.Arrived(id)
+-- Whether an item's last ask was counted as a try (see Mark), and the items the game has said it
+-- has none such of (until one comes after all).
+local counted, refused = {}, {}
+-- `ok`: the event's second value, false when the game answers that it has no such item. That answer
+-- isn't an arrival: it's a try, counted whatever else came since the ask, so an item the game
+-- refuses is given up on after five asks, as one it never answers is. Taken as come, such an item
+-- was asked for again for good, and At 60 said "Checking 30 pieces the game hasn't sent yet..."
+-- for as long as it was open.
+function Gear.Arrived(id, ok)
     if not id then return end
+    if ok == false then
+        refused[id] = true
+        if tries[id] and not counted[id] then tries[id], counted[id] = tries[id] + 1, true end
+        return
+    end
+    refused[id] = nil
     -- Asked for here: still marked, or past its mark or given up on (it has tries) and come at last. One
     -- that came after its two seconds were up wasn't counted, and a plan that had given it up was never
     -- made again.
@@ -276,7 +315,11 @@ function Gear.Arrived(id)
         Gear.arrived = Gear.arrived + 1
         cameAt[id] = Gear.arrived
     end
-    loading[id], tries[id], askedAt[id] = nil, nil, nil
+    loading[id], tries[id], askedAt[id], counted[id] = nil, nil, nil, nil
+end
+-- Whether the game has said it has no such item: a slot's list leaves it out.
+function Gear.Refused(id)
+    return refused[id] == true
 end
 -- Whether an item asked for here came after the count of arrivals stood at `mark`.
 function Gear.CameAfter(id, mark)
@@ -325,7 +368,8 @@ local function Mark(id)
     -- Only while the module runs: its event is what clears the mark early.
     if Gear.running then
         loading[id] = GetTime and (GetTime() + RETRY) or true
-        if not tries[id] or askedAt[id] == Gear.arrived then tries[id] = (tries[id] or 0) + 1 end
+        counted[id] = not tries[id] or askedAt[id] == Gear.arrived
+        if counted[id] then tries[id] = (tries[id] or 0) + 1 end
         askedAt[id] = Gear.arrived
     end
 end
@@ -1358,8 +1402,8 @@ end
 
 ---------------------------------------------------------------------------
 -- A slot's plan: what you wear there and the items that would be better,
--- best first. Items whose stats haven't loaded yet are left out until they
--- have (the page repaints when they arrive).
+-- best first. Items whose stats haven't loaded yet can't be weighed: they're
+-- kept apart (`unloaded`), listed after the rest until they come.
 ---------------------------------------------------------------------------
 local function SideNumber()
     local faction = ns.Compat.Faction()
@@ -1725,7 +1769,7 @@ function Gear.Plan(slot, spec, only)
     end
     t = Spent("weights and what you wear", t)
     local stars, added = Gear.Starred(), Gear.Added()
-    local options, waiting, seen, gaveUp = {}, 0, {}, {}
+    local options, waiting, seen, gaveUp, unloaded = {}, 0, {}, {}, {}
     local candidates = Gear.Candidates(slot, level, classFile, classID, SideNumber())
     t = Spent("the items near your level", t)
     -- Items you added by hand come in wherever they fit, at any level, even
@@ -1763,6 +1807,17 @@ function Gear.Plan(slot, spec, only)
                 -- One the game never sent, given up on, isn't waited for, but kept (`gaveUp`): should it
                 -- come after all, the plan is made again (Due).
                 if Gear.GivenUp(c.id) then gaveUp[#gaveUp + 1] = c.id else waiting = waiting + 1 end
+                -- Still a piece for the slot, by GearData (its level and where it's from): listed, with no
+                -- gain, its name "..." till it's in. Left out, a piece whose stats the game was slow to
+                -- send was missing from the slot's list with nothing to say it was there.
+                -- One the game says it has none of isn't one to get.
+                if not Gear.Refused(c.id) then
+                    c.unloaded = true
+                    c.soon = (c.req or 0) > level
+                    c.starred = stars[c.id] == true
+                    if c.added and c.kind == "" then c.kind = "Added by you" end
+                    unloaded[#unloaded + 1] = c
+                end
             else
                 local score = Gear.Score(stats, weights, slot.dps) or 0
                 if c.added or score > worn.score + 0.01 then
@@ -1883,9 +1938,16 @@ function Gear.Plan(slot, spec, only)
         if a.score ~= b.score then return a.score > b.score end
         return a.id < b.id
     end)
+    -- The pieces not in yet: the nearest your level first, as their level is all that's known of them.
+    table.sort(unloaded, function(a, b)
+        if a.starred ~= b.starred then return a.starred end
+        local da, db = math.abs((a.req or 0) - level), math.abs((b.req or 0) - level)
+        if da ~= db then return da < db end
+        return a.id < b.id
+    end)
     Spent("sources and sorting", t)
     return { worn = worn, options = options, waiting = waiting, gaveUp = gaveUp[1] and gaveUp or nil, Would = Would,
-             Uncounted = Uncounted }
+             Uncounted = Uncounted, unloaded = unloaded }
 end
 
 ---------------------------------------------------------------------------

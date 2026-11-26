@@ -394,6 +394,11 @@ local function Owe(ctx, id, stage)
     ctx.waiting = ctx.waiting + 1
     if ctx.owing then ctx.owing[id] = stage or Goal.BEFORE end
 end
+-- An item the goal has given up waiting for (Gear.GivenUp), kept as owed ones are (ctx.dropping, ID:
+-- stage): the page asks for it again now and then, and the goal is worked out again if it comes.
+local function Dropped(ctx, id, stage)
+    if ctx.dropping then ctx.dropping[id] = stage or Goal.BEFORE end
+end
 
 -- One of a slot's pieces with its worth for your spec: { e, id, stats, score, stage, unknown }. nil
 -- for one that's no goal up to stage `upTo`, and for one the game hasn't sent yet, which is owed (Owe).
@@ -404,14 +409,14 @@ local function Piece(e, slot, ctx, upTo)
     local need = false
     if e.skilled then need = Gear.SkillNeed(e.id) end
     if need == nil then
-        if not Gear.GivenUp(e.id) then Owe(ctx, e.id, stage) end
+        if Gear.GivenUp(e.id) then Dropped(ctx, e.id, stage) else Owe(ctx, e.id, stage) end
         return nil
     end
     if (need and not Goal.Have(need.name, e.id)) or (e.kind == "Quest" and Gear.RewardTaken(e.id)) then return nil end
     if not Goal.CanGet(e) then return nil end
     local stats = Gear.Stats(e.id)
     if not stats then
-        if not Gear.GivenUp(e.id) then Owe(ctx, e.id, stage) end
+        if Gear.GivenUp(e.id) then Dropped(ctx, e.id, stage) else Owe(ctx, e.id, stage) end
         return nil
     end
     return { e = e, id = e.id, stats = stats, score = Gear.Score(stats, ctx.weights, slot.dps) or 0,
@@ -442,12 +447,13 @@ end
 local function ListOf(ctx, slot, upTo)
     local have = ctx.lists[slot.key]
     if have and have.upTo >= upTo and not (have.owed and ctx.done) then return have end
-    local before, outer = ctx.waiting, ctx.owing
+    local before, outer, outerDropped = ctx.waiting, ctx.owing, ctx.dropping
     upTo = math.max(upTo, have and have.upTo or upTo)
-    ctx.owing = {}
+    ctx.owing, ctx.dropping = {}, {}
     local made = { slot = slot, upTo = upTo }
     made.list = Scored(slot, ctx, upTo)
     made.owing, ctx.owing = ctx.owing, outer
+    made.dropped, ctx.dropping = ctx.dropping, outerDropped
     made.owed = ctx.waiting > before
     ctx.lists[slot.key] = made
     return made
@@ -769,7 +775,9 @@ local function SetPiece(id, slot, ctx)
     local stats = Gear.Stats(id)
     -- Waited on while it's coming (once: a piece already counted as owed above isn't again); one the
     -- game never sends is given up on, as the slots' own are.
-    if not stats and not owed and not Gear.GivenUp(id) then Owe(ctx, id, Goal.BEFORE) end
+    if not stats and not owed then
+        if Gear.GivenUp(id) then Dropped(ctx, id, Goal.BEFORE) else Owe(ctx, id, Goal.BEFORE) end
+    end
     stats = stats or {}
     return { e = e, id = id, stats = stats, score = Gear.Score(stats, ctx.weights, slot.dps) or 0, stage = Goal.BEFORE }
 end
@@ -1255,8 +1263,8 @@ local function Finish(out, ctx, spec, build, cheap, draft, classFile, raids)
     -- pieces), and the pieces owed for before raids in the slots it reads whole (where the weights
     -- estimate a set's place, or with no set every slot). With the raids' stage the slots are scored up to
     -- the raids, and the rest they owe is the raids' alone.
-    local owedBefore, reads = {}, {}
-    ctx.owing = owedBefore
+    local owedBefore, reads, droppedBefore = {}, {}, {}
+    ctx.owing, ctx.dropping = owedBefore, droppedBefore
     -- Your class's builds (a set of yours names the one it was started from), and the tree's, for the
     -- sets menu.
     local builds, start = Goal.Builds(classFile, spec)
@@ -1302,10 +1310,13 @@ local function Finish(out, ctx, spec, build, cheap, draft, classFile, raids)
         out[Goal.BEFORE] = StageRows(ctx, Goal.BEFORE)
         for key in pairs(ctx.lists) do reads[key] = true end
     end
-    ctx.owing = nil
+    ctx.owing, ctx.dropping = nil, nil
     for key in pairs(reads) do
         for id, stage in pairs(ctx.lists[key] and ctx.lists[key].owing or {}) do
             if stage <= Goal.BEFORE then owedBefore[id] = true end
+        end
+        for id, stage in pairs(ctx.lists[key] and ctx.lists[key].dropped or {}) do
+            if stage <= Goal.BEFORE then droppedBefore[id] = true end
         end
     end
     -- What the stage before raids owes: the card's line waits on these alone.
@@ -1315,12 +1326,21 @@ local function Finish(out, ctx, spec, build, cheap, draft, classFile, raids)
     -- Done: what it owes in all, and what of that and of the stage before raids' is still on its way
     -- (Goal.Settled).
     local function Done()
-        local all = {}
+        local all, dropped = {}, {}
         for id in pairs(owedBefore) do all[id] = true end
+        for id in pairs(droppedBefore) do dropped[id] = true end
         for _, list in pairs(ctx.lists) do
             for id in pairs(list.owing or {}) do all[id] = true end
+            for id in pairs(list.dropped or {}) do dropped[id] = true end
         end
         out.coming, out.comingBefore = Coming(all), Coming(owedBefore)
+        -- What it gave up waiting for, as lists (Gear.ReaskGivenUp reads a plan's `gaveUp`): all of it,
+        -- and the stage before raids' own.
+        out.gaveUp, out.gaveUpBefore = {}, {}
+        for id in pairs(dropped) do out.gaveUp[#out.gaveUp + 1] = id end
+        for id in pairs(droppedBefore) do out.gaveUpBefore[#out.gaveUpBefore + 1] = id end
+        table.sort(out.gaveUp)
+        table.sort(out.gaveUpBefore)
         out.waiting, out.ceiling, ctx.done = ctx.waiting, ctx.ceiling, true
     end
     if not raids then return Done() end
@@ -1454,7 +1474,9 @@ local SPREAD_MS = 6
 local function Fresh(read, now, beforeOnly)
     local owed = read.waiting
     if beforeOnly and read.waitingBefore then owed = read.waitingBefore end
-    if owed == 0 or read.at == now then return true end
+    if read.at == now then return true end
+    if Goal.Revived(read, beforeOnly) then return false end
+    if owed == 0 then return true end
     if now - read.at >= (Gear.RETRY or 0) then return false end
     if beforeOnly and read.owedBefore and Gear.CameAfter then
         for id in pairs(read.owedBefore) do
@@ -1475,6 +1497,29 @@ function Goal.Settled(read, beforeOnly)
         if not (Gear.CameAfter(id, read.arrived) or Gear.GivenUp(id) or (how ~= "loaded" and Cached(id))) then return false end
     end
     return true
+end
+
+-- The pieces a kept goal gave up waiting for (before raids alone where `beforeOnly`), as a list.
+local function GivenUpOf(read, beforeOnly)
+    return read and (beforeOnly and read.gaveUpBefore or read.gaveUp) or nil
+end
+-- Whether a piece a kept goal gave up waiting for has come since it was worked out: it's then worked
+-- out again with it. Nothing is looked at while nothing asked for has come.
+function Goal.Revived(read, beforeOnly)
+    local ids = GivenUpOf(read, beforeOnly)
+    if not (ids and ids[1]) or read.arrived == Gear.arrived then return false end
+    for _, id in ipairs(ids) do
+        if Gear.CameAfter(id, read.arrived) then return true end
+    end
+    return false
+end
+-- The pieces a kept goal gave up waiting for, asked for again a few at a time, now and then, a few
+-- times over (Gear.ReaskGivenUp): the game may only have been slow, and nothing else asked for them,
+-- so their names said "..." for good. True while some are still to be asked for later.
+function Goal.AskGivenUp(read, beforeOnly)
+    local ids = GivenUpOf(read, beforeOnly)
+    if not (ids and ids[1] and Gear.ReaskGivenUp) then return false end
+    return Gear.ReaskGivenUp({ { gaveUp = ids } })
 end
 
 -- What a kept goal waits on and hasn't come asked of the game again (once its last ask has had its two
@@ -1535,7 +1580,7 @@ function Goal.Read(spec, build, cheap, draft, later, raids, asKept)
     local settled = false
     if Has(kept) and now and kept.at and now - kept.at < KEEP then
         if asKept then
-            settled = Goal.Settled(kept, beforeOnly)
+            settled = Goal.Settled(kept, beforeOnly) or Goal.Revived(kept, beforeOnly)
             if not settled then return kept end
         elseif Fresh(kept, now, beforeOnly) then
             return kept
