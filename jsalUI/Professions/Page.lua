@@ -6,7 +6,7 @@
 -- the one in hand with a round sign at the skill it reaches, a gold stop
 -- where the next rank is learned, and the cap at its end. Six stops show at
 -- a time; the mouse wheel moves along the rest. Where the road forks (Professions.Fork), each way is a
--- button in a row over the road, from the sign where the ways part, under one quiet line saying what they are:
+-- button in a row over the road, from the sign where the ways part, after a quiet "Choose your way:" at its left:
 -- the way taken is the picked one, gold, and a click on another takes it instead (kept per character and
 -- profession while the fork's stretch is the same). The road itself is one road, through the way taken. The recipes you know are the
 -- ones seen the last time its profession window was open. Fishing, which has
@@ -29,12 +29,13 @@ local MAX_NEEDS = 16
 local PITCH, STOP_W, FIRST_X, YOU_X, BAND_H = 160, 152, 56, 30, 26
 local ACROSS = 6                    -- stops that fit across the page at that pitch
 local SIGN, ROAD_H = Road.SIGN, Road.ACROSS_H + 4
--- A fork's ways: a button each, WAY_W wide (narrower where they wouldn't fit across) and WAY_H tall (two lines
--- and a button's room above and below them), WAY_PAD in from its ends, WAY_GAP apart. The heading's rule, the
--- label over the buttons (LABEL_H tall), the buttons and the road stand FORK_AIR apart each, the 16 the
--- profession tiles are apart. That puts the road FORK_ROW lower than its usual 10 px under the heading.
-local WAY_W, WAY_H, WAY_PAD, WAY_GAP, FORK_AIR, LABEL_H = 236, 46, 16, 16, 16, 14
-local FORK_ROW = (FORK_AIR - 10) + LABEL_H + FORK_AIR + WAY_H + FORK_AIR
+-- A fork's ways: a button each, WAY_W wide and WAY_H tall (two lines and a button's room above and below
+-- them), WAY_PAD in from its ends, WAY_GAP apart, after their label and LABEL_GAP. Where the row won't fit
+-- across, the buttons come closer first, to WAY_GAP_LEAST, then narrower. The heading's rule, the row and the
+-- road stand FORK_AIR apart, the 16 the profession tiles are apart. That puts the road FORK_ROW lower than its
+-- usual 10 px under the heading.
+local WAY_W, WAY_H, WAY_PAD, WAY_GAP, WAY_GAP_LEAST, LABEL_GAP, FORK_AIR = 236, 46, 16, 16, 8, 16, 16
+local FORK_ROW = (FORK_AIR - 10) + WAY_H + FORK_AIR
 
 Window.Page("professions", function(page)
     local width, height = Window.fullWidth, Window.contentHeight
@@ -254,7 +255,7 @@ Window.Page("professions", function(page)
     thumb:Hide()
     local most = 0
     -- Where a fork's ways part, along the road, while one is drawn; its row of buttons and how wide that is (below).
-    local forkAt, forkRow, forkWide
+    local forkAt, forkRow, forkWide, forkLead
     local function PlaceRoad()
         local at = math.max(0, math.min(most, scroll:GetHorizontalScroll() or 0))
         scroll:SetHorizontalScroll(at)
@@ -265,10 +266,11 @@ Window.Page("professions", function(page)
             thumb:ClearAllPoints()
             thumb:SetPoint("TOPLEFT", scroll, "BOTTOMLEFT", (width - size) * at / most, -2)
         end
-        -- The fork's buttons: from the sign where the ways part, as the road scrolls; never off the page.
+        -- The fork's buttons: from the sign where the ways part, their label before them, as the road scrolls;
+        -- never off the page.
         if forkAt then
             forkRow:ClearAllPoints()
-            forkRow:SetPoint("BOTTOMLEFT", scroll, "TOPLEFT", math.max(0, math.min(forkAt - at, width - forkWide)), FORK_AIR)
+            forkRow:SetPoint("BOTTOMLEFT", scroll, "TOPLEFT", math.max(0, math.min(forkAt - at - forkLead, width - forkWide)), FORK_AIR)
         end
     end
     scroll:EnableMouseWheel(true)
@@ -277,7 +279,7 @@ Window.Page("professions", function(page)
         PlaceRoad()
         PaintRoadView()
     end))
-    -- A fork's parts: a row of buttons over the road, one a way, a quiet line over them saying what they are,
+    -- A fork's parts: a row of buttons over the road, one a way, after a quiet label saying what they are,
     -- and after the road's heading how many ways there are and over which skills. A button: the way's name and
     -- what it comes to (the money left out where a price wasn't seen), and under them the standing its patterns
     -- ask, where they ask one; a way that asks none is its one line. The way taken is the picked one, gold, as a
@@ -289,12 +291,12 @@ Window.Page("professions", function(page)
     forkWords:SetPoint("LEFT", roadHead, "LEFT", 150, 0)
     forkWords:SetWordWrap(false)
     forkWords:Hide()
-    -- One line over the buttons, at their left: what they are, and that a click takes one.
+    -- The buttons' label, at the row's left, in the middle of the buttons' height.
     local forkLabel = Style.Text(forkRow, 12, "muted")
-    forkLabel:SetPoint("BOTTOMLEFT", forkRow, "TOPLEFT", 0, FORK_AIR)
+    forkLabel:SetPoint("LEFT", forkRow, "LEFT", 0, 0)
     forkLabel:SetJustifyH("LEFT")
     forkLabel:SetWordWrap(false)
-    forkLabel:SetText("Where to get the patterns. Click one to take that way.")
+    forkLabel:SetText("Choose your way:")
     -- A way's price is the colour of its name: gold on the way taken, lighter under the pointer.
     local function WayTone(b)
         b.cost:SetTextColor(Style.Color(b.selected and "gold" or (b.hover and "text" or "secondary")))
@@ -341,8 +343,15 @@ Window.Page("professions", function(page)
     -- and the words after the heading. The only part of the page that reads the list.
     local function DrawFork(fork, ways, taken, line, signX)
         local n = #ways
-        local w = math.min(WAY_W, math.floor((width - WAY_GAP * (n - 1)) / n))
-        forkWide = n * w + (n - 1) * WAY_GAP
+        -- The label's room, then the buttons in what's left of the page: closer, then narrower, where they must be.
+        forkLead = math.ceil(TextWide(forkLabel)) + LABEL_GAP
+        local room = width - forkLead
+        local gap = WAY_GAP
+        if n > 1 and n * WAY_W + (n - 1) * gap > room then
+            gap = math.max(WAY_GAP_LEAST, math.floor((room - n * WAY_W) / (n - 1)))
+        end
+        local w = math.min(WAY_W, math.floor((room - gap * (n - 1)) / n))
+        forkWide = forkLead + n * w + (n - 1) * gap
         forkRow:SetSize(forkWide, WAY_H)
         forkAt = signX
         forkWords:SetText(("\194\183  %s ways from %d to %d"):format(COUNT[n] or tostring(n), fork.from, fork.to))
@@ -352,7 +361,7 @@ Window.Page("professions", function(page)
             local lit = i == taken
             b:SetSize(w, WAY_H)
             b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", forkRow, "TOPLEFT", (i - 1) * (w + WAY_GAP), 0)
+            b:SetPoint("TOPLEFT", forkRow, "TOPLEFT", forkLead + (i - 1) * (w + gap), 0)
             b.way = way.id
             -- Its name: at the auction house, or its faction's as the game names it, by ID; "At a vendor"
             -- where neither the game nor the data names one.
