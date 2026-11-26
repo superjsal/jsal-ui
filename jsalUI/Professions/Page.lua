@@ -31,6 +31,7 @@ local TILE_W, TILE_GAP = 242, 16    -- a profession's tile, at its widest
 -- Materials listed in the card, two across: room for all of a rank's, so none of a long road's
 -- last few is left "not listed".
 local MAX_NEEDS = 16
+local MIN_NEED_ROWS = 3             -- rows of materials a fork's box always keeps
 -- The road: a stop every PITCH, the first FIRST_X along, each STOP_W wide
 -- for what's under its sign; the band is the road itself, and you stand
 -- YOU_X along it.
@@ -1072,7 +1073,16 @@ Window.Page("professions", function(page)
             needHead.title:SetText(waits and ("EVERYTHING TO THE FORK AT %d"):format(fork.from) or ("EVERYTHING TO %d"):format(cap))
             PlaceRight(needHead, ry)
             ry = ry + 28
-            local shown = math.min(#all, MAX_NEEDS)
+            -- At a fork the road lies lower (the ways' pill is over it), so the box keeps to the rows that leave
+            -- the receipt's compact form (and the Sell line at its left) inside the page: the materials past
+            -- them are counted in "more not listed". The roomiest road has the stops' quiet line.
+            local fits = MAX_NEEDS
+            if fork then
+                local below = bodyY + 28 + 7 + 7 + 34 + (trainer and 28 or 0) + 22 + 30 + FORK_ROW
+                    + Road.ACROSS_H + Road.WHERE_H + 4 + RECEIPT_AIR + (RECEIPT_H - STRIP_H)
+                fits = math.max(MIN_NEED_ROWS * 2, math.floor((height - below) / NEED_H) * 2)
+            end
+            local shown = math.min(#all, MAX_NEEDS, fits)
             for i = 1, shown do
                 local entry, r = all[i], Need(i)
                 r:Show()
@@ -1088,7 +1098,7 @@ Window.Page("professions", function(page)
                 ns.Shopping.TopUp(crafting)
             end))
             if shop then ns.Shopping.Track(addRoad, crafting) end
-            local tall = 7 + math.max(math.ceil(shown / 2), kept.rows or 0) * NEED_H + 7 + 34
+            local tall = 7 + math.max(math.ceil(shown / 2), math.min(kept.rows or 0, fits / 2)) * NEED_H + 7 + 34
             needBox:SetHeight(tall)
             PlaceRight(needBox, ry)
             ry = ry + tall
