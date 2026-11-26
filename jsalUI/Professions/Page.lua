@@ -1077,8 +1077,9 @@ Window.Page("professions", function(page)
             -- the receipt's compact form (and the Sell line at its left) inside the page: the materials past
             -- them are counted in "more not listed". The roomiest road has the stops' quiet line.
             local fits = MAX_NEEDS
+            local noPricesLine = one.sale and not one.sale.seen and next(one.sale.missing or {}) ~= nil
             if fork then
-                local below = bodyY + 28 + 7 + 7 + 34 + (trainer and 28 or 0) + 22 + 30 + FORK_ROW
+                local below = bodyY + 28 + 7 + 7 + 34 + (trainer and 28 or 0) + (noPricesLine and 26 or 0) + 22 + 30 + FORK_ROW
                     + Road.ACROSS_H + Road.WHERE_H + 4 + RECEIPT_AIR + (RECEIPT_H - STRIP_H)
                 fits = math.max(MIN_NEED_ROWS * 2, math.floor((height - below) / NEED_H) * 2)
             end
@@ -1104,7 +1105,7 @@ Window.Page("professions", function(page)
             ry = ry + tall
             -- With no auction price for any of it (no Auctionator, no searches yet), the road is the cheapest by
             -- what a vendor sells and how many of the rest it takes: say how to price it.
-            if one.sale and not one.sale.seen and next(one.sale.missing or {}) ~= nil then
+            if noPricesLine then
                 noPrices:SetText("No auction prices yet: search the auction house to price this road")
                 PlaceRight(noPrices, ry + 6)
                 ry = ry + 6 + noPrices:GetStringHeight()
