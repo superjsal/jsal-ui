@@ -29,6 +29,14 @@ local function OnLevel(level)
     ns.Print(table.concat(parts, " "))
 end
 
+-- What this trainer teaches, in plain words: spells at a class trainer, recipes at a profession trainer,
+-- skills at a weapon master.
+local function ThingWord()
+    if IsTradeskillTrainer and IsTradeskillTrainer() then return "recipe" end
+    local ok, kind = pcall(ns.TrainerKind or function() return "class" end)
+    return ok and kind == "weapons" and "skill" or "spell"
+end
+
 local function OnTrainer()
     if not (GetNumTrainerServices and GetTrainerServiceInfo and GetTrainerServiceCost) then return end
     local count, cost = 0, 0
@@ -40,8 +48,8 @@ local function OnTrainer()
         end
     end
     if count > 0 then
-        ns.Print(("You can learn %d spell%s here now, %s in all."):format(
-            count, count == 1 and "" or "s", Compat.Money(cost)))
+        ns.Print(("You can learn %d %s%s here now, %s in all."):format(
+            count, ThingWord(), count == 1 and "" or "s", Compat.Money(cost)))
     end
 end
 

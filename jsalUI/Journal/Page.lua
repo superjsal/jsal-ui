@@ -928,6 +928,8 @@ Window.Page("journal", function(page)
         GameTooltip:Show()
     end
     M.Untip = function() GameTooltip:Hide() end
+    -- The Home page's Journal card gives its skull this same tooltip.
+    Road.Tip = M.Tip
 
     -- A highlight's tooltip, what its words said: the kind and the name. An item shows the game's own item
     -- tooltip when it has the link (its name in its quality's colour), the kind and where under it; without

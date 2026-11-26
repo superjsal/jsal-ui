@@ -1072,6 +1072,7 @@ local function TrainerKind()
     -- the repaint when the list arrives asks again.
     return rows > 0 and "other" or "class"
 end
+ns.TrainerKind = TrainerKind
 
 local function OpenBeside(frame)
     if not Panel.running or dismissed == frame or not frame:IsShown() then return end

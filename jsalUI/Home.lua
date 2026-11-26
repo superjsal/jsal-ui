@@ -1556,7 +1556,7 @@ local function JournalCard(parent, width)
     local c = PageCard(parent, "journal", "JOURNAL", "journal", width, LOW_H)
     local MOST, BAR_W, BAR_GAP, CHART_H = 12, 18, 7, 52
     -- A bar for each of your last levels, as tall as the time it took: this
-    -- one in gold, a red dot over one you died on.
+    -- one in gold, a raid skull over one you died on.
     c.bars = {}
     for i = 1, MOST do
         local b = { fill = c:CreateTexture(nil, "ARTWORK"), dot = c:CreateTexture(nil, "ARTWORK") }
@@ -1565,6 +1565,12 @@ local function JournalCard(parent, width)
         b.dot:SetSize(9, 9)
         b.dot:SetTexture(DEATH_SKULL)
         b.dot:SetPoint("BOTTOM", b.fill, "TOP", 0, 2)
+        -- The skull has the road's tooltip (Journal\Page.lua's Tip): the level and its deaths.
+        b.hit = CreateFrame("Frame", nil, c)
+        b.hit:SetAllPoints(b.dot)
+        b.hit:EnableMouse(true)
+        b.hit:SetScript("OnEnter", Guard(function(self) if ns.JournalRoad and ns.JournalRoad.Tip then ns.JournalRoad.Tip(self) end end))
+        b.hit:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         c.bars[i] = b
     end
     c.span = Style.Text(c, 12, "muted")
@@ -1583,6 +1589,8 @@ local function JournalCard(parent, width)
             local row = any and rows[i] or nil
             b.fill:SetShown(row ~= nil)
             b.dot:SetShown(row ~= nil and row.deaths > 0)
+            b.hit:SetShown(row ~= nil and row.deaths > 0)
+            b.hit.tip = row and { "Level " .. row.level, (row.deaths == 1 and "1 death" or row.deaths .. " deaths") } or nil
             if row then
                 b.fill:SetHeight(math.max(2, CHART_H * row.seconds / top))
                 b.fill:SetColorTexture(Style.Color(i == #rows and "gold" or "lineStrong"))
