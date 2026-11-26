@@ -110,7 +110,7 @@ Window.Page("journal", function(page)
                 ICONS = "Interface\\Icons\\" }
     M.TILE_ICON = { "Ability_DualWield", "Ability_Rogue_Sprint", "INV_Misc_Note_01", "INV_Misc_Head_Dragon_01", "Ability_Hunter_EagleEye",
                     "Ability_Rogue_FeignDeath", "INV_Misc_Coin_01", "Ability_Warrior_Challange", "Ability_Hunter_AspectOfTheMonkey",
-                    "INV_Misc_PocketWatch_01" }
+                    "INV_Misc_Rune_01" }
     local modelWell = CreateFrame("Frame", nil, summary)
     modelWell:SetPoint("TOPLEFT")
     modelWell:SetSize(MODEL_W, M.HERO_H)
@@ -448,19 +448,15 @@ Window.Page("journal", function(page)
             killer and ("%s death%s fighting it"):format(Count(killer.n), killer.n == 1 and "" or "s")
                 or (deaths > 0 and "counted from now on" or "you haven't died"),
             M.ICONS .. "INV_Misc_Bone_HumanSkull_01")
-        -- Under them: hearths and campfires, and the pal you keep.
-        local extras = {}
-        for _, e in ipairs({ { "hearths", "hearth", "hearths" }, { "camped", "campfire", "campfires" } }) do
-            local n = J.Total(e[1])
-            if n > 0 then extras[#extras + 1] = ("%s %s"):format(Count(n), n == 1 and e[2] or e[3]) end
-        end
+        -- A killer not known is a nothing, so muted: white is for a name.
+        M.cards[3].what:SetTextColor(Style.Color((killer or deaths == 0) and "text" or "muted"))
+        -- Under them: the pal you keep, and no line without one. (Hearths and
+        -- campfires are a tile of their own.)
         local pal = ns.Pet and ns.Pet.Portrait and ns.Pet.Portrait() or nil
         M.palBox:SetShown(pal ~= nil)
-        if pal then
-            M.pal:SetTexture(pal.texture)
-            extras[#extras + 1] = ("with %s the %s"):format(pal.name or "your pal", pal.form or "pal")
-        end
-        since:SetText(table.concat(extras, "  ·  "))
+        since:SetShown(pal ~= nil)
+        if pal then M.pal:SetTexture(pal.texture) end
+        since:SetText(pal and ("with %s the %s"):format(pal.name or "your pal", pal.form or "pal") or "")
 
         M.chartHead:SetText("YOUR LEVELS")
         M.legend:SetText("time on each level")
@@ -499,8 +495,10 @@ Window.Page("journal", function(page)
                 Counted(row.foes, "kill"), Counted(row.quests, "quest"), Counted(row.deaths, "death")) or "Before the Journal began" }
         end
         for i = last + 1, #M.bars do M.bars[i]:Hide() end
+        -- Over it, the fastest named in green as its bar is; the longest in the line's own muted.
         M.records:SetText((fastest and longest and fastest ~= longest)
-            and ("fastest: %d in %s   ·   longest: %d in %s"):format(fastest, Hours(levels[fastest].seconds), longest, Hours(levels[longest].seconds)) or "")
+            and ("%sfastest: %d in %s|r   ·   longest: %d in %s"):format(Style.Tint("green"), fastest, Hours(levels[fastest].seconds),
+                longest, Hours(levels[longest].seconds)) or "")
         -- At 60 it's SINCE 60 instead: a bar a day, as tall as its time in dungeons (Journal\Since60.lua).
         if at60 then ns.JournalSince60.Chart(M, width, life) end
 
@@ -529,10 +527,12 @@ Window.Page("journal", function(page)
             { Gold(J.Total("earned")), "Gold earned", source and ("most from " .. source) or "" },
             { ("%d-%d"):format(duelsWon, duelsLost), "Duels won and lost", "" },
             { Count(J.Stat("jumps")), "Jumps", hours >= 1 and Rate(J.Stat("jumps"), hours, " an hour") or "" },
-            { Hours(seconds), "On record", "since " .. (date("%d %B", book.since or Compat.ServerTime()):gsub("^0", "")) },
+            { Count(J.Total("hearths")), "Hearths used", J.Total("camped") > 0 and Counted(J.Total("camped"), "campfire") or "" },
         }
         for i, t in ipairs(M.tiles) do
             t.n:SetText(data[i][1])
+            -- A number that reads as nothing ("0", "0-0", "0 yd", "0g") is muted: gold is for what's yours.
+            t.n:SetTextColor(Style.Color(data[i][1]:find("[1-9]") and "gold" or "muted"))
             t.label:SetText(data[i][2])
             t.note:SetText(data[i][3])
         end
@@ -548,8 +548,11 @@ Window.Page("journal", function(page)
             r.text:ClearAllPoints()
             r.text:SetPoint("LEFT", e and 84 or 0, 0)
             r.text:SetWidth(M.halfW - (e and 84 or 0))
-            M.Fit(e and ((e.k == "night" and ns.JournalSince60) and ("%s: %s"):format(e.s or "", ns.JournalSince60.Bosses(e.b)) or (e.s or ""))
-                or "Nothing yet. It fills in as you play.", r.text, M.halfW - (e and 84 or 0))
+            local words = e and ((e.k == "night" and ns.JournalSince60) and ("%s: %s"):format(e.s or "", ns.JournalSince60.Bosses(e.b)) or (e.s or ""))
+            -- A death says where, by the zone kept with the moment (Journal.Note), unless its words do already;
+            -- M.Fit gives the place up first where the row is too narrow.
+            if e and e.k == "death" and e.z and not words:find(e.z, 1, true) then words = ("%s in %s"):format(words, e.z) end
+            M.Fit(words or "Nothing yet. It fills in as you play.", r.text, M.halfW - (e and 84 or 0))
             r.text:SetTextColor(Style.Color(e and "text" or "muted"))
             -- (A night's time is when it ended, as the Story has it.)
             local at = e and (e.till or e.t) or 0
