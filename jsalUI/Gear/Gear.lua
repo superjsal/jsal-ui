@@ -251,10 +251,17 @@ local statsOf, statsLevel = {}, nil
 local loading = {}
 local RETRY = 2
 -- After five asks (about ten seconds) an item that still hasn't come is given
--- up on until the next /reload: some of Wowhead's items the game never sends,
--- and the plan said "checking..." for good.
+-- up on: some of Wowhead's items the game never sends, and the plan said
+-- "checking..." for good. Should it come after all, the plans that gave it up
+-- are made again.
 local TRIES = 5
 local tries = {}
+-- Where the count of arrivals (Gear.arrived, below) stood when an item was last asked for: an ask
+-- counts as a try only when nothing asked for has come since the one before. While the game is still
+-- sending, an item not come yet is in its queue, not refused: at /jsal pretend 60 on a low character
+-- the page asks for a thousand items or so at once, five asks went by while they came, and most of
+-- them were given up on, so their slots said "Nothing better yet".
+local askedAt = {}
 -- Gear.arrived counts the items that came after being asked for here: a plan waiting on items
 -- is worth making again once it has moved on. `cameAt` is where that count stood as each came,
 -- so one waiting on a few items can tell whether one of its own has (Gear.CameAfter).
@@ -262,11 +269,14 @@ Gear.arrived = 0
 local cameAt = {}
 function Gear.Arrived(id)
     if not id then return end
-    if loading[id] then
+    -- Asked for here: still marked, or past its mark or given up on (it has tries) and come at last. One
+    -- that came after its two seconds were up wasn't counted, and a plan that had given it up was never
+    -- made again.
+    if loading[id] or tries[id] then
         Gear.arrived = Gear.arrived + 1
         cameAt[id] = Gear.arrived
     end
-    loading[id], tries[id] = nil, nil
+    loading[id], tries[id], askedAt[id] = nil, nil, nil
 end
 -- Whether an item asked for here came after the count of arrivals stood at `mark`.
 function Gear.CameAfter(id, mark)
@@ -288,7 +298,8 @@ local function Mark(id)
     -- Only while the module runs: its event is what clears the mark early.
     if Gear.running then
         loading[id] = GetTime and (GetTime() + RETRY) or true
-        tries[id] = (tries[id] or 0) + 1
+        if not tries[id] or askedAt[id] == Gear.arrived then tries[id] = (tries[id] or 0) + 1 end
+        askedAt[id] = Gear.arrived
     end
 end
 -- Crit and hit an "Equip:" line gives as a percent ("Improves your chance to get a critical
@@ -792,16 +803,22 @@ end
 -- asked. A piece several bosses drop is named by the likeliest (the first in
 -- the guide's order on a tie), and how many more drop it: "Hazzas +3 · The
 -- Temple of Atal'Hakkar", as At 60's Run next names them.
-local madeBy, droppedBy, instance
+-- `dropsIn`: for each item the guide's bosses or trash drop, whether a dungeon does (`dungeon`) and
+-- whether a raid does (`raid`), by the guide's own mark on each (DungeonData's `raid`, from the game's
+-- files). `raidPlace`: the guide's raids by the name it gives them, for a drop Wowhead names the place of.
+local madeBy, droppedBy, instance, dropsIn, raidPlace
 local function OtherSources()
     -- Read once, and again only if the data it was read from is replaced.
     if madeBy and madeBy.from == ns.ProfessionData and droppedBy.from == ns.DungeonLoot then return end
-    madeBy, droppedBy = { from = ns.ProfessionData }, { from = ns.DungeonLoot }
+    madeBy, droppedBy, dropsIn, raidPlace = { from = ns.ProfessionData }, { from = ns.DungeonLoot }, {}, {}
     -- The places that are a dungeon or a raid: the dungeon guide's, and the ones Wowhead names that
     -- the guide lists under another name or not at all.
     instance = { ["Ahn'Qiraj"] = true, ["Ruins of Ahn'Qiraj"] = true, ["Naxxramas"] = true, ["Blackrock Spire"] = true,
                  ["The Temple of Atal'Hakkar"] = true }
-    for _, d in ipairs(ns.DungeonData or {}) do instance[d.name] = true end
+    for _, d in ipairs(ns.DungeonData or {}) do
+        instance[d.name] = true
+        if d.raid then raidPlace[d.name] = true end
+    end
     for _, source in pairs(ns.ProfessionData or {}) do
         if type(source) == "table" and type(source.recipes) == "table" then
             for _, r in ipairs(source.recipes) do
@@ -810,10 +827,16 @@ local function OtherSources()
         end
     end
     local bosses = {}
+    local function In(id, d)
+        local where = dropsIn[id] or {}
+        dropsIn[id] = where
+        where[d.raid and "raid" or "dungeon"] = true
+    end
     for _, d in ipairs(ns.DungeonData or {}) do
         for _, b in ipairs(d.bosses or {}) do
             for _, drop in ipairs(ns.DungeonLoot and ns.DungeonLoot[b[1]] or {}) do
                 local id, chance, had = drop[1], drop[2] or 0, bosses[drop[1]]
+                In(id, d)
                 if not had then
                     bosses[id] = { boss = b[3] or b[2], place = d.name, chance = chance, more = 0 }
                 else
@@ -825,6 +848,7 @@ local function OtherSources()
         -- A piece that drops all over a dungeon, from no one boss, names the dungeon alone, as a creature's drop does.
         for _, id in ipairs(ns.DungeonTrash and ns.DungeonTrash[d.id] or {}) do
             if not (droppedBy[id] or bosses[id]) then droppedBy[id] = d.name end
+            In(id, d)
         end
     end
     for id, b in pairs(bosses) do
@@ -862,9 +886,12 @@ function Gear.Source(o)
 end
 
 -- The kinds of source the Gear plan's filter offers, in the order its chips stand. A world drop
--- comes from anything, anywhere; a zone drop from one creature or one zone out in the world.
+-- comes from anything, anywhere; a zone drop from one creature or one zone out in the world. A raid's
+-- piece is one a raid drops, or one GearData gives kind Raid (a raid's by another road: a token's
+-- reward, a craft of what only a raid drops); a dungeon's, one a dungeon drops.
 Gear.SOURCE_KINDS = {
-    { key = "dungeon", label = "Dungeon" }, { key = "quest", label = "Quest" }, { key = "vendor", label = "Vendor" },
+    { key = "dungeon", label = "Dungeon" }, { key = "raid", label = "Raid" }, { key = "quest", label = "Quest" },
+    { key = "vendor", label = "Vendor" },
     { key = "crafted", label = "Crafted" }, { key = "world", label = "World drop" }, { key = "zone", label = "Zone drop" },
     { key = "pvp", label = "PvP" },
     { key = "unknown", label = "Unknown" },
@@ -880,10 +907,17 @@ function Gear.SourceKinds(o)
     local crafted = o.kind == "Crafted" or madeBy[o.id] ~= nil
     if crafted then kinds[#kinds + 1] = "crafted" end
     if droppedBy[o.id] then
-        kinds[#kinds + 1] = "dungeon"
-    elseif not crafted then
+        local where = dropsIn[o.id] or { dungeon = true }
+        if where.dungeon then kinds[#kinds + 1] = "dungeon" end
+        if where.raid then kinds[#kinds + 1] = "raid" end
+    elseif crafted then
+        -- A craft of what only a raid drops is its raid's too.
+        if o.kind == "Raid" then kinds[#kinds + 1] = "raid" end
+    else
         local kind, place = o.kind or "", o.place or ""
-        if kind == "Quest" then
+        if kind == "Raid" then
+            kinds[1] = "raid"
+        elseif kind == "Quest" then
             kinds[1] = "quest"
         elseif kind == "Vendor" then
             kinds[1] = "vendor"
@@ -894,8 +928,11 @@ function Gear.SourceKinds(o)
         elseif kind == "Added by you" then
             kinds[1] = "added"
         elseif place ~= "" then
-            -- A drop with a place: "Gilnid · The Deadmines", or the place alone.
-            kinds[1] = instance[place:match(" · (.*)$") or place] and "dungeon" or "zone"
+            -- A drop with a place: "Gilnid · The Deadmines", or the place alone. A raid of the guide's is a
+            -- raid; a place the guide has under another name or not at all, a dungeon (no piece of a raid
+            -- not in the game is offered: Gear.NotYet).
+            local where = place:match(" · (.*)$") or place
+            kinds[1] = raidPlace[where] and "raid" or instance[where] and "dungeon" or "zone"
         else
             kinds[1] = kind == "" and "unknown" or "zone"
         end
@@ -1399,11 +1436,24 @@ local function PlaceKey(slot, only)
     if only and #slot.equip < 2 then only = nil end
     return only and (slot.key .. ":" .. only) or slot.key, only
 end
+-- Whether one of the items a plan gave up on (`gaveUp`) has come since it was made. Looked at once
+-- for each new arrival.
+local function CameBack(plan)
+    if not plan.gaveUp or plan.arrived == Gear.arrived or plan.lookedAt == Gear.arrived then return false end
+    for _, id in ipairs(plan.gaveUp) do
+        if Gear.CameAfter(id, plan.arrived) then return true end
+    end
+    plan.lookedAt = Gear.arrived
+    return false
+end
 -- Whether a kept plan is to be made again: it's waiting on items, and one of them has come or
--- they can be asked for again.
+-- they can be asked for again; or an item it gave up on has come after all.
 local function Due(plan, now)
-    return (plan.waiting or 0) > 0 and plan.madeAt ~= now
-        and (plan.arrived ~= Gear.arrived or not (now and plan.madeAt) or now - plan.madeAt >= RETRY)
+    if plan.madeAt == now then return false end
+    if (plan.waiting or 0) > 0 then
+        return plan.arrived ~= Gear.arrived or not (now and plan.madeAt) or now - plan.madeAt >= RETRY
+    end
+    return CameBack(plan)
 end
 
 -- A place's plan as it's kept, making nothing: nil when there's none yet, and true beside it when
@@ -1648,7 +1698,7 @@ function Gear.Plan(slot, spec, only)
     end
     t = Spent("weights and what you wear", t)
     local stars, added = Gear.Starred(), Gear.Added()
-    local options, waiting, seen = {}, 0, {}
+    local options, waiting, seen, gaveUp = {}, 0, {}, {}
     local candidates = Gear.Candidates(slot, level, classFile, classID, SideNumber())
     t = Spent("the items near your level", t)
     -- Items you added by hand come in wherever they fit, at any level, even
@@ -1683,8 +1733,9 @@ function Gear.Plan(slot, spec, only)
             local stats = Stats(c.id)
             asking = asking + debugprofilestop() - s0
             if not stats then
-                -- One the game never sent, given up on, isn't waited for.
-                if not Gear.GivenUp(c.id) then waiting = waiting + 1 end
+                -- One the game never sent, given up on, isn't waited for, but kept (`gaveUp`): should it
+                -- come after all, the plan is made again (Due).
+                if Gear.GivenUp(c.id) then gaveUp[#gaveUp + 1] = c.id else waiting = waiting + 1 end
             else
                 local score = Gear.Score(stats, weights, slot.dps) or 0
                 if c.added or score > worn.score + 0.01 then
@@ -1806,7 +1857,8 @@ function Gear.Plan(slot, spec, only)
         return a.id < b.id
     end)
     Spent("sources and sorting", t)
-    return { worn = worn, options = options, waiting = waiting, Would = Would, Uncounted = Uncounted }
+    return { worn = worn, options = options, waiting = waiting, gaveUp = gaveUp[1] and gaveUp or nil, Would = Would,
+             Uncounted = Uncounted }
 end
 
 ---------------------------------------------------------------------------
@@ -1912,9 +1964,9 @@ function Gear.Warm(after)
     Compat.After(after or WARM_AFTER, Step)
 end
 
--- The kept plans still waiting on items, made again behind the page: one plan a step, a step
--- every REFILL_STEP seconds, until none is waiting (an item never sent is given up on after a
--- few asks), and not in a fight. True when that's under way, false where it can't be. It stops
+-- The kept plans still waiting on items, made again behind the page (and one an item it gave up on
+-- has come for): one plan a step, a step every REFILL_STEP seconds, until none is waiting (an item
+-- never sent is given up on after a few asks), and not in a fight. True when that's under way, false where it can't be. It stops
 -- after REFILL_MOST steps whatever is left: the next ask for a plan starts it again.
 local REFILL_STEP, REFILL_MOST = 0.5, 120
 function Gear.Refill()
@@ -1932,9 +1984,10 @@ function Gear.Refill()
         local any
         for _, place in ipairs(Gear.Places()) do
             local plan = kept[(PlaceKey(place.slot, place.only))]
-            if plan and (plan.waiting or 0) > 0 then
+            local due = plan and Due(plan, now)
+            if plan and ((plan.waiting or 0) > 0 or due) then
                 any = true
-                if Due(plan, now) then
+                if due then
                     local started = debugprofilestop()
                     xpcall(Gear.SlotPlan, ns.Report, place.slot, false, place.only)
                     ns.Timed("Gear plan, made again for items still to come: " .. place.slot.label, started)

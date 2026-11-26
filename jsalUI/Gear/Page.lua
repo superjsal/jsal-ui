@@ -720,7 +720,9 @@ Window.Page("gear", function(page)
     -- all back (`starring`), each line, the count above and where to go show the place's last plan
     -- (`readings`), not "Checking...": every line read "Checking..." for a frame or two, and the count
     -- ran through other numbers as the plans came back. A place never read still says "Checking...".
-    local starring, readings = false, {}
+    -- Kept for one level (`readingsLevel`): /jsal pretend 60, or off, is another level's plans, and a
+    -- line not made for it yet says "Checking...", not the last level's upgrade.
+    local starring, readings, readingsLevel = false, {}, nil
     local POOL = math.ceil(VIEW_H / OPT_H) + 1
     -- An upgrade: its picture, its name with its tag beside it (best for you, wear it now), how
     -- it's got and where under it, the level it needs, what it adds, and a star.
@@ -1083,6 +1085,7 @@ Window.Page("gear", function(page)
         -- changed works nothing out. One not made yet, or due to be made again for items that came,
         -- is worked out a few a frame after this paint (Fill), shown meanwhile as it stands.
         local plans, showing, todo = {}, {}, false
+        if readingsLevel ~= level then readings, readingsLevel, starring = {}, level, false end
         for _, row in ipairs(slotRows) do
             local due, plan = Due(row)
             todo = todo or due
