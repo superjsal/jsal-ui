@@ -755,11 +755,12 @@ function Road.RankLine(parent, width, craftX, right)
     r.level:SetPoint("LEFT", 0, 0)
     r.title = Style.Text(r, 13, "gold", nil, true)
     r.title:SetPoint("LEFT", craftX, 0)
-    r.sub = Style.Text(r, 12, "muted")
+    -- Its words the size of the steps' around it.
+    r.sub = Style.Text(r, 13, "muted")
     r.sub:SetPoint("LEFT", r.title, "RIGHT", 8, 0)
     r.sub:SetJustifyH("LEFT")
     r.sub:SetWordWrap(false)
-    r.link = Style.Text(r, 11, "muted")
+    r.link = Style.Text(r, 13, "muted")
     r.link:SetText("show on map")
     r.link:SetPoint("RIGHT", -r.right, 0)
     r.link:SetJustifyH("RIGHT")
@@ -769,11 +770,12 @@ end
 
 -- What getting a step's pattern first takes, for the line at the foot of its row on Crafting profit's
 -- Leveling tab (its `pattern`: the copper it's counted at, or false where no price is known). `words`: one
--- line of where it's got, what it asks and its price; from a vendor of your side by name, with the zone,
--- the standing asked and with whom (RecipeSourceText.Standing), whether the stock runs out; else a mob's
--- drop or the auction house, at the price last seen there. `pin`: the recipe, where that vendor's spot is
--- known (RecipeSourceText.Pin takes it with `faction`). `facts`: the same a line each, for its tooltip, as
--- Road.Needs has them.
+-- short line, "Pattern: " and the one way to get it: a vendor of your side by name, in its zone, its price
+-- and the standing asked and with whom (RecipeSourceText.Standing), "Pattern: Meilosh in Felwood, 2g 31s
+-- 57c · needs Honored with Timbermaw Hold"; else a mob's drop "or the auction house", at the price last seen
+-- there; else the auction house alone, "no price seen yet" where none has been. `pin`: the recipe, where
+-- that vendor's spot is known (RecipeSourceText.Pin takes it with `faction`). `facts`: the whole of it a
+-- line each, for its tooltip, as Road.Needs has them: a world drop, a stock that runs out.
 function Road.PatternNeed(step)
     local recipe = step.recipe
     local sources = ns.RecipeSourceText
@@ -783,46 +785,36 @@ function Road.PatternNeed(step)
     local v = sources and sources.Vendors and sources.Vendors(recipe.spell, faction)[1]
     local function Area(id) return sources and sources.Area and sources.Area(id) or nil end
     local cost = step.pattern
-    local parts, facts = {}, {}
+    local words, facts
     if v then
         local zone = Area(v.area)
         local standing = sources.Standing and sources.Standing(recipe.spell, faction)
         local price = cost and Compat.Money(cost) or "no price seen yet"
-        parts[1] = "Buy from " .. v.name
-        facts[1] = { "Sold by", v.name }
-        if zone then
-            parts[#parts + 1] = zone
-            facts[#facts + 1] = { zone }
-        end
-        if standing then
-            parts[#parts + 1] = standing
-            facts[#facts + 1] = { "Asks", (standing:gsub("^needs ", "")) }
-        end
-        if v.stock and v.stock > 0 then parts[#parts + 1] = "limited stock" end
-        parts[#parts + 1] = price
+        words = "Pattern: " .. v.name .. (zone and (" in " .. zone) or "") .. (cost and (", " .. price) or "")
+            .. (standing and (" · " .. standing) or "")
+        facts = { { "Sold by", v.name } }
+        if zone then facts[#facts + 1] = { zone } end
+        if standing then facts[#facts + 1] = { "Asks", (standing:gsub("^needs ", "")) } end
         facts[#facts + 1] = { "Price", price }
         if v.stock and v.stock > 0 then facts[#facts + 1] = { "Stock", ("only %d in stock"):format(v.stock) } end
     else
         local price = cost and ("about " .. Compat.Money(cost)) or "no price seen yet"
         if entry and entry.d then
             local zone = Area(entry.d[2])
-            parts[1] = "Drops from " .. entry.d[1] .. (zone and (", " .. zone) or "")
-            parts[2] = "or at the auction house"
-            facts[1] = { "Drops from", entry.d[1] }
+            -- The mob is a way of its own: "no price seen yet" is left to the tooltip.
+            words = "Pattern: drops from " .. entry.d[1] .. (zone and (" in " .. zone) or "") .. ", or the auction house"
+                .. (cost and (", " .. price) or "")
+            facts = { { "Drops from", entry.d[1] } }
             if zone then facts[#facts + 1] = { zone } end
             facts[#facts + 1] = { "or at the auction house" }
         else
-            local drop = (entry and entry.w) and "a world drop" or "a drop"
-            parts[1] = "Buy at the auction house"
-            parts[2] = drop
-            facts[1] = { "From", "the auction house" }
-            facts[2] = { drop }
+            words = "Pattern: auction house, " .. price
+            facts = { { "From", "the auction house" }, { (entry and entry.w) and "a world drop" or "a drop" } }
         end
-        parts[#parts + 1] = price
         facts[#facts + 1] = { "Price", price }
     end
     local pin = v and v.map and v.map > 0 and v.x and recipe.spell or nil
-    return { words = table.concat(parts, " · "), pin = pin, faction = faction, facts = facts }
+    return { words = words, pin = pin, faction = faction, facts = facts }
 end
 
 -- Says what the next rank takes and who teaches it. Some ranks aren't a
@@ -846,7 +838,7 @@ function Road.PaintRankStop(r, line, rank, rankIndex, rankAt, skill)
     if r.across then
         r.sub:SetText(words)
     elseif r.slim then
-        Fit(r.sub, words, r.width - r.craftX - Style.Wide(r.title, 110) - 8 - (trainer and (84 + r.right) or 0))
+        Fit(r.sub, words, r.width - r.craftX - Style.Wide(r.title, 110) - 8 - (trainer and (Style.Wide(r.link, 84) + 12 + r.right) or 0))
     else
         Fit(r.sub, words, r.width - (Road.SIGN + 12) - Style.Wide(r.title, 110) - 8 - (trainer and 84 or 0))
     end
