@@ -934,10 +934,27 @@ function Gear.DroppedBy(id)
     return droppedBy[id]
 end
 
+-- The holiday a piece is had during alone, by its name ("Winter Veil"), or nil: the recipe sources keep the list.
+function Gear.Holiday(id)
+    local sources = ns.RecipeSourceText
+    return id and sources and sources.HolidayItem and sources.HolidayItem(id) or nil
+end
+
 -- How an item's source reads: "Leatherworking · Crafted, or Gelihast ·
--- Blackfathom Deeps"; a drop says only where; "" when nothing is known.
+-- Blackfathom Deeps"; a drop says only where; "" when nothing is known. A
+-- holiday's piece says so first: "Only during Winter Veil · World drop".
 function Gear.Source(o)
     if o.held then return "In your bags" end
+    local holiday = Gear.Holiday(o.id)
+    if holiday then
+        local rest = Gear.PlainSource(o)
+        return ns.RecipeSourceText.During(holiday) .. (rest ~= "" and (" · " .. rest) or "")
+    end
+    return Gear.PlainSource(o)
+end
+
+-- The same without the holiday.
+function Gear.PlainSource(o)
     OtherSources()
     local parts = {}
     local crafted = o.kind == "Crafted" or madeBy[o.id] ~= nil

@@ -1081,6 +1081,15 @@ function Professions.IsVendor(item)
     return Data.vendor[item]
 end
 
+-- Whether a recipe is had during a holiday alone (Winter Veil's Gingerbread Cookie, the Lunar Festival's Festival
+-- Dress: the recipe sources' `h`). It is never a step of a road, known or not: its pattern, and often what it is
+-- made of, can be had only then.
+function Professions.Holiday(spell)
+    local data = ns.RecipeSources
+    local entry = data and data.recipes and data.recipes[spell]
+    return entry ~= nil and entry.h ~= nil
+end
+
 -- Whether a pattern can simply be bought on your side: a vendor of your
 -- faction, or one who sells to both, has it for coin alone. One only the
 -- other faction's vendors sell, one that wants a standing with a faction or
@@ -1095,7 +1104,7 @@ function Professions.Buyable(spell, faction)
     local data = ns.RecipeSources
     if not (data and data.recipes) then return true end
     local entry = data.recipes[spell]
-    if not (entry and entry.v and entry.n == nil) then return false end
+    if not (entry and entry.v and entry.n == nil and entry.h == nil) then return false end
     local sources = ns.RecipeSourceText
     if not (sources and sources.Vendors) then return true end
     if faction == nil then faction = Compat.Faction() or nil end
@@ -1116,7 +1125,7 @@ end
 -- when picked up). A quest's, and one only the other side's vendors sell, count once you have them.
 function Professions.Gettable(recipe, faction)
     local how = recipe.how
-    if how ~= 2 and how ~= 3 then return false end
+    if (how ~= 2 and how ~= 3) or Professions.Holiday(recipe.spell) then return false end
     local data = ns.RecipeSources
     local entry = data and data.recipes and data.recipes[recipe.spell]
     if how == 2 or (entry and entry.v) then
@@ -1138,7 +1147,7 @@ end
 -- faction. Never one only the other side's vendors sell. Any other `kind` ("plain") opens the coin vendor's alone.
 function Professions.Opens(recipe, kind, faction, only)
     local how = recipe.how
-    if how ~= 2 and how ~= 3 then return false end
+    if (how ~= 2 and how ~= 3) or Professions.Holiday(recipe.spell) then return false end
     if Professions.Buyable(recipe.spell, faction) then return true end
     if kind == "coin" then return how == 3 and Data.patterns ~= nil and Data.patterns[recipe.spell] ~= nil end
     local sources = ns.RecipeSourceText
@@ -1465,7 +1474,7 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
         end })
     end
     -- A recipe the road may take at a skill: one you know, or one a trainer teaches or a
-    -- vendor of your side sells for coin, once your skill reaches it.
+    -- vendor of your side sells for coin, once your skill reaches it; never a holiday's.
     -- On the one road (`every`), also one you can get otherwise (Gettable), and never one
     -- that waits on a long cooldown, known or not.
     local faction = Compat.Faction() or nil
@@ -1477,7 +1486,7 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
         if (toolFrom[recipe] or 0) > at then return false end
         local can = gettable[recipe]
         if can == nil then
-            if (every or opening) and Barred(recipe) then
+            if Professions.Holiday(recipe.spell) or ((every or opening) and Barred(recipe)) then
                 can = false
             elseif mine then
                 can = true
@@ -2174,6 +2183,15 @@ function Professions.ForkRoad(line, fork, taken)
     return steps, totals, fork.stuck, false
 end
 
+-- How many different materials a fork's way `taken` (its place in `fork.ways`) takes, with the steps before the
+-- fork: what the page's materials box has to have room for.
+local ForkRoad = Professions.ForkRoad
+function Professions.ForkMaterials(line, fork, taken)
+    local n = 0
+    for _ in pairs((select(2, ForkRoad(line, fork, taken)))) do n = n + 1 end
+    return n
+end
+
 -- Your picks at forks, a profession each: ns.char.roadFork[line] = { key, way } (kept in memory instead while a
 -- beta pretends a side or a skill). One a profession, so they stay few.
 function Professions.Picks()
@@ -2310,6 +2328,9 @@ function Professions.OneRoad(line, skill, cap, known, rankAt, how)
         end
         if same then return kept.road end
     end
+    -- `peek`: only what is already worked out, nil where it isn't (the page sizes a box by the other way's road
+    -- without working that out for it).
+    if how.peek then return nil end
     bagReads = {}
     local road = Solve(line, skill, cap, known, rankAt, how)
     -- (Its key is taken once it's worked out: that sets the step in hand, and drops a pick for another fork.)

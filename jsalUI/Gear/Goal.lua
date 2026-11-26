@@ -123,9 +123,11 @@ end
 -- far as who makes it goes, anything but a craft that binds when made, which only its maker can wear,
 -- so only a character with a profession that makes it (by its skill line ID, never its name) can get
 -- it. One that also drops, or comes another way, is anyone's; one that waits for a raid only for what
--- it's made of (GearData's kind Raid: its run is `byRoad`) is still its maker's alone.
+-- it's made of (GearData's kind Raid: its run is `byRoad`) is still its maker's alone. Never one had during a
+-- holiday alone (the Winter Veil hats): it can't be gone after the rest of the year.
 function Goal.CanGet(e)
     if Gear.OutOfReach and Gear.OutOfReach(e) then return false end
+    if Gear.Holiday and Gear.Holiday(e.id) then return false end
     local lines = MadeLines(e.id)
     if not lines then return true end
     local from = Goal.From(e)
