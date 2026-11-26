@@ -160,6 +160,7 @@ local function PaintItem(card, a, enchant)
     local recipe = ns.Orders.Recipe(a.spell)
     if recipe and recipe.item and not enchant then
         line.icon:SetTexture(Compat.ItemIcon(recipe.item))
+        if not Compat.ItemName(recipe.item) then C.Listen() end
         line.name:SetText(ItemTint(recipe.item) .. (Compat.ItemName(recipe.item) or "...") .. "|r")
         line.text:SetText("")
     else
