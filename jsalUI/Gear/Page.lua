@@ -758,9 +758,15 @@ Window.Page("gear", function(page)
         r.star:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         -- What it adds over what you wear, beside the star: how much better it is as a share of
         -- all you wear over the stats it adds; the stats alone where there's no share to say.
+        -- Both stop short of the level column (cut with an ellipsis when too long to fit), so a long line
+        -- never runs under the level.
         r.gain = Style.Text(r, 13, "green", nil, true)
         r.gain:SetJustifyH("RIGHT")
+        r.gain:SetWidth(GAIN_W - 6)
+        r.gain:SetWordWrap(false)
         r.adds = Style.Text(r, 11, "muted")
+        r.adds:SetWidth(GAIN_W - 6)
+        r.adds:SetWordWrap(false)
         r.adds:SetPoint("TOPRIGHT", r.gain, "BOTTOMRIGHT", 0, -3)
         r.adds:SetJustifyH("RIGHT")
         function r:Adds(share, stats)
