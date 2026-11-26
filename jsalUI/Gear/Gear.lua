@@ -285,6 +285,33 @@ end
 function Gear.GivenUp(id)
     return (tries[id] or 0) >= TRIES
 end
+-- An item given up on is asked for again now and then, a few at a time, a few times over: the game
+-- may only have been busy, and nothing else asked for it once it was given up on, so a slot that
+-- gave it up said "Nothing better yet" until you clicked the slot (which asked for its pieces).
+-- Its arrival is counted as any other's (it still has its tries), and the plans that gave it up
+-- are made again. True while some are still to be asked for later.
+local REASK_EVERY, REASK_MOST, REASK_TIMES = 8, 8, 4
+local reasks = {}
+function Gear.ReaskGivenUp(plans)
+    local ask = C_Item and C_Item.RequestLoadItemDataByID
+    local now = GetTime and GetTime()
+    if not (ask and now and Gear.running) then return false end
+    local sent, later = 0, false
+    for _, plan in pairs(plans or {}) do
+        for _, id in ipairs(plan.gaveUp or {}) do
+            local r = reasks[id]
+            if not r then r = { n = 0, at = now - REASK_EVERY }; reasks[id] = r end
+            if Gear.GivenUp(id) and r.n < REASK_TIMES then
+                later = true
+                if now - r.at >= REASK_EVERY and sent < REASK_MOST then
+                    r.n, r.at, sent = r.n + 1, now, sent + 1
+                    ask(id)
+                end
+            end
+        end
+    end
+    return later
+end
 -- Whether an item asked for is still waited on: marked, and not past its two seconds.
 local function Waiting(id)
     local until_ = loading[id]
