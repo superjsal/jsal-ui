@@ -740,17 +740,23 @@ function Paint()
     -- The road runs to this rank's cap, and no step runs across the skill
     -- the next rank is trained at, so that has a place of its own on it.
     local prices = ns.ItemPrices
+    -- It's the one road (Professions.OneRoad), the Professions page's: the cheapest way, and past a fork the way
+    -- you picked there; until you pick one it stops at the fork (`waits`).
     local key = table.concat({ skill, cap, tostring(rankAt), #mind.saved, tostring(Professions.Priced and Professions.Priced()),
-        prices and prices.seen or 0, prices and prices.scans or 0, tostring(prices and prices.useAuctionator), bags, tostring(Professions.Plan),
-            tostring(Compat.Faction()) }, ";")
+        prices and prices.seen or 0, prices and prices.scans or 0, tostring(prices and prices.useAuctionator), bags, tostring(Professions.Plan), tostring(Professions.OneRoad),
+            tostring(Compat.Faction()), Professions.PickKey(line) }, ";")
     local kept = plans[line]
-    local road, totals, stuck
+    local one
     if kept and kept.key == key then
-        road, totals, stuck = kept.road, kept.totals, kept.stuck
+        one = kept.one
     else
-        road, totals, stuck = Professions.Plan(line, skill, cap, function(spell) return known[spell] end, rankAt)
-        plans[line] = { key = key, road = road, totals = totals, stuck = stuck }
+        one = Professions.OneRoad(line, skill, cap, function(spell) return known[spell] end, rankAt)
+        plans[line] = { key = key, one = one }
     end
+    local road, totals, stuck = one.steps, one.totals, one.stuck
+    local forkAt = one.waits and one.fork.from or nil
+    -- Where the road ends short of the cap: stuck, or waiting at a fork.
+    local endsShort = stuck or forkAt
 
     -- Recipes not learned yet, with where each comes from: starred ones
     -- first, then by the skill they're learned at.
@@ -866,7 +872,7 @@ function Paint()
         end
         -- A last step that reaches the cap is the road's end and the cap's sign: ringed in gold,
         -- with no second sign after it saying the same number, as on the Professions page.
-        local reached = more and not stuck and skill < cap and #road - 1 <= MAX_STEPS and (road[#road].to or 0) >= cap
+        local reached = more and not endsShort and skill < cap and #road - 1 <= MAX_STEPS and (road[#road].to or 0) >= cap
         for i = 2, #road do
             if i - 1 > MAX_STEPS then break end
             local step = road[i]
@@ -907,7 +913,7 @@ function Paint()
         else
             panel.thenNote:Hide()
         end
-        if more and not stuck and skill < cap and not reached then
+        if more and not endsShort and skill < cap and not reached then
             panel.endSign.level:SetText(cap)
             Place(panel.endSign, y + (STOP_H - SIGN) / 2)
             panel.endText:SetText(crafts > 0 and ("about %d %s%s from here"):format(crafts, unit, crafts == 1 and "" or "s") or "")
@@ -930,9 +936,12 @@ function Paint()
             panel.band:Hide()
         end
 
-        -- A road that stops short, or one that's done.
+        -- A road that waits at a fork, stops short, or one that's done.
         local note
-        if stuck then
+        if forkAt then
+            note = ("%sThe road forks at %d: choose your way on the Professions page."):format(
+                crafts > 0 and ("About %d %s%s to the fork. "):format(crafts, unit, crafts == 1 and "" or "s") or "", forkAt)
+        elseif stuck then
             note = ("Past %d, only patterns you'd have to find give skill."):format(stuck)
         elseif skill >= cap and not rankAt then
             note = "That's as far as it goes."
