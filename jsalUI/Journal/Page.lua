@@ -28,6 +28,10 @@ local function Counted(n, word)
     return Count(n) .. " " .. word .. (math.floor(n or 0) == 1 and "" or "s")
 end
 
+-- The raid skull: on each death on the road, and beside a count of deaths in a line of words.
+local SKULL = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
+local SKULL_TEXT = "|T" .. SKULL .. ":12|t"
+
 local function Miles(yards)
     local miles = (yards or 0) / 1760
     if miles < 1 then return ("%d yd"):format(math.floor(yards or 0)) end
@@ -820,28 +824,20 @@ Window.Page("journal", function(page)
         M.nums[i] = c
     end
 
-    -- The road's heading: what it is, how to read it, and the red mark's meaning.
+    -- The road's heading: what it is and how to read it.
     M.roadHead = Style.Text(summary, 12, "gold", nil, true)
     M.roadHead:SetPoint("TOPLEFT", 0, -(M.PANEL_Y - 22))
     M.legend = Style.Text(summary, 11, "muted")
     M.legend:SetPoint("LEFT", M.roadHead, "RIGHT", 14, 0)
-    M.dotText = Style.Text(summary, 11, "muted")
-    M.dotText:SetPoint("TOPRIGHT", 0, -(M.PANEL_Y - 21))
-    M.dotText:SetJustifyH("RIGHT")
-    M.dotText:SetText("died on it")
-    M.redKey = summary:CreateTexture(nil, "ARTWORK")
-    M.redKey:SetSize(4, 4)
-    M.redKey:SetColorTexture(Style.Color("red"))
-    M.redKey:SetPoint("RIGHT", M.dotText, "LEFT", -5, 0)
     -- Whose the zone pictures are, on the heading's line while one is in view, where it fits beside the legend.
     M.credit = Style.Text(summary, 11, "muted")
-    M.credit:SetPoint("RIGHT", M.redKey, "LEFT", -18, 0)
+    M.credit:SetPoint("TOPRIGHT", 0, -(M.PANEL_Y - 21))
     M.credit:SetJustifyH("RIGHT")
     M.credit:SetWordWrap(false)
     M.credit:SetText(Road.CREDIT)
     M.credit:Hide()
     function M.ShowCredit(on)
-        local room = width - 18 - Style.Wide(M.dotText, 70) - 9 - 24
+        local room = width - 18 - 24
             - Style.Wide(M.roadHead, #(M.roadHead:GetText() or "") * 7) - 14 - Style.Wide(M.legend, #(M.legend:GetText() or "") * 6)
         M.credit:SetShown(on and Style.Wide(M.credit, #Road.CREDIT * 6) <= room)
     end
@@ -1097,7 +1093,7 @@ Window.Page("journal", function(page)
         return M.WASH[key % #M.WASH + 1]
     end
 
-    -- A stop on the road: a dot as big as its time, its number or date under it, a red mark a death over it.
+    -- A stop on the road: a dot as big as its time, its number or date under it, a skull a death over it.
     function M.Stop(i)
         local s = M.stops[i]
         if s then return s end
@@ -1115,19 +1111,19 @@ Window.Page("journal", function(page)
         return s
     end
     function M.Marks(s, deaths, room, r)
-        local n = math.min(deaths, 6, math.max(1, math.floor((room - 4) / 6)))
+        local n = math.min(deaths, 6, math.max(1, math.floor((room - 4) / 9)))
         for k = 1, math.max(n, #s.marks) do
             local m = s.marks[k]
             if not m and k <= n then
                 m = s:CreateTexture(nil, "ARTWORK")
-                m:SetSize(4, 4)
-                m:SetColorTexture(Style.Color("red"))
+                m:SetSize(9, 9)
+                m:SetTexture(SKULL)
                 s.marks[k] = m
             end
             if m then
                 m:SetShown(k <= n and deaths > 0)
                 m:ClearAllPoints()
-                m:SetPoint("BOTTOMLEFT", s, "TOP", (k - 1) * 6 - (n * 6 - 2) / 2, -(14 - r - 5))
+                m:SetPoint("BOTTOMLEFT", s, "TOP", (k - 1) * 9 - (n * 9 - 1) / 2, -(14 - r - 5))
             end
         end
     end
@@ -1184,7 +1180,16 @@ Window.Page("journal", function(page)
         return text:upper()
     end
     function M.Deaths(n)
-        return n == 0 and "no deaths" or Counted(n, "death")
+        return n == 0 and "" or (SKULL_TEXT .. " " .. Count(n))
+    end
+    -- A line's pieces joined by a dot, leaving out the empty ones.
+    function M.Join(...)
+        local parts = {}
+        for i = 1, select("#", ...) do
+            local piece = select(i, ...)
+            if piece and piece ~= "" then parts[#parts + 1] = piece end
+        end
+        return table.concat(parts, "  ·  ")
     end
     -- A unit's name, on its first line.
     function M.Title(u)
@@ -1223,7 +1228,7 @@ Window.Page("journal", function(page)
             p.time:SetText(Hours(u.newest and since.secs or u.seconds))
             p.soFar:SetText(u.newest and "time in dungeons so far" or "time in dungeons")
             local n = u.newest and #since.nights or #u.stops
-            local words = ("%s  ·  %s  ·  %s"):format(Counted(n, "night"), S60 and S60.Bosses(u.newest and since.kills or u.kills) or "",
+            local words = M.Join(Counted(n, "night"), S60 and S60.Bosses(u.newest and since.kills or u.kills) or "",
                 M.Deaths(u.newest and since.deaths or u.deaths))
             if u.newest and since.mostly then words = words .. "  ·  mostly " .. since.mostly end
             if n == 0 then words = "no nights in a dungeon yet" end
@@ -1250,11 +1255,11 @@ Window.Page("journal", function(page)
             p.name:SetText(M.Title(u))
             p.time:SetText(Hours(u.seconds))
             p.soFar:SetText(mine and "so far" or "")
-            local words = (s.plain and "where isn't known" or range) .. (s.guess and "  ·  began here" or "") .. "  ·  " .. M.Deaths(u.deaths)
+            local words = M.Join(s.plain and "where isn't known" or range, s.guess and "began here" or "", M.Deaths(u.deaths))
             p.sub:SetText(words)
             -- A narrow stretch drops the word "levels" first.
-            if not s.plain and Style.Wide(p.sub, #words * 6.2) > w then
-                p.sub:SetText((from == to and tostring(from) or ("%d to %d"):format(from, to)) .. (s.guess and "  ·  began here" or "") .. "  ·  " .. M.Deaths(u.deaths))
+            if not s.plain and Style.Wide(p.sub, #(words:gsub("|T.-|t", "ww")) * 6.2) > w then
+                p.sub:SetText(M.Join(from == to and tostring(from) or ("%d to %d"):format(from, to), s.guess and "began here" or "", M.Deaths(u.deaths)))
             end
         end
         local zone = (not s.plain and not s.before) and s.zone or nil
@@ -1555,7 +1560,7 @@ Window.Page("journal", function(page)
         if empty then
             M.hint:ClearAllPoints()
             M.hint:SetPoint("TOPLEFT", M.layer, "TOPLEFT", (aheadShown and headX + 40) or (v.left + 14), -(M.ROAD_Y + M.STEM_DOWN + 8))
-            M.hint:SetText(M.at60 and "Each night in a dungeon or raid will stand here, a dot a night." or
+            M.hint:SetText(M.at60 and "Each night in a dungeon or raid shows here as a dot." or
                 "A first kill, a new blue, a dungeon boss:\neach will stand on the road, under the level it happened on.")
         end
     end
@@ -1587,8 +1592,9 @@ Window.Page("journal", function(page)
             end
         end
         local what = lo and (lo == hi and tostring(lo) or ("%d to %d"):format(lo, hi)) or Counted(nights, "night")
-        if lo and nights > 0 then return what, "and " .. Counted(nights, "night") .. "\n" end
-        return what, ""
+        -- The numbers are levels: the card's small line says so.
+        if lo and nights > 0 then return what, "levels and " .. Counted(nights, "night") .. "\n" end
+        return what, lo and "levels " or ""
     end
 
     -- Your most used moves, a chip each: its picture, its name, how many times.
@@ -1722,11 +1728,11 @@ Window.Page("journal", function(page)
         end
         local deaths = J.Total("deaths") or 0
         local killer = (J.Top(book.killers, 1) or {})[1]
-        M.Say(M.nums[1], Count(J.Total("foes")), "Foes defeated", sum.seconds >= 3600 and Rate(sum.foes, sum.seconds / 3600, " an hour") or "")
+        M.Say(M.nums[1], Count(J.Total("foes")), "Kills", sum.seconds >= 3600 and Rate(sum.foes, sum.seconds / 3600, " an hour") or "")
         M.Say(M.nums[2], Miles(J.Stat("yards")), "Travelled", hours >= 1 and ("%.1f mph"):format((J.Stat("yards") or 0) / 1760 / hours) or "")
         M.Say(M.nums[3], Count(J.Total("quests")), "Quests done", sum.n >= 2 and Rate(sum.quests, sum.n, " a level") or "")
         -- What you were fighting when you died, most often; deaths from before that was counted have none.
-        M.Say(M.nums[4], Count(deaths), "Deaths", killer and ("nemesis " .. killer.key) or (deaths > 0 and "nemesis not known yet" or "you haven't died"))
+        M.Say(M.nums[4], Count(deaths), "Deaths", killer and ("mostly by " .. killer.key) or (deaths > 0 and "killer not known yet" or "you haven't died"))
 
         -- The road: its stretches, the nights since 60, and what stands under them.
         M.since = at60 and S60.Road(life) or nil
@@ -1761,8 +1767,8 @@ Window.Page("journal", function(page)
         if #units ~= M.unitCount then M.last, M.unitCount = nil, #units end
         M.units = units
         M.roadHead:SetText(at60 and "YOUR ROAD" or "YOUR ROAD TO 60")
-        M.legend:SetText(at60 and "to 60 a dot a level, since 60 a dot a night, each as big as its time"
-            or "where you levelled, a dot as big as the time a level took")
+        M.legend:SetText(at60 and "a dot for each level, then each night since 60; bigger took longer"
+            or "a dot for each level; bigger took longer")
         M.PaintRoad()
 
         -- Your most used moves, as many as fit the width; the most in gold.
@@ -2357,7 +2363,7 @@ Window.Page("journal", function(page)
             local n = held.n or 0
             card.level:SetText(held.level and tostring(held.level) or "–")
             card.level:SetTextColor(Style.Color(held.level and "text" or "muted"))
-            card.value:SetText(not held.level and "" or (i == 1 and L.Pace(n)) or (i == 2 and Hours(n)) or (i == 3 and ("%d death%s"):format(n, n == 1 and "" or "s"))
+            card.value:SetText(not held.level and "" or (i == 1 and L.Pace(n)) or (i == 2 and Hours(n)) or (i == 3 and (SKULL_TEXT .. " " .. Count(n)))
                 or ("+" .. Compat.Coins(n)))
         end
         -- The page's lines: a line a ten, and under an open one its levels.
@@ -2436,7 +2442,7 @@ Window.Page("journal", function(page)
         if all[now] then notes[#notes + 1] = "The level you're on is still in progress." end
         if began then notes[#notes + 1] = ("Level %d is where the Journal began, partway through."):format(began) end
         notes[#notes + 1] = ("%d level%s recorded%s."):format(count, count == 1 and "" or "s", more and ", scroll for the rest" or "")
-        if tens then notes[#notes + 1] = "Click a ten to open or close it." end
+        if tens then notes[#notes + 1] = "Click a group of levels to open or close it." end
         levelFoot:ClearAllPoints()
         levelFoot:SetPoint("TOPLEFT", 0, -(L.TOP + y + 10 + L.ROW_H + 6 + 14))
         levelFoot:SetText(table.concat(notes, "  "))
