@@ -547,7 +547,7 @@ end
 -- nothing of it is made at all. Both roads are priced whatever "Price the
 -- road" says, and neither moves the Professions page's road.
 ---------------------------------------------------------------------------
-local L = { kept = {}, rows = {}, gets = {}, chips = P.chips, room = 0, top = 0 }
+local L = { kept = {}, rows = {}, chips = P.chips, room = 0, top = 0 }
 P.level = L
 
 local function LevelOn()
@@ -568,6 +568,9 @@ end
 -- Down from the page's heading: the cards, the lines under them, the column headings, the rows.
 local CARDS_Y, CARD_H, CARD_GAP, STRIP_H = 132, 118, 16, 29
 local NOTE_Y, NOTE_H, HEADS_Y, STEP_H = 262, 22, 265, 44
+-- A step's own line goes down its first STEP_H, centred there; one that needs its pattern first is NEED_H
+-- taller, the line saying so at its foot.
+local STEP_MID, NEED_H = -STEP_H / 2, 20
 -- Where each column starts (the skill, the picture, the craft) or ends (the three numbers).
 local AT_ICON, AT_CRAFT, END_MATS, END_BACK, END_AFTER = 92, 128, 610, 752, 884
 local NUMBER_W = 130
@@ -791,8 +794,56 @@ local function StepFacts(r, step, line)
     r.facts = facts
 end
 
+-- The foot line's tooltip: what the step waits on and for which recipe, where it's got a fact a line,
+-- whether its price is in MATS, and what a click does.
+local function NeedTip(self)
+    if not self.tip then return end
+    self.link:SetTextColor(Style.Color("gold"))
+    GameTooltip:SetOwner(self, "ANCHOR_NONE")
+    GameTooltip:ClearAllPoints()
+    GameTooltip:SetPoint("TOPLEFT", self, "BOTTOMLEFT", END_MATS - NUMBER_W + 20, -4)
+    GameTooltip:SetText("Get the pattern first", Style.Color("gold"))
+    local mr, mg, mb = Style.Color("muted")
+    local tr, tg, tb = Style.Color("text")
+    for _, fact in ipairs(self.tip) do
+        if fact[2] then
+            GameTooltip:AddDoubleLine(fact[1], fact[2], mr, mg, mb, tr, tg, tb)
+        else
+            GameTooltip:AddLine(fact[1], mr, mg, mb)
+        end
+    end
+    GameTooltip:Show()
+end
+
+-- A step whose pattern is got first: at its row's foot, where it's got, what it asks and its price, gold
+-- where it's the next pattern the road needs and quiet for the later ones; "show on map" at the right end
+-- where it's a vendor's whose spot is known, and the line's click pins that vendor.
+local function PaintNeed(n, step, lit, name)
+    local need = ns.Road.PatternNeed(step)
+    n.pin, n.faction = need.pin, need.faction
+    local tip = { { "For", name }, { " " } }
+    for _, fact in ipairs(need.facts) do tip[#tip + 1] = fact end
+    tip[#tip + 1] = { " " }
+    -- Where its price went: into the step's MATS, into the road's total where the step's own mats have
+    -- no price, or nowhere, with no price seen.
+    tip[#tip + 1] = { not step.pattern and "Not counted in MATS" or (step.spent and "Counted in MATS")
+        or "Counted in the road's total above" }
+    if need.pin then tip[#tip + 1] = { "Click to show on the map" } end
+    n.tip = tip
+    n.link:SetShown(need.pin ~= nil)
+    n.link:SetTextColor(Style.Color("muted"))
+    n.text:SetTextColor(Style.Color(lit and "gold" or "muted"))
+    local room = P.width - AT_CRAFT - 8 - (need.pin and (84 + 22) or 0)
+    n.text:SetWidth(0)
+    n.text:SetText(need.words)
+    if Style.Wide(n.text, #need.words * 6) > room then n.text:SetWidth(room) end
+    if Style.Retip then Style.Retip(n) end
+end
+
 -- A step, a row: its skills, the craft (picture, name, how many, a pill, and what it takes the
--- place of), what its materials cost, what comes back and how, what's left, and a + for the list.
+-- place of), what its materials cost, what comes back and how, what's left, and a + for the list;
+-- all of them in its first STEP_H. Under them, where its pattern is got first, the line saying
+-- where (PaintNeed), the row NEED_H taller for it.
 local function StepRow(i)
     local r = L.rows[i]
     if r then return r end
@@ -800,17 +851,17 @@ local function StepRow(i)
     r = CreateFrame("Frame", nil, L.view)
     r:SetSize(width, STEP_H)
     r.skill = Style.Text(r, 13, "text")
-    r.skill:SetPoint("LEFT", 0, 0)
+    r.skill:SetPoint("LEFT", r, "TOPLEFT", 0, STEP_MID)
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(26, 26)
-    r.icon:SetPoint("LEFT", AT_ICON, 0)
+    r.icon:SetPoint("LEFT", r, "TOPLEFT", AT_ICON, STEP_MID)
     r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     r.name = Style.Text(r, 13, "text")
     r.name:SetWordWrap(false)
     r.tag = Style.Tag(r, "", nil, true)
     r.tag:SetPoint("LEFT", r.name, "RIGHT", 8, 0)
     r.mark = Style.Text(r, 11, "muted")
-    r.mark:SetPoint("LEFT", AT_CRAFT, -9)
+    r.mark:SetPoint("LEFT", r, "TOPLEFT", AT_CRAFT, STEP_MID - 9)
     r.mark:SetWordWrap(false)
     for _, key in ipairs({ "mats", "back", "after" }) do
         r[key] = Style.Text(r, 13, "secondary")
@@ -818,19 +869,16 @@ local function StepRow(i)
         r[key]:SetJustifyH("RIGHT")
         r[key]:SetWordWrap(false)
     end
-    r.after:SetPoint("RIGHT", r, "LEFT", END_AFTER, 0)
-    -- Under MATS, where the step's pattern is got first: whether its price is in the number.
-    r.got = Style.Text(r, 11, "muted")
-    r.got:SetWidth(NUMBER_W)
-    r.got:SetJustifyH("RIGHT")
-    r.got:SetPoint("RIGHT", r, "LEFT", END_MATS, -9)
+    r.after:SetPoint("RIGHT", r, "TOPLEFT", END_AFTER, STEP_MID)
+    -- MATS alone, nothing under it: whether a pattern's price is in it is the foot line's to say, once.
+    r.mats:SetPoint("RIGHT", r, "TOPLEFT", END_MATS, STEP_MID)
     r.how = Style.Text(r, 11, "muted")
     r.how:SetWidth(NUMBER_W)
     r.how:SetJustifyH("RIGHT")
-    r.how:SetPoint("RIGHT", r, "LEFT", END_BACK, -9)
+    r.how:SetPoint("RIGHT", r, "TOPLEFT", END_BACK, STEP_MID - 9)
     r.add = Style.Button(r, "+", "plain", 24)
     r.add:SetHeight(24)
-    r.add:SetPoint("RIGHT", -22, 0)
+    r.add:SetPoint("RIGHT", r, "TOPRIGHT", -22, STEP_MID)
     r.add.tick = r.add:CreateTexture(nil, "OVERLAY")
     r.add.tick:SetSize(18, 18)
     r.add.tick:SetPoint("CENTER")
@@ -853,18 +901,50 @@ local function StepRow(i)
     Style.ItemTip(r, ns.Road.Needs, nil, 0)
     r:EnableMouseWheel(true)
     r:SetScript("OnMouseWheel", Guard(function(_, delta) L.Wheel(delta) end))
+    -- The foot line, 2 short of the row's rule.
+    local n = CreateFrame("Button", nil, r)
+    n:SetSize(width, NEED_H - 2)
+    n:SetPoint("TOPLEFT", r, "TOPLEFT", 0, -STEP_H)
+    n.text = Style.Text(n, 11, "muted")
+    n.text:SetPoint("LEFT", AT_CRAFT, 0)
+    n.text:SetJustifyH("LEFT")
+    n.text:SetWordWrap(false)
+    n.link = Style.Text(n, 11, "muted")
+    n.link:SetText("show on map")
+    n.link:SetPoint("RIGHT", -22, 0)
+    n.link:SetJustifyH("RIGHT")
+    n:SetScript("OnClick", Guard(function(self)
+        if self.pin and ns.RecipeSourceText then ns.RecipeSourceText.Pin(self.pin, self.faction) end
+    end))
+    n:SetScript("OnEnter", Guard(NeedTip))
+    n:SetScript("OnLeave", Guard(function(self)
+        self.link:SetTextColor(Style.Color("muted"))
+        GameTooltip:Hide()
+    end))
+    Style.Hover(n, 6)
+    n:EnableMouseWheel(true)
+    n:SetScript("OnMouseWheel", Guard(function(_, delta) L.Wheel(delta) end))
+    n:Hide()
+    r.need = n
     L.rows[i] = r
     return r
 end
 
-local function PaintStep(r, step, list, line)
+-- `lit`: the step is the next one the road needs a pattern for, its pill and line gold.
+local function PaintStep(r, step, list, line, lit)
     local recipe = step.recipe
     r.skill:SetText(ns.Road.Span(step, " to "))
     r.icon:SetTexture(ns.Road.RecipeIcon(recipe))
     local name, colour = RecipeLabel(recipe)
-    local word = step.buy and "pattern" or (step.learn and "learn") or nil
+    -- Its pattern got first (`pattern` set, on the first step of a recipe to get): "needs pattern". A later
+    -- step of the same recipe has it by then, and says nothing.
+    local need = step.pattern ~= nil
+    local word = (need and "needs pattern") or (not step.buy and step.learn and "learn") or nil
     r.tag:SetShown(word ~= nil)
-    if word then r.tag:Say(word) end
+    if word then
+        r.tag:Say(word)
+        r.tag:Tone((need and lit) and "gold" or nil)
+    end
     local room = END_MATS - NUMBER_W - AT_CRAFT - 12
     local mark = InPlace(list, room, r.mark)
     r.mark:SetText(mark)
@@ -877,7 +957,7 @@ local function PaintStep(r, step, list, line)
     local nameRoom = room - (word and (r.tag.wide or 0) + 8 or 0)
     if Style.Wide(r.name, #words * 7) > nameRoom then r.name:SetWidth(nameRoom) end
     r.name:ClearAllPoints()
-    r.name:SetPoint("LEFT", AT_CRAFT, mark ~= "" and 8 or 0)
+    r.name:SetPoint("LEFT", r, "TOPLEFT", AT_CRAFT, STEP_MID + (mark ~= "" and 8 or 0))
     if step.spent then
         r.mats:SetText(Silver(step.spent))
         r.mats:SetTextColor(Style.Color("secondary"))
@@ -885,16 +965,9 @@ local function PaintStep(r, step, list, line)
         r.mats:SetText("needs a price")
         r.mats:SetTextColor(Style.Color("muted"))
     end
-    -- A pattern got first: "with the pattern" where its price is in MATS, "pattern not counted" where
-    -- no price is known.
-    local got = step.spent and (step.pattern and "with the pattern" or (step.pattern == false and "pattern not counted")) or nil
-    r.mats:ClearAllPoints()
-    r.mats:SetPoint("RIGHT", r, "LEFT", END_MATS, got and 8 or 0)
-    r.got:SetShown(got ~= nil)
-    if got then r.got:SetText(got) end
     local back = step.back or 0
     r.back:ClearAllPoints()
-    r.back:SetPoint("RIGHT", r, "LEFT", END_BACK, back > 0 and 8 or 0)
+    r.back:SetPoint("RIGHT", r, "TOPLEFT", END_BACK, STEP_MID + (back > 0 and 8 or 0))
     r.back:SetText(back > 0 and Silver(back) or "–")
     r.back:SetTextColor(Style.Color(back > 0 and "secondary" or "muted"))
     r.how:SetShown(back > 0)
@@ -912,49 +985,46 @@ local function PaintStep(r, step, list, line)
     if shop then ns.Shopping.Track(r.add, { step }) end
     StepFacts(r, step, line)
     if Style.Retip then Style.Retip(r) end
+    r:SetHeight(need and STEP_H + NEED_H or STEP_H)
+    r.need:SetShown(need)
+    if need then PaintNeed(r.need, step, lit, ("|cff%s%s|r"):format(colour, name)) end
 end
 
--- The list's items: the road's steps; where a rank is ahead, the line where it's trained, before the
--- `L.rankSlot`th step (or after the last); and above a step whose pattern is got first (the first step
--- of it, its `pattern` set), the line saying where. Each { rank = true }, { get = step } or { step, i }.
+-- The list's items: the road's steps, and where a rank is ahead, the line where it's trained, before
+-- the `L.rankSlot`th step (or after the last). Each { rank = true } or { step, i }.
 local function Items()
     local items, road = {}, L.road or {}
     for i = 1, #road + 1 do
         if L.rankSlot == i then items[#items + 1] = { rank = true } end
-        local step = road[i]
-        if step then
-            if step.pattern ~= nil then items[#items + 1] = { get = step } end
-            items[#items + 1] = { step = step, i = i }
-        end
+        if road[i] then items[#items + 1] = { step = road[i], i = i } end
     end
     return items
 end
 
--- The slim line for a pattern got first, the nth on screen: made as it's first needed.
-local function GetRow(n)
-    local r = L.gets[n]
-    if r then return r end
-    r = ns.Road.GetLine(L.view, P.width, AT_CRAFT, 22)
-    r:EnableMouseWheel(true)
-    r:SetScript("OnMouseWheel", Guard(function(_, delta) L.Wheel(delta) end))
-    L.gets[n] = r
-    return r
-end
-
 -- The rows on screen, from where the wheel has the list, and the gold button under them. The wheel
--- moves an item a notch, the rank's line one of them; it stops where the last items fill the room.
+-- moves an item a notch, the rank's line one of them; it stops where the last items fill the room. A
+-- step is drawn whole or not at all, the line for its pattern with it.
 function L.PaintRows()
     local road, marks = L.road or {}, L.marks or {}
     local items = Items()
     local count = #items
-    local function Tall(k) return items[k].step and STEP_H or ns.Road.LINE_H end
+    local function Tall(k)
+        local step = items[k].step
+        if not step then return ns.Road.LINE_H end
+        return step.pattern ~= nil and STEP_H + NEED_H or STEP_H
+    end
+    -- The next pattern to get: the first the road comes to (it holds only what's still to do).
+    local upcoming
+    for _, step in ipairs(road) do
+        if step.pattern ~= nil then upcoming = step break end
+    end
     local last, used = count, 0
     while last > 0 and (used == 0 or used + Tall(last) <= L.room) do
         used = used + Tall(last)
         last = last - 1
     end
     L.offset = math.max(0, math.min(L.offset or 0, last))
-    local y, n, got, ranked = 0, 0, 0, false
+    local y, n, ranked = 0, 0, false
     for k = L.offset + 1, count do
         local h = Tall(k)
         if y > 0 and y + h > L.room then break end
@@ -964,25 +1034,17 @@ function L.PaintRows()
             L.rank:SetPoint("TOPLEFT", L.view, "TOPLEFT", 0, -(L.top + y))
             L.rank:Show()
             ranked = true
-        elseif item.get then
-            got = got + 1
-            local r = GetRow(got)
-            r:ClearAllPoints()
-            r:SetPoint("TOPLEFT", L.view, "TOPLEFT", 0, -(L.top + y))
-            ns.Road.PaintGetLine(r, item.get)
-            r:Show()
         else
             n = n + 1
             local r = StepRow(n)
             r:ClearAllPoints()
             r:SetPoint("TOPLEFT", L.view, "TOPLEFT", 0, -(L.top + y))
-            PaintStep(r, item.step, marks[item.i] or {}, L.line)
+            PaintStep(r, item.step, marks[item.i] or {}, L.line, item.step == upcoming)
             r:Show()
         end
         y = y + h
     end
     for slot = n + 1, #L.rows do L.rows[slot]:Hide() end
-    for slot = got + 1, #L.gets do L.gets[slot]:Hide() end
     if L.rank and not ranked then L.rank:Hide() end
     local crafting = {}
     for _, step in ipairs(road) do
