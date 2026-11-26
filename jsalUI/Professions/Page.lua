@@ -6,7 +6,7 @@
 -- the one in hand with a round sign at the skill it reaches, a gold stop
 -- where the next rank is learned, and the cap at its end. Six stops show at
 -- a time; the mouse wheel moves along the rest. Where the road forks (Professions.Fork), each way is a
--- segment of one small pill over the road, after the label "Choose your way" (the pill the Dungeons page's tabs
+-- segment of one small pill over the road, after the label "Choose your way:" (the pill the Dungeons page's tabs
 -- are): the way taken is the raised one, its words gold, and a click on another takes it instead (kept per character and
 -- profession while the fork's stretch is the same). The road itself is one road, through the way taken. The recipes you know are the
 -- ones seen the last time its profession window was open. Fishing, which has
@@ -295,7 +295,7 @@ Window.Page("professions", function(page)
     local wayBars = {}
     local function WayBar(n)
         if wayBars[n] then return wayBars[n] end
-        local items = { { "label", "Choose your way" } }
+        local items = { { "label", "Choose your way:" } }
         for i = 1, n do items[#items + 1] = { "way" .. i, "" } end
         local bar
         bar = Style.Tabs(forkRow, items, function(key)
