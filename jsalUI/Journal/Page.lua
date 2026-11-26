@@ -1112,22 +1112,29 @@ Window.Page("journal", function(page)
         M.stops[i] = s
         return s
     end
+    -- One skull over a stop that had a death, as big as the room between stops allows (14 at most), and for
+    -- more than one death a small "x N" just right of it, the pair centred over the stop.
     function M.Marks(s, deaths, room, r)
-        local n = math.min(deaths, 6, math.max(1, math.floor((room - 4) / 9)))
-        for k = 1, math.max(n, #s.marks) do
-            local m = s.marks[k]
-            if not m and k <= n then
-                m = s:CreateTexture(nil, "ARTWORK")
-                m:SetSize(9, 9)
-                m:SetTexture(SKULL)
-                s.marks[k] = m
-            end
-            if m then
-                m:SetShown(k <= n and deaths > 0)
-                m:ClearAllPoints()
-                m:SetPoint("BOTTOMLEFT", s, "TOP", (k - 1) * 9 - (n * 9 - 1) / 2, -(14 - r - 5))
-            end
+        local size = math.min(14, math.max(9, math.floor(room - 4)))
+        local m = s.marks[1]
+        if not m then
+            m = s:CreateTexture(nil, "ARTWORK")
+            m:SetTexture(SKULL)
+            s.marks[1] = m
         end
+        if not s.times then
+            s.times = Style.Text(s, 9, "muted")
+        end
+        local many = deaths > 1
+        s.times:SetText(many and ("\195\151" .. deaths) or "")
+        local wide = size + (many and (2 + (s.times:GetStringWidth() or 0)) or 0)
+        m:SetSize(size, size)
+        m:SetShown(deaths > 0)
+        s.times:SetShown(many)
+        m:ClearAllPoints()
+        m:SetPoint("BOTTOMLEFT", s, "TOP", -wide / 2, -(14 - r - 5))
+        s.times:ClearAllPoints()
+        s.times:SetPoint("LEFT", m, "RIGHT", 2, 0)
     end
 
     -- A highlight: its stem from the road, its picture, a quiet word for what it is, and the name.
