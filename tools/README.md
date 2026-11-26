@@ -146,6 +146,13 @@ and has dropped in at least 2% of 10 or more kills, or when the zone's own Drops
 The same build writes `DungeonLoot.lua` from it. Wowhead's numbers grow as more people play, so the
 higher dungeons' lists fill in over time; read them again now and then (`tools\wowhead\README.md` has the monthly steps).
 
+## Zone pictures
+
+The pictures behind the stretches of the Journal's road, in `jsalUI\Media\Zones\`, are teebling's Classic wallpapers
+(barrens.chat), made by `python -I tools\build_zone_art.py <folder>` from the originals (not kept here): cut to 2 by 1,
+1024 by 512, dimmed and muted for the road. The tool's `ART` names each file; `Road.PICTURES` in `Journal\Page.lua`
+gives each zone's map ID its file.
+
 ## Gear plan
 
 `data\gear\wowhead-items.json` holds every uncommon and better armor piece, jewel, cloak and weapon on
