@@ -803,16 +803,22 @@ end
 -- asked. A piece several bosses drop is named by the likeliest (the first in
 -- the guide's order on a tie), and how many more drop it: "Hazzas +3 · The
 -- Temple of Atal'Hakkar", as At 60's Run next names them.
-local madeBy, droppedBy, instance
+-- `dropsIn`: for each item the guide's bosses or trash drop, whether a dungeon does (`dungeon`) and
+-- whether a raid does (`raid`), by the guide's own mark on each (DungeonData's `raid`, from the game's
+-- files). `raidPlace`: the guide's raids by the name it gives them, for a drop Wowhead names the place of.
+local madeBy, droppedBy, instance, dropsIn, raidPlace
 local function OtherSources()
     -- Read once, and again only if the data it was read from is replaced.
     if madeBy and madeBy.from == ns.ProfessionData and droppedBy.from == ns.DungeonLoot then return end
-    madeBy, droppedBy = { from = ns.ProfessionData }, { from = ns.DungeonLoot }
+    madeBy, droppedBy, dropsIn, raidPlace = { from = ns.ProfessionData }, { from = ns.DungeonLoot }, {}, {}
     -- The places that are a dungeon or a raid: the dungeon guide's, and the ones Wowhead names that
     -- the guide lists under another name or not at all.
     instance = { ["Ahn'Qiraj"] = true, ["Ruins of Ahn'Qiraj"] = true, ["Naxxramas"] = true, ["Blackrock Spire"] = true,
                  ["The Temple of Atal'Hakkar"] = true }
-    for _, d in ipairs(ns.DungeonData or {}) do instance[d.name] = true end
+    for _, d in ipairs(ns.DungeonData or {}) do
+        instance[d.name] = true
+        if d.raid then raidPlace[d.name] = true end
+    end
     for _, source in pairs(ns.ProfessionData or {}) do
         if type(source) == "table" and type(source.recipes) == "table" then
             for _, r in ipairs(source.recipes) do
@@ -821,10 +827,16 @@ local function OtherSources()
         end
     end
     local bosses = {}
+    local function In(id, d)
+        local where = dropsIn[id] or {}
+        dropsIn[id] = where
+        where[d.raid and "raid" or "dungeon"] = true
+    end
     for _, d in ipairs(ns.DungeonData or {}) do
         for _, b in ipairs(d.bosses or {}) do
             for _, drop in ipairs(ns.DungeonLoot and ns.DungeonLoot[b[1]] or {}) do
                 local id, chance, had = drop[1], drop[2] or 0, bosses[drop[1]]
+                In(id, d)
                 if not had then
                     bosses[id] = { boss = b[3] or b[2], place = d.name, chance = chance, more = 0 }
                 else
@@ -836,6 +848,7 @@ local function OtherSources()
         -- A piece that drops all over a dungeon, from no one boss, names the dungeon alone, as a creature's drop does.
         for _, id in ipairs(ns.DungeonTrash and ns.DungeonTrash[d.id] or {}) do
             if not (droppedBy[id] or bosses[id]) then droppedBy[id] = d.name end
+            In(id, d)
         end
     end
     for id, b in pairs(bosses) do
@@ -873,9 +886,12 @@ function Gear.Source(o)
 end
 
 -- The kinds of source the Gear plan's filter offers, in the order its chips stand. A world drop
--- comes from anything, anywhere; a zone drop from one creature or one zone out in the world.
+-- comes from anything, anywhere; a zone drop from one creature or one zone out in the world. A raid's
+-- piece is one a raid drops, or one GearData gives kind Raid (a raid's by another road: a token's
+-- reward, a craft of what only a raid drops); a dungeon's, one a dungeon drops.
 Gear.SOURCE_KINDS = {
-    { key = "dungeon", label = "Dungeon" }, { key = "quest", label = "Quest" }, { key = "vendor", label = "Vendor" },
+    { key = "dungeon", label = "Dungeon" }, { key = "raid", label = "Raid" }, { key = "quest", label = "Quest" },
+    { key = "vendor", label = "Vendor" },
     { key = "crafted", label = "Crafted" }, { key = "world", label = "World drop" }, { key = "zone", label = "Zone drop" },
     { key = "pvp", label = "PvP" },
     { key = "unknown", label = "Unknown" },
@@ -891,10 +907,17 @@ function Gear.SourceKinds(o)
     local crafted = o.kind == "Crafted" or madeBy[o.id] ~= nil
     if crafted then kinds[#kinds + 1] = "crafted" end
     if droppedBy[o.id] then
-        kinds[#kinds + 1] = "dungeon"
-    elseif not crafted then
+        local where = dropsIn[o.id] or { dungeon = true }
+        if where.dungeon then kinds[#kinds + 1] = "dungeon" end
+        if where.raid then kinds[#kinds + 1] = "raid" end
+    elseif crafted then
+        -- A craft of what only a raid drops is its raid's too.
+        if o.kind == "Raid" then kinds[#kinds + 1] = "raid" end
+    else
         local kind, place = o.kind or "", o.place or ""
-        if kind == "Quest" then
+        if kind == "Raid" then
+            kinds[1] = "raid"
+        elseif kind == "Quest" then
             kinds[1] = "quest"
         elseif kind == "Vendor" then
             kinds[1] = "vendor"
@@ -905,8 +928,11 @@ function Gear.SourceKinds(o)
         elseif kind == "Added by you" then
             kinds[1] = "added"
         elseif place ~= "" then
-            -- A drop with a place: "Gilnid · The Deadmines", or the place alone.
-            kinds[1] = instance[place:match(" · (.*)$") or place] and "dungeon" or "zone"
+            -- A drop with a place: "Gilnid · The Deadmines", or the place alone. A raid of the guide's is a
+            -- raid; a place the guide has under another name or not at all, a dungeon (no piece of a raid
+            -- not in the game is offered: Gear.NotYet).
+            local where = place:match(" · (.*)$") or place
+            kinds[1] = raidPlace[where] and "raid" or instance[where] and "dungeon" or "zone"
         else
             kinds[1] = kind == "" and "unknown" or "zone"
         end

@@ -154,7 +154,7 @@ function Goal.From(e)
     local place = e.place or ""
     -- A raid's piece by another road (GearData's kind Raid: a token's reward, a craft of what only a raid drops) is
     -- its raid's, where a profession makes it too: Icebane Bracers wait for Naxxramas.
-    if #from.runs == 0 and (set.dungeon or e.kind == "Raid") then
+    if #from.runs == 0 and (set.dungeon or set.raid or e.kind == "Raid") then
         -- Named on Wowhead's list alone: "Darkmaster Gandling · Scholomance", or the place.
         local boss, name = place:match("^(.-) · (.*)$")
         name = name or place
