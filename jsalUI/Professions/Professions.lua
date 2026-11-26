@@ -775,7 +775,24 @@ function Professions.RankFrom(line, name)
     return from[1], from[2], who
 end
 
--- A craft's cost: its materials, plus a little for the craft itself, so a
+-- What a craft itself counts for, in copper, on top of its materials (CraftCost): on the plain road a little,
+-- PLAIN_CRAFT; on the one road, Cheapest and Most profit alike, and a fork's ways, CRAFT, so the road trades a little
+-- gold for fewer crafts as the guides do: a recipe is made while it's orange or yellow and left once it's green,
+-- unless nothing better is open. A green craft gives its point less often, so its point takes more crafts and costs
+-- more of this. With a single silver a craft, the road ran cheap recipes deep into green for a few copper a point
+-- (Plain Ol' Paletusk x90 for 43 points, Hi-Impact Mithril Slugs x80 for 35) and took 11 to 82 crafts more than the
+-- road before it in every profession. At 17 silver, from 1 to 300 on the data's own worth of every material, the
+-- eight take 372 crafts fewer between them (3239 to 2867), each fewer than that road but Blacksmithing, whose road
+-- from 225 to 265 has only recipes near grey once the Arcanite Skeleton Key is left out for its cooldown; the gold is
+-- within 2g of before in each (Tailoring and Blacksmithing come out cheaper). Only for weighing one recipe against
+-- another: what a road costs is still what its materials and patterns cost.
+Professions.PLAIN_CRAFT = 100
+Professions.CRAFT = 1700
+local function CraftCost()
+    return (every or opening) and Professions.CRAFT or Professions.PLAIN_CRAFT
+end
+
+-- A craft's cost: its materials, plus what the craft itself counts for (CraftCost), so a
 -- recipe that only sometimes gives a point isn't picked just for being cheap.
 -- What it sells for isn't taken off: a road that counted on selling what it
 -- made went through 41 pieces of Turtle Scale armour where Thick Leather and
@@ -785,16 +802,16 @@ end
 local function Weight(line, recipe)
     if priced then
         if seen[recipe] then return seen[recipe] end
-    elseif recipe.weight then
+    elseif recipe.weight and not (every or opening) then
         return recipe.weight
     end
-    local w = 100
+    local w = CraftCost()
     for _, reagent in ipairs(recipe.reagents) do
         w = w + reagent.count * ItemWeight(line, reagent.item)
     end
     if priced then
         seen[recipe] = w
-    else
+    elseif not (every or opening) then
         recipe.weight = w
     end
     return w
@@ -811,7 +828,8 @@ local function Net(line, recipe, made, w)
     if not (selling and priced) then return w end
     local back = Credit(recipe, made, 1)
     if back <= 0 then return w end
-    return 100 + math.max(0, w - 100 - back)
+    local craft = CraftCost()
+    return craft + math.max(0, w - craft - back)
 end
 
 -- How much dearer the recipe in hand may be than the best one before the
@@ -1617,13 +1635,14 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
     local function Spend(steps, mode)
         priced = mode
         local counting = Counting()
+        local craft = CraftCost()
         local left, total = Stock(true), 0
         local coin, count, crafts = 0, 0, 0
         local counted = {}
         for _, step in ipairs(steps) do
             local recipe = step.recipe
             local before = total
-            total = total + 100 * step.exact
+            total = total + craft * step.exact
             crafts = crafts + step.exact
             for _, reagent in ipairs(recipe.reagents) do
                 local need = reagent.count * step.exact
@@ -1641,7 +1660,7 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
                 local made = counted[recipe.item] or 0
                 local back = Credit(recipe, made, step.exact)
                 counted[recipe.item] = made + step.exact * math.max(1, recipe.makes or 1)
-                if back > 0 then total = before + 100 * step.exact + math.max(0, total - before - 100 * step.exact - back) end
+                if back > 0 then total = before + craft * step.exact + math.max(0, total - before - craft * step.exact - back) end
             end
             if step.buy and counting then
                 coin = coin + (Pattern(recipe) or 0)
@@ -2166,7 +2185,7 @@ local function SolvedKey(line, skill, cap, known, rankAt, how)
     return table.concat({ skill, cap, tostring(rankAt), table.concat(marks), math.floor(tonumber(how.copies) or Professions.AUCTION_COPIES),
         tostring(Priced()), prices and prices.seen or 0, prices and prices.scans or 0, tostring(prices and prices.useAuctionator),
         tostring(Compat.Faction()), Professions.PickKey(line), Hand(line), how.profit and Hand("sell" .. line) or "",
-        tostring(Professions.Plan) }, ";")
+        tostring(Professions.Plan), Professions.CRAFT }, ";")
 end
 -- The one road, as the Professions page, the profession panel and the fishing guide show it: the cheapest way
 -- (Cheapest) up to a fork; past the fork, the way you picked there, and until you pick one, nothing: the road
@@ -2176,8 +2195,13 @@ end
 -- (the way's place in `fork.ways`, nil until you pick), waits (true while it stops at the fork), at (the skill
 -- it runs to: the fork while it waits, else the cap), whole (Plan's results for the road before any fork) }. A
 -- pick saved for another fork is dropped. `how` may hold `copies`; `keep` false, to leave the step in hand as it
--- was (Cheapest); and `profit`, for the same up to a fork from the road counting what its crafts sell for ("Most
--- profit", Plan's `sell`, with its own step in hand) in place of the cheapest: the fork and its ways are the same.
+-- was (Cheapest); and `profit`, for the same from the road counting what its crafts sell for ("Most profit", Plan's
+-- `sell`, with its own step in hand) in place of the cheapest. It forks where its own road takes a pattern you'd have
+-- to find, as the cheapest does: where both take one at the same place, at the same fork (Tailoring's Cenarion
+-- Circle patterns at 285); where it takes none, it doesn't fork, as there's no choice to put to you (Blacksmithing
+-- past 280: the cheapest wants Girdle of the Dawn for an Argent Dawn standing, Most profit the Huge Thorium
+-- Battleaxe, a coin vendor's, to the cap). Making it stop at the cheapest's fork would have it wait for a pick it
+-- doesn't need, offering a way that isn't the most profitable.
 -- Most profit never ends dearer than the cheapest after selling: each is found a point at a time and priced whole
 -- after, so on a few price sets it could (Tailoring: 2g to 28g dearer); where it would, it's the cheapest road,
 -- and `same` says so (also where the two simply take the same steps). Not while either waits at a fork, as then
