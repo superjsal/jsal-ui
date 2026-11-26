@@ -1114,7 +1114,8 @@ Window.Page("gear", function(page)
         -- Still checking: look again in a couple of seconds by itself. An item asked for again
         -- after two seconds had nothing to repaint the page, which said "checking..." until a
         -- /reload. Once at a time; stops when nothing is waited on.
-        if checking and not retrying then
+        local again = G.ReaskGivenUp and G.ReaskGivenUp(plans)
+        if (checking or again) and not retrying then
             retrying = true
             Compat.After(2.5, ns.Safe(G, function()
                 retrying = false
