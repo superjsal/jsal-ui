@@ -463,6 +463,17 @@ function Compat.UseBagItem(bag, slot)
     use(bag, slot)
 end
 
+-- The level an item needs to use, or nil while the game hasn't loaded the item yet (it is asked to, and
+-- says so with GET_ITEM_INFO_RECEIVED / ITEM_DATA_LOAD_RESULT): never read as 0.
+function Compat.ItemMinLevel(item)
+    local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    local level = get and select(5, get(item))
+    if level == nil and C_Item and C_Item.RequestLoadItemDataByID then
+        pcall(C_Item.RequestLoadItemDataByID, item)
+    end
+    return level
+end
+
 function Compat.SellPrice(item)
     local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
     return select(11, get(item))
