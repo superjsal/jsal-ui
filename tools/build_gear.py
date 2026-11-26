@@ -97,6 +97,16 @@ A PvP piece's rank comes from its tooltip on Wowhead (wowhead-requires.json) and
 at the honor vendors: Lieutenant Commander's Chain Shoulders), from the game's ItemSparse (RequiredPVPRank), and for
 a newer ID the table lacks, from the table's pieces of its name or of its rank's title (sparse_ranks below).
 
+Every PvP piece is swept for its side, its vendor, its rank and its standing (pvp_pieces below: a piece for PvP on
+Wowhead's lists, one a PvP vendor sells, one the game gives a PvP rank or a battleground faction's standing, and the
+epic Premier pieces a seal makes). Wowhead's lists give many of Forever's newer PvP pieces no side, so the Alliance
+was offered the Horde's: such a piece is the side of the PvP vendors that sell it (PVP_VENDORS, by NPC ID), else of
+its item set's other pieces, else data/gear/pvp-sides.json's, by its set's or its own ID (pvp_sides). A set piece
+Wowhead names no vendor for takes the one its set's others are sold by. An epic Premier piece, which Wowhead's lists
+give no source, is the upgrade of its rare one with the Premier Emboldened Seal of its slot, and takes the seal's rank
+(seal_upgrades). And a PvP piece no one sells, an older ID the game keeps for a piece now sold under a newer one
+(Lieutenant Commander's Chain Pauldrons, 16427, where Captain Dirgehammer sells 23307), is left out (unsold).
+
 Run: python -I tools/build_gear.py [--places <file>] [--out <file>]
 """
 
@@ -129,6 +139,19 @@ UNSEEN = {2, 11, 12, 28}
 RANK_VENDORS = {"Captain Dirgehammer", "Lady Palanseer"}
 SEALS = {275240: (9,), 275244: (6,), 275243: (8,), 275239: (10,), 275242: (7,), 275229: (3,), 275238: (5, 20),
          275241: (1,)}
+# The PvP vendors, by NPC ID, with their side (1 Alliance, 2 Horde): the honor vendors in Stormwind and Orgrimmar
+# (Captain Dirgehammer and Lady Palanseer, armor; Captain O'Neal and Sergeant Thunderhorn, weapons; Officer Areyn,
+# Sergeant Ba'sha and Brave Stonehide, the rest) and the battlegrounds' quartermasters (Samuel Hawke and Rutherford
+# Twing, Arathi Basin; Illiyana Moonblaze and Kelm Hargunth, Warsong Gulch; Thanthaldis Snowgleam, Alterac Valley).
+PVP_VENDORS = {12777: 1, 12782: 1, 12805: 1, 15127: 1, 14753: 1, 13217: 1,
+               12792: 2, 14581: 2, 12799: 2, 12793: 2, 15126: 2, 14754: 2}
+# The battlegrounds' factions, by ID: the League of Arathor and the Defilers, the Stormpike Guard and the Frostwolf
+# Clan, the Silverwing Sentinels and the Warsong Outriders.
+BATTLEGROUND_FACTIONS = {509, 510, 730, 729, 890, 889}
+PVP_SIDES = SRC / "pvp-sides.json"
+EGLINK_VENDORS = ROOT / "data" / "vendors" / "eglink-vendors.json"
+# ItemSparse's Flags_0 bit for a piece whose price is refundable (bought with honor): every Premier piece has it.
+REFUNDABLE = 0x1000
 
 STAMINA_SHARE = 0.1
 MAIN_STATS = ("ITEM_MOD_STRENGTH_SHORT", "ITEM_MOD_AGILITY_SHORT", "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT",
@@ -389,7 +412,8 @@ _sparse = None
 
 
 def sparse():
-    """The game's ItemSparse, by item ID: (name, inventory type, classes, PvP rank), each as the table has it."""
+    """The game's ItemSparse, by item ID: (name, inventory type, classes, PvP rank, faction ID, Flags_0, item
+    level), each as the table has it."""
     global _sparse
     if _sparse is None:
         _sparse = {}
@@ -397,7 +421,8 @@ def sparse():
             with open(SPARSE, newline="", encoding="utf-8") as f:
                 for r in csv.DictReader(f):
                     _sparse[int(r["ID"])] = (r["Display_lang"], int(r["InventoryType"]), int(r["AllowableClass"]),
-                                             int(r["RequiredPVPRank"]))
+                                             int(r["RequiredPVPRank"]), int(r["MinFactionID"]), int(r["Flags_0"]),
+                                             int(r["ItemLevel"]))
     return _sparse
 
 
@@ -422,7 +447,7 @@ def set_locks(items):
     listed = {x[0]: x[9] for x in items}
     table = sparse()
     def lock(i):
-        for mask in (listed.get(i, 0), table.get(i, ("", 0, 0, 0))[2]):
+        for mask in (listed.get(i, 0), table.get(i, ("", 0, 0, 0, 0, 0, 0))[2]):
             if locked(mask):
                 return mask
         return 0
@@ -445,22 +470,22 @@ def set_locks(items):
 SPARSE_RANK_BELOW = 4
 
 
-def sparse_ranks(items, known):
-    """By item ID, the PvP rank of each piece sold by a vendor or for PvP that `known` (its tooltip's) lacks, from
-    the game's ItemSparse: its own row's, else, for a newer ID the table doesn't have, the rank of the table's
+def sparse_ranks(items, known, pvp):
+    """By item ID, the PvP rank of each piece sold by a vendor or for PvP, and of each other PvP piece (`pvp`,
+    pvp_pieces), that `known` (its tooltip's) lacks, from the game's ItemSparse: its own row's, else, for a newer ID the table doesn't have, the rank of the table's
     pieces of the same name and slot, where they all agree (227068 is 23307's Lieutenant Commander's Chain
     Shoulders), else of the table's pieces whose name begins with the same rank's title, where they all agree
     (every "Knight-Captain's" piece there is rank 8, so Forever's new Knight-Captain's Chain Armor is too)."""
     table = sparse()
     by_name, by_title = {}, {}
-    for i, (name, inv, _c, r) in table.items():
+    for i, (name, inv, _c, r, *_rest) in table.items():
         if r > SPARSE_RANK_BELOW:
             by_name.setdefault((name, inv), set()).add(r - SPARSE_RANK_BELOW)
             if "'s " in name:
                 by_title.setdefault(name.split("'s ")[0], set()).add(r - SPARSE_RANK_BELOW)
     out = {}
     for x in items:
-        if x[0] in known or not {3, 5} & set(x[10] or []):
+        if x[0] in known or not ({3, 5} & set(x[10] or []) or x[0] in pvp):
             continue
         row = table.get(x[0])
         if row:
@@ -470,6 +495,147 @@ def sparse_ranks(items, known):
         ranks = by_name.get((x[1], x[5])) or (by_title.get(x[1].split("'s ")[0]) if "'s " in x[1] else None) or set()
         if len(ranks) == 1:
             out[x[0]] = next(iter(ranks))
+    return out
+
+
+def eglink_sellers():
+    """By item ID, the NPC IDs of the vendors EG Link saw selling it in Forever (data/vendors/eglink-vendors.json: what
+    players saw for sale, each vendor's stock whole); {} without the file."""
+    out = {}
+    if EGLINK_VENDORS.exists():
+        for npc, v in json.loads(EGLINK_VENDORS.read_text(encoding="utf-8"))["vendors"].items():
+            for i in v.get("sells") or {}:
+                out.setdefault(int(i), set()).add(int(npc))
+    return out
+
+
+def vendor_ids(item):
+    """The NPC IDs of the vendors Wowhead's lists name for an item."""
+    return {m[2] for m in item[11] or [] if m and m[1] == 1 and m[2]}
+
+
+def read_requires():
+    """What wowhead-requires.json read of each piece's tooltip, by item ID; {} without the file."""
+    if not REQUIRES.exists():
+        return {}
+    return {int(i): v for i, v in json.loads(REQUIRES.read_text(encoding="utf-8"))["items"].items()}
+
+
+def seal_upgrades(items):
+    """By item ID, the Premier Emboldened Seal of each epic Premier piece, which Wowhead's lists give no source: the
+    seal's tooltip says it upgrades its slot's armor, and these are the pieces of the seal's own item level (65; the
+    honor vendors' other epics are 74 and up) in a slot a seal upgrades, bought with honor (a refundable price in the
+    game's ItemSparse, as every Premier piece has) and with no source there."""
+    table = sparse()
+    of = {t: s for s, types in SEALS.items() for t in types}
+    out = {}
+    for x in items:
+        row, seal = table.get(x[0]), of.get(x[5])
+        if (not x[10] and x[2] == 4 and seal and row and row[5] & REFUNDABLE and seal in table
+                and x[4] == table[seal][6]):
+            out[x[0]] = seal
+    return out
+
+
+def pvp_pieces(items, sellers, tooltips, upgrades):
+    """The IDs of every PvP piece: one Wowhead's lists have for PvP; one a PvP vendor sells (PVP_VENDORS, on Wowhead's
+    lists or EG Link's, `sellers`); one the game's ItemSparse gives a PvP rank or a battleground faction's standing,
+    or whose tooltip (`tooltips`, read_requires) asks a rank or such a standing; a seal's upgrade (`upgrades`); and one
+    pvp-sides.json names, by its set or itself."""
+    table = sparse()
+    set_of, _pieces = item_sets()
+    named = {}
+    if PVP_SIDES.exists():
+        named = json.loads(PVP_SIDES.read_text(encoding="utf-8"))
+    out = set(upgrades)
+    for x in items:
+        row, tip = table.get(x[0]), tooltips.get(x[0], {})
+        if (3 in (x[10] or []) or (vendor_ids(x) | sellers.get(x[0], set())) & PVP_VENDORS.keys()
+                or (row and (row[3] > SPARSE_RANK_BELOW or row[4] in BATTLEGROUND_FACTIONS))
+                or tip.get("r") or tip.get("f") in BATTLEGROUND_FACTIONS
+                or str(x[0]) in named.get("items", {}) or str(set_of.get(x[0])) in named.get("sets", {})):
+            out.add(x[0])
+    return out
+
+
+def unsold(items, pvp, sellers):
+    """The IDs of the PvP pieces no one sells: no source on Wowhead's lists, no vendor of EG Link's (`sellers`), and a
+    PvP rank or a battleground faction's standing in the game's ItemSparse. They are the older IDs the game keeps for
+    pieces it now sells under newer ones: the first rare honor sets (Lieutenant Commander's Chain Pauldrons, 16427,
+    item level 63, where Captain Dirgehammer sells 23307, Lieutenant Commander's Chain Shoulders, 71, the piece the
+    game's item set holds), the epic sets' first belts and bracers, the first Sergeant Major's Capes; and the
+    battleground sets of a class the side had none of (Highlander's Mail, Defiler's Lamellar: Rutherford Twing, whose
+    whole stock EG Link has, sells every other Defiler's piece Wowhead lists, and not those)."""
+    table = sparse()
+    out = set()
+    for x in items:
+        row = table.get(x[0])
+        if (x[0] in pvp and not x[10] and not sellers.get(x[0]) and row
+                and (row[3] > SPARSE_RANK_BELOW or row[4] in BATTLEGROUND_FACTIONS)):
+            out.add(x[0])
+    return out
+
+
+def item_sets():
+    """Each piece's item set in the game's ItemSet (data/gear/ItemSet.csv), by item ID, and each set's pieces."""
+    of, pieces = {}, {}
+    path = SRC / "ItemSet.csv"
+    if path.exists():
+        with open(path, newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                for k, v in r.items():
+                    if k.startswith("ItemID_") and v and int(v):
+                        of[int(v)] = int(r["ID"])
+                        pieces.setdefault(int(r["ID"]), []).append(int(v))
+    return of, pieces
+
+
+def pvp_sides(items, pvp):
+    """By item ID, the side (1 Alliance, 2 Horde) of each PvP piece (`pvp`) Wowhead's lists give none: the one side of
+    the PvP vendors that sell it there, where those are all it has (a piece Lady Palanseer sells is the Horde's); else
+    the one side its item set's other pieces have, by Wowhead or by their vendors (a Premier set whose boots she sells);
+    else pvp-sides.json's, by its set's ID or its own (read by hand, see the file). A piece with none of those stays
+    for both sides."""
+    set_of, set_pieces = item_sets()
+    known = {x[0]: x[8] for x in items if x[8]}
+    out = {}
+    for x in items:
+        if x[0] not in pvp or x[8]:
+            continue
+        vendors = vendor_ids(x)
+        sides = {PVP_VENDORS.get(v) for v in vendors}
+        if vendors and len(sides) == 1 and None not in sides:
+            out[x[0]] = known[x[0]] = sides.pop()
+    for x in items:
+        if x[0] not in pvp or x[8] or x[0] in out or x[0] not in set_of:
+            continue
+        sides = {known[i] for i in set_pieces[set_of[x[0]]] if i in known}
+        if len(sides) == 1:
+            out[x[0]] = sides.pop()
+    if PVP_SIDES.exists():
+        read = json.loads(PVP_SIDES.read_text(encoding="utf-8"))
+        by_set = {int(k): v for k, v in read["sets"].items()}
+        by_item = {int(k): v for k, v in read["items"].items()}
+        for x in items:
+            if x[0] in pvp and not x[8] and x[0] not in out:
+                side = by_set.get(set_of.get(x[0])) or by_item.get(x[0])
+                if side:
+                    out[x[0]] = side
+    return out
+
+
+def set_vendors(items, pvp, placed):
+    """By item ID, the place of each PvP piece bought or for PvP that Wowhead names no vendor for, from its item set's
+    other pieces: the one vendor's place (`placed`, by item ID) they have, where they agree. Lady Palanseer sells a
+    Premier set's boots, and the set's other pieces are its."""
+    set_of, set_pieces = item_sets()
+    out = {}
+    for x in items:
+        if x[0] not in pvp or x[0] not in set_of or vendor_ids(x) or not {3, 5} & set(x[10] or []):
+            continue
+        here = {placed[i] for i in set_pieces[set_of[x[0]]] if placed.get(i)}
+        if len(here) == 1:
+            out[x[0]] = here.pop()
     return out
 
 
@@ -1012,12 +1178,14 @@ def twins(items):
     return ";".join(sorted(out))
 
 
-def requirements(items):
+def requirements(items, pvp, upgrades):
     """What wowhead-requires.json says the pieces ask: ({item ID: rank}, {item ID: seal ID},
-    {item ID: (faction ID, standing)}, the IDs of Season of Discovery pieces). All empty without the file."""
+    {item ID: (faction ID, standing)}, the IDs of Season of Discovery pieces). All empty without the file. A seal's
+    upgrade (`upgrades`, seal_upgrades) takes its seal and the seal's rank; a PvP piece (`pvp`) whose tooltip gives
+    no rank, the game's (sparse_ranks)."""
     if not REQUIRES.exists():
         return {}, {}, {}, set()
-    read = {int(i): v for i, v in json.loads(REQUIRES.read_text(encoding="utf-8"))["items"].items()}
+    read = read_requires()
     nameless = sorted(i for i, v in read.items() if "fn" in v)
     if nameless:
         raise SystemExit("no faction ID for " + "; ".join(f"{i} ({read[i]['fn']})" for i in nameless)
@@ -1032,7 +1200,11 @@ def requirements(items):
         if x[2] == 4 and vendors & RANK_VENDORS and x[5] in seal_of and x[0] not in rank:
             seal[x[0]] = seal_of[x[5]]
             rank[x[0]] = read[seal_of[x[5]]]["r"]
-    rank.update(sparse_ranks(items, rank))
+    for item_id, s in upgrades.items():
+        if read.get(s, {}).get("r") and item_id not in rank:
+            seal[item_id] = s
+            rank[item_id] = read[s]["r"]
+    rank.update(sparse_ranks(items, rank, pvp))
     return rank, seal, standing, seasonal
 
 
@@ -1190,29 +1362,48 @@ def main():
     block, lost = {}, []
     if SHIELDS.exists():
         block = {int(i): v for i, v in json.loads(SHIELDS.read_text(encoding="utf-8"))["block"].items() if v}
-    rank, seal, standing, seasonal = requirements(data["items"])
+    # The PvP sweep (see the top).
+    sellers, upgrades = eglink_sellers(), seal_upgrades(data["items"])
+    pvp = pvp_pieces(data["items"], sellers, read_requires(), upgrades)
+    sides = pvp_sides(data["items"], pvp)
+    sold_at = {x[0]: where(x, zones)[1] for x in data["items"] if vendor_ids(x)}
+    from_set = set_vendors(data["items"], pvp, sold_at)
+    rank, seal, standing, seasonal = requirements(data["items"], pvp, upgrades)
     levels = read_levels()
     seasonal = seasonal | {i for i, v in levels.items() if v.get("sod")}
     junk = {x[0] for x in data["items"] if placeholder(x, levels)} - seasonal
-    # A Season of Discovery piece or a placeholder is left out, but its place keeps its number, so no
-    # other line's moves.
+    nobody = unsold(data["items"], pvp, sellers) - seasonal - junk
+    # A Season of Discovery piece, a placeholder or a PvP piece no one sells is left out, but its place
+    # keeps its number, so no other line's moves.
     dropped = sorted(x for x in data["items"] if x[0] in seasonal)
     fake = sorted(x for x in data["items"] if x[0] in junk)
-    seasonal = seasonal | junk
+    old_pvp = sorted(x for x in data["items"] if x[0] in nobody)
+    seasonal = seasonal | junk | nobody
+    unknown_before, unknown_after = [], []
     named = named_boxes(data["items"], levels)
+    by_id = {x[0]: x for x in data["items"]}
     sold, sold_zones = read_sold(zones)
     nolevel, filled, by_name, sold_here = [], 0, 0, {}
     for item in sorted(data["items"], key=lambda i: i[0]):
         item_id, _name, quality, req, ilvl, slot, cls, sub, side, reqclass = item[:10]
         gone = item_id in seasonal
         reqclass = class_of.get(item_id, reqclass)
-        side = side or quartermaster_side(item)
+        side = side or sides.get(item_id) or quartermaster_side(item)
         short = percents(item[12] if len(item) > 12 else None)
         if short and not gone:
             pct[item_id] = short
         if len(item) > 13 and item[13] and not gone:
             unique.append(item_id)
         kind, place = where(item, zones, None if gone else lost)
+        # "Not known yet", as it was before the PvP sweep and as it is now.
+        if kind == "" and item_id not in seasonal - nobody:
+            unknown_before.append(item_id)
+        if item_id in upgrades and kind == "":
+            kind = "PvP"
+        if place == "" and item_id in from_set:
+            place = from_set[item_id]
+        if kind == "" and not gone:
+            unknown_after.append(item_id)
         # A raid's piece by another road reads as its raid's (see the top).
         its_raid = raid_of(item, needs, raid_drops, reagents) if kind != "Drop" else None
         if its_raid is not None:
@@ -1362,6 +1553,21 @@ def main():
           + "; ".join(f"{name} {len(v)} ({', '.join(f'{n} {k}' for k, n in sorted(Counter(k for _, k in v).items()))})"
                       for name, v in sorted(moved.items())))
     print(f"{len(class_of)} set pieces locked to their set's classes")
+    kept_pvp = pvp - seasonal
+    both = sorted(i for i in kept_pvp | (set(rank) - seasonal)
+                  if not by_id[i][8] and i not in sides and not quartermaster_side(by_id[i]))
+    print(f"{len(pvp)} PvP pieces swept: {len(sides)} given their side ({len([i for i in sides if i in kept_pvp])} kept), "
+          f"{len([i for i in from_set if i in kept_pvp])} their set's vendor, {len([i for i in upgrades if i in kept_pvp])}"
+          f" Premier epics a seal's upgrade with its rank; {len(old_pvp)} no one sells left out (older IDs of pieces sold"
+          " under newer ones, and battleground sets of a class the side had none of): "
+          + "; ".join(f"{x[0]} {x[1]}" for x in old_pvp))
+    print(f"{len(both)} PvP pieces still for both sides (nothing gives one side: sold by both sides' quartermasters, "
+          "or twins with nothing to tell apart): " + "; ".join(f"{i} {by_id[i][1]}" for i in both))
+    pvp_before = [i for i in unknown_before if i in pvp]
+    pvp_after = [i for i in unknown_after if i in pvp]
+    print(f"\"Not known yet\" (no source): {len(unknown_before)} pieces before the PvP sweep, {len(unknown_after)} after;"
+          f" PvP pieces among them {len(pvp_before)} before, {len(pvp_after)} after"
+          + (": " + "; ".join(f"{i} {by_id[i][1]}" for i in pvp_after) if pvp_after else ""))
     unranked = sorted(x[0] for x in data["items"] if x[0] not in rank and x[4] > 60
                       and {m[0] for m in x[11] or [] if m and m[1] == 1} & RANK_VENDORS)
     if unranked:
