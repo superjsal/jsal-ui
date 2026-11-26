@@ -269,6 +269,7 @@ Window.Page("training", function(page)
     ui.empty:SetPoint("TOPLEFT", 16, -22)
     ui.empty:SetWidth(ROW_W - 32)
     local strip = CreateFrame("Frame", nil, box)
+    ui.strip = strip
     strip:SetPoint("BOTTOMLEFT", 1, 1)
     strip:SetPoint("BOTTOMRIGHT", -1, 1)
     strip:SetHeight(STRIP_H)
@@ -761,7 +762,7 @@ Window.Page("training", function(page)
             if w.at then
                 for who in (w.at .. " or "):gmatch("(.-) or ") do hint[#hint + 1] = { (who:gsub(" in ", ", ", 1)) } end
             else
-                hint[#hint + 1] = { "No weapon master seen teaching it yet: visit one and jsal.ui remembers." }
+                hint[#hint + 1] = { "No weapon master seen with it yet. Visit one and jsal.ui will remember." }
             end
             SkipLine(hint, w, master)
             list[k] = { id = w.id, icon = w.icon, skipped = w.skipped, fresh = false, pin = master, hint = hint }
@@ -948,8 +949,7 @@ Window.Page("training", function(page)
         -- least, left at most, as the road's signs and the card's strip say.
         local partial = unknown > 0
         if #ready > 0 then
-            ui.title:SetText(table.concat(ready, " and ") .. " ready"
-                .. (cost > 0 and ((partial and " from" or " for") .. " |cffe3b04b" .. Compat.Money(cost) .. "|r") or ""))
+            ui.title:SetText(table.concat(ready, " and ") .. " ready")
         else
             ui.title:SetText("Nothing to train right now")
         end
@@ -959,7 +959,7 @@ Window.Page("training", function(page)
         if cost > 0 then
             ui.gold:SetText(("You have %s:  %s"):format(Compat.Money(money), short
                 and (Style.Tint("red") .. (partial and "short by at least " or "short by ") .. Compat.Money(cost - money) .. "|r")
-                or (Style.Tint("green") .. (partial and "at most " or "enough, with ") .. Compat.Money(money - cost) .. " left|r")))
+                or (Style.Tint("green") .. (partial and "enough so far" or "enough") .. "|r")))
         else
             ui.gold:SetText("You have " .. Compat.Money(money))
         end
@@ -989,7 +989,9 @@ Window.Page("training", function(page)
             local lines = math.ceil(#active / layout.across) + ((showSkipped and #skipped > 0) and math.ceil(#skipped / layout.across) or 0)
             return math.max(lines * layout.high, #now == 0 and VISIT_H or 0) + (#skipped > 0 and FOLD_H or 0)
         end
-        local frame = HEAD_H + 2 + STRIP_H + 22   -- the card's heading, line, strip of sums and the note under it
+        -- Nothing to pay for: the strip of sums has nothing to say, so it's left out.
+        local sums = cost > 0 or partial
+        local frame = HEAD_H + 2 + (sums and STRIP_H or 0) + 22   -- the card's heading, line, strip of sums and the note under it
         local layout = LAYOUTS[#LAYOUTS]
         for _, try in ipairs(LAYOUTS) do
             if frame + Tall(try) <= shared - roadH then
@@ -1082,19 +1084,20 @@ Window.Page("training", function(page)
         end
         for i = shown + 1, #made.cards do made.cards[i]:Hide() end
         ui.empty:SetShown(#now == 0)
-        ui.empty:SetText("Nothing to train right now. The road below shows what's next.")
+        ui.empty:SetText("Nothing to train right now.")
         ui.cardList:SetHeight(math.max(1, at))
         -- The card is as tall as what's in it, the strip of sums at its foot.
         -- A list too long even two across scrolls inside the card.
         local listH = math.max(1, math.min(math.max(at, #now == 0 and VISIT_H or 0), upH - frame))
         ui.cardScroll:SetHeight(listH)
-        ui.cartBox:SetHeight(listH + 2 + STRIP_H)
+        ui.strip:SetShown(sums)
+        ui.cartBox:SetHeight(listH + 2 + (sums and STRIP_H or 0))
         ui.cardScroll:UpdateScrollChildRect()
         ui.cardScroll:Place()
 
         -- The sums: this visit, and what's left after it or how much short.
-        ui.visitCost:SetText(cost > 0 and ((partial and "from " or "") .. Compat.Money(cost)) or (partial and "?" or "Nothing"))
-        ui.spareLabel:SetText(short and (partial and "Short by at least" or "Short by") or (partial and "Left after, at most" or "Left after"))
+        ui.visitCost:SetText(cost > 0 and ((partial and "from " or "") .. Compat.Money(cost)) or (partial and "?" or ""))
+        ui.spareLabel:SetText(short and (partial and "Short by at least" or "Short by") or (partial and "Left after (at most)" or "Left after"))
         ui.spareText:SetText(Compat.Money(math.abs(money - cost)))
         ui.spareText:SetTextColor(Style.Color(short and "red" or "green"))
         ui.spareLabel:SetShown(cost > 0)
@@ -1122,7 +1125,7 @@ Window.Page("training", function(page)
         ui.roadScroll:UpdateScrollChildRect()
         ui.PlaceRoad()
         ui.PaintRoad(true)
-        ui.legend:SetText("A gold frame is a spell new to you; the number is its rank. Point at one for what it does, right-click to skip it."
+        ui.legend:SetText("Gold frame: a new spell. The number is its rank. Point at a spell for what it does; right-click to skip it."
             .. (ui.roadMost > 0 and "  The mouse wheel moves along the road." or ""))
 
         -- The right column: the pet, then the weapon skills under it.

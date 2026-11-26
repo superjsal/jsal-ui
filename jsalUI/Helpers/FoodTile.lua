@@ -112,15 +112,17 @@ function FoodTile.Foods()
     return list
 end
 
--- Shown while you're alive, out of a fight, not Well Fed and not eating.
+-- Shown while you're alive and out of a fight, until Well Fed lands: it stays
+-- while you eat (the buff comes after ten seconds), and stays for plain food
+-- that gives none.
 function FoodTile.Wanted()
     if Compat.InCombat() then return false end
     if UnitIsDeadOrGhost and UnitIsDeadOrGhost("player") then return false end
     if Compat.OnTaxi and Compat.OnTaxi() then return false end
     -- Where the game keeps buffs from addons (some instances), stay hidden.
-    local ok, fed, eating = pcall(FoodTile.Buffs)
+    local ok, fed = pcall(FoodTile.Buffs)
     if not ok then return false end
-    return not fed and not eating
+    return not fed
 end
 
 ---------------------------------------------------------------------------
