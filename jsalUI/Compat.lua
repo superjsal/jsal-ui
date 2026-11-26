@@ -420,6 +420,7 @@ end
 
 -- Spells: a name and an icon file ID, or nil when the client has no such spell.
 function Compat.SpellInfo(spellID)
+    if not spellID then return nil end
     if C_Spell and C_Spell.GetSpellInfo then
         local info = C_Spell.GetSpellInfo(spellID)
         if info then return info.name, info.iconID end
