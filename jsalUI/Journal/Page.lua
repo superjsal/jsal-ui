@@ -112,10 +112,108 @@ Road.PICTURES = {
 }
 Road.CREDIT = "Zone pictures by teebling, barrens.chat"
 
--- The file of a zone's picture, by its map ID, or nil for a zone with none.
-function Road.Picture(id)
+-- A dungeon's or raid's picture behind its stretch (Media\Dungeons, teebling's too, made by
+-- tools\build_dungeon_art.py), one line a place: the instance's map ID (GetInstanceInfo's, what the Journal
+-- keeps), then the place's maps, every floor and wing (Classic's map IDs, for a client that has them). The two
+-- kinds of ID are looked up apart: 229 is Blackrock Spire's instance and a floor of Gnomeregan. Upper
+-- Blackrock Spire shares the lower spire's instance and maps, so it is told by its bosses (`wing`: its ID in
+-- Dungeons\DungeonData.lua). A place not here (Forever's own dungeons, for now) keeps its wash.
+Road.DUNGEON_ART = "Interface\\AddOns\\jsalUI\\Media\\Dungeons\\"
+Road.DUNGEONS = {
+    ragefire = { 389, 213 },
+    wailingcaverns = { 43, 279 },
+    deadmines = { 36, 291, 292 },
+    shadowfang = { 33, 310, 311, 312, 313, 314, 315, 316 },
+    blackfathom = { 48, 221, 222, 223 },
+    stockade = { 34, 225 },
+    gnomeregan = { 90, 226, 227, 228, 229 },
+    razorfenkraul = { 47, 301 },
+    scarletmonastery = { 189, 302, 303, 304, 305 },
+    razorfendowns = { 129, 300 },
+    uldaman = { 70, 230, 231 },
+    zulfarrak = { 209, 219 },
+    maraudon = { 349, 280, 281 },
+    sunkentemple = { 109, 220 },
+    blackrockdepths = { 230, 242, 243 },
+    lowerblackrockspire = { 229, 250, 251, 252, 253, 254, 255 },
+    upperblackrockspire = { 229, wing = 43 },
+    diremaul = { 429, 234, 235, 236, 237, 238, 239, 240 },
+    scholomance = { 289, 306, 307, 308, 309 },
+    stratholme = { 329, 317, 318 },
+    moltencore = { 409, 232 },
+    onyxia = { 249, 248 },
+    blackwinglair = { 469, 287, 288, 289, 290 },
+    zulgurub = { 309, 233 },
+    ruinsofahnqiraj = { 509, 247 },
+    templeofahnqiraj = { 531, 319, 320, 321 },
+    naxxramas = { 533, 162, 163, 164, 165, 166, 167 },
+}
+-- The same, looked up: a map's place, an instance's place, and each wing with the instance it shares.
+Road.DUNGEON_MAP, Road.INSTANCE, Road.WING = {}, {}, {}
+for name, ids in pairs(Road.DUNGEONS) do
+    if ids.wing then
+        Road.WING[ids.wing] = { name = name, instance = ids[1] }
+    else
+        Road.INSTANCE[ids[1]] = name
+        for k = 2, #ids do Road.DUNGEON_MAP[ids[k]] = name end
+    end
+end
+
+-- Whether one of `bosses` (encounter IDs) is fought in dungeon `wing` (its ID in Dungeons\DungeonData.lua).
+function Road.InWing(wing, bosses)
+    for _, d in ipairs(ns.DungeonData or {}) do
+        if d.id == wing then
+            for _, b in ipairs(d.bosses or {}) do
+                for _, id in ipairs(bosses or {}) do if b[1] == id then return true end end
+            end
+        end
+    end
+    return false
+end
+
+-- A place's picture file, or a wing's of the same instance when one of `bosses` is the wing's. Nil for none.
+function Road.DungeonFile(name, bosses)
+    if not name then return nil end
+    for wing, w in pairs(Road.WING) do
+        if w.instance == Road.DUNGEONS[name][1] and Road.InWing(wing, bosses) then name = w.name end
+    end
+    return Road.DUNGEON_ART .. name .. ".jpg"
+end
+
+-- The file of a zone's or a dungeon's picture, by its map ID, or nil for one with none.
+function Road.Picture(id, bosses)
     local name = id and Road.PICTURES[id]
-    return name and (Road.ART .. name .. ".jpg") or nil
+    if name then return Road.ART .. name .. ".jpg" end
+    return Road.DungeonFile(id and Road.DUNGEON_MAP[id], bosses)
+end
+
+-- A dungeon's picture by its instance's map ID, or nil.
+function Road.InstancePicture(map, bosses)
+    return Road.DungeonFile(map and Road.INSTANCE[map], bosses)
+end
+
+-- A dungeon's instance map ID, by the name the game gave the place: kept as it was played (`instances`), else
+-- the game's own name for each instance above (GetRealZoneText of its ID), so every client language finds it.
+-- A name two instances give is no one's. Asked once a session.
+local instanceNames
+function Road.InstanceOf(zone, book)
+    if type(zone) ~= "string" then return nil end
+    local kept = book and type(book.instances) == "table" and book.instances[zone]
+    if kept then return kept end
+    if not instanceNames then
+        instanceNames = {}
+        local twice = {}
+        for map in pairs(Road.INSTANCE) do
+            local ok, name = pcall(function() return GetRealZoneText and GetRealZoneText(map) end)
+            name = ok and Compat.Plain(name) or nil
+            if type(name) == "string" and name ~= "" then
+                if instanceNames[name] and instanceNames[name] ~= map then twice[name] = true end
+                instanceNames[name] = map
+            end
+        end
+        for name in pairs(twice) do instanceNames[name] = nil end
+    end
+    return instanceNames[zone]
 end
 
 -- A zone's map ID, by the name the game gave it: kept as it was played, else found among the game's own
@@ -156,7 +254,34 @@ local function CityNames()
 end
 
 -- The game's maps asked again (a test changes the game's language).
-function Road.ForgetMaps() mapIndex, cityNames = nil, nil end
+function Road.ForgetMaps() mapIndex, cityNames, instanceNames = nil, nil, nil end
+
+-- A stretch's picture, by the name of the place it was in: the zone's or dungeon's by its map, else a
+-- dungeon's by its instance (`bosses` tell a wing). Nil for a place with none.
+function Road.PlacePicture(zone, book, bosses)
+    if type(zone) ~= "string" then return nil end
+    return Road.Picture(Road.MapOf(zone, book), bosses) or Road.InstancePicture(Road.InstanceOf(zone, book), bosses)
+end
+
+-- Since 60's picture: the dungeon or raid with the most time in the nights kept (a night's place by its
+-- instance's map ID, a wing by the bosses killed that night). Nil when that place has none.
+function Road.NightsPicture(since)
+    local secs = {}
+    for _, d in ipairs(type(since) == "table" and since.nights or {}) do
+        for _, n in ipairs(d.nights or {}) do
+            local map = tonumber(n.map)
+            if map then
+                local key = Road.InstancePicture(map, type(n.bosses) == "table" and n.bosses or nil) or ("none:" .. map)
+                secs[key] = (secs[key] or 0) + (tonumber(n.secs) or 0)
+            end
+        end
+    end
+    local most
+    for key, s in pairs(secs) do
+        if not most or s > secs[most] or (s == secs[most] and key < most) then most = key end
+    end
+    return most and not most:find("^none:") and most or nil
+end
 
 function Road.IsCity(zone, book)
     local id = Road.MapOf(zone, book)
@@ -915,8 +1040,10 @@ Window.Page("journal", function(page)
     -- see-through over the stretch's fill so every word over it reads, under a faint wash of the zone's
     -- colour; where the game gives no map (or the zone isn't known), the wash alone, a little stronger;
     -- for levels whose zone isn't known, nothing.
+    -- `pictured`: true for the map's own picture, or the picture's file itself.
     function M.ZoneArt(p, id, tint, pictured)
-        local file = tint and pictured and Road.Picture(id)
+        local file
+        if tint and pictured == true then file = Road.Picture(id) elseif tint and pictured then file = pictured end
         if file then
             -- The file is 2 wide to 1 tall: a narrower stretch shows its middle, a wider one a band across it.
             local aspect = p:GetWidth() / M.PANEL_H
@@ -1077,6 +1204,14 @@ Window.Page("journal", function(page)
         M.measureTitle:SetText("")
         return math.ceil(wide) + 28 + M.GAP
     end
+    -- The bosses killed on these levels, by encounter ID (a wing is told by them).
+    function M.BossesOf(stops)
+        local out = {}
+        for _, lv in ipairs(stops) do
+            for _, h in ipairs(M.byLevel[lv] or {}) do if h.id then out[#out + 1] = h.id end end
+        end
+        return out
+    end
     function M.FillPanel(p, u, mine)
         local w = p:GetWidth() - 28
         p.name:SetWidth(w)
@@ -1093,9 +1228,11 @@ Window.Page("journal", function(page)
             if u.newest and since.mostly then words = words .. "  ·  mostly " .. since.mostly end
             if n == 0 then words = "no nights in a dungeon yet" end
             p.sub:SetText(words)
-            local key = "nights:" .. (since.mostly or "") .. ":" .. p:GetWidth()
+            -- The dungeon run most, in its picture; else the dungeons' red.
+            local file = Road.NightsPicture(since)
+            local key = "nights:" .. (since.mostly or "") .. ":" .. (file or "") .. ":" .. p:GetWidth()
             if p.artKey ~= key then
-                M.ZoneArt(p, since.mostly and Road.MapOf(since.mostly, M.book), M.DUNGEON)
+                M.ZoneArt(p, since.mostly and Road.MapOf(since.mostly, M.book), M.DUNGEON, file or false)
                 p.artKey = key
             end
             return
@@ -1121,10 +1258,12 @@ Window.Page("journal", function(page)
             end
         end
         local zone = (not s.plain and not s.before) and s.zone or nil
-        local key = "levels:" .. (zone or "") .. ":" .. p:GetWidth()
+        -- A zone's picture by its map; a dungeon's by its map or its instance.
+        local file = zone and Road.PlacePicture(zone, M.book, M.BossesOf(u.stops)) or nil
+        local key = "levels:" .. (zone or "") .. ":" .. (file or "") .. ":" .. p:GetWidth()
         if p.artKey ~= key then
             local id = zone and Road.MapOf(zone, M.book) or nil
-            M.ZoneArt(p, id, zone and M.Tint(zone, id) or nil, true)
+            M.ZoneArt(p, id, zone and M.Tint(zone, id) or nil, file or false)
             p.artKey = key
         end
     end

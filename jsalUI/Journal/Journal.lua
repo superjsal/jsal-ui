@@ -340,11 +340,27 @@ function Journal.ZoneMap()
     return nil
 end
 
+-- Inside a dungeon or raid, which has no map of its own in Forever, the
+-- instance's map ID instead (GetInstanceInfo's), by the same name, so the road
+-- can find the place's picture. Kept again each time you come in.
+local function KeepInstance(j, zone)
+    if not (IsInInstance and GetInstanceInfo) or (type(j.maps) == "table" and j.maps[zone]) then return end
+    local inside, kind = IsInInstance()
+    inside, kind = Compat.Plain(inside), Compat.Plain(kind)
+    if not (inside and (kind == "party" or kind == "raid")) then return end
+    local id = tonumber(Compat.Plain((select(8, GetInstanceInfo()))))
+    j.instances = type(j.instances) == "table" and j.instances or {}
+    local n = 0
+    for _ in pairs(j.instances) do n = n + 1 end
+    if id and (j.instances[zone] or n < MAPS_KEPT) then j.instances[zone] = id end
+end
+
 -- The map of a zone played in, by the zone's name as the game gave it, so the
 -- road can find its picture, and tell a city, by the map's ID in any
 -- language. Kept only when the map's own name is the zone's.
 local function KeepMap(zone)
     local j = Book()
+    KeepInstance(j, zone)
     j.maps = type(j.maps) == "table" and j.maps or {}
     if j.maps[zone] then return end
     local n = 0
