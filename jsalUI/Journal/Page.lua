@@ -1561,7 +1561,7 @@ Window.Page("journal", function(page)
                 f.name:SetTextColor(Style.Color(h.colour or "text"))
             end
             local when = h.t and (date("%d %B", h.t):gsub("^0", "")) or nil
-            f.tip = { ((h.label or "") .. " " .. (h.name or "")):gsub("^%s+", ""), h.where or (h.lv and ("Level " .. h.lv)) or "", when }
+            f.tip = { ((h.pic and h.label == "Dungeon boss" and "" or h.label or "") .. " " .. (h.name or "")):gsub("^%s+", ""), h.where or (h.lv and ("Level " .. h.lv)) or "", when }
             f:Show()
         end
         for i = #placed + 1, #M.lights do M.lights[i]:Hide() end
