@@ -60,11 +60,8 @@ function ns.RaidCards(parent, width)
         l.note:SetJustifyH("LEFT")
         l.note:SetWidth(width - 2 * R.PAD)
         l.tick = k:CreateTexture(nil, "OVERLAY")
-        l.tick:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+        l.tick:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
         l.tick:SetSize(16, 16)
-        l.tick:SetDesaturated(true)
-        l.tick:SetVertexColor(Style.Color("green"))
-        l.tick:SetPoint("RIGHT", l.right, "LEFT", 0, 0)
         for p = 1, R.PIPS do
             local t = k:CreateTexture(nil, "ARTWORK")
             t:SetSize(6, 10)
@@ -82,7 +79,7 @@ function ns.RaidCards(parent, width)
     cdsCard.foot:SetPoint("BOTTOMLEFT", R.PAD, 12)
     cdsCard.foot:SetWidth(width - 2 * R.PAD)
     cdsCard.foot:SetJustifyH("LEFT")
-    cdsCard.foot:SetText("Each is as its character last saw it, counting down since.")
+    cdsCard.foot:SetText("Times are from when each character last logged in.")
     column.raids, column.cooldowns = raidsCard, cdsCard
 
     -- A muted note of a few lines, as tall as its words.
@@ -120,6 +117,8 @@ function ns.RaidCards(parent, width)
         l.left:SetWidth(nameW - 8)
         l.right:SetText(row.right or "")
         l.right:SetTextColor(Style.Color(row.ready and "green" or "text"))
+        l.tick:ClearAllPoints()
+        l.tick:SetPoint("RIGHT", k, "TOPRIGHT", -R.PAD, mid)
         l.tick:SetShown(row.ready == true)
         if row.of then
             local of = math.min(R.PIPS, row.of)
@@ -184,7 +183,7 @@ function ns.RaidCards(parent, width)
                     l.small:SetText(row.note or "")
                     l.small:SetShown(row.note ~= nil)
                 elseif row.free then
-                    l.left:SetText("free")
+                    l.left:SetText("not saved:")
                     l.left:SetTextColor(Style.Color("muted"))
                     l.left:SetWidth(nameW - 8)
                     l.names:ClearAllPoints()
@@ -232,7 +231,7 @@ function ns.RaidCards(parent, width)
             blocks[#blocks + 1] = b
         end
         if #raids == 0 then
-            notes[1] = "No one is saved to a raid. Once a character of yours is, the raid shows here with when it resets."
+            notes[1] = "None of your characters is saved to a raid. Saved raids show here with their reset time."
         elseif #nobody > 0 then
             notes[1] = ("No one is saved to %s."):format(Either(nobody))
         end
@@ -248,15 +247,14 @@ function ns.RaidCards(parent, width)
             local b = { { title = cd.name } }
             for _, row in ipairs(cd.rows) do
                 b[#b + 1] = { who = row.c, ready = row.left == 0,
-                              right = row.left == 0 and "ready" or (L.Left(row.left) .. " |cff9a9688left|r") }
+                              right = row.left ~= 0 and (L.Left(row.left) .. " |cff9a9688left|r") or "" }
             end
             blocks[#blocks + 1] = b
         end
         if #cds == 0 then
             local names = {}
             for _, cd in ipairs(ns.CooldownData or {}) do names[#names + 1] = cd.name end
-            notes[1] = "None of your characters has a long cooldown yet: " .. Either(names):gsub(" or ", " and ")
-                .. " show here once one does."
+            notes[1] = Either(names):gsub(" or ", " and ") .. " show here once one of your characters can make them."
         end
         return blocks, notes, ready, #cds
     end
@@ -270,7 +268,7 @@ function ns.RaidCards(parent, width)
         raidsCard:SetShown(not noRaids)
         if not noRaids then
             local blocks, notes, sixties = RaidBlocks(list, now)
-            raidsCard.note:SetText(sixties > 0 and ("your %d at 60"):format(sixties) or "")
+            raidsCard.note:SetText(sixties > 0 and ("%d character%s at 60"):format(sixties, sixties == 1 and "" or "s") or "")
             -- Raids take what they need, up to three fifths of the room.
             raidsH = math.floor(math.min(room * 0.6, Wanted(blocks, notes, 0)))
             raidsCard:SetHeight(raidsH)

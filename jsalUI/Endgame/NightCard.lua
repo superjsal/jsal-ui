@@ -385,7 +385,7 @@ function ns.EndgameNightPaint(card, p, room)
         for _, r in ipairs(card.rows) do r:Hide() end
         p.offLink:Hide() p.enoughLabel:Hide() p.enoughMore:Hide() p.intro:Hide()
         for _, t in ipairs(p.enough) do t:Hide() end
-        p.none:SetText(("WoWSims gives no consumables for %s yet, so there's nothing to stock."):format(spec and RN.SpecWords(spec) or "your spec"))
+        p.none:SetText("WoWSims has no raid consumables for your spec yet.")
         p.none:Show()
         card:SetHeight(96)
         return 96
@@ -400,8 +400,9 @@ function ns.EndgameNightPaint(card, p, room)
     p.intro:SetShown(below)
     if below then
         At(p.intro)
-        p.intro:SetText(("What %s take to a raid. Most of it keeps: stock up as you go."):format(
-            setName and "WoWSims' sims" or ("WoWSims' sims for " .. RN.SpecWords(spec))))
+        local who = RN.SpecWords(spec)
+        p.intro:SetText((who ~= "your spec" and ("What %s take to a raid, from WoWSims."):format(who) or "What a raid takes, from WoWSims.")
+            .. " Most of it keeps, so stock up as you go.")
         y = y + 40
     end
     -- Simple or Max DPS.
@@ -551,8 +552,8 @@ function ns.EndgameNightPaint(card, p, room)
     y = y + 28
     p.switchNote:SetText(pretend and "Pretending to be 60: the shopping list is left as it is."
         or not can and "The shopping list is switched off in Settings."
-        or on and "What's short is on the list now, and what a raid uses comes back on it."
-        or "When it's on, what's short goes on the list and comes back as you use it.")
+        or on and "What you're short of is on your shopping list. What a raid uses goes back on it."
+        or "Turn it on to keep what you're short of on your shopping list.")
     At(p.switchNote)
     y = y + 36 + 16
     card:SetHeight(y)

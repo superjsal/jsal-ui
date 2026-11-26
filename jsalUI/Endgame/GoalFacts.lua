@@ -1,7 +1,7 @@
 -- The Endgame page's goal at 60, below level 60, worked out from the Gear plan's own reading of your set
 -- (GearGoal.Summary, the one YOUR SET and Home at 60 read) and its sources (GearGoal.From): the pieces you
--- don't wear yet, each with the level it needs; where they come from, by kind; the one sentence on how far
--- the first one is; how many open at each level from yours to 60; and the next few, each with where it's got.
+-- don't wear yet, each with the level it needs; the one sentence on how far the first one is; how many open
+-- at each level from yours to 60; and the next few, each with where it's got. Only what the card draws.
 local _, ns = ...
 local Compat = ns.Compat
 
@@ -32,7 +32,7 @@ end
 
 -- A vendor's name, from its place ("Creeg Bothunk · The Barrens"). Wowhead names no vendor for some
 -- pieces: the city it's sold in ("A vendor in Ironforge"), else said so, never a bare "A vendor".
-Facts.NO_VENDOR = "A vendor, where isn't known"
+Facts.NO_VENDOR = "A vendor, place not known"
 local function VendorOf(place, e)
     local named = (place or ""):match("^(.-) · ") or (place ~= "" and place)
     if named then return named end
@@ -40,17 +40,11 @@ local function VendorOf(place, e)
     return city and ("A vendor in " .. city) or Facts.NO_VENDOR
 end
 
--- A piece's level as the card's lists show it: the level, "any" for one that needs none, "not known"
--- for one no source gives a level for.
-function Facts.LevelText(p)
-    if p.unknown then return "not known" end
-    return p.req > 0 and tostring(p.req) or "any"
-end
-
--- A vendor's line: the highest level its pieces need, of those whose level is known.
-function Facts.VendorLevel(v)
-    if v.level > 0 then return ("at %d"):format(v.level) end
-    return v.unknown and "level not known" or "any level"
+-- A piece's level as its row on the card says it: "level 58", "any level" for one that needs none, "level not
+-- known" for one no source gives a level for.
+function Facts.LevelWords(p)
+    if p.unknown then return "level not known" end
+    return p.req > 0 and ("level %d"):format(p.req) or "any level"
 end
 
 local function ByLevel(a, b)
@@ -59,17 +53,14 @@ local function ByLevel(a, b)
 end
 
 -- The goal from a summary: { name, own, of, at, empty, chosen, open (slots with no piece chosen),
--- pieces = { { id, e, req, quality, label, from, how } },
--- dungeons = { { name, level, dungeon, pieces } }, quests, crafted, vendors = { { name, level, pieces } },
--- elsewhere, unknown }. A piece with no known level (GearData's `nolevel`, or one it doesn't have) is
--- `unknown`: it stands at 60 on the road and is never one that can be had now.
+-- pieces = { { id, e, req, quality, label, from, how } } }, lowest level first (`how` is the extra line on a
+-- piece's tooltip). A piece with no known level (GearData's `nolevel`, or one it doesn't have) is `unknown`:
+-- it counts at 60 on the line and is never one that can be had now.
 function Facts.Read(s)
     local Goal = ns.GearGoal
     local chosen = s.chosen or s.of or 0
     local out = { name = s.name, own = s.own, of = s.of or 0, at = s.at or 0, empty = s.empty, pieces = {},
-                  chosen = chosen, open = math.max(0, (s.of or 0) - chosen),
-                  dungeons = {}, quests = {}, crafted = {}, vendors = {}, elsewhere = {}, unknown = {} }
-    local dungeons, vendors = {}, {}
+                  chosen = chosen, open = math.max(0, (s.of or 0) - chosen) }
     for _, row in ipairs(s.rows or {}) do
         local e = row.goal and row.goal.e
         if e and e.id then
@@ -80,50 +71,18 @@ function Facts.Read(s)
             out.pieces[#out.pieces + 1] = p
             local place = e.place or ""
             if from.kind == "run" then
-                -- The first place it drops; a dungeon's level is the one it's tuned to.
-                local run = from.runs[1]
-                local d = dungeons[run.name]
-                if not d then
-                    d = { name = run.name, level = run.dungeon and run.dungeon.level, dungeon = run.dungeon, pieces = {} }
-                    dungeons[run.name] = d
-                    out.dungeons[#out.dungeons + 1] = d
-                end
-                p.how = run.boss
-                d.pieces[#d.pieces + 1] = p
+                local run = from.runs and from.runs[1]
+                p.how = run and run.boss
             elseif from.kind == "crafted" then
                 p.how = (from.craft and from.craft ~= "") and from.craft or "Crafted"
-                out.crafted[#out.crafted + 1] = p
             elseif from.kind == "quest" then
                 p.how = place ~= "" and place or "a quest"
-                out.quests[#out.quests + 1] = p
-            elseif from.kind == "vendor" then
-                local name = VendorOf(place, e)
-                local v = vendors[name]
-                if not v then
-                    v = { name = name, place = place, level = 0, pieces = {} }
-                    vendors[name] = v
-                    out.vendors[#out.vendors + 1] = v
-                end
-                if p.unknown then v.unknown = true else v.level = math.max(v.level, p.req) end
-                v.pieces[#v.pieces + 1] = p
             elseif (from.kind == "zone" and place ~= "") or from.kind == "pvp" then
                 p.how = from.text
-                out.elsewhere[#out.elsewhere + 1] = p
-            else
-                -- A drop with no place, or no source at all: said as such, never guessed.
-                out.unknown[#out.unknown + 1] = p
             end
         end
     end
     table.sort(out.pieces, ByLevel)
-    for _, list in ipairs({ out.quests, out.crafted, out.elsewhere, out.unknown }) do table.sort(list, ByLevel) end
-    for _, group in ipairs(out.dungeons) do table.sort(group.pieces, ByLevel) end
-    for _, group in ipairs(out.vendors) do table.sort(group.pieces, ByLevel) end
-    table.sort(out.dungeons, function(a, b)
-        if (a.level or 99) ~= (b.level or 99) then return (a.level or 99) < (b.level or 99) end
-        return a.name < b.name
-    end)
-    table.sort(out.vendors, function(a, b) return a.name < b.name end)
     return out
 end
 
@@ -141,9 +100,9 @@ local function Named(id)
     return ns.EndgameItemName(id) or "a piece"
 end
 
--- How far the first piece is, in one sentence, from what can be had now: "The first is 8 levels away:
--- Mark of Fordring at 52. Most open from 56 to 60." `link(id, name)` writes a piece's name (in its
--- colour on the card).
+-- How far the first piece is, in one sentence, from what can be had now: "Your first piece: Mark of
+-- Fordring at 52, 8 levels away. Most come at levels 56 to 60." `link(id, name)` writes a piece's name (in
+-- its colour on the card).
 function Facts.Sentence(g, level, link)
     link = link or function(_, name) return name end
     if g.empty then return "Your set has no pieces yet: choose them in the Gear plan." end
@@ -173,9 +132,9 @@ function Facts.SentenceOf(g, pieces, level, link)
     local function Most(list)
         if #list == 0 then return nil end
         local low, high = list[math.max(1, math.floor(#list / 4) + 1)].req, list[#list].req
-        if #list == 1 then return ("It opens at %d."):format(high) end
-        if low == high then return ("%s open at %d."):format(#list == known and "All" or "The rest", high) end
-        return ("%s open from %d to %d."):format(#list == known and "Most" or "The rest", low, high)
+        if #list == 1 then return ("It comes at %d."):format(high) end
+        if low == high then return ("%s come at %d."):format(#list == known and "All" or "The rest", high) end
+        return ("%s come at levels %d to %d."):format(#list == known and "Most" or "The rest", low, high)
     end
     local function Unknown(words)
         if #unknown == 0 then return words end
@@ -193,18 +152,18 @@ function Facts.SentenceOf(g, pieces, level, link)
     if #now == 0 then
         local first = later[1]
         local away = first.req - level
-        local words = ("The first is %d level%s away: %s at %d."):format(away, away == 1 and "" or "s", link(first.id, Named(first.id)), first.req)
+        local words = ("Your first piece: %s at %d, %d level%s away."):format(link(first.id, Named(first.id)), first.req, away, away == 1 and "" or "s")
         local rest = {}
         for i = 2, #later do rest[#rest + 1] = later[i] end
         local most = Most(#rest > 0 and later or {})
         return Unknown(most and (words .. " " .. most) or words)
     end
     if #later == 0 then
-        return Unknown(#now == 1 and ("%s can be had now."):format(link(now[1].id, Named(now[1].id)))
-            or ("All %d can be had now, starting with %s."):format(#now, link(now[1].id, Named(now[1].id))))
+        return Unknown(#now == 1 and ("You can get %s now."):format(link(now[1].id, Named(now[1].id)))
+            or ("You can get all %d now, starting with %s."):format(#now, link(now[1].id, Named(now[1].id))))
     end
-    local lead = #now == 1 and ("%s can be had now."):format(link(now[1].id, Named(now[1].id)))
-        or ("%d can be had now, %s first."):format(#now, link(now[1].id, Named(now[1].id)))
+    local lead = #now == 1 and ("You can get %s now."):format(link(now[1].id, Named(now[1].id)))
+        or ("You can get %d now, starting with %s."):format(#now, link(now[1].id, Named(now[1].id)))
     return Unknown(lead .. " " .. Most(later))
 end
 

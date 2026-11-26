@@ -336,7 +336,7 @@ function ns.EndgameGoal(parent, width)
             r:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, -y)
             r.item, r.how, r.piece = p.id, p.how, p
             r.pic:Item(p.id, p.quality, p)
-            r.level:SetText(p.unknown and "level not known" or (p.req > 0 and ("level %d"):format(p.req) or "any level"))
+            r.level:SetText(F.LevelWords(p))
             local room = inner - 36 - Style.Wide(r.level, 90) - 12
             r.name:SetWidth(room)
             r.name:SetText(Hex(p.quality) .. (ns.EndgameItemName(p.id) or "...") .. "|r")
