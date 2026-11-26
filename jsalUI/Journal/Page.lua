@@ -707,7 +707,7 @@ Window.Page("journal", function(page)
     -- level, four numbers, your road (a stretch a zone, a dot a level, the
     -- highlights under it; at 60 it goes on as SINCE 60, a dot a night), your
     -- most used moves, and six small counts.
-    local M = { ICONS = "Interface\\Icons\\", HERO_H = 112, PANEL_Y = 146, GAP = 4, HEAD_END = 84, LIGHT_H = 58, PIC_H = 40, PIC_W = Road.PIC_W, ROW_H = 66, STEM_UP = 34, STEM_DOWN = 36, TIE_UP = 24, TIE_DOWN = 28,
+    local M = { ICONS = "Interface\\Icons\\", HERO_H = 112, PANEL_Y = 146, GAP = 4, HEAD_END = 84, LIGHT_H = 58, PIC_H = 32, PIC_W = Road.PIC_W, ROW_H = 66, STEM_UP = 34, STEM_DOWN = 36, TIE_UP = 24, TIE_DOWN = 28,
                 panels = {}, stops = {}, lights = {}, signs = {}, nums = {}, counts = {}, chips = {}, artCache = {},
                 CIRCLE = "Interface\\AddOns\\jsalUI\\Media\\Round\\circle" }
     M.PANEL_H = height - 52 - M.PANEL_Y - 170
