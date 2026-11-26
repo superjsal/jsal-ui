@@ -182,6 +182,10 @@ local function SourceFilter(list, listW, top, Repaint)
 end
 
 local MUTED = "|cff9a9688"
+-- A slot's line where every better piece asks what you don't have, by what they lack
+-- (Gear.OnlyOutOfReachBetter).
+local LACKS = { standing = "Better needs a standing", rank = "Better needs a PvP rank",
+                both = "Better needs a standing or rank" }
 -- On a slot's line, from the left: what you wear's picture, a small arrow, the upgrade's picture
 -- and its name; what it adds stands in a column that ends this far from the right, a quiet ›
 -- after it.
@@ -360,6 +364,8 @@ local function PaintNearLines(lines, slotRows, plans, chosen, P)
             r.box:SetShown(up and true or false)
             r.name:ClearAllPoints()
             r.name:SetPoint("LEFT", up and UP_NAME_X or (WORN_X + 36), 0)
+            -- The name's room: up to the column of what it adds.
+            local room = P.LEFT_W - LINE_GAIN_R - LINE_GAIN_W - 10 - (up and UP_NAME_X or (WORN_X + 36))
             if up then
                 local name, _, quality, texture = ItemInfo(top.id)
                 r.box.icon:SetTexture(texture or Compat.ItemIcon(top.id))
@@ -371,13 +377,18 @@ local function PaintNearLines(lines, slotRows, plans, chosen, P)
             else
                 -- A level 60's every better piece is one only raids drop (Gear.Top leaves those out):
                 -- it says so, not that nothing is better.
+                -- So does a slot whose every better piece asks a standing or a PvP rank you don't have, at
+                -- any level, where its words fit the line whole; else it reads "Nothing better yet".
                 local raidsOnly = Level() >= 60 and G.OnlyRaidsBetter(plan)
+                local lacks = plan.waiting == 0 and not raidsOnly and G.OnlyOutOfReachBetter
+                    and LACKS[G.OnlyOutOfReachBetter(plan) or ""]
                 r.name:SetText(MUTED .. (plan.waiting > 0 and "Checking..."
-                    or raidsOnly and "Better only in raids" or "Nothing better yet") .. "|r")
+                    or raidsOnly and "Better only in raids" or lacks or "Nothing better yet") .. "|r")
+                r.name:SetWidth(0)
+                if lacks and Style.Wide(r.name, #lacks * 6.5) > room then r.name:SetText(MUTED .. "Nothing better yet|r") end
             end
             -- The name as wide as it's written, up to the column of what it adds.
             r.name:SetWidth(0)
-            local room = P.LEFT_W - LINE_GAIN_R - LINE_GAIN_W - 10 - (up and UP_NAME_X or (WORN_X + 36))
             r.name:SetWidth(math.min(Style.Wide(r.name, 200), room))
             -- Its source between the name and what it adds; the name keeps its room, and the
             -- source gives way whole: to its kind, else nothing.
