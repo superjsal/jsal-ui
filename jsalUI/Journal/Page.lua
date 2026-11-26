@@ -731,8 +731,7 @@ Window.Page("journal", function(page)
         p = CreateFrame("Frame", nil, M.road)
         if p.SetClipsChildren then p:SetClipsChildren(true) end
         Style.Fill(p, "well")
-        p.art = CreateFrame("Frame", nil, p)
-        p.art:SetAllPoints()
+        -- The map's tiles and the wash are the stretch's own textures, at the back, so every word draws over them.
         p.tiles = {}
         -- A picture is the stretch's own (under its words, not over them like the map's frame), cut to its size.
         p.pic = p:CreateTexture(nil, "BACKGROUND", nil, 1)
@@ -757,7 +756,7 @@ Window.Page("journal", function(page)
         end
         p.band:Hide()
         p.fade:Hide()
-        p.wash = p.art:CreateTexture(nil, "ARTWORK")
+        p.wash = p:CreateTexture(nil, "BACKGROUND", nil, 2)
         p.wash:SetAllPoints()
         p.name = Style.Text(p, 13, "text", nil, true)
         p.name:SetPoint("TOPLEFT", 14, -16)
@@ -831,7 +830,7 @@ Window.Page("journal", function(page)
             for k, file in ipairs(art.tex) do
                 local t = p.tiles[k]
                 if not t then
-                    t = p.art:CreateTexture(nil, "BACKGROUND")
+                    t = p:CreateTexture(nil, "BACKGROUND", nil, 1)
                     p.tiles[k] = t
                 end
                 local col, row = (k - 1) % cols, math.floor((k - 1) / cols)

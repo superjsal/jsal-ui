@@ -1,7 +1,7 @@
 """Builds jsalUI/Media/Zones/*.jpg: the pictures behind the stretches of the Journal's road.
 
 They are teebling's zone wallpapers (barrens.chat/viewtopic.php?f=5&t=902, 28 Dec 2018), free for
-non-commercial use with credit and a link to barrens.chat: the credit is on the road under the stretches,
+non-commercial use with credit and a link to barrens.chat: the credit is on the road's heading line,
 in README.md and in THIRD-PARTY-NOTICES.md. Each is 2560 by 1080 there.
 
 A stretch is 164 to about 680 wide and about 410 tall at the largest window, so each picture is cut to 2 by 1 from
