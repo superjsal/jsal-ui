@@ -1370,7 +1370,7 @@ function Panel:OnEnable()
     local events = CreateFrame("Frame")
     events:RegisterEvent("ADDON_LOADED")
     for _, event in ipairs({ "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED", "SKILL_LINES_CHANGED",
-                             "BAG_UPDATE_DELAYED", "ITEM_DATA_LOAD_RESULT", "NEW_RECIPE_LEARNED" }) do
+                             "BAG_UPDATE_DELAYED", "ITEM_DATA_LOAD_RESULT", "GET_ITEM_INFO_RECEIVED", "NEW_RECIPE_LEARNED" }) do
         pcall(events.RegisterEvent, events, event)
     end
     -- A burst of updates (crafting, item names arriving) repaints once. On

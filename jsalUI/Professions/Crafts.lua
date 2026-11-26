@@ -434,13 +434,35 @@ function C.PaintTabs()
     PaintBar(C.tabBar)
 end
 
+-- A name the game hadn't loaded leaves "..." where it's drawn: the game says when it has it, by either
+-- of its two item events, and what is on screen is drawn again once for a burst of them. Heard only
+-- until the next one comes (the paint that follows listens again if a name is still missing).
+local ITEM_EVENTS = { "GET_ITEM_INFO_RECEIVED", "ITEM_DATA_LOAD_RESULT" }
+local itemEars, itemQueued
+function C.Listen()
+    if not itemEars then
+        itemEars = CreateFrame("Frame")
+        itemEars:SetScript("OnEvent", Guard(function()
+            if itemQueued then return end
+            itemQueued = true
+            Compat.After(0.5, function()
+                itemQueued = false
+                itemEars:UnregisterAllEvents()
+                xpcall(C.Repaint, ns.Report)
+            end)
+        end))
+    end
+    for _, event in ipairs(ITEM_EVENTS) do pcall(itemEars.RegisterEvent, itemEars, event) end
+end
+
 -- A name the game hadn't loaded leaves "..." on a row: look again in a
--- moment, a few times at most.
+-- moment, a few times at most (the item events above are what mostly brings it).
 function C.Later(waiting)
     if not waiting then
         C.tries = 0
         return
     end
+    C.Listen()
     C.tries = (C.tries or 0) + 1
     if C.tries > 5 or C.queued then return end
     C.queued = true

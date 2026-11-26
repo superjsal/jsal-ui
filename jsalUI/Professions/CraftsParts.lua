@@ -631,6 +631,7 @@ local function Done(list, order, words, name, state, action)
     local called = ns.Orders.Name(order)
     if not called then
         called = (Compat.SpellInfo(order.spell))
+        C.Listen()
         local key = order.id or order.spell
         if key and not doneAsked[key] then
             doneAsked[key] = true

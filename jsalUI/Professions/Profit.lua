@@ -432,6 +432,7 @@ function CraftProfit:OnEnable()
         for _, event in ipairs(ns.ItemPrices.EVENTS) do pcall(events.RegisterEvent, events, event) end
     end
     pcall(events.RegisterEvent, events, "GET_ITEM_INFO_RECEIVED")
+    pcall(events.RegisterEvent, events, "ITEM_DATA_LOAD_RESULT")
     events:RegisterEvent("AUCTION_HOUSE_SHOW")
     events:RegisterEvent("AUCTION_HOUSE_CLOSED")
     local naming = false
@@ -442,7 +443,7 @@ function CraftProfit:OnEnable()
             CraftProfit.atAuction = event == "AUCTION_HOUSE_SHOW"
             CraftProfit.changes = (CraftProfit.changes or 0) + 1
             if not CraftProfit.atAuction then CraftProfit.WarmSoon(3) end
-        elseif event == "GET_ITEM_INFO_RECEIVED" then
+        elseif event == "GET_ITEM_INFO_RECEIVED" or event == "ITEM_DATA_LOAD_RESULT" then
             -- A name or quality comes a moment after it's first asked for:
             -- paint once for a burst of them.
             if not naming and ns.Window.IsOpen("craftprofit") then

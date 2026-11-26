@@ -342,8 +342,9 @@ function BagButton:OnEnable()
     events:RegisterEvent("BAG_UPDATE_DELAYED")
     events:RegisterEvent("PLAYER_ENTERING_WORLD")
     events:RegisterEvent("GET_ITEM_INFO_RECEIVED")
+    pcall(events.RegisterEvent, events, "ITEM_DATA_LOAD_RESULT")
     events:SetScript("OnEvent", ns.Safe(self, function(_, event)
-        if event ~= "GET_ITEM_INFO_RECEIVED" then PaintTile() end
+        if event ~= "GET_ITEM_INFO_RECEIVED" and event ~= "ITEM_DATA_LOAD_RESULT" then PaintTile() end
         PaintPanel()
     end))
     PaintTile()
