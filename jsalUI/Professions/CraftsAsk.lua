@@ -239,6 +239,7 @@ local function PaintAsk()
     -- second later, five times at most for one pick. It stayed "..." until something else
     -- repainted the card, so a second thing looked up showed its materials cut off.
     if a.spell ~= C.askTriesFor then C.askTriesFor, C.askTries = a.spell, 0 end
+    if unnamed then C.Listen() end
     if unnamed and (C.askTries or 0) < 5 then
         C.askTries = (C.askTries or 0) + 1
         Compat.After(1, function() if C.ask.spell == a.spell and card:IsVisible() then PaintAsk() end end)

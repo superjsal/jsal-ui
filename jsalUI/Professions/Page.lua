@@ -1105,7 +1105,7 @@ Window.Page("professions", function(page)
         if page:IsVisible() then TimedPaint() end
     end)
     local events = CreateFrame("Frame")
-    for _, event in ipairs({ "SKILL_LINES_CHANGED", "BAG_UPDATE_DELAYED", "ITEM_DATA_LOAD_RESULT" }) do
+    for _, event in ipairs({ "SKILL_LINES_CHANGED", "BAG_UPDATE_DELAYED", "ITEM_DATA_LOAD_RESULT", "GET_ITEM_INFO_RECEIVED" }) do
         pcall(events.RegisterEvent, events, event)
     end
     local queued = false
