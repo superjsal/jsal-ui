@@ -2,15 +2,18 @@
 -- pre-raid set stands, the next run, your build for 60), RAID NIGHT (WoWSims' consumables for your
 -- spec, what's short and what it costs), and RAIDS over COOLDOWNS (every character's); the left
 -- column has room under YOUR SET for more cards. Below 60 the goal leads: YOUR GOAL AT 60 two columns
--- wide, RAID NIGHT folded to a line under it (Show opens the card), and BUILD FOR 60 over COOLDOWNS at
--- the right; no raids. Everything sits in one scrolling area, for an opened RAID NIGHT below 60. Drawn
--- only while it's open: bags are read again after they change, while the page shows.
+-- wide, RAID NIGHT folded to a line under it from level 55 (Show opens the card), and BUILD FOR 60 at the
+-- right, over COOLDOWNS once a character of yours has one; no raids. Everything sits in one scrolling area,
+-- for an opened RAID NIGHT below 60. Drawn only while it's open: bags are read again after they change, and
+-- the page drawn again on a level-up, while the page shows.
 local _, ns = ...
 -- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
 local Guard = ns.Guard or function(fn) return fn end
 local Style, Window = ns.Style, ns.Window
 
 local GAP = 16
+-- Below this level RAID NIGHT isn't drawn: a night's consumables are for raids, and from 55 there's time to stock.
+local NIGHT_FROM = 55
 
 Window.Page("endgame", function(page)
     local width, height = Window.fullWidth, Window.contentHeight
@@ -74,17 +77,17 @@ Window.Page("endgame", function(page)
         local y = goal.Paint(level) + GAP
         ns.RaidNight.Sync()
         local _, nightList = ns.RaidNight.Spec()
-        -- One RAID NIGHT: folded, the line with Show; opened, the card in the line's place, with Hide.
-        local open = ns.RaidNight.Saved().open == true and nightList ~= nil
-        fold:SetShown(not open)
+        -- One RAID NIGHT, from NIGHT_FROM: folded, the line with Show; opened, the card in the line's place, with Hide.
+        local shown = level >= NIGHT_FROM
+        local open = shown and ns.RaidNight.Saved().open == true and nightList ~= nil
+        fold:SetShown(shown and not open)
         night:SetShown(open)
         if open then
             At(night, 0, y)
             y = y + ns.EndgameNightPaint(night, parts, 10000) + GAP
-        else
+        elseif shown then
             At(fold, 0, y)
-            fold.Paint()
-            y = y + fold:GetHeight() + GAP
+            y = y + fold.Paint() + GAP
         end
         At(build, 2 * (colW + GAP), 0)
         local right = build.Paint(level) + GAP
@@ -92,22 +95,26 @@ Window.Page("endgame", function(page)
         return math.max(y - GAP, right)
     end
 
+    -- The level a level-up gave, for while the game still answers the old one.
+    local reached = 0
     Paint = function()
         for id in pairs(ns.EndgameMissing) do ns.EndgameMissing[id] = nil end
-        local level = ns.Pretend and ns.Pretend.Level() or UnitLevel("player") or 1
+        local level = math.max(ns.Pretend and ns.Pretend.Level() or UnitLevel("player") or 1, reached)
         local tall = level >= 60 and AtSixty() or BeforeSixty(level)
         area:SetHeight(math.max(1, tall))
     end
     page.Refresh = function() xpcall(Paint, ns.Report) end
 
-    -- Bags read again a moment after they change, while the page shows; and an item whose name the page
-    -- drew without (the game hadn't loaded it yet, as after a restart) draws it again when it comes in.
-    -- Once for a batch.
+    -- Bags read again a moment after they change, while the page shows; an item whose name the page drew
+    -- without (the game hadn't loaded it yet, as after a restart) draws it again when it comes in; and a
+    -- level-up draws it again, as the goal's sentence and line, RAID NIGHT from 55 and the whole page at 60
+    -- go by your level. Once for a batch.
     local ITEM_IN = { GET_ITEM_INFO_RECEIVED = true, ITEM_DATA_LOAD_RESULT = true }
     local events = CreateFrame("Frame")
     local waiting = false
     events:SetScript("OnEvent", Guard(function(_, event, item)
         item = ns.Compat.Plains(item)
+        if event == "PLAYER_LEVEL_UP" then reached = tonumber(item) or reached end
         if ITEM_IN[event] and not (item and ns.EndgameMissing[item]) then return end
         if waiting then return end
         waiting = true
@@ -117,7 +124,7 @@ Window.Page("endgame", function(page)
         end)
     end))
     local function Listen()
-        for _, event in ipairs({ "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED", "ITEM_DATA_LOAD_RESULT" }) do
+        for _, event in ipairs({ "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED", "ITEM_DATA_LOAD_RESULT", "PLAYER_LEVEL_UP" }) do
             pcall(events.RegisterEvent, events, event)
         end
     end

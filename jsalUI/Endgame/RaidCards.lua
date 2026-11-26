@@ -261,8 +261,9 @@ function ns.RaidCards(parent, width)
         return blocks, notes, ready, #cds
     end
 
-    -- `noRaids`: COOLDOWNS alone, at the top (below level 60, where raids aren't for you yet). Returns where
-    -- the column ends.
+    -- `noRaids`: COOLDOWNS alone, at the top (below level 60, where raids aren't for you yet), and only once a
+    -- character of yours has a long cooldown: the card saying none has one yet isn't drawn. Returns where the
+    -- column ends.
     function column.Paint(list, x, top, room, noRaids)
         local now = Compat.ServerTime()
         local raidsH = -R.GAP
@@ -279,6 +280,8 @@ function ns.RaidCards(parent, width)
         end
 
         local cdBlocks, cdNotes, ready, count = CooldownBlocks(list, now)
+        cdsCard:SetShown(count > 0 or not noRaids)
+        if count == 0 and noRaids then return top - R.GAP end
         cdsCard.note:SetText(ready > 0 and ("%d ready"):format(ready) or "")
         cdsCard.note:SetTextColor(Style.Color("gold"))
         cdsCard.foot:SetShown(count > 0)
