@@ -186,7 +186,7 @@ local Look
 local function WaitForItems()
     if not waiter then
         waiter = CreateFrame("Frame")
-        waiter:SetScript("OnEvent", ns.Safe(RewardStar, function(self, _, itemID)
+        waiter:SetScript("OnEvent", ns.Safe(RewardStar, function(self, _, itemID, ok)
             itemID = Compat.Plain(itemID)
             -- Some other item arriving (a bag's, the gear plan's, another addon's) isn't a
             -- reward's: it's waited through. Each one used up a look, and eight of them in a
@@ -194,7 +194,7 @@ local function WaitForItems()
             if itemID and not awaited[itemID] then return end
             self:UnregisterAllEvents()
             -- The gear plan keeps an item it asked for marked as loading; this one is in.
-            if itemID then Gear.Arrived(itemID) end
+            if itemID then Gear.Arrived(itemID, Compat.Plain(ok)) end
             local rewards = QuestInfoFrame and QuestInfoFrame.rewardsFrame
             if rewards and rewards:IsVisible() then Look() end
         end))
