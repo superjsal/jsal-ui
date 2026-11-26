@@ -3,7 +3,11 @@
 -- road down the panel: a stop each, with a round sign at the skill it
 -- reaches, a gold stop where the next rank is trained, and the rank's cap at
 -- its end. Under it, a line of how much the road still needs (the list is in
--- its tooltip) and the way to put it all on the shopping list.
+-- its tooltip) and the way to put it all on the shopping list. The road is the
+-- one the Professions page shows: the cheapest, or Most profit where the page's
+-- switch is on it, and its heading says which. Where it forks, the ways are a
+-- short list at the fork, a click the pick, the same pick as the page's; under
+-- the road one line, what its materials come to.
 local _, ns = ...
 -- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
 local Guard = ns.Guard or function(fn) return fn end
@@ -22,6 +26,8 @@ local TAB_H = 26
 -- How many steps the road shows after the one in hand, and how many
 -- materials the line under it lists when pointed at.
 local MAX_STEPS, MAX_ITEMS = 6, 12
+-- A fork's way, a row in the list at the fork; the line over the list and the one under it.
+local WAY_H, WAY_GAP, WAYS_LINE = 40, 6, 22
 -- The profession window, newer and older.
 local TARGETS = {
     function() return ProfessionsFrame end,
@@ -132,6 +138,16 @@ local function Build()
     panel.note = Style.Text(panel, 12, "muted")
     panel.note:SetWidth(WIDTH - PAD * 2)
     panel.note:SetJustifyH("LEFT")
+    -- A fork's list: the line over its ways and, while none is taken, the one under them.
+    panel.waysHead = Style.Text(panel, 12, "muted")
+    panel.waysHead:SetText("Choose your way:")
+    panel.waysFoot = Style.Text(panel, 12, "muted")
+    panel.waysFoot:SetText("The road goes on once you choose your way.")
+    -- What the road's materials come to, to the cap or to the fork it waits at, in one line under it.
+    panel.mats = Style.Text(panel, 12, "muted")
+    panel.mats:SetWidth(WIDTH - PAD * 2)
+    panel.mats:SetJustifyH("LEFT")
+    panel.mats:SetWordWrap(false)
     -- The road itself: a band down the left, behind the stops' signs, with
     -- nothing down its middle, as on the other roads; how many steps aren't
     -- shown; and the rank's cap, ringed in gold, at its end.
@@ -402,6 +418,77 @@ local function Place(region, y, x)
     region:ClearAllPoints()
     region:SetPoint("TOPLEFT", panel, "TOPLEFT", x or PAD, -y)
     region:Show()
+end
+
+-- A fork's way, a row in the list at the fork: its name and about what it comes to, and under them the standing
+-- it asks (Road.WayWords, as the page's pill says them), red where yours is short. The way taken is on the dim
+-- gold fill with a gold edge, its name gold, as a "tab" button that's chosen; pointed at, who sells its pattern; a
+-- click takes it (Professions.PickWay, the same pick as the page's).
+local WAY_X = PAD + SIGN + 12
+local function WayRow(i)
+    panel.ways = panel.ways or {}
+    if panel.ways[i] then return panel.ways[i] end
+    local r = CreateFrame("Button", nil, panel)
+    r:SetSize(WIDTH - PAD - WAY_X, WAY_H)
+    r:SetFrameLevel((panel:GetFrameLevel() or 0) + 3)
+    r.box = Style.Box(r, 6, "well", "cardLine")
+    r.name = Style.Text(r, 12, "text", nil, true)
+    r.name:SetPoint("TOPLEFT", 12, -6)
+    r.name:SetJustifyH("LEFT")
+    r.name:SetWordWrap(false)
+    r.price = Style.Text(r, 12, "secondary")
+    r.price:SetPoint("TOPRIGHT", -12, -6)
+    r.price:SetJustifyH("RIGHT")
+    r.name:SetPoint("RIGHT", r.price, "LEFT", -8, 0)
+    r.need = Style.Text(r, 11, "muted")
+    r.need:SetPoint("TOPLEFT", 12, -23)
+    r:SetScript("OnEnter", Guard(function(self)
+        if not self.taken then self.name:SetTextColor(Style.Color("gold")) end
+        if not self.tip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(self.wayName or "", Style.Color("text"))
+        GameTooltip:AddLine(self.tip, Style.Color("muted"))
+        GameTooltip:Show()
+    end))
+    r:SetScript("OnLeave", Guard(function(self)
+        self.name:SetTextColor(Style.Color(self.taken and "gold" or "text"))
+        GameTooltip:Hide()
+    end))
+    r:SetScript("OnClick", Guard(function(self)
+        if self.pick then self.pick() end
+    end))
+    panel.ways[i] = r
+    return r
+end
+
+-- The list at a fork, `y` down the panel: "Choose your way:", a row a way, and while none is taken, "The road goes
+-- on once you choose your way." Gives how tall it was.
+local function PaintWays(line, fork, taken, y)
+    local top = y
+    Place(panel.waysHead, y + 4, WAY_X)
+    y = y + WAYS_LINE
+    for i, way in ipairs(fork.ways) do
+        local r = WayRow(i)
+        local words = Road.WayWords(way)
+        r.wayName, r.tip, r.taken = words.name, words.tip, i == taken
+        r.name:SetText(words.name)
+        r.name:SetTextColor(Style.Color(r.taken and "gold" or "text"))
+        r.price:SetText(words.price)
+        r.need:SetText(words.need)
+        r.need:SetTextColor(Style.Color(words.short and "red" or "muted"))
+        r.box:Paint(r.taken and "needFill" or "well", r.taken and "gold" or "cardLine")
+        r.pick = not r.taken and function() Professions.PickWay(line, fork.key, way.id) end or nil
+        Place(r, y, WAY_X)
+        y = y + WAY_H + WAY_GAP
+    end
+    for i = #fork.ways + 1, #(panel.ways or {}) do panel.ways[i]:Hide() end
+    if not taken then
+        Place(panel.waysFoot, y, WAY_X)
+        y = y + WAYS_LINE
+    else
+        panel.waysFoot:Hide()
+    end
+    return y - top + 4
 end
 
 local function PlaceRight(region, y)
@@ -742,19 +829,27 @@ function Paint()
     local prices = ns.ItemPrices
     -- It's the one road (Professions.OneRoad), the Professions page's: the cheapest way, and past a fork the way
     -- you picked there; until you pick one it stops at the fork (`waits`).
+    -- The way shown is the Professions page's switch's (Professions.Way): the cheapest, or Most profit; a gathering
+    -- profession has no crafts to sell, so no choice.
+    local way = not Professions.IsGathering(line) and Professions.Way(line) or nil
     local key = table.concat({ skill, cap, tostring(rankAt), #mind.saved, tostring(Professions.Priced and Professions.Priced()),
         prices and prices.seen or 0, prices and prices.scans or 0, tostring(prices and prices.useAuctionator), bags, tostring(Professions.Plan), tostring(Professions.OneRoad),
-            tostring(Compat.Faction()), Professions.PickKey(line) }, ";")
+            tostring(Compat.Faction()), Professions.RoadKey(line) }, ";")
     local kept = plans[line]
     local one
     if kept and kept.key == key then
         one = kept.one
     else
-        one = Professions.OneRoad(line, skill, cap, function(spell) return known[spell] end, rankAt)
+        one = Professions.OneRoad(line, skill, cap, function(spell) return known[spell] end, rankAt,
+            { profit = way == "profit", copies = Professions.Copies() })
         plans[line] = { key = key, one = one }
     end
     local road, totals, stuck = one.steps, one.totals, one.stuck
     local forkAt = one.waits and one.fork.from or nil
+    local fork = one.fork
+    -- Where the fork's list goes among the steps: before the first step of the way taken (or, while none is, after
+    -- the road's last step, the fork); never before the step in hand's, which is the card.
+    local listAt = fork and math.max(2, #fork.before + 1) or nil
     -- Where the road ends short of the cap: stuck, or waiting at a fork.
     local endsShort = stuck or forkAt
 
@@ -853,11 +948,14 @@ function Paint()
 
         -- The steps after it, a stop each down the road, with the next
         -- rank's training where it falls among them.
-        local more = #road > 1 or (rankAt ~= nil and skill < rankAt)
+        local more = #road > 1 or (rankAt ~= nil and skill < rankAt) or fork ~= nil
         local from
+        local listed
         if more then
             y = y + 8
-            panel.thenHead:SetText(("YOUR ROAD TO %d"):format(cap))
+            -- The heading says which way is shown, where there's a choice: "YOUR CHEAPEST ROAD TO 75".
+            local wayWords = (way == "profit" and "MOST PROFITABLE ") or (way == "cheapest" and "CHEAPEST ") or ""
+            panel.thenHead:SetText(("YOUR %sROAD TO %d"):format(wayWords, cap))
             Place(panel.thenHead, y + 2)
             panel.thenHead.y = y + 2
             y = y + 26
@@ -879,6 +977,10 @@ function Paint()
             if i - 1 > MAX_STEPS then break end
             local step = road[i]
             if not ranked and rankAt and step.from >= rankAt then y = y + RankAt(y) end
+            if i == listAt then
+                y = y + PaintWays(line, fork, one.taken, y)
+                listed = true
+            end
             shown = i - 1
             local s = Step(shown)
             Road.PaintStop(s, step, Road.TrainerFor(line, step), skill)
@@ -897,6 +999,11 @@ function Paint()
         end
         -- A road that ends before the next rank opens still says when it does.
         if not ranked and rankAt and skill < rankAt and #road - 1 <= MAX_STEPS then y = y + RankAt(y) end
+        -- A road that waits at its fork ends with the list of its ways.
+        if fork and not listed and forkAt and #road - 1 <= MAX_STEPS then
+            y = y + PaintWays(line, fork, one.taken, y)
+            listed = true
+        end
 
         -- More steps than fit are counted; then the rank's cap, where the
         -- road reaches it, with how many crafts that is.
@@ -907,6 +1014,16 @@ function Paint()
             y = y + 34
         else
             panel.moreSteps:Hide()
+        end
+        -- Past the steps shown, a road that waits at its fork still shows its ways.
+        if fork and not listed and forkAt then
+            y = y + PaintWays(line, fork, one.taken, y)
+            listed = true
+        end
+        if not listed then
+            panel.waysHead:Hide()
+            panel.waysFoot:Hide()
+            for _, r in ipairs(panel.ways or {}) do r:Hide() end
         end
         local craftsLine = crafts > 0 and ("about %d %s%s"):format(crafts, unit, crafts == 1 and "" or "s") or ""
         if reached then
@@ -938,12 +1055,22 @@ function Paint()
             panel.band:Hide()
         end
 
-        -- A road that waits at a fork, stops short, or one that's done.
+        -- What the road's materials come to, to the cap or the fork it waits at: "Mats to 75: about 5g 92s".
+        local sale = one.sale
+        if sale and #road > 0 and not Professions.IsGathering(line) then
+            local missing = next(sale.missing or {}) ~= nil or (sale.unseen or 0) > 0
+            local words = Road.About(sale.spent)
+            panel.mats:SetText(("Mats to %d:  about |cff%s%s|r%s"):format(stuck or one.at or cap, Style.hex.text, words:sub(7),
+                missing and ", and some not priced yet" or ""))
+            Place(panel.mats, y + 6)
+            y = y + 26
+        else
+            panel.mats:Hide()
+        end
+
+        -- A road that stops short, or one that's done (one that waits at a fork says so under its ways).
         local note
-        if forkAt then
-            note = ("%sThe road forks at %d: choose your way on the Professions page."):format(
-                crafts > 0 and ("About %d %s%s to the fork. "):format(crafts, unit, crafts == 1 and "" or "s") or "", forkAt)
-        elseif stuck then
+        if stuck then
             note = ("Past %d, only patterns you'd have to find give skill."):format(stuck)
         elseif skill >= cap and not rankAt then
             note = "That's as far as it goes."
@@ -1012,9 +1139,10 @@ function Paint()
         panel.showAll:Hide()
     else
         for _, region in ipairs({ panel.roadHead, panel.roadNote, panel.thenHead, panel.thenNote, panel.note, panel.rule, panel.needLine,
-                                  panel.band, panel.moreSteps, panel.endSign, panel.endText }) do
+                                  panel.band, panel.moreSteps, panel.endSign, panel.endText, panel.waysHead, panel.waysFoot, panel.mats }) do
             region:Hide()
         end
+        for _, r in ipairs(panel.ways or {}) do r:Hide() end
         for _, key in ipairs({ "addRoad", "card" }) do
             if panel[key] then panel[key]:Hide() end
         end
@@ -1230,6 +1358,14 @@ function Panel.CraftEnded()
 end
 
 function Panel:OnEnable()
+    -- The Professions page's switch flipped, a way picked there or here, the number sold at auction typed: one
+    -- message, and an open panel draws the road again there and then. A closed one reads the choice when it opens.
+    if not self.hearing then
+        self.hearing = true
+        Professions.OnRoadChange(function()
+            if panel and panel:IsShown() then xpcall(Paint, ns.Report) end
+        end)
+    end
     local events = CreateFrame("Frame")
     events:RegisterEvent("ADDON_LOADED")
     for _, event in ipairs({ "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED", "SKILL_LINES_CHANGED",
