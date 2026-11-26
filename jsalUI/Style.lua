@@ -343,7 +343,7 @@ function Style.Pill(frame, radius, colorKey, layer, level, inset)
             local tall = frame:GetHeight()
             if type(tall) == "number" and tall > 0 then Lay(math.max(1, tall / 2 - (inset or 0))) end
         end
-        frame:HookScript("OnSizeChanged", Guard(Follow))
+        frame:HookScript("OnSizeChanged", Guard(Follow, "OnUpdate"))
         Follow()
     end
     function p:Paint(key, alpha)
@@ -1096,9 +1096,10 @@ function Style.Tabs(parent, items, onPick, width, small)
     return bar
 end
 
--- A list that scrolls with the mouse wheel. A thin bar at its right shows
--- where it is whenever there's more than fits, and follows by itself as the
--- list grows, shrinks or moves. Returns the scroll frame, to place, and the
+-- A list that scrolls with the mouse wheel, or by holding the mouse on its
+-- bar and dragging (a click on the bar's track jumps there). A thin bar at
+-- its right shows where it is whenever there's more than fits, and follows by
+-- itself as the list grows, shrinks or moves. Returns the scroll frame, to place, and the
 -- frame to put the rows in: `childWidth` wide (the list's own width when not
 -- given; narrower leaves the bar a gutter). The bar sits `barX` to the right
 -- of the list's edge, and a turn of the wheel moves the list `step` pixels.
@@ -1113,10 +1114,12 @@ function Style.Scroller(parent, width, height, childWidth, barX, step)
     bar:SetColorTexture(Style.Color("thumb"))
     bar:SetWidth(3)
     bar:Hide()
+    local grip   -- the strip to grab the bar by, made below
     function scroll:Place()
         local range, h = self:GetVerticalScrollRange() or 0, self:GetHeight()
         local show = range > 0.5 and self:IsVisible()
         bar:SetShown(show)
+        grip:SetShown(show)
         if not show then return end
         local size = math.max(24, h * h / (h + range))
         local at = math.max(0, math.min(1, (self:GetVerticalScroll() or 0) / range))
@@ -1124,6 +1127,58 @@ function Style.Scroller(parent, width, height, childWidth, barX, step)
         bar:ClearAllPoints()
         bar:SetPoint("TOPRIGHT", self, "TOPRIGHT", barX or 0, -(h - size) * at)
     end
+    -- A strip about 12 wide over the bar to grab it by; the bar itself stays 3.
+    grip = CreateFrame("Frame", nil, parent)
+    grip:SetWidth(12)
+    grip:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", (barX or 0) + 4.5, 0)
+    grip:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", (barX or 0) + 4.5, 0)
+    grip:SetFrameLevel((scroll:GetFrameLevel() or 1) + 20)
+    grip:EnableMouse(true)
+    grip:Hide()
+    scroll.grip = grip
+    local grab, over   -- where in the bar it was taken (nil: not dragging); the pointer is on it
+    local function Paint()
+        bar:SetColorTexture(Style.Color((grab or over) and "muted" or "thumb"))
+    end
+    -- How far down the list's top the pointer is, in the list's own units.
+    local function PointerDown()
+        local _, y = GetCursorPosition()
+        local top = scroll:GetTop()
+        if not (y and top) then return nil end
+        return top - y / (scroll:GetEffectiveScale() or 1)
+    end
+    -- Move the list so the bar sits with the pointer, `grab` down from its top.
+    local function Follow()
+        local range, h = scroll:GetVerticalScrollRange() or 0, scroll:GetHeight()
+        local down = PointerDown()
+        if not down or range <= 0 then return end
+        local size = math.max(24, h * h / (h + range))
+        local at = (down - grab) / math.max(1, h - size)
+        scroll:SetVerticalScroll(range * math.max(0, math.min(1, at)))
+        scroll:Place()
+    end
+    local function Release()
+        grab = nil
+        grip:SetScript("OnUpdate", nil)
+        Paint()
+    end
+    grip:SetScript("OnMouseDown", Guard(function(_, button)
+        if button and button ~= "LeftButton" then return end
+        local range, h = scroll:GetVerticalScrollRange() or 0, scroll:GetHeight()
+        local down = PointerDown()
+        if not down or range <= 0 then return end
+        local size = math.max(24, h * h / (h + range))
+        local top = (h - size) * math.max(0, math.min(1, (scroll:GetVerticalScroll() or 0) / range))
+        -- On the bar, it's held where it was taken; on the track, its middle goes to the pointer.
+        grab = (down >= top and down <= top + size) and (down - top) or size / 2
+        Paint()
+        Follow()
+        grip:SetScript("OnUpdate", Guard(Follow, "OnUpdate"))
+    end))
+    grip:SetScript("OnMouseUp", Guard(Release))
+    grip:SetScript("OnHide", Guard(Release))
+    grip:SetScript("OnEnter", Guard(function() over = true; Paint() end))
+    grip:SetScript("OnLeave", Guard(function() over = false; Paint() end))
     scroll:EnableMouseWheel(true)
     scroll:SetScript("OnMouseWheel", Guard(function(self, delta)
         local target = self:GetVerticalScroll() - delta * (step or 60)
