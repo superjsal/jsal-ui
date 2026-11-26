@@ -319,7 +319,7 @@ end
 -- prices are weighed against each other by them, and one with a price missing is left out; a
 -- step where none has them all goes by the rough worth, every recipe alike.
 local priced, seen, whole
--- Set by Plan for Crafting profit's Leveling tab (`how.every`): the road may take every recipe you can
+-- Set by Plan for the one road and its Most profit way (`how.every`): the road may take every recipe you can
 -- get, none that waits on a long cooldown, and a priced step is judged by its cost a point alone.
 local every = false
 -- Set by Plan for a way on from where the Professions page's road forks (Fork): "coin" opens the patterns
@@ -362,7 +362,7 @@ local function SlowMade(item)
 end
 Professions.SlowMade = SlowMade
 
--- Whether the Leveling tab's road leaves a recipe out for a long cooldown: its own, or one its
+-- Whether the one road leaves a recipe out for a long cooldown: its own, or one its
 -- materials come from. Kept a recipe, as it never changes.
 local barred = {}
 local function Barred(recipe)
@@ -378,7 +378,7 @@ local function Barred(recipe)
 end
 Professions.Barred = Barred
 
--- What makes an item, as the road counts it: on the Leveling tab's roads, nothing with a long wait
+-- What makes an item, as the road counts it: on the one road and a fork's ways, nothing with a long wait
 -- (Mooncloth from Felcloth would be one every four days).
 local function Maker(line, item)
     local recipe = MadeBy(line, item)
@@ -393,16 +393,16 @@ end
 Professions.Priced = Priced
 
 -- How many copies of one item a road counting sales counts at its auction price: the first ten made,
--- over the whole road, unless the road is asked for another number (Crafting profit's Leveling tab
--- has a box for it). A road that counted every copy went through 41 pieces of Turtle Scale armour,
+-- over the whole road, unless the road is asked for another number (the Professions page's road has a
+-- box for it, Professions.Copies). A road that counted every copy went through 41 pieces of Turtle Scale armour,
 -- and an auction house takes a few of one thing, not forty. The rest count at a vendor's price.
 Professions.AUCTION_COPIES = 10
 
 -- What a vendor pays for each item a recipe makes (`Data.sells`, in copper) and the ones that can't go
 -- to the auction house (`Data.bound`) ship as one string, `Data.sellsPacked`, and become those two
 -- tables the first time either is read; the dropped recipes' pattern items (`Data.patternsPacked`) become
--- `patterns` the same way. Only a road counting what its crafts sell for reads them
--- (Crafting profit's Leveling tab), so until that tab is shown they cost that string and no table. By item ID, each entry is the step from the item before in base
+-- `patterns` the same way. Only a road that counts or adds up what its crafts sell for, or takes a dropped
+-- pattern, reads them, so until one is worked out they cost that string and no table. By item ID, each entry is the step from the item before in base
 -- 36, then "." and the price in base 36 where a vendor pays anything, then "!" for one that's bound.
 local function Unpack(data, key)
     if key == "patterns" then
@@ -499,7 +499,7 @@ local function PatternPrice(spell)
     return vendor and vendor.copper and vendor.copper > 0 and vendor.copper or nil
 end
 
--- What getting a recipe's pattern costs on the Leveling tab's road, in copper, or nil where no price is
+-- What getting a recipe's pattern costs on the one road, in copper, or nil where no price is
 -- known: the cheapest vendor's who sells it to your side, else, for a dropped pattern, what it was
 -- seen for at the auction house (ItemPrices).
 local function PatternCost(recipe)
@@ -990,7 +990,7 @@ function Professions.Buyable(spell, faction)
     return yes
 end
 
--- Whether a recipe you don't know can be got, for the Leveling tab's road: a pattern a vendor of your
+-- Whether a recipe you don't know can be got, for the one road: a pattern a vendor of your
 -- side sells for coin, or for coin and a standing (Friendly to Exalted; not one that wants another
 -- currency); or a dropped pattern that can be bought at the auction house (Data.patterns: not bound
 -- when picked up). A quest's, and one only the other side's vendors sell, count once you have them.
@@ -1248,7 +1248,7 @@ end
 --
 -- `sell` true counts what the crafts sell for and picks by it; left out or false, it doesn't, and the
 -- Professions page, the panel and the fishing guide never ask it to. Only on a priced road. `how`,
--- for Crafting profit's Leveling tab, may hold: `priced`, to price the road whatever "Price the road"
+-- for the one road and its Most profit way, may hold: `priced`, to price the road whatever "Price the road"
 -- says; `copies`, how many of one item count at the auction price (AUCTION_COPIES when left out);
 -- `tally`, to add up what the crafts would bring back on a road that doesn't pick by it (the cheapest
 -- road, so the two can be weighed); and `keep` false, to leave the step in hand as it was, so the tab
@@ -1346,7 +1346,7 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
     end
     -- A recipe the road may take at a skill: one you know, or one a trainer teaches or a
     -- vendor of your side sells for coin, once your skill reaches it.
-    -- On the Leveling tab's roads (`every`), also one you can get otherwise (Gettable), and never one
+    -- On the one road (`every`), also one you can get otherwise (Gettable), and never one
     -- that waits on a long cooldown, known or not.
     local faction = Compat.Faction() or nil
     -- All of that but the skill, a recipe each, worked out once a road: the road asks it of every recipe at
@@ -1499,12 +1499,13 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
                         if not mine and Fetched(recipe) and not unseen then
                             -- Priced, a pattern to buy adds its price, shared by the
                             -- points it can give before it turns green (so does one Counting weighs, in its
-                            -- coin: Counts); else it counts half again as costly.
+                            -- coin: Counts); else it counts DETOUR times as costly. Only the plain road comes
+                            -- here: on the one road and a fork's ways a pattern of no price is Blind.
                             local pattern = priced and Pattern(recipe)
                             if pattern then
                                 cost = cost + pattern / math.max(1, math.floor((recipe.yellow + recipe.grey) / 2) - s)
                             else
-                                cost = cost * 1.5
+                                cost = cost * Professions.DETOUR
                             end
                         end
                         local wait = Professions.Wait(recipe)
@@ -1550,7 +1551,7 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
             end
             if not best then break end
             -- Yellow and orange before green: a green one only as a last resort,
-            -- and the one in hand isn't kept once it has gone green. Not on the Leveling tab's
+            -- and the one in hand isn't kept once it has gone green. Not on the one road's
             -- priced steps, where the cost a point decides: Runecloth Cuffs at under half a chance
             -- cost a few silver a point, the Mooncloth Robe that was taken for being yellow 205g a craft. Nor on a
             -- fork's ways, planned as the road is: one that went green where the road didn't parted from it there,
@@ -1735,13 +1736,13 @@ end
 
 -- The cheapest way to the cap, the one road jsal.ui shows: the Professions page's (before its fork, and its
 -- way taken until you pick another), the profession panel's, the one the fishing guide reads Cooking's fish
--- from, and Crafting profit's Leveling tab's "Cheapest". Priced whatever "Price the road" says: a material at
+-- from (OneRoad). Priced whatever "Price the road" says: a material at
 -- what it costs you, a vendor's price where a vendor sells it, else the auction price seen, and the data's
 -- rough worth where neither is known (Plan's `priced`); every recipe you can get (`every`: a trainer's, a
 -- pattern a vendor of your side sells for coin or for a standing, a dropped one at the auction house), and
 -- none that waits on a long cooldown or takes what one makes (the Mooncloth Robe). What its crafts would sell
 -- for is added up (`tally`, `copies` of an item at the auction price), never picked by. It keeps the step in
--- hand as the page's road does; asked with `keep` false (the Leveling tab), it reads that step in hand and
+-- hand as the page's road does; asked with `keep` false, it reads that step in hand and
 -- leaves it as it was, so it gives the same road and never moves the page's.
 function Professions.Cheapest(line, skill, cap, known, rankAt, copies, keep, memo)
     return Professions.Plan(line, skill, cap, known, rankAt, false,
@@ -2070,18 +2071,100 @@ function Professions.PickKey(line)
     return tostring(pick.key) .. "/" .. tostring(pick.way or pick.taken)
 end
 
--- The one road, as the Professions page, the profession panel, the fishing guide and Crafting profit's
--- "Cheapest" all show it: the cheapest way (Cheapest) up to a fork; past the fork, the way you picked there,
--- and until you pick one, nothing: the road stops and waits. { steps, totals, stuck, sale (added up as the
--- Leveling tab does, `copies` of an item at the auction price), made (what the bolts and bars it's short of
+-- What's heard when the road shown changes by your hand: the Most profit | Cheapest switch flipped, a fork's way
+-- picked, the number sold at auction typed. One message, and the Professions page and the profession panel both
+-- listen: one that's open draws its road again there and then; a closed one reads the choice when it opens.
+-- `line` is the profession it's for, nil for every one.
+local listeners = {}
+function Professions.OnRoadChange(fn) listeners[#listeners + 1] = fn end
+function Professions.RoadChanged(line)
+    for _, fn in ipairs(listeners) do
+        if ns.Report then xpcall(function() fn(line) end, ns.Report) else fn(line) end
+    end
+end
+
+-- Which way a profession's road is shown, kept per character (ns.char.roadWay[line]): "profit", the road counting
+-- what its crafts sell for (Most profit), or "cheapest", where the switch starts.
+function Professions.Way(line)
+    local ways = type(ns.char) == "table" and ns.char.roadWay
+    return (type(ways) == "table" and ways[line] == "profit") and "profit" or "cheapest"
+end
+function Professions.SetWay(line, way)
+    if type(ns.char) ~= "table" or Professions.Way(line) == way then return end
+    if type(ns.char.roadWay) ~= "table" then ns.char.roadWay = {} end
+    ns.char.roadWay[line] = way == "profit" and "profit" or nil
+    Professions.RoadChanged(line)
+end
+
+-- Your pick of a way at a profession's fork (`key`, the fork's; `way`, the way's id), the same pick from the page
+-- or the panel.
+function Professions.PickWay(line, key, way)
+    local all = Professions.Picks()
+    if not all then return end
+    all[line] = { key = key, way = way }
+    Professions.RoadChanged(line)
+end
+
+-- How many of each item a road counts at its auction price, the rest at a vendor's: the account's number, from
+-- 0 to MOST_COPIES (more copies of one item than any step of a road makes, so "all of them"), else AUCTION_COPIES.
+Professions.MOST_COPIES = 99
+function Professions.Copies()
+    local n = type(ns.db) == "table" and tonumber(ns.db.roadCopies)
+    if n and n >= 0 and n <= Professions.MOST_COPIES and n == math.floor(n) then return n end
+    return Professions.AUCTION_COPIES
+end
+function Professions.SetCopies(n)
+    if type(ns.db) ~= "table" or n == Professions.Copies() then return end
+    ns.db.roadCopies = n
+    Professions.RoadChanged(nil)
+end
+
+-- Everything of your choosing a road is worked out from, in a few letters, for a page's memory of it: the pick at
+-- its fork, the way shown and the number sold at auction.
+function Professions.RoadKey(line)
+    return Professions.PickKey(line) .. "|" .. Professions.Way(line) .. "|" .. Professions.Copies()
+end
+
+-- Whether two roads take the same recipes over the same skills.
+local function SameSteps(a, b)
+    if #a ~= #b then return false end
+    for i, step in ipairs(a) do
+        local other = b[i]
+        if other.recipe ~= step.recipe or other.from ~= step.from or other.to ~= step.to then return false end
+    end
+    return true
+end
+
+local OneRoad
+-- The one road, as the Professions page, the profession panel and the fishing guide show it: the cheapest way
+-- (Cheapest) up to a fork; past the fork, the way you picked there, and until you pick one, nothing: the road
+-- stops and waits. { steps, totals, stuck, sale (Tally's: what its materials and patterns cost and what its
+-- crafts bring back, `copies` of an item at the auction price), made (what the bolts and bars it's short of
 -- add, as Plan's fourth result), fork (nil where the road doesn't fork), taken
 -- (the way's place in `fork.ways`, nil until you pick), waits (true while it stops at the fork), at (the skill
 -- it runs to: the fork while it waits, else the cap), whole (Plan's results for the road before any fork) }. A
 -- pick saved for another fork is dropped. `how` may hold `copies`; `keep` false, to leave the step in hand as it
 -- was (Cheapest); and `profit`, for the same up to a fork from the road counting what its crafts sell for ("Most
 -- profit", Plan's `sell`, with its own step in hand) in place of the cheapest: the fork and its ways are the same.
+-- Most profit never ends dearer than the cheapest after selling: each is found a point at a time and priced whole
+-- after, so on a few price sets it could (Tailoring: 2g to 28g dearer); where it would, it's the cheapest road,
+-- and `same` says so (also where the two simply take the same steps). Not while either waits at a fork, as then
+-- they don't reach the same skill.
 function Professions.OneRoad(line, skill, cap, known, rankAt, how)
     how = type(how) == "table" and how or {}
+    local out = OneRoad(line, skill, cap, known, rankAt, how)
+    if not how.profit then return out end
+    local cheap = OneRoad(line, skill, cap, known, rankAt, { copies = how.copies, keep = how.keep })
+    local a, b = cheap.sale, out.sale
+    if not (out.waits or cheap.waits) and a and b and a.unpriced == 0 and b.unpriced == 0 and b.spent - b.back > a.spent - a.back then
+        cheap.same = true
+        return cheap
+    end
+    out.same = SameSteps(out.steps, cheap.steps)
+    return out
+end
+
+function OneRoad(line, skill, cap, known, rankAt, how)
     local copiesWanted = how.copies
     -- What materials and recipes come to, worked out once for the road and every way at its fork.
     local memo = {}
@@ -2109,50 +2192,4 @@ function Professions.OneRoad(line, skill, cap, known, rankAt, how)
     out.sale = Tally(out.steps, true)
     sales, copies = nil, Professions.AUCTION_COPIES
     return out
-end
-
--- Crafting profit's Leveling tab's two roads, each as Plan's results in a list: the cheapest to buy, its sales
--- only added up, which is the one road (OneRoad: to a fork and the way you picked there, its `one`), and the one
--- counting what its crafts sell for. Both weigh every recipe you can get and none that waits on a long cooldown
--- (`every`). The counting road never ends dearer than the cheapest after selling: each is found a point at a time
--- and priced whole after, so on a few price sets it could (Tailoring: 2g to 28g dearer, red "more in the end"),
--- and where it would, the cheapest is the road too, and the tab says counting sales changes nothing here; not
--- while the cheapest waits at a fork, as it doesn't reach the cap. The counting road never moves the page's road:
--- it keeps a step in hand of its own.
-function Professions.LevelRoads(line, skill, cap, known, rankAt, copies)
-    local one = Professions.OneRoad(line, skill, cap, known, rankAt, { copies = copies, keep = false })
-    local cheap = { one.steps, one.totals, one.stuck, one.made, one.sale, one = one }
-    local road = { Professions.Plan(line, skill, cap, known, rankAt, true, { priced = true, copies = copies, every = true }) }
-    local a, b = cheap[5], road[5]
-    if not one.waits and a and b and a.unpriced == 0 and b.unpriced == 0 and b.spent - b.back > a.spent - a.back then road = cheap end
-    return cheap, road
-end
-
--- Where two roads over the same skills part (the one counting sales, `road`, against the cheapest,
--- `other`): for each step of `road`, what of `other` it takes the place of. A list a step, empty
--- where `other` takes the same recipe over those skills; each entry is `other`'s recipe over the
--- skills the two share (`from`, `to`), with `whole` and `crafts` where all of that step of `other`
--- falls inside this one, so it can be named by its count, and part of one by its skills. A step
--- that gives no point (a rod made past orange) takes nothing's place. Also whether the two are the
--- same road throughout: the same steps, recipes and skills.
-local function RecipeKey(recipe) return recipe and (recipe.spell or recipe.label or (recipe.shop and ("bought " .. tostring(recipe.item)))) end
-function Professions.InPlaceOf(road, other)
-    road, other = road or {}, other or {}
-    local marks, same = {}, #road == #other
-    for i, step in ipairs(road) do
-        local list = {}
-        for _, o in ipairs(other) do
-            local from, to = math.max(step.from, o.from), math.min(step.to, o.to)
-            if to > from and RecipeKey(o.recipe) ~= RecipeKey(step.recipe) then
-                local all = o.from >= step.from and o.to <= step.to
-                list[#list + 1] = { recipe = o.recipe, from = from, to = to, whole = all, crafts = all and o.crafts or nil }
-            end
-        end
-        marks[i] = list
-        local twin = other[i]
-        if not (twin and RecipeKey(twin.recipe) == RecipeKey(step.recipe) and twin.from == step.from and twin.to == step.to) then
-            same = false
-        end
-    end
-    return marks, same
 end

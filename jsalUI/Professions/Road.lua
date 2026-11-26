@@ -321,7 +321,7 @@ local function Facts(step, trainer)
     end
     return facts
 end
--- Crafting profit's Leveling tab starts its steps' tooltips the same way.
+-- A step's facts a line each, as its tooltip says them.
 Road.Facts = Facts
 
 -- What a point of skill comes to, as a fact.
@@ -342,7 +342,6 @@ local function Sure(recipe, skill)
     local odds = Professions.Chance and math.max(1, math.floor(Professions.Chance(recipe, skill) * 10 + 0.5)) or 10
     return odds >= 10 and "a point from nearly every craft" or ("a point from about %d crafts in 10"):format(odds)
 end
-Road.Sure = Sure
 
 -- What the steps a tool is for are, in a word: crafts for a spanner or a hammer (a tool whose type, as the
 -- game's tables have it, isn't a rod's, 3), else enchants, as a rod's are.
@@ -772,84 +771,66 @@ function Road.RankStop(parent, width, across)
     return r
 end
 
--- Learning the next rank as a slim line across a table of steps (Crafting profit's Leveling tab), in
--- the table's own columns: "at 50" in gold where the skills are, what to do in gold at `craftX` with
--- who teaches it muted after it, and "show on map" ending `right` in from the right edge, between two
--- gold rules on a faint gold fill. PaintRankStop paints it, with the stop's words and its click.
-Road.LINE_H = 30
-function Road.RankLine(parent, width, craftX, right)
-    local r = CreateFrame("Button", nil, parent)
-    r:SetSize(width, Road.LINE_H)
-    r.width, r.slim, r.craftX, r.right = width, true, craftX, right or 0
-    local gr, gg, gb = Style.Color("gold")
-    Style.Fill(r, "gold"):SetColorTexture(gr, gg, gb, 0.06)
-    for _, side in ipairs({ "TOP", "BOTTOM" }) do
-        Style.Rule(r, side, "gold"):SetColorTexture(gr, gg, gb, 0.75)
-    end
-    r.level = Style.Text(r, 13, "gold", nil, true)
-    r.level:SetPoint("LEFT", 0, 0)
-    r.title = Style.Text(r, 13, "gold", nil, true)
-    r.title:SetPoint("LEFT", craftX, 0)
-    -- Its words the size of the steps' around it.
-    r.sub = Style.Text(r, 13, "muted")
-    r.sub:SetPoint("LEFT", r.title, "RIGHT", 8, 0)
-    r.sub:SetJustifyH("LEFT")
-    r.sub:SetWordWrap(false)
-    r.link = Style.Text(r, 13, "muted")
-    r.link:SetText("show on map")
-    r.link:SetPoint("RIGHT", -r.right, 0)
-    r.link:SetJustifyH("RIGHT")
-    RankClicks(r)
-    return r
+-- Numbers in words, for how many ways a fork has and how many standings a way asks.
+Road.COUNT = { "one", "two", "three", "four", "five", "six" }
+
+-- About what a sum comes to: whole gold from 10g, gold and silver from 1g, silver and copper under that.
+function Road.About(c)
+    c = math.floor(math.abs(c) + 0.5)
+    if c >= 100000 then c = math.floor(c / 10000 + 0.5) * 10000 elseif c >= 10000 then c = math.floor(c / 100 + 0.5) * 100 end
+    return "about " .. Compat.Money(c)
 end
 
--- What getting a step's pattern first takes, for the line at the foot of its row on Crafting profit's
--- Leveling tab (its `pattern`: the copper it's counted at, or false where no price is known). `words`: one
--- short line, "Pattern: " and the one way to get it: a vendor of your side by name, in its zone, its price
--- and the standing asked and with whom (RecipeSourceText.Standing), "Pattern: Meilosh in Felwood, 2g 31s
--- 57c · needs Honored with Timbermaw Hold"; else a mob's drop "or the auction house", at the price last seen
--- there; else the auction house alone, "no price seen yet" where none has been. `pin`: the recipe, where
--- that vendor's spot is known (RecipeSourceText.Pin takes it with `faction`). `facts`: the whole of it a
--- line each, for its tooltip, as Road.Needs has them: a world drop, a stock that runs out.
-function Road.PatternNeed(step)
-    local recipe = step.recipe
+-- About what a fork's way comes to, shorter, as its segment is narrow: whole gold from a gold, else to the silver.
+local function WayAbout(c)
+    c = math.floor(c + 0.5)
+    if c >= 10000 then c = math.floor(c / 10000 + 0.5) * 10000 elseif c >= 100 then c = math.floor(c / 100 + 0.5) * 100 end
+    return "about " .. Compat.Money(c)
+end
+
+-- A fork's way in words, as the Professions page's pill and the profession panel's list both say it: { name, price,
+-- need, short, tip }. Its name by what its steps really use: the auction house where it takes a pattern from there;
+-- a trainer and a vendor where it asks no standing and takes none from there, whatever its ID (the auction house's
+-- way, with nothing there it would buy, can be the trainer's and vendor's steps); else its faction's as the game
+-- names it, by ID, "A vendor" where neither the game nor the data names one. Its price: about what it comes to, or
+-- that a price wasn't seen. The standing it asks (the most asked, where a way has more than one pattern) against
+-- yours, by the faction's ID: "No standing needed", "Needs Honored, you have it", or "Needs Honored, you're
+-- Neutral" with `short` true, to be read in red. Who sells its patterns, and a price not seen, in its tooltip.
+function Road.WayWords(way)
     local sources = ns.RecipeSourceText
-    local faction = Compat.Faction() or nil
-    local data = ns.RecipeSources
-    local entry = data and data.recipes and data.recipes[recipe.spell]
-    local v = sources and sources.Vendors and sources.Vendors(recipe.spell, faction)[1]
-    local function Area(id) return sources and sources.Area and sources.Area(id) or nil end
-    local cost = step.pattern
-    local words, facts
-    if v then
-        local zone = Area(v.area)
-        local standing = sources.Standing and sources.Standing(recipe.spell, faction)
-        local price = cost and Compat.Money(cost) or "no price seen yet"
-        words = "Pattern: " .. v.name .. (zone and (" in " .. zone) or "") .. (cost and (", " .. price) or "")
-            .. (standing and (" · " .. standing) or "")
-        facts = { { "Sold by", v.name } }
-        if zone then facts[#facts + 1] = { zone } end
-        if standing then facts[#facts + 1] = { "Asks", (standing:gsub("^needs ", "")) } end
-        facts[#facts + 1] = { "Price", price }
-        if v.stock and v.stock > 0 then facts[#facts + 1] = { "Stock", ("only %d in stock"):format(v.stock) } end
-    else
-        local price = cost and ("about " .. Compat.Money(cost)) or "no price seen yet"
-        if entry and entry.d then
-            local zone = Area(entry.d[2])
-            -- The mob is a way of its own: "no price seen yet" is left to the tooltip.
-            words = "Pattern: drops from " .. entry.d[1] .. (zone and (" in " .. zone) or "") .. ", or the auction house"
-                .. (cost and (", " .. price) or "")
-            facts = { { "Drops from", entry.d[1] } }
-            if zone then facts[#facts + 1] = { zone } end
-            facts[#facts + 1] = { "or at the auction house" }
-        else
-            words = "Pattern: auction house, " .. price
-            facts = { { "From", "the auction house" }, { (entry and entry.w) and "a world drop" or "a drop" } }
-        end
-        facts[#facts + 1] = { "Price", price }
+    local name = "Auction house"
+    if way.id == "plain" or (way.id == "auction" and not way.auction) then
+        name = "Trainer and vendor"
+    elseif way.id ~= "auction" then
+        local each = {}
+        for _, id in ipairs(way.factions or {}) do each[#each + 1] = sources and sources.FactionName(id) or nil end
+        name = #each > 0 and table.concat(each, " + ") or "A vendor"
     end
-    local pin = v and v.map and v.map > 0 and v.x and recipe.spell or nil
-    return { words = words, pin = pin, faction = faction, facts = facts }
+    local price = way.unseen and "price not seen yet" or WayAbout(way.cost)
+    local need, who, short = "No standing needed", nil, false
+    if (way.standings or 0) > 1 then
+        need = ("Needs %s standings"):format(Road.COUNT[way.standings] or tostring(way.standings))
+    elseif way.standing then
+        for _, each in ipairs(way.needs or {}) do
+            if each.standing == way.standing and not who then who = each.vendor and each.vendor.name end
+        end
+        need = "Needs " .. (sources and sources.StandingWord(way.standing) or "")
+        local mine = sources and sources.YourStanding and sources.YourStanding(way.factions[1])
+        if mine and mine >= way.standing then
+            need = need .. ", you have it"
+        elseif mine then
+            need = need .. (", you're %s"):format(sources.StandingName(mine) or "")
+            short = true
+        end
+    end
+    local tip = (who and who ~= "") and (need .. " \194\183 " .. who) or need
+    if way.auction and way.id ~= "auction" then tip = tip .. "\nand a pattern from the auction house" end
+    -- What's known of its price, where some of it hasn't been seen: never a guess at the rest.
+    if way.unseen then
+        tip = tip .. "\n" .. ((way.cost or 0) > 0 and (WayAbout(way.cost) .. " for what has a price; ") or "")
+            .. "a price on it not seen at the auction house yet"
+    end
+    return { name = name, price = price, need = need, short = short, tip = tip }
 end
 
 -- Says what the next rank takes and who teaches it. Some ranks aren't a
@@ -859,8 +840,7 @@ function Road.PaintRankStop(r, line, rank, rankIndex, rankAt, skill)
     if Professions.RankFrom then what, about, who = Professions.RankFrom(line, rank.next) end
     local trainer = who or (not what and ns.Trainers and ns.Trainers.Nearest("skill" .. line, rankIndex + 1, rankAt)) or nil
     r.trainer = trainer
-    -- The slim line says where in the skills' own words ("at 50"); a stop's sign holds the number alone.
-    r.level:SetText(r.slim and ("at %d"):format(rankAt) or rankAt)
+    r.level:SetText(rankAt)
     local doing = what or (rank.next and ("train " .. rank.next)) or ""
     r.title:SetText(doing:sub(1, 1):upper() .. doing:sub(2) .. (skill >= rankAt and " now" or ""))
     local parts = {}
@@ -872,8 +852,6 @@ function Road.PaintRankStop(r, line, rank, rankIndex, rankAt, skill)
     local words = table.concat(parts, " · ")
     if r.across then
         r.sub:SetText(words)
-    elseif r.slim then
-        Fit(r.sub, words, r.width - r.craftX - Style.Wide(r.title, 110) - 8 - (trainer and (Style.Wide(r.link, 84) + 12 + r.right) or 0))
     else
         Fit(r.sub, words, r.width - (Road.SIGN + 12) - Style.Wide(r.title, 110) - 8 - (trainer and 84 or 0))
     end

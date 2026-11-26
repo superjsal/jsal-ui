@@ -10,7 +10,13 @@
 -- standing), each way is a segment of one small pill over the road, after the label "Choose your way:" (the pill
 -- the Dungeons page's tabs are), saying what it costs and the standing it asks; until you pick one the road stops
 -- at the fork. The way taken is the raised one, its words gold, and a click on another takes it instead (kept per
--- character and profession up to the cap). The road itself is one road, through the way taken. The recipes you know are the
+-- character and profession up to the cap). The road itself is one road, through the way taken. At the right end of
+-- the road's heading a switch, "Most profit | Cheapest", shows the cheapest road or the one counting what its crafts
+-- sell for (kept per character and profession, Cheapest to start), and the heading says which ("YOUR CHEAPEST ROAD
+-- TO 75"). Under the road's right end a receipt says what it comes to, to the cap or to the fork it waits at: the
+-- cost of its materials, what they return sold, and the profit or the loss; at its left, where the prices came
+-- from and how many of each craft sell at auction. A flip of the switch, a way picked and that number are one
+-- message (Professions.RoadChanged) the profession panel hears too. The recipes you know are the
 -- ones seen the last time its profession window was open. Fishing, which has
 -- no crafts, has a tile in the row too, and its own cards and road
 -- (FishingPage.lua).
@@ -38,6 +44,9 @@ local SIGN, ROAD_H = Road.SIGN, Road.ACROSS_H + 4
 -- the road FORK_ROW lower than its usual 10 px under the heading.
 local FORK_AIR, PILL_H = 16, 46
 local FORK_ROW = (FORK_AIR - 10) + PILL_H + FORK_AIR
+-- The receipt under the road's right end: RECEIPT_W wide and RECEIPT_H tall, its foot strip STRIP_H of that,
+-- RECEIPT_AIR under the road's stops; the legend's line at the page's foot is LEGEND_H.
+local RECEIPT_W, RECEIPT_H, STRIP_H, RECEIPT_AIR, LEGEND_H = 460, 156, 28, 12, 22
 
 Window.Page("professions", function(page)
     local width, height = Window.fullWidth, Window.contentHeight
@@ -152,6 +161,14 @@ Window.Page("professions", function(page)
     -- start, and the stops along it; longer than the page, the wheel moves
     -- along it and a thin bar under it shows where.
     local roadHead = Style.Section(page, width)
+    -- At the right end of the road's heading, the switch between the cheapest road and the one counting what its
+    -- crafts sell for, a pill as the Dungeons page's tabs are, with how far the road's sums run left of it. A
+    -- flip is the one message (Professions.SetWay) the page and the profession panel both draw again from.
+    local wayBar = Style.Tabs(roadHead, { { "profit", "Most profit" }, { "cheapest", "Cheapest" } }, function(key)
+        if selected then Professions.SetWay(selected, key) end
+    end, nil, true)
+    wayBar:SetPoint("RIGHT", roadHead, "RIGHT", 0, 2)
+    wayBar:Hide()
     local scroll = CreateFrame("ScrollFrame", nil, page)
     scroll:SetSize(width, ROAD_H)
     local lane = CreateFrame("Frame", nil, scroll)
@@ -288,7 +305,7 @@ Window.Page("professions", function(page)
     forkRow:SetSize(width, PILL_H)
     forkRow:Hide()
     local forkWords = Style.Text(roadHead, 11, "muted")
-    forkWords:SetPoint("LEFT", roadHead, "LEFT", 150, 0)
+    forkWords:SetPoint("LEFT", roadHead.title, "RIGHT", 14, 0)
     forkWords:SetWordWrap(false)
     forkWords:Hide()
     -- The segments' words: the label muted, the way taken gold, the others as a tab's, lighter under the pointer.
@@ -358,13 +375,7 @@ Window.Page("professions", function(page)
         wayBars[n] = bar
         return bar
     end
-    local COUNT = { "one", "two", "three", "four", "five", "six" }
-    -- About what a way comes to: whole gold from a gold, else to the silver.
-    local function About(c)
-        c = math.floor(c + 0.5)
-        if c >= 10000 then c = math.floor(c / 10000 + 0.5) * 10000 elseif c >= 100 then c = math.floor(c / 100 + 0.5) * 100 end
-        return "about " .. Compat.Money(c)
-    end
+    local COUNT = Road.COUNT
     -- A name cut to `keep` bytes without leaving half a letter, "..." after it.
     local function Cut(text, keep)
         if keep >= #text then return text end
@@ -382,61 +393,21 @@ Window.Page("professions", function(page)
         forkRow:SetPoint("BOTTOMLEFT", scroll, "TOPLEFT", 0, FORK_AIR)
         forkWords:SetText(("\194\183  %s %s from %d to %d%s"):format(COUNT[n] or tostring(n), n == 1 and "way" or "ways", fork.from, fork.to,
             taken and "" or "  \194\183  the road waits for your pick"))
-        local sources = ns.RecipeSourceText
         local names = {}
         for i, way in ipairs(ways) do
             local b = bar.buttons[i + 1]
             b.way = way.id
-            -- Its name, by what its steps really use: the auction house where it takes a pattern from there; a
-            -- trainer and a vendor where it asks no standing and takes none from there, whatever its ID (the
-            -- auction house's way, with nothing there it would buy, can be the trainer's and vendor's steps);
-            -- else its faction's as the game names it, by ID, "A vendor" where neither the game nor the data names one.
-            local name = "Auction house"
-            if way.id == "plain" or (way.id == "auction" and not way.auction) then
-                name = "Trainer and vendor"
-            elseif way.id ~= "auction" then
-                local each = {}
-                for _, id in ipairs(way.factions) do each[#each + 1] = sources and sources.FactionName(id) or nil end
-                name = #each > 0 and table.concat(each, " + ") or "A vendor"
-            end
-            names[i] = name
-            b.wayName = name
-            b.price = way.unseen and "price not seen yet" or About(way.cost)
-            -- The standing it asks (the most asked, where a way has more than one pattern) against yours, by the
-            -- faction's ID; who sells it in the tooltip.
-            local need, who = "no standing needed", nil
-            if way.standings > 1 then
-                need = ("needs %s standings"):format(COUNT[way.standings] or tostring(way.standings))
-            elseif way.standing then
-                for _, each in ipairs(way.needs) do
-                    if each.standing == way.standing and not who then who = each.vendor and each.vendor.name end
-                end
-                need = "needs " .. (sources and sources.StandingWord(way.standing) or "")
-                local mine = sources and sources.YourStanding and sources.YourStanding(way.factions[1])
-                if mine and mine >= way.standing then
-                    need = need .. " (you have it)"
-                elseif mine then
-                    need = need .. (" (you're %s)"):format(sources.StandingName(mine) or "")
-                end
-            end
-            b.need = need
-            local tip = (who and who ~= "") and (need .. " \194\183 " .. who) or need
-            if way.auction and way.id ~= "auction" then tip = tip .. "\nand a pattern from the auction house" end
-            -- What's known of its price, where some of it hasn't been seen: never a guess at the rest.
-            if way.unseen then
-                tip = tip .. "\n" .. (way.cost > 0 and (About(way.cost) .. " for what has a price; ") or "")
-                    .. "a price on it not seen at the auction house yet"
-            end
-            b.tip = tip
-            b.pick = i ~= taken and function()
-                local all = ns.Pretend and ns.Pretend.Kept and ns.Pretend.Kept("roadFork")
-                if not all then
-                    all = type(ns.char.roadFork) == "table" and ns.char.roadFork or {}
-                    ns.char.roadFork = all
-                end
-                all[line] = { key = fork.key, way = way.id }
-                if page.Refresh then page.Refresh() end
-            end or nil
+            -- Its name, price and the standing it asks, as the profession panel says them (Road.WayWords): the
+            -- standing in red where yours is short of it, so a way that asks too much is seen without pointing.
+            local words = Road.WayWords(way)
+            names[i] = words.name
+            b.wayName = words.name
+            b.price = words.price
+            b.need = words.need
+            b.short = words.short
+            b.tip = words.tip
+            -- The same pick as the panel's: one message, and both draw the road again.
+            b.pick = i ~= taken and function() Professions.PickWay(line, fork.key, way.id) end or nil
         end
         -- "Auction house · about 120g", and under it "no standing needed": names whole; where the pill is wider
         -- than the page, each name is cut a letter more until it fits.
@@ -447,6 +418,7 @@ Window.Page("professions", function(page)
                 local words = Cut(names[i], #names[i] - cut)
                 bar:Set(b.key, words .. " \194\183 " .. b.price)
                 b.needText:SetText(b.need)
+                b.needText:SetTextColor(Style.Color(b.short and "red" or "muted"))
             end
             TwoLines(bar)
             cut = cut + 1
@@ -462,6 +434,82 @@ Window.Page("professions", function(page)
     legend:SetWidth(width)
     legend:SetJustifyH("LEFT")
     legend:SetWordWrap(false)
+
+    -- The receipt, at the road's right foot: which way and how far ("Cheapest way, to 75"; at a fork it waits at,
+    -- "to 50, the fork"), then his labels: what the materials (and the patterns, where one has a price) cost, what
+    -- the crafts return sold (at auction, or from a vendor where nothing sells there), and the profit or the loss,
+    -- larger; along its foot how many crafts, and that the auction house's cut is already taken off.
+    local receipt = CreateFrame("Frame", nil, page)
+    receipt:SetSize(RECEIPT_W, RECEIPT_H)
+    Style.Box(receipt, 6, "well", "cardLine")
+    receipt.top = Style.Text(receipt, 11, "muted")
+    receipt.top:SetPoint("TOPLEFT", 16, -12)
+    receipt.top:SetWidth(RECEIPT_W - 32)
+    receipt.top:SetJustifyH("LEFT")
+    receipt.top:SetWordWrap(false)
+    local function ReceiptLine(y, size)
+        local label = Style.Text(receipt, size, size > 13 and "text" or "secondary", nil, size > 13)
+        label:SetPoint("TOPLEFT", 16, -y)
+        local value = Style.Text(receipt, size, "text", nil, true)
+        value:SetPoint("TOPRIGHT", -16, -y)
+        value:SetJustifyH("RIGHT")
+        return label, value
+    end
+    receipt.matsLabel, receipt.mats = ReceiptLine(36, 13)
+    receipt.backLabel, receipt.back = ReceiptLine(60, 13)
+    receipt.hair = receipt:CreateTexture(nil, "ARTWORK")
+    receipt.hair:SetColorTexture(Style.Color("line"))
+    receipt.hair:SetPoint("TOPLEFT", 16, -84)
+    receipt.hair:SetSize(RECEIPT_W - 32, Compat.OnePixel(receipt))
+    receipt.endLabel, receipt.ends = ReceiptLine(96, 16)
+    receipt.strip = CreateFrame("Frame", nil, receipt)
+    receipt.strip:SetPoint("BOTTOMLEFT", 1, 1)
+    receipt.strip:SetPoint("BOTTOMRIGHT", -1, 1)
+    receipt.strip:SetHeight(STRIP_H)
+    Style.Cap(receipt.strip, 5, "titleBar", "BOTTOM")
+    Style.Rule(receipt.strip, "TOP", "cardLine")
+    receipt.crafts = Style.Text(receipt.strip, 11, "muted")
+    receipt.crafts:SetPoint("LEFT", 16, 0)
+    receipt.cut = Style.Text(receipt.strip, 11, "muted")
+    receipt.cut:SetPoint("RIGHT", -14, 0)
+    receipt.cut:SetJustifyH("RIGHT")
+    receipt:Hide()
+    -- At its left: where the road's prices came from and how old they are, how many of each craft sell at auction
+    -- (the rest to a vendor), and what isn't in the numbers for want of a price.
+    local footW = width - RECEIPT_W - 32
+    local priceLine = Style.Text(page, 11, "muted")
+    priceLine:SetWidth(footW)
+    priceLine:SetJustifyH("LEFT")
+    priceLine:SetWordWrap(false)
+    local sell = CreateFrame("Frame", nil, page)
+    sell:SetSize(footW, 26)
+    sell.before = Style.Text(sell, 13, "secondary")
+    sell.before:SetPoint("LEFT", 0, 0)
+    sell.before:SetText("Sell")
+    sell.box = Style.Field(sell, 42, true)
+    sell.box.well:SetPoint("LEFT", sell.before, "RIGHT", 10, 0)
+    sell.after = Style.Text(sell, 13, "secondary")
+    sell.after:SetPoint("LEFT", sell.box.well, "RIGHT", 10, 0)
+    sell.after:SetText("of each at auction, the rest to a vendor")
+    -- What's typed becomes the number, if it's a whole one from 0 to Professions.MOST_COPIES; the road is worked
+    -- out again from it on Enter or on leaving the box, not with each key.
+    local function TakeCopies(text)
+        local digits = tostring(text or ""):match("^%s*(%d+)%s*$")
+        local n = digits and tonumber(digits)
+        if n and n <= Professions.MOST_COPIES then
+            Professions.SetCopies(n)
+        end
+        sell.box:SetText(tostring(Professions.Copies()))
+    end
+    sell.box:SetScript("OnEnterPressed", Guard(function(self)
+        TakeCopies(self:GetText())
+        self:ClearFocus()
+    end))
+    sell.box:SetScript("OnEditFocusLost", Guard(function(self) TakeCopies(self:GetText()) end))
+    sell:Hide()
+    local unpriced = Style.Text(page, 11, "muted")
+    unpriced:SetWidth(footW)
+    unpriced:SetJustifyH("LEFT")
 
     -- The road's places near what's in view, one either side: every step to the rank's cap was
     -- painted, a stop with its recipe's picture each, where six show. The wheel paints the next
@@ -526,8 +574,18 @@ Window.Page("professions", function(page)
     -- is who a step learned at a trainer pins. With `o.fork`, `plan` has the way taken (`o.taken`, its place
     -- in the fork's list) in it, and the fork's ways stand in a pill over the road (DrawFork).
     local function LayRoad(y, plan, note, o)
-        roadHead.title:SetText(("YOUR ROAD TO %d"):format(o.cap))
+        -- The heading says which way is shown, where there's a choice: "YOUR CHEAPEST ROAD TO 75".
+        local wayWords = (o.way == "profit" and "MOST PROFITABLE ") or (o.way == "cheapest" and "CHEAPEST ") or ""
+        roadHead.title:SetText(("YOUR %sROAD TO %d"):format(wayWords, o.cap))
         roadHead.note:SetText(note)
+        roadHead.note:ClearAllPoints()
+        wayBar:SetShown(o.way ~= nil)
+        if o.way then
+            wayBar:Pick(o.way)
+            roadHead.note:SetPoint("RIGHT", wayBar, "LEFT", -12, -2)
+        else
+            roadHead.note:SetPoint("RIGHT")
+        end
         roadHead:ClearAllPoints()
         roadHead:SetPoint("TOPLEFT", 0, -y)
         roadHead:Show()
@@ -626,6 +684,77 @@ Window.Page("professions", function(page)
         legend:SetText("Point at a step for what it costs and where its pattern is sold."
             .. (most > 0 and "  The mouse wheel moves along the road." or ""))
         legend:Show()
+        -- Where the road's stops end, down the page.
+        return y + 30 + (o.fork and FORK_ROW or 0) + tall
+    end
+
+    -- Money in a receipt's line: "about" muted, then the sum.
+    local function Sum(c)
+        local words = Road.About(c)
+        return ("|cff%s%s|r%s"):format(Style.hex.muted, words:sub(1, 6), words:sub(7))
+    end
+    -- The receipt and what's at its left, `y` down the page, for the road shown: `r` is what the page kept of it
+    -- (its sums and its prices' age, worked out once a change, never at a draw).
+    local function LayReceipt(y, r, crafts, unit)
+        local sale, o = r.sale, r.o
+        local to = o.waits and ("to %d, the fork"):format(o.at) or ("to %d"):format(o.at)
+        local top = (o.way == "profit" and "Most profit, " or "Cheapest way, ") .. to
+        if o.way == "profit" and o.same then top = top .. ": the same road as Cheapest here" end
+        receipt.top:SetText(top)
+        receipt.matsLabel:SetText(sale.patterns > 0 and "Cost of mats and patterns:" or "Cost of mats:")
+        receipt.mats:SetText(Sum(sale.spent))
+        receipt.backLabel:SetText(r.auction and "Return if sold:" or "Return from a vendor:")
+        receipt.back:SetText(Sum(sale.back))
+        local net = sale.back - sale.spent
+        local tone = net > 0 and "green" or (net < 0 and "red" or "text")
+        receipt.endLabel:SetText(net < 0 and "Loss:" or "Profit:")
+        receipt.endLabel:SetTextColor(Style.Color(tone))
+        receipt.ends:SetText(("|cff%s%s|r"):format(Style.hex.muted, "about ") .. ("|cff%s%s|r"):format(Style.hex[tone] or Style.hex.text, Road.About(net):sub(7)))
+        receipt.crafts:SetText(crafts > 0 and ("about %d %s%s"):format(crafts, unit, crafts == 1 and "" or "s") or "")
+        receipt.cut:SetText(r.auction and ("The auction house's %d%% cut is already taken off"):format(math.floor((ns.ItemPrices.CUT or 0) * 100 + 0.5)) or "")
+        -- Under the road where there's room, the legend's line too; where there isn't, the legend gives way, and
+        -- then the receipt's foot (its crafts go to the heading).
+        local room = height - y
+        legend:SetShown(room >= RECEIPT_H + LEGEND_H)
+        local compact = room < RECEIPT_H
+        receipt.strip:SetShown(not compact)
+        receipt:SetHeight(compact and RECEIPT_H - STRIP_H or RECEIPT_H)
+        if compact and crafts > 0 then roadHead.note:SetText(("about %d %s%s"):format(crafts, unit, crafts == 1 and "" or "s")) end
+        receipt:ClearAllPoints()
+        receipt:SetPoint("TOPLEFT", page, "TOPLEFT", width - RECEIPT_W, -y)
+        receipt:Show()
+        -- At its left, down from its top.
+        local at = y + 2
+        if r.prices then
+            priceLine:SetText(r.prices)
+            priceLine:ClearAllPoints()
+            priceLine:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -at)
+            priceLine:Show()
+            at = at + 26
+        end
+        if r.sells then
+            if not sell.box:HasFocus() then sell.box:SetText(tostring(Professions.Copies())) end
+            sell:ClearAllPoints()
+            sell:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -at)
+            sell:Show()
+            at = at + 38
+        end
+        -- What has no price isn't in the numbers (never a guess): said by name where there's one.
+        local items = {}
+        for item, count in pairs(sale.missing or {}) do items[#items + 1] = { item = item, count = count } end
+        table.sort(items, function(a, b) if a.count ~= b.count then return a.count > b.count end return a.item < b.item end)
+        local words = {}
+        if #items > 0 then
+            words[1] = ("Not in these numbers: %d %s%s, with no price seen yet."):format(math.ceil(items[1].count), Compat.ItemName(items[1].item) or "...",
+                #items > 1 and (" and %d more"):format(#items - 1) or "")
+        end
+        if (sale.unseen or 0) > 0 then words[#words + 1] = "Nor patterns whose price isn't seen yet." end
+        if #words > 0 then
+            unpriced:SetText(table.concat(words, " "))
+            unpriced:ClearAllPoints()
+            unpriced:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -at)
+            unpriced:Show()
+        end
     end
 
     local function PlaceNow(region, y)
@@ -668,7 +797,7 @@ Window.Page("professions", function(page)
         for _, r in ipairs(needs) do r:Hide() end
         for _, m in ipairs(card.mats) do m:Hide() end
         for _, region in ipairs({ nowHead, card, rankNow, message, needHead, needBox, where, pin, roadHead, scroll, rankStop, endSign,
-                                  thumb, legend, forkRow, forkWords, noPrices }) do
+                                  thumb, legend, forkRow, forkWords, noPrices, receipt, priceLine, sell, unpriced }) do
             region:Hide()
         end
         if bar then
@@ -682,6 +811,34 @@ Window.Page("professions", function(page)
     -- and neither works the road out again. `bags` moves when the game says your bags changed.
     local plans, bags = {}, 0
     local Paint
+    -- Where the road's auction prices came from and how old the oldest is, in a line, worked out with the road:
+    -- each material its steps would buy at auction (a vendor's price is no auction price) and each craft it
+    -- counts at an auction price. "Some prices are old" once one is older than ItemPrices.OLD. Nil where it
+    -- uses none: a road of vendors' materials and vendors' sales needs no line.
+    local function PricesLine(steps)
+        local prices = ns.ItemPrices
+        if not (prices and prices.Auction) then return nil end
+        local oldest, from = nil, {}
+        local function Saw(item)
+            if not item or Professions.IsVendor(item) then return end
+            local price, age, where = prices.Auction(item)
+            if price then
+                oldest = math.max(oldest or 0, age or 0)
+                from[where or "searched"] = true
+            end
+        end
+        for _, step in ipairs(steps) do
+            if not step.bought then
+                for _, reagent in ipairs(step.recipe.reagents or {}) do Saw(reagent.item) end
+            end
+            if (step.atAuction or 0) > 0 then Saw(step.recipe.item) end
+        end
+        if not oldest then return nil end
+        if oldest > (prices.OLD or 0) then return "Some prices are old. Search the auction house to refresh" end
+        local who = (from.auctionator and from.searched and "Auctionator and your own searches")
+            or (from.auctionator and "Auctionator") or "your auction searches"
+        return ("Prices from %s, %s"):format(who, Compat.DaysAgo(math.floor(oldest / 86400)))
+    end
     local function TimedPaint()
         local started = debugprofilestop and debugprofilestop()
         xpcall(Paint, ns.Report)
@@ -782,17 +939,26 @@ Window.Page("professions", function(page)
         local prices = ns.ItemPrices
         local knownCount = 0
         for _ in pairs(set) do knownCount = knownCount + 1 end
+        -- The way shown: the cheapest, or Most profit where the switch is on it; a gathering profession has no
+        -- crafts to sell, so no switch and no receipt.
+        local way = not Professions.IsGathering(line) and Professions.Way(line) or nil
         local key = table.concat({ skill, cap, tostring(rankAt), seen and "seen" or "trainer", knownCount, tostring(Professions.Priced and Professions.Priced()),
             prices and prices.seen or 0, prices and prices.scans or 0, tostring(prices and prices.useAuctionator), bags, tostring(Professions.Plan), tostring(Professions.OneRoad),
-            tostring(Compat.Faction()), Professions.PickKey(line) }, ";")
+            tostring(Compat.Faction()), Professions.RoadKey(line) }, ";")
         local kept = plans[line]
-        local one
-        if kept and kept.key == key then
-            one = kept.one
-        else
-            one = Professions.OneRoad(line, skill, cap, known, rankAt)
-            plans[line] = { key = key, one = one }
+        if not (kept and kept.key == key) then
+            local road = Professions.OneRoad(line, skill, cap, known, rankAt, { profit = way == "profit", copies = Professions.Copies() })
+            -- The receipt's sums, worked out once here, with the road: whether anything sells at auction, whether
+            -- anything could, and the prices' line.
+            local auction, sells = false, false
+            for _, step in ipairs(road.steps) do
+                if step.auction then auction = true end
+                if step.net then sells = true end
+            end
+            kept = { key = key, one = road, auction = auction, sells = sells, prices = PricesLine(road.steps) }
+            plans[line] = kept
         end
+        local one = kept.one
         -- The one road: the cheapest way up to a fork, then the way you picked there; until you pick one, it
         -- stops at the fork, and its crafts and what it needs run to there.
         local road, totals, stuck, fork, taken, waits = one.steps, one.totals, one.stuck, one.fork, one.taken, one.waits
@@ -916,14 +1082,28 @@ Window.Page("professions", function(page)
         -- step still has a road: the steps you've passed behind you, and that step at its end.
         -- Waiting at a fork, the road ends there, with the ways over it.
         if #road == 0 and not ahead and not fork then return end
-        LayRoad(bodyY + math.max(at, ry) + 22, road,
-            last or (crafts > 0 and ("about %d %s%s%s"):format(crafts, unit, crafts == 1 and "" or "s", waits and " to the fork" or "") or ""),
-            { line = line, rank = rank, rankIndex = rankIndex, rankAt = rankAt, skill = skill, cap = cap, floor = floor,
-              ranked = ranked, ahead = ahead and not waits, capped = not stuck and not waits and skill < cap, trainer = trainer,
-              fork = fork, taken = taken })
+        -- With the receipt, how far the road's sums run is beside the switch ("to 75") and its crafts are in the
+        -- receipt's foot; without one, the crafts are beside the heading, as they were.
+        local receipted = way ~= nil and one.sale ~= nil and #road > 0
+        local runs = one.stuck or one.at or cap
+        local note = last or (receipted and ("to %d"):format(runs))
+            or (crafts > 0 and ("about %d %s%s%s"):format(crafts, unit, crafts == 1 and "" or "s", waits and " to the fork" or "") or "")
+        local o = { line = line, rank = rank, rankIndex = rankIndex, rankAt = rankAt, skill = skill, cap = cap, floor = floor,
+                    ranked = ranked, ahead = ahead and not waits, capped = not stuck and not waits and skill < cap, trainer = trainer,
+                    fork = fork, taken = taken, way = way }
+        local bottom = LayRoad(bodyY + math.max(at, ry) + 22, road, note, o)
+        if receipted then
+            LayReceipt(bottom + RECEIPT_AIR, { sale = one.sale, auction = kept.auction, sells = kept.sells, prices = kept.prices,
+                o = { way = way, waits = waits, at = runs, same = one.same } }, crafts, unit)
+        end
     end
 
     page.Refresh = TimedPaint
+    -- The switch flipped, a way picked or the number sold at auction typed, here or on the profession panel: the
+    -- road is drawn again now, if the page is up.
+    Professions.OnRoadChange(function()
+        if page:IsVisible() then TimedPaint() end
+    end)
     local events = CreateFrame("Frame")
     for _, event in ipairs({ "SKILL_LINES_CHANGED", "BAG_UPDATE_DELAYED", "ITEM_DATA_LOAD_RESULT" }) do
         pcall(events.RegisterEvent, events, event)

@@ -1,9 +1,8 @@
 -- Crafting profit: every recipe your characters know, with what it costs to
 -- make, what it sells for and what's left after the auction house's cut. It
--- has a page of its own, sorted as you choose, and a third tab, Leveling (an
--- option, on to start): this character's road to each profession's cap that
--- counts what its crafts sell for, against the cheapest road to buy for. The
--- page is ProfitPage.lua.
+-- has a page of its own, sorted as you choose (ProfitPage.lua). The road to
+-- each profession's cap, the cheapest or the one counting what its crafts sell
+-- for, is the Professions page's.
 --
 -- Prices come from ItemPrices: Auctionator's when it's installed, else your
 -- own auction house searches. Each material costs the least of buying it
@@ -20,13 +19,26 @@ local CraftProfit = ns.NewModule("craftprofit", {
     options = {
         { key = "road", title = "Price the road to the next rank", default = true,
           note = "The steps on the profession panel's and the Professions page's road say what their materials cost at these prices. The road itself is always the cheapest way at these prices." },
-        -- The Leveling tab, on to start. Its own key: "sell" was a switch for the road itself, off to
-        -- start, and whatever a player set it to says nothing about this tab.
-        { key = "level", title = "Leveling tab", default = true,
-          note = "A third tab here with the cheapest way to level each of your professions once you sell what you make, beside the cheapest way to buy for it." },
     },
 })
 ns.CraftProfit = CraftProfit
+
+-- What the Leveling tab that was kept, let go: its option ("craftprofit.level") and the page opening on it
+-- (craftView.tab "level"). Its number in the "Sell [10] of each at auction" box moves to the Professions page's
+-- road (roadCopies), where that box is now, unless that has one. Run again, it changes nothing.
+function CraftProfit.DropLeveling(db)
+    if type(db) ~= "table" then return end
+    if type(db.options) == "table" then db.options["craftprofit.level"] = nil end
+    local view = db.craftView
+    if type(view) == "table" then
+        if view.tab == "level" then view.tab = nil end
+        if view.copies ~= nil then
+            if db.roadCopies == nil then db.roadCopies = view.copies end
+            view.copies = nil
+        end
+    end
+end
+if ns.OnLoad then ns.OnLoad(function() CraftProfit.DropLeveling(ns.db) end) end
 
 local Data = ns.ProfessionData
 
@@ -210,7 +222,7 @@ local Cost
 local function ItemCost(item, makers, depth)
     local best, how, age = ns.ItemPrices.Of(item)
     -- Every known recipe that makes it is tried, and the cheapest counts. Not one that waits on a long
-    -- cooldown (the Leveling tab's rule, Professions.LongWait): an Arcanite Bar comes once in two days, so
+    -- cooldown (the one road's rule, Professions.LongWait): an Arcanite Bar comes once in two days, so
     -- the three an Arcanite Rod takes, and every rod after, are bought.
     for _, recipe in ipairs(depth < DEPTH and makers[item] or {}) do
         if not Professions.LongWait(recipe) then
@@ -386,12 +398,9 @@ function CraftProfit:OnEnable()
         for _, event in ipairs(ns.ItemPrices.EVENTS) do pcall(events.RegisterEvent, events, event) end
     end
     pcall(events.RegisterEvent, events, "GET_ITEM_INFO_RECEIVED")
-    -- The Leveling tab's roads count what's in your bags: a change works them out again, the next
-    -- time they're drawn, and now if the tab is on screen (once for a burst of changes).
-    pcall(events.RegisterEvent, events, "BAG_UPDATE_DELAYED")
     events:RegisterEvent("AUCTION_HOUSE_SHOW")
     events:RegisterEvent("AUCTION_HOUSE_CLOSED")
-    local naming, bagging = false, false
+    local naming = false
     events:SetScript("OnEvent", ns.Safe(CraftProfit, function(_, event, arg1)
         arg1 = Compat.Plain(arg1)
         if event == "AUCTION_HOUSE_SHOW" or event == "AUCTION_HOUSE_CLOSED" then
@@ -399,16 +408,6 @@ function CraftProfit:OnEnable()
             CraftProfit.atAuction = event == "AUCTION_HOUSE_SHOW"
             CraftProfit.changes = (CraftProfit.changes or 0) + 1
             if not CraftProfit.atAuction then CraftProfit.WarmSoon(3) end
-        elseif event == "BAG_UPDATE_DELAYED" then
-            CraftProfit.bags = (CraftProfit.bags or 0) + 1
-            local level = ns.CraftProfitPage and ns.CraftProfitPage.level
-            if not bagging and level and level.view and level.view:IsShown() and ns.Window.IsOpen("craftprofit") then
-                bagging = true
-                Compat.After(0.3, ns.Safe(CraftProfit, function()
-                    bagging = false
-                    if level.view:IsShown() and ns.Window.IsOpen("craftprofit") then level.Paint() end
-                end))
-            end
         elseif event == "GET_ITEM_INFO_RECEIVED" then
             -- A name or quality comes a moment after it's first asked for:
             -- paint once for a burst of them.
@@ -438,10 +437,6 @@ function CraftProfit:OnDisable()
     if self.events then self.events:UnregisterAllEvents() end
 end
 
--- The Leveling tab switched on or off: an open window shows or drops it now.
-function CraftProfit:OnOption(key)
-    if key == "level" and ns.Window and ns.Window.IsOpen and ns.Window.IsOpen("craftprofit") then ns.Window.Refresh() end
-end
 
 ns.Command("profit", function()
     if CraftProfit.running then

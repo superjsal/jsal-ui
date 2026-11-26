@@ -325,7 +325,7 @@ function Fishing.CookNeeds()
     if cooked.key == key then return cooked.needs end
     local rank = P.Rank(cook.cap)
     -- The cheapest road, never one that counts what the dishes sell for: the guide's list stays the same
-    -- whatever Crafting profit's Leveling tab works out.
+    -- whichever way the Professions page's switch shows.
     local road = P.OneRoad(COOKING, cook.skill, cook.cap, function(spell) return set[spell] end, P.At(COOKING, rank)).steps
     local needs = {}
     for _, step in ipairs(road or {}) do
