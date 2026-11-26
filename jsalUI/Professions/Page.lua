@@ -507,6 +507,9 @@ Window.Page("professions", function(page)
     end))
     sell.box:SetScript("OnEditFocusLost", Guard(function(self) TakeCopies(self:GetText()) end))
     sell:Hide()
+    -- Whether the drawing in hand has laid the line out: one left in place while its box is being typed in,
+    -- and hidden at the end of the drawing if the road no longer has it.
+    local sellLaid = false
     local unpriced = Style.Text(page, 11, "muted")
     unpriced:SetWidth(footW)
     unpriced:SetJustifyH("LEFT")
@@ -737,6 +740,7 @@ Window.Page("professions", function(page)
             sell:ClearAllPoints()
             sell:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -at)
             sell:Show()
+            sellLaid = true
             at = at + 38
         end
         -- What has no price isn't in the numbers (never a guess): said by name where there's one.
@@ -797,9 +801,12 @@ Window.Page("professions", function(page)
         for _, r in ipairs(needs) do r:Hide() end
         for _, m in ipairs(card.mats) do m:Hide() end
         for _, region in ipairs({ nowHead, card, rankNow, message, needHead, needBox, where, pin, roadHead, scroll, rankStop, endSign,
-                                  thumb, legend, forkRow, forkWords, noPrices, receipt, priceLine, sell, unpriced }) do
+                                  thumb, legend, forkRow, forkWords, noPrices, receipt, priceLine, unpriced }) do
             region:Hide()
         end
+        -- Hiding a box that has the cursor takes the cursor from it: the page is drawn again several times a
+        -- second as item names load, so a click into the number's box was often undone before the release.
+        if not sell.box:HasFocus() then sell:Hide() end
         if bar then
             points:Hide()
         end
@@ -843,7 +850,9 @@ Window.Page("professions", function(page)
     end
     local function TimedPaint()
         local started = debugprofilestop and debugprofilestop()
+        sellLaid = false
         xpcall(Paint, ns.Report)
+        if not sellLaid then sell:Hide() end
         if started and ns.Timed then ns.Timed("Professions page, drawn", started) end
     end
 
