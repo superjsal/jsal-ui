@@ -576,8 +576,12 @@ end
 local CARDS_Y, CARD_H, CARD_GAP, STRIP_H = 132, 118, 16, 29
 local NOTE_Y, NOTE_H, HEADS_Y, STEP_H = 262, 22, 265, 44
 -- A step's own line goes down its first STEP_H, centred there; one that needs its pattern first is NEED_H
--- taller, the line saying so at its foot.
-local STEP_MID, NEED_H = -STEP_H / 2, 20
+-- taller, the line saying so at its foot. Two lines in the first STEP_H (the name and what it's instead
+-- of, BACK's number and how it sells) sit LINE_OFF above and below its middle.
+local STEP_MID, NEED_H, LINE_OFF = -STEP_H / 2, 22, 9
+-- Every word in a step's row is the size of ordinary words, the Professions page's road's steps' size:
+-- the lines under the name, how BACK sells, "show on map" and the pill too.
+local BODY = 13
 -- Where each column starts (the skill, the picture, the craft) or ends (the three numbers).
 local AT_ICON, AT_CRAFT, END_MATS, END_BACK, END_AFTER = 92, 128, 610, 752, 884
 local NUMBER_W = 130
@@ -748,39 +752,68 @@ local function PaintCard(c, sums)
     c.foot:SetText(("about %d craft%s"):format(sums.crafts, sums.crafts == 1 and "" or "s"))
 end
 
--- The line under a step's name, where it differs from the cheapest road: what it takes the place
--- of, each named in its quality's colour with its count, or with its skills where it's part of a
--- step. Only the first, and how many more, where all of them don't fit; by its name alone where that
--- still doesn't.
+-- What a step takes the place of on the cheapest road, each recipe once: their names, and the colours
+-- of their qualities.
+local function Replaced(list)
+    local names, colours, seen = {}, {}, {}
+    for _, entry in ipairs(list) do
+        local key = entry.recipe.spell or entry.recipe
+        if not seen[key] then
+            seen[key] = true
+            names[#names + 1], colours[#colours + 1] = RecipeLabel(entry.recipe)
+        end
+    end
+    return names, colours
+end
+
+-- The line under a step's name, where it differs from the cheapest road: "Instead of" and what it takes
+-- the place of, by name alone, each in its quality's colour ("Instead of Brightcloth Cloak and Runecloth
+-- Cuffs"); the counts and skills are in the row's tooltip (InPlaceFacts), and the SKILL column already
+-- says where the step is. Only the first, and how many more, where all of them don't fit; the first cut
+-- short where even that doesn't (a long name, as German's are), so how many more still shows.
 local function InPlace(list, room, text)
     if #list == 0 then return "" end
-    local parts, names = {}, {}
-    for i, entry in ipairs(list) do
-        local name, colour = RecipeLabel(entry.recipe)
-        local tail = entry.whole and (" ×%d"):format(entry.crafts or 0) or (", " .. ns.Road.Span(entry, " to "))
-        names[i] = ("|cff%s%s|r"):format(colour, name)
-        parts[i] = names[i] .. tail
-    end
-    local more = #parts > 1 and (" and %d more"):format(#parts - 1) or ""
-    local words = "in place of " .. table.concat(parts, " and ")
-    text:SetText(words)
-    if #parts > 1 and Style.Wide(text, #words * 6) > room then
-        words = "in place of " .. parts[1] .. more
+    local names, colours = Replaced(list)
+    local function Say(first, rest)
+        local words = ("Instead of |cff%s%s|r"):format(colours[1], first) .. rest
         text:SetText(words)
+        return words, Style.Wide(text, #words * 7) <= room
     end
-    -- Still too long (a long name, as German's are): the first by its name alone.
-    if Style.Wide(text, #words * 6) > room then words = "in place of " .. names[1] .. more end
+    local rest = ""
+    for i = 2, #names do rest = rest .. (i == #names and " and " or ", ") .. ("|cff%s%s|r"):format(colours[i], names[i]) end
+    local words, fits = Say(names[1], rest)
+    if fits then return words end
+    rest = #names > 1 and (" and %d more"):format(#names - 1) or ""
+    words, fits = Say(names[1], rest)
+    local name = names[1]
+    while not fits and #name > 1 do
+        -- A letter off its end, whole: a letter outside English is more than one byte.
+        name = name:gsub("[%z\1-\127\192-\255][\128-\191]*$", "")
+        words, fits = Say(name:gsub("%s+$", "") .. "...", rest)
+    end
     return words
 end
 
+-- The same in the row's tooltip, each a line with its count, or its skills where it's part of a step:
+-- "Instead of | Brightcloth Cloak ×12", "and | Runecloth Shoulders, 275 to 291".
+local function InPlaceFacts(list, facts)
+    for i, entry in ipairs(list) do
+        local name, colour = RecipeLabel(entry.recipe)
+        local tail = entry.whole and (" ×%d"):format(entry.crafts or 0) or (", " .. ns.Road.Span(entry, " to "))
+        facts[#facts + 1] = { i == 1 and "Instead of" or "and", ("|cff%s%s|r"):format(colour, name) .. tail }
+    end
+end
+
 -- A step's tooltip: the game's for what it makes, then its facts a line each, as the
--- Professions page's road has them, with what its crafts' materials cost and bring back.
-local function StepFacts(r, step, line)
+-- Professions page's road has them, with what it takes the place of (`list`) and what its crafts'
+-- materials cost and bring back.
+local function StepFacts(r, step, line, list)
     local Road = ns.Road
     local recipe = step.recipe
     r.item, r.spell = recipe.item, recipe.spell
     r.needs, r.crafts = recipe.reagents, step.crafts
     local facts = Road.Facts(step, Road.TrainerFor(line, step))
+    InPlaceFacts(list, facts)
     local cost, sells = ns.CraftProfit.CraftPrice(recipe)
     if cost then
         facts[#facts + 1] = { "To make", Compat.Money(cost) }
@@ -840,7 +873,7 @@ local function PaintNeed(n, step, lit, name)
     n.link:SetShown(need.pin ~= nil)
     n.link:SetTextColor(Style.Color("muted"))
     n.text:SetTextColor(Style.Color(lit and "gold" or "muted"))
-    local room = P.width - AT_CRAFT - 8 - (need.pin and (84 + 22) or 0)
+    local room = P.width - AT_CRAFT - 8 - (need.pin and (Style.Wide(n.link, 84) + 12 + 22) or 0)
     n.text:SetWidth(0)
     n.text:SetText(need.words)
     if Style.Wide(n.text, #need.words * 6) > room then n.text:SetWidth(room) end
@@ -865,10 +898,10 @@ local function StepRow(i)
     r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     r.name = Style.Text(r, 13, "text")
     r.name:SetWordWrap(false)
-    r.tag = Style.Tag(r, "", nil, true)
+    r.tag = Style.Tag(r, "", nil, true, BODY)
     r.tag:SetPoint("LEFT", r.name, "RIGHT", 8, 0)
-    r.mark = Style.Text(r, 11, "muted")
-    r.mark:SetPoint("LEFT", r, "TOPLEFT", AT_CRAFT, STEP_MID - 9)
+    r.mark = Style.Text(r, BODY, "muted")
+    r.mark:SetPoint("LEFT", r, "TOPLEFT", AT_CRAFT, STEP_MID - LINE_OFF)
     r.mark:SetWordWrap(false)
     for _, key in ipairs({ "mats", "back", "after" }) do
         r[key] = Style.Text(r, 13, "secondary")
@@ -879,10 +912,10 @@ local function StepRow(i)
     r.after:SetPoint("RIGHT", r, "TOPLEFT", END_AFTER, STEP_MID)
     -- MATS alone, nothing under it: whether a pattern's price is in it is the foot line's to say, once.
     r.mats:SetPoint("RIGHT", r, "TOPLEFT", END_MATS, STEP_MID)
-    r.how = Style.Text(r, 11, "muted")
+    r.how = Style.Text(r, BODY, "muted")
     r.how:SetWidth(NUMBER_W)
     r.how:SetJustifyH("RIGHT")
-    r.how:SetPoint("RIGHT", r, "TOPLEFT", END_BACK, STEP_MID - 9)
+    r.how:SetPoint("RIGHT", r, "TOPLEFT", END_BACK, STEP_MID - LINE_OFF)
     r.add = Style.Button(r, "+", "plain", 24)
     r.add:SetHeight(24)
     r.add:SetPoint("RIGHT", r, "TOPRIGHT", -22, STEP_MID)
@@ -912,11 +945,11 @@ local function StepRow(i)
     local n = CreateFrame("Button", nil, r)
     n:SetSize(width, NEED_H - 2)
     n:SetPoint("TOPLEFT", r, "TOPLEFT", 0, -STEP_H)
-    n.text = Style.Text(n, 11, "muted")
+    n.text = Style.Text(n, BODY, "muted")
     n.text:SetPoint("LEFT", AT_CRAFT, 0)
     n.text:SetJustifyH("LEFT")
     n.text:SetWordWrap(false)
-    n.link = Style.Text(n, 11, "muted")
+    n.link = Style.Text(n, BODY, "muted")
     n.link:SetText("show on map")
     n.link:SetPoint("RIGHT", -22, 0)
     n.link:SetJustifyH("RIGHT")
@@ -964,7 +997,7 @@ local function PaintStep(r, step, list, line, lit)
     local nameRoom = room - (word and (r.tag.wide or 0) + 8 or 0)
     if Style.Wide(r.name, #words * 7) > nameRoom then r.name:SetWidth(nameRoom) end
     r.name:ClearAllPoints()
-    r.name:SetPoint("LEFT", r, "TOPLEFT", AT_CRAFT, STEP_MID + (mark ~= "" and 8 or 0))
+    r.name:SetPoint("LEFT", r, "TOPLEFT", AT_CRAFT, STEP_MID + (mark ~= "" and LINE_OFF or 0))
     if step.spent then
         r.mats:SetText(Silver(step.spent))
         r.mats:SetTextColor(Style.Color("secondary"))
@@ -974,7 +1007,7 @@ local function PaintStep(r, step, list, line, lit)
     end
     local back = step.back or 0
     r.back:ClearAllPoints()
-    r.back:SetPoint("RIGHT", r, "TOPLEFT", END_BACK, STEP_MID + (back > 0 and 8 or 0))
+    r.back:SetPoint("RIGHT", r, "TOPLEFT", END_BACK, STEP_MID + (back > 0 and LINE_OFF or 0))
     r.back:SetText(back > 0 and Silver(back) or "–")
     r.back:SetTextColor(Style.Color(back > 0 and "secondary" or "muted"))
     r.how:SetShown(back > 0)
@@ -990,7 +1023,7 @@ local function PaintStep(r, step, list, line, lit)
     r.add:SetShown(shop)
     r.add:SetScript("OnClick", Guard(function() ns.Shopping.TopUp({ step }) end))
     if shop then ns.Shopping.Track(r.add, { step }) end
-    StepFacts(r, step, line)
+    StepFacts(r, step, line, list)
     if Style.Retip then Style.Retip(r) end
     r:SetHeight(need and STEP_H + NEED_H or STEP_H)
     r.need:SetShown(need)
