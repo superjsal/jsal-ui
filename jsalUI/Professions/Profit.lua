@@ -74,11 +74,7 @@ local function Copy()
         return
     end
     copyWaits = nil
-    local has
-    for _, p in ipairs(Professions.Mine and Professions.Mine(true) or {}) do
-        has = has or {}
-        has[p.line] = true
-    end
+    local has = Professions.Lines and Professions.Lines()
     local mine = { t = Compat.ServerTime() }
     local all = type(ns.char.professions) == "table" and ns.char.professions or {}
     for line, p in pairs(all) do
