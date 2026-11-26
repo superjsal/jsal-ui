@@ -181,9 +181,12 @@ function ns.StartFreshIfRemade(char, db)
     local name = Compat.MyName()
     if name then
         if type(db.characters) == "table" then db.characters[name] = nil end
-        local realm = GetRealmName and GetRealmName()
-        local known = realm and type(db.craftKnown) == "table" and db.craftKnown[realm]
-        if type(known) == "table" then known[name] = nil end
+        -- Its recipes go from its realm's list and from the one once kept under a blank
+        -- realm name, so they aren't moved back from there.
+        local all = type(db.craftKnown) == "table" and db.craftKnown or {}
+        for _, realm in ipairs({ Compat.Realm() or "", "" }) do
+            if type(all[realm]) == "table" then all[realm][name] = nil end
+        end
     end
     return true
 end
@@ -205,6 +208,21 @@ local function RunAll(list)
     for _, fn in ipairs(list) do
         xpcall(fn, Report)
     end
+end
+
+-- Work that needs this realm's name runs once the game gives one: at login if it has,
+-- else as the player enters the world, when it's asked again. Asked for after login
+-- with the name known, it runs at once.
+local realmWaits, loggedIn = {}, false
+local function RealmReady()
+    if #realmWaits == 0 or not Compat.Realm() then return end
+    local now = realmWaits
+    realmWaits = {}
+    RunAll(now)
+end
+function ns.OnRealm(fn)
+    realmWaits[#realmWaits + 1] = fn
+    if loggedIn then RealmReady() end
 end
 
 -- Modules: every part beyond the core (the games, the Guild tab, the
@@ -453,6 +471,7 @@ ns.timings = {}
 local events = CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("PLAYER_LOGIN")
+events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("PLAYER_REGEN_ENABLED")
 events:SetScript("OnEvent", function(self, event, arg1)
     if event == "ADDON_LOADED" and arg1 == addonName then
@@ -512,12 +531,16 @@ events:SetScript("OnEvent", function(self, event, arg1)
         xpcall(function() ns.StartFreshIfRemade(ns.char, ns.db) end, Report)
         StartModules()
         RunAll(onLogin)
+        loggedIn = true
+        RealmReady()
         if mem then
             if mem.exact then collectgarbage("collect") end
             mem.started = collectgarbage("count")
         end
         ns.timings.login = debugprofilestop() - started
         if mem and mem.exact then NoteMeasured("start", ns.timings.login) end
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        if loggedIn then RealmReady() end
     elseif event == "PLAYER_REGEN_ENABLED" and #waiting > 0 then
         local now = waiting
         waiting = {}

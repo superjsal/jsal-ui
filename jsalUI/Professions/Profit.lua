@@ -49,13 +49,11 @@ local Data = ns.ProfessionData
 -- profession window, at login and whenever that changes. A few hundred
 -- numbers a character.
 ---------------------------------------------------------------------------
-local function Realm()
-    return GetRealmName and GetRealmName() or "?"
-end
-
+-- Until the game gives the realm's name, an empty list that isn't kept.
 local function Characters()
+    local realm = Compat.Realm()
+    if not realm then return {} end
     ns.db.craftKnown = type(ns.db.craftKnown) == "table" and ns.db.craftKnown or {}
-    local realm = Realm()
     ns.db.craftKnown[realm] = type(ns.db.craftKnown[realm]) == "table" and ns.db.craftKnown[realm] or {}
     return ns.db.craftKnown[realm]
 end
@@ -64,13 +62,18 @@ CraftProfit.Characters = Characters
 -- A character not logged in for this long leaves the list (a deleted one would stay for
 -- good); logging it in again brings it back.
 local FORGET = 90 * 86400
-local priceMakers
+local priceMakers, copyWaits
 
 -- This character's recipes, copied into the account's list with when (`t`): only the
 -- professions it has now, so one it dropped goes too.
 local function Copy()
     local name = Compat.MyName()
     if not name then return end
+    if not Compat.Realm() then
+        copyWaits = true
+        return
+    end
+    copyWaits = nil
     local has
     for _, p in ipairs(Professions.Mine and Professions.Mine(true) or {}) do
         has = has or {}
@@ -133,6 +136,37 @@ function CraftProfit.Changed()
     if not CraftProfit.running then return end
     Copy()
     if ns.Window and ns.Window.IsOpen and ns.Window.IsOpen("craftprofit") then ns.Window.Refresh() end
+end
+
+-- Early at login the game can give "" for the realm's name, and recipes were kept under it: characters
+-- of several realms in one list, which the page then read as this realm's. A character there moves
+-- under its realm (`realm`) when it logs in (`name`), unless that has it already; until then no realm
+-- counts it. The list goes once it's empty. Gives how many moved; run again, it changes nothing.
+function CraftProfit.MoveBlankRealm(db, realm, name)
+    local all = type(db) == "table" and db.craftKnown
+    if type(all) ~= "table" or all[""] == nil then return 0 end
+    local blank, moved = all[""], 0
+    if type(blank) ~= "table" then
+        all[""] = nil
+        return 0
+    end
+    if realm and realm ~= "" and name and blank[name] ~= nil then
+        local list = type(all[realm]) == "table" and all[realm] or {}
+        all[realm] = list
+        if list[name] == nil and type(blank[name]) == "table" then
+            list[name] = blank[name]
+            moved = 1
+        end
+        blank[name] = nil
+    end
+    if next(blank) == nil then all[""] = nil end
+    return moved
+end
+if ns.OnRealm then
+    ns.OnRealm(function()
+        CraftProfit.MoveBlankRealm(ns.db, Compat.Realm(), Compat.MyName())
+        if copyWaits then CraftProfit.Changed() end
+    end)
 end
 
 -- Every recipe known on this realm: { [spell] = { line, who = { names } } },
