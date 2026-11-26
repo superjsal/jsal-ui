@@ -172,15 +172,28 @@ function Compat.MyName()
     return Ambiguate(whole, "none")
 end
 
--- This realm's name, or nil while the game has none to give: early at login Forever can
--- give "" for it, and what was kept under "" mixed every realm's characters and prices
--- in one list. Asked again each time until a name comes; then kept, as a realm doesn't
--- change without a reload. Every part asks here and nowhere else.
+-- A realm's name as the key it's kept under: spaces and hyphens taken out, so "Some Realm",
+-- "Some-Realm" and "SomeRealm" are one realm, "SomeRealm", the form UnitFullName gives. nil for
+-- no name, a blank one or a hidden one.
+function Compat.RealmKey(name)
+    if type(name) ~= "string" or (issecretvalue and issecretvalue(name)) then return nil end
+    name = name:gsub("[%s%-]", "")
+    if name == "" then return nil end
+    return name
+end
+
+-- This realm's key (Compat.RealmKey), or nil while the game has no name to give. Forever can
+-- give "" from GetRealmName and GetNormalizedRealmName for a whole session, while the player's
+-- own full name still carries the realm, so each is asked in turn. Asked again each time until
+-- one answers; then kept, as a realm doesn't change without a reload. Every part asks here and
+-- nowhere else.
 local realmName
 function Compat.Realm()
     if realmName then return realmName end
-    local name = GetRealmName and GetRealmName()
-    if type(name) == "string" and name ~= "" then realmName = name end
+    realmName = Compat.RealmKey(GetRealmName and GetRealmName())
+        or Compat.RealmKey(GetNormalizedRealmName and GetNormalizedRealmName())
+        or Compat.RealmKey(UnitFullName and select(2, UnitFullName("player")))
+        or Compat.RealmKey(UnitName and select(2, UnitName("player")))
     return realmName
 end
 

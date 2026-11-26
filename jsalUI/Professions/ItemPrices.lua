@@ -147,46 +147,71 @@ end
 -- carry them.
 if ns.OnLogin then
     ns.OnLogin(function()
-        ItemPrices.DropBlankRealm(ns.db)
+        ItemPrices.MergeRealms(ns.db, Compat.Realm())
         ItemPrices.Slim()
         ItemPrices.Sweep()
     end)
 end
 
--- Early at login the game can give "" for the realm's name, and prices were kept under it: several
--- realms' in one list, with no way to tell whose. They go (a visit to the auction house sees them
--- again). Gives how many went; run again, it changes nothing.
-function ItemPrices.DropBlankRealm(db)
-    local all = type(db) == "table" and db.ahPrices
-    if type(all) ~= "table" or all[""] == nil then return 0 end
-    local gone = 0
-    if type(all[""]) == "table" then
-        for _ in pairs(all[""]) do gone = gone + 1 end
-    end
-    all[""] = nil
-    return gone
+-- What's seen before the game gives any realm's name is kept under this key, and joins the
+-- realm's prices once the name comes.
+local NO_REALM = ""
+
+-- One list of prices a realm. Prices kept under the realm's name written another way ("Some Realm",
+-- from GetRealmName) join the ones under its key ("SomeRealm"), and with this realm's key (`realm`)
+-- given, the ones kept while no realm was known ("") join it too. Where both have an item, the price
+-- seen last stays. Gives how many prices moved; run again, it changes nothing.
+local function Newer(a, b)
+    local price, seen = Read(a)
+    if not price then return false end
+    local was, wasSeen = Read(b)
+    return not was or seen > wasSeen
 end
+local function Join(all, from, to)
+    local source = all[from]
+    all[from] = nil
+    if type(source) ~= "table" then return 0 end
+    local prices = type(all[to]) == "table" and all[to] or {}
+    all[to] = prices
+    counts[prices] = nil
+    local moved = 0
+    for item, kept in pairs(source) do
+        if Newer(kept, prices[item]) then prices[item] = kept end
+        moved = moved + 1
+    end
+    return moved
+end
+function ItemPrices.MergeRealms(db, realm)
+    local all = type(db) == "table" and db.ahPrices
+    if type(all) ~= "table" or not Compat.RealmKey then return 0 end
+    local moved, keys = 0, {}
+    for key in pairs(all) do keys[#keys + 1] = key end
+    for _, key in ipairs(keys) do
+        local to = key ~= NO_REALM and (Compat.RealmKey(key) or NO_REALM)
+        if to and to ~= key then moved = moved + Join(all, key, to) end
+    end
+    realm = Compat.RealmKey(realm)
+    if realm and all[NO_REALM] ~= nil then moved = moved + Join(all, NO_REALM, realm) end
+    return moved
+end
+if ns.OnRealm then ns.OnRealm(function() ItemPrices.MergeRealms(ns.db, Compat.Realm()) end) end
 
 -- Prices remembered from your own searches, for this realm. The first ask
 -- since the game loaded sweeps out the ones too old to keep. Prices seen
--- before the game gives the realm's name wait, unkept, and join the realm's
--- once it does.
-local swept, unnamed = false, {}
+-- before the game gives the realm's name are kept under no realm, and join
+-- the realm's once it does.
+local swept = false
 local function Remembered()
     if not swept then
         swept = true
         ItemPrices.Sweep()
     end
-    local realm = Compat.Realm()
-    if not realm then return unnamed end
-    ns.db.ahPrices = type(ns.db.ahPrices) == "table" and ns.db.ahPrices or {}
-    ns.db.ahPrices[realm] = type(ns.db.ahPrices[realm]) == "table" and ns.db.ahPrices[realm] or {}
-    local prices = ns.db.ahPrices[realm]
-    if next(unnamed) ~= nil then
-        for item, kept in pairs(unnamed) do prices[item] = kept end
-        counts[unnamed], counts[prices], unnamed = nil, nil, {}
-    end
-    return prices
+    local realm = Compat.Realm() or NO_REALM
+    local all = type(ns.db.ahPrices) == "table" and ns.db.ahPrices or {}
+    ns.db.ahPrices = all
+    if realm ~= NO_REALM and all[NO_REALM] ~= nil then ItemPrices.MergeRealms(ns.db, realm) end
+    all[realm] = type(all[realm]) == "table" and all[realm] or {}
+    return all[realm]
 end
 
 -- An item's price from your own searches on this realm: its copper and

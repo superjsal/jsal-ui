@@ -49,31 +49,37 @@ local Data = ns.ProfessionData
 -- profession window, at login and whenever that changes. A few hundred
 -- numbers a character.
 ---------------------------------------------------------------------------
--- Until the game gives the realm's name, an empty list that isn't kept.
+local priceMakers
+
+-- What's seen before the game gives any realm's name is kept under this key, and joins the
+-- realm's list once the name comes.
+local NO_REALM = ""
+
+-- This realm's list. Until the game gives the realm's name it's the one kept under no realm,
+-- so the page shows what's kept; once the name comes, that one joins the realm's here.
 local function Characters()
-    local realm = Compat.Realm()
-    if not realm then return {} end
-    ns.db.craftKnown = type(ns.db.craftKnown) == "table" and ns.db.craftKnown or {}
-    ns.db.craftKnown[realm] = type(ns.db.craftKnown[realm]) == "table" and ns.db.craftKnown[realm] or {}
-    return ns.db.craftKnown[realm]
+    local realm = Compat.Realm() or NO_REALM
+    local all = type(ns.db.craftKnown) == "table" and ns.db.craftKnown or {}
+    ns.db.craftKnown = all
+    if realm ~= NO_REALM and all[NO_REALM] ~= nil then
+        CraftProfit.MergeRealms(ns.db, realm)
+        priceMakers = nil
+        CraftProfit.changes = (CraftProfit.changes or 0) + 1
+    end
+    all[realm] = type(all[realm]) == "table" and all[realm] or {}
+    return all[realm]
 end
 CraftProfit.Characters = Characters
 
 -- A character not logged in for this long leaves the list (a deleted one would stay for
 -- good); logging it in again brings it back.
 local FORGET = 90 * 86400
-local priceMakers, copyWaits
 
 -- This character's recipes, copied into the account's list with when (`t`): only the
 -- professions it has now, so one it dropped goes too.
 local function Copy()
     local name = Compat.MyName()
     if not name then return end
-    if not Compat.Realm() then
-        copyWaits = true
-        return
-    end
-    copyWaits = nil
     local has = Professions.Lines and Professions.Lines()
     local mine = { t = Compat.ServerTime() }
     local all = type(ns.char.professions) == "table" and ns.char.professions or {}
@@ -134,36 +140,61 @@ function CraftProfit.Changed()
     if ns.Window and ns.Window.IsOpen and ns.Window.IsOpen("craftprofit") then ns.Window.Refresh() end
 end
 
--- Early at login the game can give "" for the realm's name, and recipes were kept under it: characters
--- of several realms in one list, which the page then read as this realm's. A character there moves
--- under its realm (`realm`) when it logs in (`name`), unless that has it already; until then no realm
--- counts it. The list goes once it's empty. Gives how many moved; run again, it changes nothing.
-function CraftProfit.MoveBlankRealm(db, realm, name)
-    local all = type(db) == "table" and db.craftKnown
-    if type(all) ~= "table" or all[""] == nil then return 0 end
-    local blank, moved = all[""], 0
-    if type(blank) ~= "table" then
-        all[""] = nil
-        return 0
+-- One list a realm. A list kept under the realm's name written another way ("Some Realm", from
+-- GetRealmName) joins the one under its key ("SomeRealm"), and with this realm's key (`realm`) given,
+-- the one kept while no realm was known ("") joins it too: a character there that's kept under
+-- another realm and not this one goes to that one, as a name is on one realm only. Where both have a
+-- character, the copy saved last (`t`) stays. Gives how many characters moved; run again, it changes
+-- nothing.
+local function Newer(a, b)
+    if type(b) ~= "table" then return true end
+    if type(a) ~= "table" then return false end
+    return (tonumber(a.t) or 0) > (tonumber(b.t) or 0)
+end
+local function Join(all, from, to)
+    local source = all[from]
+    all[from] = nil
+    if type(source) ~= "table" then return 0 end
+    local list = type(all[to]) == "table" and all[to] or {}
+    all[to] = list
+    local moved = 0
+    for name, entry in pairs(source) do
+        if Newer(entry, list[name]) then list[name] = entry end
+        moved = moved + 1
     end
-    if realm and realm ~= "" and name and blank[name] ~= nil then
-        local list = type(all[realm]) == "table" and all[realm] or {}
-        all[realm] = list
-        if list[name] == nil and type(blank[name]) == "table" then
-            list[name] = blank[name]
-            moved = 1
-        end
-        blank[name] = nil
-    end
-    if next(blank) == nil then all[""] = nil end
     return moved
 end
-if ns.OnRealm then
-    ns.OnRealm(function()
-        CraftProfit.MoveBlankRealm(ns.db, Compat.Realm(), Compat.MyName())
-        if copyWaits then CraftProfit.Changed() end
-    end)
+function CraftProfit.MergeRealms(db, realm)
+    local all = type(db) == "table" and db.craftKnown
+    if type(all) ~= "table" or not Compat.RealmKey then return 0 end
+    local moved, keys = 0, {}
+    for key in pairs(all) do keys[#keys + 1] = key end
+    for _, key in ipairs(keys) do
+        local to = key ~= NO_REALM and (Compat.RealmKey(key) or NO_REALM)
+        if to and to ~= key then moved = moved + Join(all, key, to) end
+    end
+    local blank = all[NO_REALM]
+    realm = Compat.RealmKey(realm)
+    if not realm or blank == nil then return moved end
+    if type(blank) == "table" then
+        for name, entry in pairs(blank) do
+            local home = realm
+            if not (type(all[realm]) == "table" and all[realm][name] ~= nil) then
+                for key, list in pairs(all) do
+                    if key ~= NO_REALM and type(list) == "table" and list[name] ~= nil then home = key end
+                end
+            end
+            blank[name] = nil
+            all[home] = type(all[home]) == "table" and all[home] or {}
+            if Newer(entry, all[home][name]) then all[home][name] = entry end
+            moved = moved + 1
+        end
+    end
+    all[NO_REALM] = nil
+    return moved
 end
+if ns.OnLoad then ns.OnLoad(function() CraftProfit.MergeRealms(ns.db) end) end
+if ns.OnRealm then ns.OnRealm(function() Characters() end) end
 
 -- Every recipe known on this realm: { [spell] = { line, who = { names } } },
 -- and the names of the characters that know any.

@@ -201,7 +201,6 @@ ns.RecipeSources = {
         [32287] = { "Archmage Alvareaux", 36, 1, 1416, 13.8, 63.6 },
         [216672] = { "Namdo Bizzfizzle", 0, 1 },
         [216902] = { "Wulmort Jinglepocket", 1537, 1, 1455, 32.4, 67.4 },
-        [217689] = { "Ziri \"The Wrench\" Littlesprocket", 721, 0 },
         [222261] = { "Maximillian \"The Greaser\"", 400, 0, 1441, 79.8, 77.2 },
         [227853] = { "Pix Xizzix", 33, 0, 1434, 28.4, 75.8 },
         [242498] = { "Reagent Bot", 331, 0, 1440, 15.2, 15.2 },
@@ -251,7 +250,8 @@ ns.RecipeSources = {
     -- is enough), s what each vendor asks besides coin (vendor, standing 4 to 7 or
     -- 1 for another currency, the faction of that standing or 0; a vendor not in it
     -- asks coin alone), q its quest, zone and side, d the one mob or chest that
-    -- drops it and its zone, w when it drops from many.
+    -- drops it and its zone, w when it drops from many, h the holiday it is had
+    -- during alone (the game's ID for it: events below).
     recipes = {
         [2158] = { w = true },
         [2163] = { w = true },
@@ -800,15 +800,15 @@ ns.RecipeSources = {
         [20876] = { v = { 12944, 180000, 0 }, n = 6, s = { 12944, 6, 59 } },
         [20890] = { v = { 12944, 220000, 1 }, n = 5, s = { 12944, 5, 59 } },
         [20897] = { v = { 12944, 220000, 1 }, n = 5, s = { 12944, 5, 59 } },
-        [21143] = { v = { 13420, 25, 0, 13429, 25, 0, 13432, 25, 0, 13433, 25, 0, 13435, 25, 0, 216902, 25, 0 } },
-        [21144] = { v = { 13420, 240, 0, 13429, 240, 0, 13432, 240, 0, 13433, 240, 0, 13435, 240, 0, 216902, 240, 0 } },
+        [21143] = { v = { 13420, 25, 0, 13429, 25, 0, 13432, 25, 0, 13433, 25, 0, 13435, 25, 0, 216902, 25, 0 }, h = 141 },
+        [21144] = { v = { 13420, 240, 0, 13429, 240, 0, 13432, 240, 0, 13433, 240, 0, 13435, 240, 0, 216902, 240, 0 }, h = 141 },
         [21161] = { q = { "A Binding Contract", 1584, 0 } },
-        [21913] = { w = true },
-        [21923] = { w = true },
-        [21931] = { w = true },
-        [21940] = { w = true },
-        [21943] = { w = true },
-        [21945] = { w = true },
+        [21913] = { h = 141 },
+        [21923] = { h = 141 },
+        [21931] = { h = 141 },
+        [21940] = { h = 141 },
+        [21943] = { h = 141 },
+        [21945] = { h = 141 },
         [22480] = { v = { 4782, 12000, 0, 7733, 12000, 0, 8125, 12000, 0, 255894, 12000, 0 } },
         [22711] = { v = { 2699, 3500, 1 }, d = { "Argus Shadow Mage", 36 } },
         [22727] = { w = true },
@@ -931,9 +931,10 @@ ns.RecipeSources = {
         [26085] = { v = { 6568, 12000, 0, 260570, 12000, 0 } },
         [26087] = { w = true },
         [26279] = { w = true },
-        [26403] = { q = { "Festive Recipes", 0, 0 } },
-        [26407] = { q = { "Festive Recipes", 0, 0 } },
-        [26442] = { q = { "Firework Launcher", 0, 0 } },
+        [26403] = { q = { "Festive Recipes", 0, 0 }, h = 327 },
+        [26407] = { q = { "Festive Recipes", 0, 0 }, h = 327 },
+        [26442] = { q = { "Firework Launcher", 0, 0 }, h = 327 },
+        [26443] = { h = 327 },
         [27586] = { v = { 15471, 50000, 1 }, n = 6, s = { 15471, 6, 609 } },
         [27587] = { d = { "The Prophet Skeram", 3428 } },
         [27589] = { d = { "Moam", 3429 } },
@@ -952,16 +953,6 @@ ns.RecipeSources = {
         [28480] = { v = { 15179, 50000, 0 }, n = 6, s = { 15179, 6, 609 } },
         [28481] = { v = { 15179, 50000, 0 }, n = 5, s = { 15179, 5, 609 } },
         [28482] = { v = { 15179, 50000, 0 }, n = 4, s = { 15179, 4, 609 } },
-        [435610] = { v = { 217689, 50000, 0 } },
-        [435827] = { v = { 217689, 25000, 0 } },
-        [435906] = { v = { 217689, 50000, 0 } },
-        [435908] = { v = { 217689, 50000, 0 } },
-        [435910] = { v = { 217689, 25000, 0 } },
-        [435956] = { v = { 217689, 25000, 0 } },
-        [435958] = { v = { 217689, 50000, 0 } },
-        [435964] = { v = { 217689, 50000, 0 } },
-        [435966] = { v = { 217689, 50000, 0 } },
-        [435969] = { v = { 217689, 25000, 0 } },
         [439960] = { v = { 248196, 0, 0, 256729, 0, 0 }, n = 1 },
         [1213622] = { v = { 248199, 0, 0, 256732, 0, 0 }, n = 1 },
         [1213626] = { v = { 248199, 0, 0, 256732, 0, 0 }, n = 1 },
@@ -1627,5 +1618,16 @@ ns.RecipeSources = {
         [2740] = "Kirin Tor",
         [2758] = "Nightclaw Druids",
         [2787] = "Earthen Ring",
+    },
+    -- A holiday, by the game's ID for it (its calendar's): its name in English, for when the
+    -- calendar gives none.
+    events = {
+        [141] = "Winter Veil",
+        [327] = "Lunar Festival",
+    },
+    -- Gear had only during a holiday, by item ID: the holiday's ID.
+    holiday = {
+        [21524] = 141,
+        [21525] = 141,
     },
 }
