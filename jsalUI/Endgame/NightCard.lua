@@ -354,7 +354,8 @@ function ns.EndgameNightPaint(card, p, room)
     local saved = RN.Saved()
     local spec, list, setName = RN.Spec()
     local below = (ns.Pretend and ns.Pretend.Level() or UnitLevel("player") or 0) < 60
-    local whose = setName and ("WoWSims' " .. setName) or (spec and ("WoWSims' " .. RN.ListWords(spec))) or ""
+    -- The set's own name is on the set's card: here it's WoWSims' list, for the set's spec where there's no set.
+    local whose = setName and "WoWSims' list" or (spec and ("WoWSims' " .. RN.ListWords(spec))) or ""
     p.whose:SetText(list and (whose .. " · " .. (saved.max and "max DPS" or "simple")) or whose)
     -- The heading: RAID NIGHT, then whose list at the right; below 60 "Hide ‹" takes the right and
     -- whose list sits left of it; at 60 it is at the right. Where the heading and the name wouldn't fit whole on
@@ -400,7 +401,7 @@ function ns.EndgameNightPaint(card, p, room)
     if below then
         At(p.intro)
         p.intro:SetText(("What %s take to a raid. Most of it keeps: stock up as you go."):format(
-            setName and ("WoWSims' " .. setName .. " sims") or ("WoWSims' sims for " .. RN.SpecWords(spec))))
+            setName and "WoWSims' sims" or ("WoWSims' sims for " .. RN.SpecWords(spec))))
         y = y + 40
     end
     -- Simple or Max DPS.

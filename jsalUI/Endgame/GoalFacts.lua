@@ -1,7 +1,7 @@
 -- The Endgame page's goal at 60, below level 60, worked out from the Gear plan's own reading of your set
 -- (GearGoal.Summary, the one YOUR SET and Home at 60 read) and its sources (GearGoal.From): the pieces you
 -- don't wear yet, each with the level it needs; where they come from, by kind; the one sentence on how far
--- the first one is; and where each stands on the road from your level to 60.
+-- the first one is; how many open at each level from yours to 60; and the next few, each with where it's got.
 local _, ns = ...
 local Compat = ns.Compat
 
@@ -9,8 +9,7 @@ local Facts = {}
 ns.EndgameGoalFacts = Facts
 
 Facts.CAP = 60
-Facts.STACK = 6           -- pictures a column on the road, before a level's pieces take another column
-Facts.ICON = 22           -- a picture on the road, and the room between one and the next is 3
+Facts.EDGE = 11           -- room at either end of the level line, so a count over 60 or your level stays inside it
 
 -- Where a piece Wowhead names no vendor for is sold (Gear.Entry's `sold`, by zone ID): the city of your side's
 -- where both sides' vendors sell it (Ironforge for the Alliance, Orgrimmar for the Horde), else the first, the
@@ -209,36 +208,71 @@ function Facts.SentenceOf(g, pieces, level, link)
     return Unknown(lead .. " " .. Most(later))
 end
 
--- Where each piece stands on the road from `level` to 60, in a strip `width` wide and `height` tall:
--- { piece, x, y } for each picture's top left. A piece that can be had now stands at your level. A level's
--- pieces stack upwards, Facts.STACK to a column; more take columns side by side, centred on the level.
-function Facts.Road(pieces, level, width, height)
+-- How many pieces open at each level from `level` to 60: { [level] = count }. One that can be had now counts
+-- at your level, one whose level isn't known at 60.
+function Facts.Counts(pieces, level)
     local from = math.min(level, Facts.CAP - 1)
-    local span = Facts.CAP - from
-    local step = Facts.ICON + 3
-    local at, out = {}, {}
+    local at = {}
     for _, p in ipairs(pieces) do
         local l = math.max(from, math.min(Facts.CAP, p.req))
-        at[l] = at[l] or {}
-        at[l][#at[l] + 1] = p
+        at[l] = (at[l] or 0) + 1
     end
-    for l, list in pairs(at) do
-        local cx = (l - from) / span * (width - Facts.ICON) + Facts.ICON / 2
-        -- The level's columns side by side, centred on it, the whole group kept inside the strip.
-        local cols = math.ceil(#list / Facts.STACK)
-        local groupW = cols * step - 3
-        local left = math.max(0, math.min(width - groupW, cx - groupW / 2))
-        for i, p in ipairs(list) do
-            local col, row = math.floor((i - 1) / Facts.STACK), (i - 1) % Facts.STACK
-            out[#out + 1] = { piece = p, level = l, x = math.floor(left + col * step + 0.5), y = height - Facts.ICON - row * step }
-        end
-    end
-    table.sort(out, function(a, b) if a.x ~= b.x then return a.x < b.x end return a.y > b.y end)
-    return out
+    return at
 end
 
--- Where a level stands on the road, in the same strip.
+-- Where a level stands on the line from `level` to 60, in a strip `width` wide.
 function Facts.LevelX(l, level, width)
     local from = math.min(level, Facts.CAP - 1)
-    return (l - from) / (Facts.CAP - from) * (width - Facts.ICON) + Facts.ICON / 2
+    return (l - from) / (Facts.CAP - from) * (width - 2 * Facts.EDGE) + Facts.EDGE
+end
+
+-- Where a piece comes from, in the words under its name on the card: "Blackrock Depths, from level 48",
+-- "Quest: In Dreams", "Crafted, Blacksmithing", "Sold by Pix Xizzix in Stranglethorn Vale", "A vendor in
+-- Ironforge", "A drop: Dragonmaw Centurion, Wetlands", "Where it comes from isn't known".
+function Facts.Where(p)
+    local from, e = p.from or {}, p.e or {}
+    local place = e.place or ""
+    if from.kind == "run" then
+        local run = from.runs and from.runs[1] or {}
+        local level = run.dungeon and run.dungeon.level
+        local name = run.name or (run.dungeon and run.dungeon.name) or "A dungeon"
+        return level and ("%s, from level %d"):format(name, level) or name
+    elseif from.kind == "crafted" then
+        return from.text or ((from.craft and from.craft ~= "") and ("Crafted, " .. from.craft) or "Crafted")
+    elseif from.kind == "quest" then
+        return place ~= "" and ("Quest: " .. place) or "A quest"
+    elseif from.kind == "vendor" then
+        local who, where = place:match("^(.-) · (.*)$")
+        if who then return ("Sold by %s in %s"):format(who, where) end
+        if place ~= "" then return "Sold by " .. place end
+        return VendorOf(place, e)
+    elseif from.kind == "zone" and place ~= "" then
+        return "A drop: " .. (place:gsub(" · ", ", "))
+    elseif from.kind == "pvp" then
+        return from.text or "PvP"
+    end
+    return "Where it comes from isn't known"
+end
+
+-- The pieces the card names: the `n` soonest by level (one whose level isn't known after the rest), a level's
+-- ties going to the one whose place opens soonest (a dungeon's level), then by ID. Returns them, and how many
+-- of all the pieces can be had now.
+function Facts.Next(g, level, n)
+    local list, now = {}, 0
+    for _, p in ipairs(g.pieces) do
+        list[#list + 1] = p
+        if not p.unknown and p.req <= level then now = now + 1 end
+    end
+    local function Opens(p)
+        local run = p.from and p.from.kind == "run" and p.from.runs and p.from.runs[1]
+        return run and run.dungeon and run.dungeon.level or p.req
+    end
+    table.sort(list, function(a, b)
+        if (a.unknown and 1 or 0) ~= (b.unknown and 1 or 0) then return not a.unknown end
+        if a.req ~= b.req then return a.req < b.req end
+        if Opens(a) ~= Opens(b) then return Opens(a) < Opens(b) end
+        return a.id < b.id
+    end)
+    for i = #list, n + 1, -1 do list[i] = nil end
+    return list, now
 end
