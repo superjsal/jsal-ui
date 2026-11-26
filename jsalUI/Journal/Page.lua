@@ -2773,6 +2773,7 @@ Window.Page("journal", function(page)
                     card.rest:SetText((c.level or 0) >= 60 and "" or "not known yet")
                 end
                 local profs = c.professions or {}
+                if ns.Professions and ns.Professions.CardOrder then profs = ns.Professions.CardOrder(profs) end
                 card.none:SetShown(#profs == 0)
                 for k, p in ipairs(card.profs) do
                     local known = profs[k]

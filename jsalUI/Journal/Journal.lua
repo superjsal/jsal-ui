@@ -228,7 +228,9 @@ function Journal.SaveCharacter(leaving)
     local className, classFile = UnitClass("player")
     local profs = {}
     if ns.Professions then
-        for _, p in ipairs(ns.Professions.Mine(true)) do profs[#profs + 1] = { name = p.name, skill = p.skill, cap = p.cap } end
+        for _, p in ipairs(ns.Professions.Cards and ns.Professions.Cards(true) or ns.Professions.Mine(true)) do
+            profs[#profs + 1] = { name = p.name, skill = p.skill, cap = p.cap }
+        end
     end
     local c = Characters()[name] or {}
     c.name, c.class, c.classFile = name, className, classFile
