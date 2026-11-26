@@ -957,7 +957,30 @@ Window.Page("professions", function(page)
                 if step.auction then auction = true end
                 if step.net then sells = true end
             end
-            kept = { key = key, one = road, auction = auction, sells = sells, prices = PricesLine(road.steps) }
+            -- At a fork, the rows the materials' box has room for: the most any way there can need, on this road
+            -- and on the other way's (Most profit | Cheapest) where it's worked out, so a click on a way or on
+            -- the switch leaves the road and its pills where they were.
+            local rows
+            if road.fork then
+                rows = 0
+                local function Room(one)
+                    local f = one.fork
+                    if not f then
+                        local n = 0
+                        for _ in pairs(one.totals) do n = n + 1 end
+                        rows = math.max(rows, math.ceil(math.min(n, MAX_NEEDS) / 2))
+                        return
+                    end
+                    for i = 1, #f.ways do
+                        rows = math.max(rows, math.ceil(math.min(Professions.ForkMaterials(line, f, i), MAX_NEEDS) / 2))
+                    end
+                end
+                Room(road)
+                local other = Professions.OneRoad(line, skill, cap, known, rankAt,
+                    { profit = way ~= "profit", copies = Professions.Copies(), peek = true })
+                if other then Room(other) end
+            end
+            kept = { key = key, one = road, auction = auction, sells = sells, prices = PricesLine(road.steps), rows = rows }
             plans[line] = kept
         end
         local one = kept.one
@@ -1056,7 +1079,7 @@ Window.Page("professions", function(page)
                 ns.Shopping.TopUp(crafting)
             end))
             if shop then ns.Shopping.Track(addRoad, crafting) end
-            local tall = 7 + math.ceil(shown / 2) * NEED_H + 7 + 34
+            local tall = 7 + math.max(math.ceil(shown / 2), kept.rows or 0) * NEED_H + 7 + 34
             needBox:SetHeight(tall)
             PlaceRight(needBox, ry)
             ry = ry + tall
