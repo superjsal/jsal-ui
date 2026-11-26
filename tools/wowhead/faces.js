@@ -30,8 +30,8 @@ const grab = (t, id) => {
   }
   return null;
 };
-// The model the page's "View in 3D" opens: its displayId, written "displayId":5027 or displayId: 5027.
-const model = t => { const r = /["']?displayId["']?\s*:\s*(\d+)/.exec(t); return r ? Number(r[1]) : 0; };
+// The model the page's "View in 3D" opens: its displayId, written data-mv-display-id="5027".
+const model = t => { const r = /data-mv-display-id="(\d+)"/.exec(t); return r ? Number(r[1]) : 0; };
 const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 // The pause is timed in a worker: a tab's own timers slow to one a minute in the background, a worker's don't.
 const timer = new Worker(URL.createObjectURL(new Blob(['onmessage = e => setTimeout(() => postMessage(0), e.data)'])));

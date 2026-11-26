@@ -1,0 +1,356 @@
+{
+ "bosses": {
+  "Arcane Anomaly": [
+   245999,
+   129891
+  ],
+  "Atrexis the Grave Knight": [
+   247126,
+   145787
+  ],
+  "Bazzalan": [
+   11519,
+   2007
+  ],
+  "Bjork": [
+   256097,
+   144170
+  ],
+  "Black Guard Swordsmith": [
+   11121,
+   775
+  ],
+  "Blackmaw Behemoth": [
+   247207,
+   130436
+  ],
+  "Blazeroar": [
+   255702,
+   0
+  ],
+  "Bloodlord Mandokir": [
+   11382,
+   11288
+  ],
+  "Bolt": [
+   262081,
+   143063
+  ],
+  "Bonesnout the Unbroken": [
+   247198,
+   130427
+  ],
+  "Captain Dreadrise": [
+   260042,
+   142144
+  ],
+  "Cinder": [
+   261974,
+   143035
+  ],
+  "Crimson Hammersmith": [
+   11120,
+   10637
+  ],
+  "Deathless Guardians": [
+   260202,
+   142245
+  ],
+  "Direhorn Matriarch": [
+   262127,
+   144515
+  ],
+  "Durgen Dirgehammer": [
+   261319,
+   142837
+  ],
+  "Elder Shaman Bloodmane": [
+   247209,
+   130440
+  ],
+  "Ezra Grimm": [
+   11058,
+   10475
+  ],
+  "Faldrim Anvilmar": [
+   261306,
+   142826
+  ],
+  "Fel Ancient": [
+   246003,
+   129894
+  ],
+  "Gahz'ranka": [
+   15114,
+   15288
+  ],
+  "Geilhast": [
+   6243,
+   1773
+  ],
+  "Hakkar": [
+   14834,
+   15295
+  ],
+  "Handler Ashka": [
+   259281,
+   141443
+  ],
+  "High Priest Thekal": [
+   14509,
+   15216
+  ],
+  "High Priest Venoxis": [
+   14507,
+   15217
+  ],
+  "High Priestess Arlokk": [
+   14515,
+   15218
+  ],
+  "High Priestess Jeklik": [
+   14517,
+   15219
+  ],
+  "High Priestess Mar'li": [
+   14510,
+   15220
+  ],
+  "Highland Horror": [
+   260808,
+   9010
+  ],
+  "Impaan the Imprisoner": [
+   247206,
+   130432
+  ],
+  "Infurnus": [
+   261316,
+   1070
+  ],
+  "Jergosh the Invoker": [
+   11518,
+   11429
+  ],
+  "Jin'do the Hexxer": [
+   11380,
+   11311
+  ],
+  "Katerina the Cleaner": [
+   257016,
+   2317
+  ],
+  "King Op": [
+   261993,
+   143129
+  ],
+  "Kormok": [
+   16118,
+   16020
+  ],
+  "Lord Hel'nurath": [
+   14506,
+   14556
+  ],
+  "Lord Valthalak": [
+   16042,
+   14308
+  ],
+  "Lordaeron Captain": [
+   255699,
+   139050
+  ],
+  "Lorgus Jett": [
+   12902,
+   12822
+  ],
+  "Lyn the Ignored": [
+   247032,
+   130235
+  ],
+  "Mana Devourer": [
+   246008,
+   129895
+  ],
+  "Mana Elemental": [
+   246016,
+   129900
+  ],
+  "Mana Wraith": [
+   246931,
+   130220
+  ],
+  "Min'loth the Serpent": [
+   260243,
+   142286
+  ],
+  "Miner Johnson": [
+   3586,
+   556
+  ],
+  "Nanaya": [
+   261809,
+   143832
+  ],
+  "Nar'gurk": [
+   258964,
+   141215
+  ],
+  "Oggleflint": [
+   11517,
+   11611
+  ],
+  "Overseer Mugg": [
+   258968,
+   141218
+  ],
+  "Overseer Wrex": [
+   255391,
+   7914
+  ],
+  "Plaguemaw the Rotting": [
+   7356,
+   6124
+  ],
+  "Plunder": [
+   261311,
+   142840
+  ],
+  "Primeval Elemental": [
+   263886,
+   143898
+  ],
+  "Princess Moira Bronzebeard": [
+   8929,
+   8705
+  ],
+  "Pusillin": [
+   14354,
+   7552
+  ],
+  "Ragglesnout": [
+   7354,
+   11382
+  ],
+  "Rath'mael": [
+   250657,
+   144175
+  ],
+  "Relic Guardian": [
+   260326,
+   144224
+  ],
+  "Saltspine": [
+   260322,
+   144209
+  ],
+  "Shade of the Archmage": [
+   246020,
+   130061
+  ],
+  "Shadetooth": [
+   260325,
+   144210
+  ],
+  "Skul": [
+   10393,
+   2606
+  ],
+  "Slavecrusher Grox": [
+   258966,
+   141217
+  ],
+  "Snowtalon": [
+   262297,
+   143122
+  ],
+  "Stonespine": [
+   10809,
+   7856
+  ],
+  "Taragaman the Hungerer": [
+   11520,
+   7970
+  ],
+  "The Abandoned": [
+   250631,
+   138667
+  ],
+  "The Butcher": [
+   250660,
+   144188
+  ],
+  "The Questioner": [
+   256236,
+   140092
+  ],
+  "The Vault": [
+   9476,
+   8655
+  ],
+  "Thunderhoof": [
+   261812,
+   144514
+  ],
+  "Tidemistress Ca'zass": [
+   255997,
+   4973
+  ],
+  "Titanosaur": [
+   253201,
+   142989
+  ],
+  "Tsu'zee": [
+   11467,
+   11250
+  ],
+  "Twilight Commander Zarmok": [
+   258972,
+   141219
+  ],
+  "Unbound Spirit": [
+   247231,
+   131644
+  ],
+  "Unstable Sentinel": [
+   246017,
+   129954
+  ],
+  "Var'Taka": [
+   258924,
+   144487
+  ],
+  "Varrox Bleakhoof": [
+   247234,
+   130447
+  ],
+  "Venomridge": [
+   261813,
+   144511
+  ],
+  "Viktor the Vile": [
+   256035,
+   139455
+  ],
+  "Vitrix": [
+   272561,
+   147098
+  ],
+  "Witherfang": [
+   250483,
+   144189
+  ],
+  "Withermaw": [
+   247195,
+   140708
+  ],
+  "Zul'Alai": [
+   258905,
+   144475
+  ]
+ },
+ "fetched": null,
+ "unmatched": [
+  "16667: Ravasaur Hunters"
+ ]
+}
