@@ -22,6 +22,10 @@ local Journal = ns.NewModule("journal", {
 ns.Journal = Journal
 
 local MAX_EVENTS = 400
+-- A level keeps its time in each zone, for the Summary's road: at most this many zones a level, the
+-- one with least time giving way to a new one. The map of each zone played in, by its name, at most
+-- this many.
+local LEVEL_ZONES, MAPS_KEPT = 8, 120
 -- Repeating attacks aren't "casts" worth counting.
 local NOT_CASTS = { [75] = true, [6603] = true, [5019] = true }
 
@@ -117,10 +121,11 @@ end
 
 -- A moment for the story: kind is level, kill, boss, loot, death, prof,
 -- guild, duel, start, pet (your companion's milestones) or night (a night in a
--- dungeon or raid, Journal\Nights.lua).
+-- dungeon or raid, Journal\Nights.lua). It keeps the level you were on, so the
+-- Summary's road can stand it under that level.
 function Journal.Note(kind, text, extra)
     local events = Book().events
-    local e = { t = Compat.ServerTime(), k = kind, s = text, z = Zone() }
+    local e = { t = Compat.ServerTime(), k = kind, s = text, z = Zone(), lv = UnitLevel and UnitLevel("player") or nil }
     for k, v in pairs(extra or {}) do e[k] = v end
     events[#events + 1] = e
     while #events > MAX_EVENTS do table.remove(events, 1) end
@@ -301,10 +306,58 @@ local function CountKills()
 end
 Journal.CountKills = CountKills
 
+-- The time on this level in each zone: where the level was mostly spent, for
+-- the Summary's road. A new zone past the limit takes the place of the one
+-- with least time.
+local function LevelZone(zone, seconds)
+    local row = Level()
+    local zones = type(row.zones) == "table" and row.zones or {}
+    row.zones = zones
+    if not zones[zone] then
+        local n, least = 0, nil
+        for z, s in pairs(zones) do
+            n = n + 1
+            if not least or s < zones[least] or (s == zones[least] and z < least) then least = z end
+        end
+        if n >= LEVEL_ZONES then zones[least] = nil end
+    end
+    zones[zone] = (zones[zone] or 0) + seconds
+end
+
+-- The map you're on, as the zone's own: a cave's or a building's small map
+-- gives way to the zone it's in (a dungeon keeps its own).
+function Journal.ZoneMap()
+    local Map = C_Map
+    if not (Map and Map.GetBestMapForUnit and Map.GetMapInfo) then return nil end
+    local id = Compat.Plain(Map.GetBestMapForUnit("player"))
+    for _ = 1, 4 do
+        local info = id and Map.GetMapInfo(id)
+        if type(info) ~= "table" then return nil end
+        local kind, parent = Compat.Plain(info.mapType), Compat.Plain(info.parentMapID)
+        if not (kind and kind > 4 and parent and parent > 0) then return id, Compat.Plain(info.name) end
+        id = parent
+    end
+    return nil
+end
+
+-- The map of a zone played in, by the zone's name as the game gave it, so the
+-- road can find its picture, and tell a city, by the map's ID in any
+-- language. Kept only when the map's own name is the zone's.
+local function KeepMap(zone)
+    local j = Book()
+    j.maps = type(j.maps) == "table" and j.maps or {}
+    if j.maps[zone] then return end
+    local n = 0
+    for _ in pairs(j.maps) do n = n + 1 end
+    if n >= MAPS_KEPT then return end
+    local id, name = Journal.ZoneMap()
+    if id and name == zone then j.maps[zone] = id end
+end
+
 -- Distance and time: once a second, how far you've moved in the world and
 -- where you are. The game hides your position inside instances, so those
 -- yards aren't counted; a jump of more than 60 yards is a teleport.
-local lastX, lastY, lastMap, tick = nil, nil, nil, 0
+local lastX, lastY, lastMap, lastZone, tick = nil, nil, nil, nil, 0
 local function Tick(_, elapsed)
     tick = tick + elapsed
     if tick < 1 then return end
@@ -324,7 +377,14 @@ local function Tick(_, elapsed)
     CountKills()
     RareDied("target")
     local zone = Zone()
-    if zone then j.zones[zone] = (j.zones[zone] or 0) + seconds end
+    if zone then
+        j.zones[zone] = (j.zones[zone] or 0) + seconds
+        LevelZone(zone, seconds)
+        if zone ~= lastZone then
+            lastZone = zone
+            KeepMap(zone)
+        end
+    end
     local y, x, map
     if UnitPosition then
         local _
@@ -480,10 +540,38 @@ end
 
 local function LevelUp(level)
     local photo = ns.OptionOn("journal", "photo")
-    Journal.Note("level", ("Reached level %d"):format(level), { photo = photo or nil })
+    -- The new level, which the game gives here before UnitLevel has it.
+    Journal.Note("level", ("Reached level %d"):format(level), { photo = photo or nil, lv = tonumber(level) })
     if photo and Screenshot then
         -- A moment later, so the level-up glow is in the picture.
         Compat.After(1.5, function() pcall(Screenshot) end)
+    end
+end
+
+---------------------------------------------------------------------------
+-- A journal kept before the road: each moment's level, worked out from the
+-- level-ups around it, and each level's zone as it was left (its level-up's
+-- place), so the road can still be cut by zone once those moments are
+-- trimmed. A moment before every level-up kept has the level the journal
+-- began at, when its first moment is still there to say so; otherwise it's
+-- left without one. Run at every login: it only fills what's missing, so
+-- twice is the same as once.
+---------------------------------------------------------------------------
+function Journal.Convert(j)
+    if type(j) ~= "table" or type(j.events) ~= "table" then return end
+    local levels = type(j.levels) == "table" and j.levels or {}
+    local lv
+    for _, e in ipairs(j.events) do
+        if type(e) == "table" then
+            if e.k == "start" then lv = tonumber((tostring(e.s or "")):match("level (%d+)")) or tonumber(j.startLevel) end
+            local reached = e.k == "level" and tonumber((tostring(e.s or "")):match("^Reached level (%d+)$"))
+            if reached then
+                lv = reached
+                local row = levels[reached - 1]
+                if type(row) == "table" and row.zones == nil and row.left == nil and e.z then row.left = e.z end
+            end
+            if e.lv == nil then e.lv = lv elseif type(e.lv) == "number" then lv = e.lv end
+        end
     end
 end
 
@@ -536,6 +624,7 @@ function Journal:OnEnable()
     playerGUID = Compat.GUID("player")
     -- A one-off reading of the Statistics window, no longer needed.
     ns.db.statsRead = nil
+    Journal.Convert(Book())
     -- A "Joined" noted in the first minutes of a journal came from the
     -- guild's name loading late, not from joining: it's taken out once.
     local j = Book()

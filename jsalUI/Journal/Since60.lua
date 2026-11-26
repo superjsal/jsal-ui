@@ -1,9 +1,10 @@
--- The Journal's Summary at level 60: its chart becomes SINCE 60, a bar a day since you reached 60, as
--- tall as that day's time in dungeons and raids (today gold, the day with the most bosses green, a red dot
--- over a day you died, a thin line on a day with no night); pointing at one says where, the bosses, the
--- time and the wipes. The nights come from Journal\Nights.lua (or, pretending to be 60, made up).
+-- The Journal's Summary at level 60: its road goes on past 60 as one more stretch, SINCE 60, a dot a
+-- night (a day with time in a dungeon or raid) as big as that time, the night with the most bosses green,
+-- a red mark for each death; pointing at one says where, the bosses, the time and the wipes. Its time is
+-- the time in dungeons each night, over the days kept. The nights come from Journal\Nights.lua (or,
+-- pretending to be 60, made up). Also the Story's words for a night.
 local _, ns = ...
-local Style, Compat = ns.Style, ns.Compat
+local Compat = ns.Compat
 
 local S60 = { DAYS = 60 }
 ns.JournalSince60 = S60
@@ -86,50 +87,41 @@ function S60.FirstKills(data)
     return n
 end
 
--- The chart, on the Summary's own bars (M.Bar), across `width`.
-function S60.Chart(M, width, data, now)
+-- The road's SINCE 60 stretch: the nights (each a day of the chart that had one, oldest first, with its
+-- time, bosses, wipes, deaths and places, the one with the most bosses marked `best`), and over all of
+-- them the time, bosses and deaths, the place with the most time ("mostly"), and the bosses first killed
+-- at 60 (their names from the dungeon data, a raid's marked).
+function S60.Road(data, now)
     now = now or Compat.ServerTime()
-    local days = S60.Days(data, now)
-    M.chartHead:SetText("SINCE 60")
-    M.legend:SetText("time in dungeons each night")
-    M.dotText:SetText("died that night")
-    local top, best = 0, nil
-    for i, d in ipairs(days) do
-        top = math.max(top, d.secs)
-        if d.kills > 0 and (not best or d.kills >= days[best].kills) then best = i end
-    end
-    local n = #days
-    local gap = n > 40 and 2 or 4
-    local barW = math.max(2, math.min(46, math.floor((width - (n - 1) * gap) / n)))
-    for i, d in ipairs(days) do
-        local b = M.Bar(i)
-        local today = d.key == DayKey(now)
-        b:SetWidth(barW)
-        b:ClearAllPoints()
-        b:SetPoint("TOPLEFT", (i - 1) * (barW + gap), -(M.chartY + 24))
-        b:Show()
-        b.fill:SetHeight(d.secs > 0 and math.max(3, top > 0 and M.CHART_H * d.secs / top or 3) or 1)
-        b.fill:SetColorTexture(Style.Color((today and "gold") or (i == best and "green") or (d.secs > 0 and "lineStrong") or "line"))
-        b.dot:SetShown(d.deaths > 0)
-        -- A date under the first day, each week on, and "today" under today.
-        local label = today and "today" or ((i == 1 or (i - 1) % 7 == 0) and (n - i >= 2) and (date("%d %b", d.t):gsub("^0", "")) or "")
-        b.label:SetText(label)
-        b.label:SetTextColor(Style.Color(today and "text" or "muted"))
-        local heading = (date("%A %d %B", d.t):gsub(" 0", " "))
-        if #d.nights == 0 then
-            b.tip = { heading, "No night in a dungeon" }
-        else
-            b.tip = { heading, table.concat(d.places, ", "),
-                      ("%s  ·  %s  ·  %s"):format(S60.Bosses(d.kills), Hours(d.secs), S60.Wipes(d.wipes)) }
+    local out = { nights = {}, secs = 0, kills = 0, deaths = 0, firsts = {} }
+    local byPlace, best = {}, nil
+    for _, d in ipairs(S60.Days(data, now)) do
+        if #d.nights > 0 then
+            out.nights[#out.nights + 1] = d
+            out.secs, out.kills, out.deaths = out.secs + d.secs, out.kills + d.kills, out.deaths + d.deaths
+            if d.kills > 0 and (not best or d.kills >= best.kills) then best = d end
+            for _, n in ipairs(d.nights) do
+                if n.place then byPlace[n.place] = (byPlace[n.place] or 0) + (n.secs or 0) end
+            end
         end
     end
-    for i = n + 1, #M.bars do M.bars[i]:Hide() end
-    local nights = S60.NightsSince(data)
-    local most = best and days[best]
-    local when = most and (most.key == DayKey(now) and "today" or (date("%d %b", most.t):gsub("^0", "")))
-    M.records:SetText(((most and ("most bosses: %d in %s, %s   ·   "):format(most.kills, most.places[1] or "a dungeon", when)) or "")
-        .. ("%d night%s"):format(nights, nights == 1 and "" or "s"))
+    if best then best.best = true end
+    local most = 0
+    for place, secs in pairs(byPlace) do
+        if secs > most or (secs == most and out.mostly and place < out.mostly) then out.mostly, most = place, secs end
+    end
+    local N = ns.Journal and ns.Journal.Nights
+    for id, b in pairs(data.bosses or {}) do
+        local known = N and N.Boss and N.Boss(id)
+        if type(b) == "table" and b.first and (b.lv or 0) >= 60 and known and known.name then
+            out.firsts[#out.firsts + 1] = { t = b.first, key = DayKey(b.first), name = known.name, id = id, raid = known.dungeon and known.dungeon.raid or nil }
+        end
+    end
+    table.sort(out.firsts, function(a, b) return a.t < b.t end)
+    return out
 end
+
+S60.DayKey = DayKey
 
 ---------------------------------------------------------------------------
 -- The Story's words for a night and its moments.

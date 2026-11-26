@@ -1,5 +1,6 @@
 -- The Journal page, in five tabs: Summary (who you are, how far to the
--- next level, your levels as a chart, your numbers and favourites; at 60, your nights since), Story (the moments by day,
+-- next level, your numbers, your road: a stretch for each zone you levelled in, a dot a level, your
+-- highlights under it, and at 60 a stretch of nights since), Story (the moments by day,
 -- newest first, by kind, a night in a dungeon as one row), By level (what each level took, and brought), By boss
 -- (each dungeon's bosses, Journal\ByBoss.lua) and Characters
 -- (every character on the account, a card each: level, where it is, its
@@ -8,8 +9,6 @@ local _, ns = ...
 -- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
 local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Window = ns.Style, ns.Compat, ns.Window
-
-local GAP, MODEL_W = 8, 170
 
 local Hours = Compat.Hours
 
@@ -69,8 +68,346 @@ local function ClassColor(classFile)
     return c and ("|cff%02x%02x%02x"):format(math.floor(c.r * 255), math.floor(c.g * 255), math.floor(c.b * 255)) or "|cffece6d6"
 end
 
+---------------------------------------------------------------------------
+-- The Summary's road, worked out apart from how it's drawn: a stretch for
+-- each zone you levelled in, a level's records, the highlights that stand
+-- under it, and which stretches are in view.
+---------------------------------------------------------------------------
+local Road = {
+    -- The capitals' maps (Stormwind, Orgrimmar, Ironforge, Thunder Bluff, Darnassus, Undercity): a city
+    -- is the bank and the trainer, not levelling, so it never has a stretch of its own.
+    CITIES = { [1453] = true, [1454] = true, [1455] = true, [1456] = true, [1457] = true, [1458] = true },
+    CITY = {},
+    -- Azeroth and its two continents, whose maps hold every zone's.
+    WORLDS = { 947, 1414, 1415 },
+    ICONS = "Interface\\Icons\\",
+    -- A stretch is at least MIN_W wide, so its name and time fit; a level takes LEVEL_W of it, a level
+    -- from before the Journal BEFORE_W, a night NIGHT_W. A stretch longer than the road can show is cut
+    -- into parts of at most MAX_LEVELS levels, or MAX_NIGHTS nights.
+    MIN_W = 164, LEVEL_W = 40, BEFORE_W = 16, NIGHT_W = 36, MAX_LEVELS = 17, MAX_BEFORE = 40, MAX_NIGHTS = 23,
+    -- The road ahead to 60, and a card for what's behind you or later.
+    AHEAD_W = 176, CARD_W = 76, NAME_W = 176,
+}
+ns.JournalRoad = Road
+
+-- A zone's map ID, by the name the game gave it: kept as it was played, else found among the game's own
+-- maps by their names in the player's language. Looked up once a session.
+local mapIndex
+function Road.MapOf(zone, book)
+    if type(zone) ~= "string" then return nil end
+    local kept = book and type(book.maps) == "table" and book.maps[zone]
+    if kept then return kept end
+    if not mapIndex then
+        mapIndex = {}
+        local Map = C_Map
+        for _, world in ipairs(Road.WORLDS) do
+            local ok, list = pcall(function() return Map and Map.GetMapChildrenInfo and Map.GetMapChildrenInfo(world, nil, true) end)
+            for _, m in ipairs(ok and type(list) == "table" and list or {}) do
+                local name, id, kind = Compat.Plain(m.name), Compat.Plain(m.mapID), Compat.Plain(m.mapType)
+                if type(name) == "string" and id and (not mapIndex[name] or kind == 3) then mapIndex[name] = id end
+            end
+        end
+    end
+    return mapIndex[zone]
+end
+
+-- The capitals' names as the game gives them, by asking it for each capital's map: only for a moment
+-- whose zone has no map ID. Never an English name, which a German or Russian client doesn't send.
+local cityNames
+local function CityNames()
+    if not cityNames then
+        cityNames = {}
+        local Map = C_Map
+        for id in pairs(Road.CITIES) do
+            local ok, info = pcall(function() return Map and Map.GetMapInfo and Map.GetMapInfo(id) end)
+            local name = ok and type(info) == "table" and Compat.Plain(info.name)
+            if type(name) == "string" then cityNames[name] = true end
+        end
+    end
+    return cityNames
+end
+
+-- The game's maps asked again (a test changes the game's language).
+function Road.ForgetMaps() mapIndex, cityNames = nil, nil end
+
+function Road.IsCity(zone, book)
+    local id = Road.MapOf(zone, book)
+    if id then return Road.CITIES[id] == true end
+    return type(zone) == "string" and CityNames()[zone] == true
+end
+
+-- Where a level was mostly spent: the zone with the most time on it that isn't a city, Road.CITY for one
+-- spent only in cities, or for a level kept before zones were, the zone it was left in (nil where that was
+-- a city, or isn't known).
+function Road.LevelZone(row, book)
+    if type(row) ~= "table" then return nil end
+    if type(row.zones) == "table" and next(row.zones) then
+        local best, most = nil, -1
+        for zone, s in pairs(row.zones) do
+            if not Road.IsCity(zone, book) and (s > most or (s == most and zone < best)) then best, most = zone, s end
+        end
+        return best or Road.CITY
+    end
+    if type(row.left) == "string" and not Road.IsCity(row.left, book) then return row.left end
+    return nil
+end
+
+-- The stretches from level 1 to `top`, oldest first: { key, zone, levels, from, to, seconds, deaths },
+-- `plain` for levels whose zone isn't known, `before` for the levels before the Journal began. A level
+-- spent only in cities joins the stretch before it (at the start, the one after it).
+function Road.Stretches(book, top)
+    local levels = type(book.levels) == "table" and book.levels or {}
+    local first = top
+    for lv in pairs(levels) do if type(lv) == "number" and lv >= 1 and lv < first then first = lv end end
+    local out, waiting = {}, {}
+    local function Into(key, zone, lv)
+        local s = out[#out]
+        if not s or s.key ~= key then
+            s = { key = key, zone = zone, plain = key == "plain" or nil, before = key == "before" or nil, levels = {}, seconds = 0, deaths = 0 }
+            out[#out + 1] = s
+        end
+        local row = levels[lv]
+        s.levels[#s.levels + 1] = lv
+        if type(row) == "table" then s.seconds, s.deaths = s.seconds + (row.seconds or 0), s.deaths + (row.deaths or 0) end
+        s.from, s.to = s.from or lv, lv
+    end
+    for lv = 1, top do
+        if lv < first then
+            Into("before", nil, lv)
+        else
+            local zone, last = Road.LevelZone(levels[lv], book), out[#out]
+            if zone == Road.CITY and last and not last.before then
+                Into(last.key, last.zone, lv)
+            elseif zone == Road.CITY then
+                waiting[#waiting + 1] = lv
+            else
+                local key = zone and ("zone:" .. zone) or "plain"
+                for _, w in ipairs(waiting) do Into(key, zone, w) end
+                waiting = {}
+                Into(key, zone, lv)
+            end
+        end
+    end
+    for _, w in ipairs(waiting) do Into("plain", nil, w) end
+    return out
+end
+
+-- A level's records, of the levels seen start to end (not the one you're on, nor one the Journal began
+-- partway through, nor one under a minute): the quickest and the longest, when they differ; and the one
+-- with the most deaths, two or more.
+function Road.Records(levels, level)
+    local quick, long, worst
+    for lv, row in pairs(levels or {}) do
+        local took = type(row) == "table" and row.seconds or 0
+        if type(row) == "table" and lv ~= level and lv < 60 and not row.partial and took >= 60 then
+            if not quick or took < levels[quick].seconds or (took == levels[quick].seconds and lv < quick) then quick = lv end
+            if not long or took > levels[long].seconds or (took == levels[long].seconds and lv < long) then long = lv end
+        end
+        local died = type(row) == "table" and row.deaths or 0
+        if lv < 60 and died >= 2 and (not worst or died > levels[worst].deaths or (died == levels[worst].deaths and lv < worst)) then worst = lv end
+    end
+    if quick == long then quick, long = nil, nil end
+    return { quick = quick, long = long, worst = worst }
+end
+
+-- A moment as a highlight: { rank, label, name, icon, colour }, or nil for one that isn't (a level-up, a
+-- duel, a pal's, a night). The words are the Journal's own ("First kill: X (rare)", "Defeated X in Y",
+-- "New blue: X", "Journeyman Mining", "Joined X"), so they're read back the way they were written.
+function Road.Moment(e)
+    local s, I = tostring(e.s or ""), Road.ICONS
+    if e.k == "kill" then
+        local name = s:match("^First kill: (.+) %([^%)]*%)$") or s:match("^First kill: (.+)$")
+        return name and { rank = 3, label = "First kill", name = name, icon = I .. "Ability_DualWield", pic = true }
+    elseif e.k == "boss" then
+        local name = e.boss or s:match("^Defeated (.+) in ") or s:match("^Defeated (.+)$")
+        return name and { rank = 1, label = "Dungeon boss", name = name, icon = I .. "INV_Misc_Head_Dragon_01", pic = true, id = tonumber(e.id) }
+    elseif e.k == "loot" then
+        local name, q = s:match(": (.+)$"), tonumber(e.q) or 3
+        local icon = e.item and C_Item and C_Item.GetItemIconByID and Compat.Plain(C_Item.GetItemIconByID(e.item))
+        return name and { rank = q >= 4 and 1 or 5, label = q >= 5 and "Legendary" or (q == 4 and "New epic" or "New blue"), name = name,
+                          icon = icon or (I .. "INV_Misc_QuestionMark"), quality = q, pic = true, item = tonumber(e.item) }
+    elseif e.k == "prof" then
+        local rank, prof = s:match("^(%S+) (.+)$")
+        if not rank then return nil end
+        local icon
+        for _, p in ipairs(ns.Professions and ns.Professions.Mine and ns.Professions.Mine(true) or {}) do
+            if p.name == prof then icon = p.icon end
+        end
+        return { rank = 4, label = rank, name = prof, icon = icon or (I .. "INV_Misc_Note_01") }
+    elseif e.k == "guild" then
+        local word, guild = s:match("^(%S+) (.+)$")
+        return guild and { rank = 4, label = word, name = guild, icon = I .. "INV_Shirt_GuildTabard_01" }
+    end
+    return nil
+end
+
+-- A dungeon boss's face: the model the Dungeons page shows for it, by the game's encounter ID (never by
+-- name). Nil for a boss it has none for.
+function Road.Face(id)
+    if not id then return nil end
+    for _, d in pairs(ns.DungeonMaps or {}) do
+        local b = type(d.bosses) == "table" and d.bosses[id]
+        if b and b[4] then return b[4] end
+    end
+    return nil
+end
+
+-- The highlights below 60, by level: the moments that make the story, each under the level it happened on
+-- (a moment kept before levels were, with no level worked out, has no place); the level records; and the
+-- first death, when the Journal has seen every one. Also the places each level's deaths were.
+function Road.Highlights(book, level, records)
+    local levels, byLevel, diedIn = type(book.levels) == "table" and book.levels or {}, {}, {}
+    local order = 0
+    local function Add(lv, h)
+        order = order + 1
+        h.lv, h.order = lv, order
+        byLevel[lv] = byLevel[lv] or {}
+        table.insert(byLevel[lv], h)
+    end
+    local I = Road.ICONS
+    if records.quick then Add(records.quick, { rank = 2, label = "Quickest level", name = Hours(levels[records.quick].seconds), colour = "green", icon = I .. "Ability_Rogue_Sprint" }) end
+    if records.long then Add(records.long, { rank = 2, label = "Longest level", name = Hours(levels[records.long].seconds), icon = I .. "INV_Misc_PocketWatch_01" }) end
+    if records.worst then Add(records.worst, { rank = 2, label = "Worst level", name = Counted(levels[records.worst].deaths, "death"), icon = I .. "INV_Misc_Bone_HumanSkull_01" }) end
+    local events = type(book.events) == "table" and book.events or {}
+    -- The first death is the first only if nothing before it was trimmed and the Journal began at level 1.
+    local whole = events[1] ~= nil and events[1].k == "start" and (book.startLevel or 1) <= 1
+    local died = false
+    for _, e in ipairs(events) do
+        local lv = type(e) == "table" and tonumber(e.lv)
+        if lv and lv < 60 and lv <= level then
+            if e.k == "death" then
+                if e.z then
+                    diedIn[lv] = diedIn[lv] or {}
+                    local seen = false
+                    for _, z in ipairs(diedIn[lv]) do if z == e.z then seen = true end end
+                    if not seen then table.insert(diedIn[lv], e.z) end
+                end
+                if not died and whole then
+                    Add(lv, { rank = 5, label = "First death", name = e.z or "", icon = I .. "Ability_Rogue_FeignDeath", t = e.t })
+                end
+                died = true
+            else
+                local h = Road.Moment(e)
+                if h then
+                    h.t = e.t
+                    Add(lv, h)
+                end
+            end
+        end
+    end
+    return byLevel, diedIn
+end
+
+-- The road's units, oldest first: each stretch to your level (at 60, to 59; pretending to be 60, to the
+-- level you are, `real`) as it fits, then at 60 the nights since, the newest part beside you. Each has its
+-- stops (levels, or nights), its natural width, and its own time and deaths.
+function Road.Units(book, level, since, real)
+    local levels, units = type(book.levels) == "table" and book.levels or {}, {}
+    for _, s in ipairs(Road.Stretches(book, since and math.min(59, real or 59) or level)) do
+        local per = s.before and Road.MAX_BEFORE or Road.MAX_LEVELS
+        local parts = math.ceil(#s.levels / per)
+        for p = 1, parts do
+            local u = { kind = "levels", stretch = s, stops = {}, seconds = 0, deaths = 0, part = parts > 1 and p or nil }
+            for i = (p - 1) * per + 1, math.min(#s.levels, p * per) do
+                local lv = s.levels[i]
+                local row = levels[lv]
+                u.stops[#u.stops + 1] = lv
+                if type(row) == "table" then u.seconds, u.deaths = u.seconds + (row.seconds or 0), u.deaths + (row.deaths or 0) end
+            end
+            u.natural = math.max(Road.MIN_W, #u.stops * (s.before and Road.BEFORE_W or Road.LEVEL_W))
+            units[#units + 1] = u
+        end
+    end
+    if since then
+        local nights, cuts, to = since.nights, {}, #since.nights
+        repeat
+            local from = math.max(1, to - Road.MAX_NIGHTS + 1)
+            table.insert(cuts, 1, { from, to })
+            to = from - 1
+        until to < 1
+        for i, c in ipairs(cuts) do
+            local u = { kind = "nights", since = since, stops = {}, seconds = 0, kills = 0, deaths = 0, newest = i == #cuts, first = i == 1 }
+            for k = c[1], c[2] do
+                local d = nights[k]
+                u.stops[#u.stops + 1] = d
+                u.seconds, u.kills, u.deaths = u.seconds + d.secs, u.kills + d.kills, u.deaths + d.deaths
+            end
+            u.natural = math.max(220, (#u.stops + 1) * Road.NIGHT_W + 24)
+            units[#units + 1] = u
+        end
+    end
+    return units
+end
+
+-- What's in view of a road `width` wide, ending at unit `last`: as many units before it as fit whole, a card
+-- at the left for the rest, and at the right the road ahead to 60 (below 60, with you in view) or a card for
+-- what's later. The units share the room in their natural proportions. A new character's few stretches keep
+-- a modest width, and the road ahead has the rest.
+function Road.View(units, last, width, below60)
+    local n = #units
+    last = math.max(1, math.min(last or n, n))
+    local right = (last < n and Road.CARD_W) or (below60 and Road.AHEAD_W) or 0
+    local room = width - right - Road.CARD_W
+    local first, used = last, units[last].natural
+    while first > 1 and used + units[first - 1].natural <= room do
+        first = first - 1
+        used = used + units[first].natural
+    end
+    local behind = first > 1
+    local left = behind and Road.CARD_W or 0
+    local area = width - right - left
+    if not behind and last == n and below60 then
+        area = math.min(width - Road.AHEAD_W, math.max(used, math.floor(used * 1.6)))
+        right = width - area
+    end
+    local v = { first = first, last = last, behind = behind, later = last < n, left = left, area = area, right = right, widths = {} }
+    local x = left
+    for i = first, last do
+        local w = (i == last) and (left + area - x) or math.floor(units[i].natural * area / used)
+        v.widths[i] = w
+        x = x + w
+    end
+    return v
+end
+
+-- Highlights under the road, in up to `rows` rows: the most telling first (by `rank`, then left to right),
+-- each in the first row where neither it nor its stem crosses one already placed, kept between `lo` and
+-- `hi`. One that fits nowhere is left out: By level and the Story have it. Each has `x` (its stop) and
+-- `w`; a placed one gets `row` and `left`.
+function Road.Place(list, lo, hi, rows)
+    table.sort(list, function(a, b)
+        if a.rank ~= b.rank then return a.rank < b.rank end
+        if a.x ~= b.x then return a.x < b.x end
+        return (a.order or 0) < (b.order or 0)
+    end)
+    local taken = {}
+    for r = 1, rows do taken[r] = {} end
+    local function Free(r, l, rt)
+        for _, s in ipairs(taken[r]) do if l < s[2] and rt > s[1] then return false end end
+        return true
+    end
+    local placed = {}
+    for _, h in ipairs(list) do
+        local l = math.max(lo, math.min(h.x - h.w / 2, hi - h.w))
+        for r = 1, rows do
+            local ok = Free(r, l - 6, l + h.w + 6)
+            for up = 1, r - 1 do ok = ok and Free(up, h.x - 3, h.x + 3) end
+            if ok then
+                h.row, h.left = r, l
+                table.insert(taken[r], { l, l + h.w })
+                for up = 1, r - 1 do table.insert(taken[up], { h.x - 3, h.x + 3 }) end
+                placed[#placed + 1] = h
+                break
+            end
+        end
+    end
+    return placed
+end
+
 Window.Page("journal", function(page)
     local J = ns.Journal
+    -- The nights since 60 (Journal\Since60.lua).
+    local S60 = ns.JournalSince60
     local width, height = Window.fullWidth, Window.contentHeight
     local views, current = {}, "summary"
 
@@ -103,43 +440,79 @@ Window.Page("journal", function(page)
     -- Summary.
     -----------------------------------------------------------------
     local summary = View("summary")
-    -- Summary, across the whole width: who you are, how far to the next
-    -- level, three things about you, your levels as a chart, your numbers
-    -- with a picture each, and your favourites and latest moments as lists.
-    local M = { cards = {}, bars = {}, tiles = {}, lately = {}, HERO_H = 196, CHART_H = 76, TILE_H = 70, TILE_GAP = 12, LIST_H = 26, LIST_GAP = 16,
-                ICONS = "Interface\\Icons\\" }
-    M.TILE_ICON = { "Ability_DualWield", "Ability_Rogue_Sprint", "INV_Misc_Note_01", "INV_Misc_Head_Dragon_01", "Ability_Hunter_EagleEye",
-                    "Ability_Rogue_FeignDeath", "INV_Misc_Coin_01", "Ability_Warrior_Challange", "Ability_Hunter_AspectOfTheMonkey",
-                    "INV_Misc_Rune_01" }
-    local modelWell = CreateFrame("Frame", nil, summary)
-    modelWell:SetPoint("TOPLEFT")
-    modelWell:SetSize(MODEL_W, M.HERO_H)
-    Style.Box(modelWell, 6, "well", "cardLine")
-    local model = CreateFrame("PlayerModel", nil, modelWell)
-    model:SetPoint("TOPLEFT", 1, -1)
-    model:SetPoint("BOTTOMRIGHT", -1, 1)
-    -- Your pal, in the corner beside you.
-    M.palBox = CreateFrame("Frame", nil, modelWell)
-    M.palBox:SetSize(44, 44)
-    M.palBox:SetPoint("BOTTOMRIGHT", -6, 6)
-    M.palBox:SetFrameLevel((model:GetFrameLevel() or 1) + 2)
-    M.pal = M.palBox:CreateTexture(nil, "ARTWORK")
-    M.pal:SetAllPoints()
+    -- Summary, across the whole width: who you are and how far to the next
+    -- level, four numbers, your road (a stretch a zone, a dot a level, the
+    -- highlights under it; at 60 it goes on as SINCE 60, a dot a night), your
+    -- most used moves, and six small counts.
+    local M = { ICONS = "Interface\\Icons\\", HERO_H = 112, PANEL_Y = 146, GAP = 4, HEAD_END = 84, LIGHT_H = 58, PIC_H = 40, PIC_W = 42, ROW_H = 66, STEM_UP = 34, STEM_DOWN = 36, TIE_UP = 24, TIE_DOWN = 28,
+                panels = {}, stops = {}, lights = {}, signs = {}, nums = {}, counts = {}, chips = {}, artCache = {},
+                CIRCLE = "Interface\\AddOns\\jsalUI\\Media\\Round\\circle" }
+    M.PANEL_H = height - 52 - M.PANEL_Y - 170
+    -- The road runs along the middle of the room under a stretch's heading block.
+    M.ROAD_Y = math.floor((M.HEAD_END + M.PANEL_H) / 2)
+    -- Rows of highlights that fit above the road (under the heading block) and below it (above the foot).
+    M.ROWS_UP = math.max(1, math.floor((M.ROAD_Y - M.STEM_UP - M.HEAD_END + (M.ROW_H - M.LIGHT_H)) / M.ROW_H))
+    M.ROWS_DOWN = math.max(1, math.floor((M.PANEL_H - 4 - M.ROAD_Y - M.STEM_DOWN + (M.ROW_H - M.LIGHT_H)) / M.ROW_H))
+    M.COUNT_ICON = { "Ability_Hunter_AspectOfTheMonkey", "Ability_Hunter_EagleEye", "INV_Misc_Coin_02", "INV_Misc_Coin_01",
+                     "INV_Misc_Head_Dragon_01", "Ability_Rogue_FeignDeath" }
+    -- A zone's quiet colour where its map can't be drawn, picked by its map (or name) so it's the same each
+    -- time; and the dungeons' red, behind the nights since 60.
+    M.WASH = { { 0.42, 0.58, 0.38 }, { 0.60, 0.50, 0.34 }, { 0.40, 0.50, 0.64 }, { 0.64, 0.58, 0.40 }, { 0.62, 0.40, 0.34 },
+               { 0.38, 0.58, 0.58 }, { 0.52, 0.44, 0.62 } }
+    M.DUNGEON = { 0.66, 0.30, 0.26 }
 
-    M.heroX = MODEL_W + 18
-    M.heroW = width - M.heroX
+    -- A picture cut to a circle, where the game can.
+    function M.Mask(frame, picture)
+        if not (frame.CreateMaskTexture and picture.AddMaskTexture and Style.Rounded()) then return end
+        local mask = frame:CreateMaskTexture()
+        mask:SetAllPoints(picture)
+        mask:SetTexture(M.CIRCLE, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        picture:AddMaskTexture(mask)
+    end
+    -- Your face in a ring: the ring gold at 60.
+    function M.Face(parent, size, inset)
+        local f = CreateFrame("Frame", nil, parent)
+        f:SetSize(size, size)
+        f.ring = Style.Dot(f, size, "BACKGROUND")
+        f.ring:SetPoint("CENTER")
+        f.ring:Paint("lineStrong")
+        f.well = Style.Dot(f, size - 2 * inset, "BORDER")
+        f.well:SetPoint("CENTER")
+        f.well:Paint("well")
+        f.pic = f:CreateTexture(nil, "ARTWORK")
+        f.pic:SetSize(size - 2 * inset, size - 2 * inset)
+        f.pic:SetPoint("CENTER")
+        M.Mask(f, f.pic)
+        return f
+    end
+    M.face = M.Face(summary, 80, 3)
+    M.face:SetPoint("TOPLEFT", 0, -4)
+
     local name = Style.Text(summary, 20, "text", nil, true)
-    name:SetPoint("TOPLEFT", M.heroX, -2)
+    name:SetPoint("TOPLEFT", 96, -10)
     local who = Style.Text(summary, 13, "secondary")
-    who:SetPoint("TOPLEFT", M.heroX, -32)
+    who:SetPoint("TOPLEFT", 96, -40)
+    -- The time on record, and the pal you keep.
     M.record = Style.Text(summary, 12, "muted")
-    M.record:SetPoint("TOPRIGHT", 0, -33)
-    M.record:SetJustifyH("RIGHT")
+    M.record:SetPoint("TOPLEFT", 96, -62)
+    M.record:SetWidth(360)
+    M.record:SetWordWrap(false)
+    -- How far to the next level, and how long at your pace; at 60, when you reached it.
+    M.track = CreateFrame("Frame", nil, summary)
+    M.track:SetSize(340, 6)
+    M.track:SetPoint("TOPLEFT", 96, -84)
+    Style.Fill(M.track, "line")
+    M.fill = M.track:CreateTexture(nil, "ARTWORK")
+    M.fill:SetPoint("TOPLEFT")
+    M.fill:SetPoint("BOTTOMLEFT")
+    M.fill:SetColorTexture(Style.Color("gold"))
+    M.toNext = Style.Text(summary, 12, "text")
+    M.toNext:SetPoint("TOPLEFT", 96, -96)
+    M.pace = Style.Text(summary, 12, "muted")
+    M.pace:SetPoint("LEFT", M.toNext, "RIGHT", 0, 0)
     -- Your pace, in XP a second: over the level you're on and the two
-    -- before it, once that's ten minutes of play. It was this level alone,
-    -- and a level begun with hours of standing about made the next one a
-    -- week away: 3,121 XP in 7h 38m of trying out pals read "about 108h 17m
-    -- at your pace", by someone whose last level took two hours.
+    -- before it, once that's ten minutes of play (a level begun with hours of
+    -- standing about made the next one a week away by this level alone).
     function M.Pace(levels, level)
         local xp, seconds = 0, 0
         for l = level, level - 2, -1 do
@@ -148,421 +521,928 @@ Window.Page("journal", function(page)
         end
         return seconds >= 600 and xp > 0 and xp / seconds or nil
     end
-    -- At 60, where the pace was: how long 60 took, in time played ("reached in 6d 22h played"), when
-    -- the Journal saw it from level 1; else the part of it on record.
-    function M.Reached(levels, book)
+    -- At 60: "Reached 60 on 4 December, after 212h 36m" (the time played to it, when the Journal saw it from
+    -- level 1; else the part of it on record), and how many days since.
+    function M.Reached(levels, book, since60)
         local seconds = 0
         for lv, row in pairs(levels) do if lv < 60 then seconds = seconds + (row.seconds or 0) end end
-        if seconds <= 0 then return "" end
-        local d, h = math.floor(seconds / 86400), math.floor(seconds % 86400 / 3600)
-        local words = d > 0 and ("%dd %dh"):format(d, h) or Hours(seconds)
-        if (book.startLevel or 1) <= 1 then return ("reached in %s played"):format(words) end
-        return ("%s of it on record"):format(words)
+        local on = since60 and (" on " .. (date("%d %B", since60):gsub("^0", ""))) or ""
+        if seconds <= 0 then return "Reached 60" .. on end
+        if (book.startLevel or 1) <= 1 then return ("Reached 60%s, after %s"):format(on, Hours(seconds)) end
+        return ("Reached 60%s  ·  %s of it on record"):format(on, Hours(seconds))
     end
-    -- How far to the next level, and how long that is at your pace.
-    M.track = CreateFrame("Frame", nil, summary)
-    M.track:SetSize(M.heroW, 8)
-    M.track:SetPoint("TOPLEFT", M.heroX, -58)
-    Style.Fill(M.track, "line")
-    M.fill = M.track:CreateTexture(nil, "ARTWORK")
-    M.fill:SetPoint("TOPLEFT")
-    M.fill:SetPoint("BOTTOMLEFT")
-    M.fill:SetColorTexture(Style.Color("gold"))
-    M.toNext = Style.Text(summary, 11, "secondary")
-    M.toNext:SetPoint("TOPLEFT", M.heroX, -72)
-    M.pace = Style.Text(summary, 11, "muted")
-    M.pace:SetPoint("TOPRIGHT", 0, -72)
-    M.pace:SetJustifyH("RIGHT")
-    -- Three things about you, a card each: its heading, a picture, what it
-    -- is and a line under it.
-    M.cardW = math.floor((M.heroW - 16) / 3)
-    for i = 1, 3 do
-        local c = CreateFrame("Frame", nil, summary)
-        c:SetSize(M.cardW, 70)
-        c:SetPoint("TOPLEFT", M.heroX + (i - 1) * (M.cardW + 8), -96)
-        Style.Box(c, 6, "well", "cardLine")
-        c.head = Style.Text(c, 10, "gold", nil, true)
-        c.head:SetPoint("TOPLEFT", 12, -8)
-        -- The picture in the corner, so the words have the card's width:
-        -- beside it they had two thirds, and "nothing has killed you" was cut.
-        c.icon = c:CreateTexture(nil, "ARTWORK")
-        c.icon:SetSize(22, 22)
-        c.icon:SetPoint("TOPRIGHT", -8, -6)
-        c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        c.what = Style.Text(c, 13, "text", nil, true)
-        c.what:SetPoint("TOPLEFT", 12, -30)
-        c.what:SetWidth(M.cardW - 24)
-        c.what:SetWordWrap(false)
-        c.note = Style.Text(c, 11, "muted")
-        c.note:SetPoint("TOPLEFT", 12, -49)
-        c.note:SetWidth(M.cardW - 24)
-        c.note:SetWordWrap(false)
-        M.cards[i] = c
-    end
-    function M.Card(i, head, what, note, icon)
-        local c = M.cards[i]
-        c.head:SetText(head)
-        c.what:SetText(what)
-        c.note:SetText(note)
-        c.icon:SetTexture(icon or (M.ICONS .. "INV_Misc_QuestionMark"))
-    end
-    local since = Style.Text(summary, 11, "muted")
-    since:SetPoint("TOPLEFT", M.heroX, -(M.HERO_H - 16))
-    since:SetWidth(M.heroW)
-    since:SetWordWrap(false)
-    since:SetJustifyH("LEFT")
 
-    -- Your levels: a bar a level for the time it took, the one you're on in
-    -- gold and the fastest in green, a red dot over one you died on.
-    M.chartY = M.HERO_H + 18
-    M.chartHead = Style.Text(summary, 12, "gold", nil, true)
-    M.chartHead:SetPoint("TOPLEFT", 0, -M.chartY)
-    M.chartHead:SetText("YOUR LEVELS")
+    -- Four numbers at the right: the number, what it counts, a few words under it.
+    M.NUM_X = 470
+    M.numW = math.floor((width - M.NUM_X) / 4)
+    for i = 1, 4 do
+        local x = M.NUM_X + (i - 1) * M.numW
+        local c = CreateFrame("Frame", nil, summary)
+        c:SetSize((i == 4 and width - x or M.numW - 18), 80)
+        c:SetPoint("TOPLEFT", x, -4)
+        if i > 1 then
+            local rule = summary:CreateTexture(nil, "ARTWORK")
+            rule:SetColorTexture(Style.Color("line"))
+            rule:SetSize(1, 68)
+            rule:SetPoint("TOPLEFT", x - 14, -10)
+        end
+        c.n = Style.Text(c, 24, "gold", nil, true)
+        c.n:SetPoint("TOPLEFT", 0, -6)
+        c.label = Style.Text(c, 13, "text")
+        c.label:SetPoint("TOPLEFT", 0, -40)
+        c.note = Style.Text(c, 11, "muted")
+        c.note:SetPoint("TOPLEFT", 0, -58)
+        for _, line in ipairs({ c.n, c.label, c.note }) do
+            line:SetWidth(c:GetWidth())
+            line:SetWordWrap(false)
+        end
+        M.nums[i] = c
+    end
+
+    -- The road's heading: what it is, how to read it, and the red mark's meaning.
+    M.roadHead = Style.Text(summary, 12, "gold", nil, true)
+    M.roadHead:SetPoint("TOPLEFT", 0, -(M.PANEL_Y - 22))
     M.legend = Style.Text(summary, 11, "muted")
-    M.legend:SetPoint("LEFT", M.chartHead, "RIGHT", 14, 0)
-    M.legend:SetText("time on each level")
-    M.dot = summary:CreateTexture(nil, "ARTWORK")
-    M.dot:SetSize(4, 4)
-    M.dot:SetColorTexture(Style.Color("red"))
-    M.dot:SetPoint("LEFT", M.legend, "RIGHT", 14, 0)
+    M.legend:SetPoint("LEFT", M.roadHead, "RIGHT", 14, 0)
     M.dotText = Style.Text(summary, 11, "muted")
-    M.dotText:SetPoint("LEFT", M.dot, "RIGHT", 5, 0)
+    M.dotText:SetPoint("TOPRIGHT", 0, -(M.PANEL_Y - 21))
+    M.dotText:SetJustifyH("RIGHT")
     M.dotText:SetText("died on it")
-    M.records = Style.Text(summary, 11, "muted")
-    M.records:SetPoint("TOPRIGHT", 0, -(M.chartY + 1))
-    M.records:SetJustifyH("RIGHT")
-    M.base = summary:CreateTexture(nil, "ARTWORK")
-    M.base:SetColorTexture(Style.Color("lineStrong"))
-    M.base:SetPoint("TOPLEFT", 0, -(M.chartY + 24 + M.CHART_H))
-    M.base:SetSize(width, 1)
-    -- A level's place in the chart, as tall as the chart so it's easy to
-    -- point at: its bar stands on the line, and pointing says what the
-    -- level took.
-    function M.Bar(i)
-        if M.bars[i] then return M.bars[i] end
-        local b = CreateFrame("Frame", nil, summary)
-        b:SetHeight(M.CHART_H)
-        b.fill = b:CreateTexture(nil, "ARTWORK")
-        b.fill:SetPoint("BOTTOMLEFT")
-        b.fill:SetPoint("BOTTOMRIGHT")
-        b.dot = b:CreateTexture(nil, "OVERLAY")
-        b.dot:SetSize(4, 4)
-        b.dot:SetColorTexture(Style.Color("red"))
-        b.dot:SetPoint("BOTTOM", b.fill, "TOP", 0, 3)
-        b.label = Style.Text(b, 10, "muted")
-        b.label:SetPoint("TOP", b, "BOTTOM", 0, -5)
-        b:EnableMouse(true)
-        b:SetScript("OnEnter", Guard(function(self)
-            if not self.tip then return end
-            GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:SetText(self.tip[1])
-            GameTooltip:AddLine(self.tip[2], 1, 1, 1)
-            if self.tip[3] then GameTooltip:AddLine(self.tip[3], 0.77, 0.75, 0.69) end
-            GameTooltip:Show()
-        end))
-        b:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
-        M.bars[i] = b
+    M.redKey = summary:CreateTexture(nil, "ARTWORK")
+    M.redKey:SetSize(4, 4)
+    M.redKey:SetColorTexture(Style.Color("red"))
+    M.redKey:SetPoint("RIGHT", M.dotText, "LEFT", -5, 0)
+
+    -- The road itself: the stretches behind, and over them the road, its dots, you, and the highlights.
+    -- The wheel moves along it a stretch at a time.
+    M.road = CreateFrame("Frame", nil, summary)
+    M.road:SetPoint("TOPLEFT", 0, -M.PANEL_Y)
+    M.road:SetSize(width, M.PANEL_H)
+    M.road:EnableMouseWheel(true)
+    M.layer = CreateFrame("Frame", nil, M.road)
+    M.layer:SetAllPoints()
+    M.layer:SetFrameLevel((M.road:GetFrameLevel() or 1) + 6)
+    M.line = M.layer:CreateTexture(nil, "ARTWORK")
+    M.line:SetColorTexture(Style.Color("gold"))
+    M.ahead = M.layer:CreateTexture(nil, "ARTWORK")
+    M.ahead:SetColorTexture(Style.Color("lineStrong"))
+    M.toGo = Style.Text(M.layer, 11, "muted")
+    M.hint = Style.Text(M.layer, 12, "muted")
+    M.hint:SetJustifyH("LEFT")
+    M.hint:SetWidth(440)
+    -- Measures a highlight's words before it's placed.
+    M.measureLabel = Style.Text(summary, 11, "muted")
+    M.measureName = Style.Text(summary, 12, "text", nil, true)
+    M.measureLabel:SetAlpha(0)
+    M.measureName:SetAlpha(0)
+    -- You on the road, with your pal beside you; and the gold 60.
+    M.head = M.Face(M.layer, 44, 3)
+    M.pal = M.layer:CreateTexture(nil, "ARTWORK")
+    M.pal:SetSize(30, 30)
+    M.pal:SetPoint("BOTTOMLEFT", M.head, "RIGHT", 2, -4)
+    M.sixty = CreateFrame("Frame", nil, M.layer)
+    M.sixty:SetSize(30, 30)
+    M.sixty.ring = Style.Dot(M.sixty, 30, "BACKGROUND")
+    M.sixty.ring:SetPoint("CENTER")
+    M.sixty.ring:Paint("gold")
+    M.sixty.well = Style.Dot(M.sixty, 26, "BORDER")
+    M.sixty.well:SetPoint("CENTER")
+    M.sixty.well:Paint("window")
+    M.sixty.text = Style.Text(M.sixty, 11, "gold", nil, true)
+    M.sixty.text:SetPoint("CENTER", 0, 0)
+    M.sixty.text:SetText("60")
+
+    -- The cards at the ends, for what's behind you and what's later: a click goes there.
+    function M.Card()
+        local b = CreateFrame("Button", nil, M.layer)
+        b:SetSize(Road.CARD_W - M.GAP, M.PANEL_H)
+        Style.Fill(b, "well")
+        b.arrow = Style.Text(b, 15, "secondary", nil, true)
+        b.arrow:SetPoint("TOP", 0, -14)
+        b.what = Style.Text(b, 11, "secondary")
+        b.what:SetPoint("TOP", 0, -40)
+        b.word = Style.Text(b, 11, "muted")
+        b.word:SetPoint("TOP", b.what, "BOTTOM", 0, -2)
+        for _, line in ipairs({ b.what, b.word }) do
+            line:SetWidth(Road.CARD_W - M.GAP - 6)
+            line:SetJustifyH("CENTER")
+        end
         return b
     end
+    M.behind, M.later = M.Card(), M.Card()
+    M.behind:SetPoint("TOPLEFT", 0, 0)
+    M.later:SetPoint("TOPRIGHT", 0, 0)
+    M.behind.arrow:SetText("‹")
+    M.later.arrow:SetText("›")
+    M.behind:SetScript("OnClick", Guard(function() M.Scroll(M.view.first - 1 - M.view.last) end))
+    M.later:SetScript("OnClick", Guard(function() M.Scroll(M.view.last - M.view.first + 1) end))
+    M.road:SetScript("OnMouseWheel", Guard(function(_, delta) M.Scroll(delta > 0 and -1 or 1) end))
+    function M.Scroll(step)
+        local n = #(M.units or {})
+        if n == 0 then return end
+        local was = M.last
+        M.last = math.max(1, math.min(n, (M.last or n) + step))
+        if M.last ~= was then M.PaintRoad() end
+    end
 
-    -- Your numbers, five across in two rows: a picture, the number, what it
-    -- counts, and a few words under that.
-    M.tilesY = M.chartY + 24 + M.CHART_H + 26
-    M.tileW = math.floor((width - 4 * M.TILE_GAP) / 5)
-    for i = 1, 10 do
-        local t = CreateFrame("Frame", nil, summary)
-        t:SetSize(M.tileW, M.TILE_H)
-        t:SetPoint("TOPLEFT", ((i - 1) % 5) * (M.tileW + M.TILE_GAP), -(M.tilesY + math.floor((i - 1) / 5) * (M.TILE_H + M.TILE_GAP)))
-        Style.Box(t, 6, "well", "cardLine")
-        t.icon = t:CreateTexture(nil, "ARTWORK")
-        t.icon:SetSize(34, 34)
-        t.icon:SetPoint("LEFT", 12, 0)
-        t.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        t.icon:SetTexture(M.ICONS .. M.TILE_ICON[i])
-        t.n = Style.Text(t, 17, "gold", nil, true)
-        t.n:SetPoint("TOPLEFT", 58, -8)
-        t.label = Style.Text(t, 12, "text")
-        t.label:SetPoint("TOPLEFT", 58, -31)
-        t.note = Style.Text(t, 11, "muted")
-        t.note:SetPoint("TOPLEFT", 58, -48)
-        -- Each line has the tile's width and is cut short rather than wrapped.
-        for _, line in ipairs({ t.n, t.label, t.note }) do
-            line:SetWidth(M.tileW - 58 - 10)
+    -- A tooltip of a few lines, the first the title.
+    function M.Tip(self)
+        if not self.tip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(self.tip[1])
+        for i = 2, #self.tip do
+            if i == 2 then GameTooltip:AddLine(self.tip[i], 1, 1, 1) else GameTooltip:AddLine(self.tip[i], 0.77, 0.75, 0.69) end
+        end
+        GameTooltip:Show()
+    end
+    M.Untip = function() GameTooltip:Hide() end
+
+    -- A highlight's tooltip, what its words said: the kind and the name. An item shows the game's own item
+    -- tooltip when it has the link (its name in its quality's colour), the kind and where under it; without
+    -- the link, the kind and the name in the quality's colour.
+    function M.LightTip(self)
+        if not self.tip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        local rest = 2
+        if self.item and GameTooltip.SetItemByID then
+            GameTooltip:SetItemByID(self.item)
+            if (GameTooltip:NumLines() or 0) > 0 then
+                GameTooltip:AddLine(self.kind or "", 0.77, 0.75, 0.69)
+            else
+                self.item = nil
+            end
+        end
+        if not (self.item and GameTooltip:NumLines() > 0) then
+            if self.quality then
+                local hex = Style.Quality(self.quality)
+                GameTooltip:SetText(self.kind or "")
+                GameTooltip:AddLine(self.words or "", tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255)
+            else
+                GameTooltip:SetText(self.tip[1])
+            end
+        end
+        for i = rest, #self.tip do
+            GameTooltip:AddLine(self.tip[i], 0.77, 0.75, 0.69)
+        end
+        GameTooltip:Show()
+    end
+
+    -- A stretch: its zone behind it, its name, its time and what it held.
+    function M.Panel(i)
+        local p = M.panels[i]
+        if p then return p end
+        p = CreateFrame("Frame", nil, M.road)
+        if p.SetClipsChildren then p:SetClipsChildren(true) end
+        Style.Fill(p, "well")
+        p.art = CreateFrame("Frame", nil, p)
+        p.art:SetAllPoints()
+        p.tiles = {}
+        p.wash = p.art:CreateTexture(nil, "ARTWORK")
+        p.wash:SetAllPoints()
+        p.name = Style.Text(p, 13, "text", nil, true)
+        p.name:SetPoint("TOPLEFT", 14, -16)
+        p.time = Style.Text(p, 18, "text", nil, true)
+        p.time:SetPoint("TOPLEFT", 14, -36)
+        p.soFar = Style.Text(p, 12, "muted")
+        p.soFar:SetPoint("BOTTOMLEFT", p.time, "BOTTOMRIGHT", 7, 2)
+        p.sub = Style.Text(p, 12, "muted")
+        p.sub:SetPoint("TOPLEFT", 14, -62)
+        for _, line in ipairs({ p.name, p.sub }) do
             line:SetWordWrap(false)
             line:SetJustifyH("LEFT")
         end
-        M.tiles[i] = t
+        M.panels[i] = p
+        return p
     end
 
-    -- Your favourites, as bars: the longest is the most, in gold.
-    M.listY = M.tilesY + 2 * (M.TILE_H + M.TILE_GAP) + 10
-    M.halfW = math.floor((width - 2 * M.LIST_GAP) / 3)
-    function M.List(x, title, pictures)
-        local head = Style.Text(summary, 12, "gold", nil, true)
-        head:SetPoint("TOPLEFT", x, -M.listY)
-        head:SetText(title)
-        local rows = { NAME_X = pictures and 26 or 0 }
-        for i = 1, 5 do
-            local r = CreateFrame("Frame", nil, summary)
-            r:SetSize(M.halfW, M.LIST_H)
-            r:SetPoint("TOPLEFT", x, -(M.listY + 22 + (i - 1) * M.LIST_H))
-            if i == 1 then Style.Rule(r, "TOP", "lineStrong") end
-            if pictures then
-                r.icon = r:CreateTexture(nil, "ARTWORK")
-                r.icon:SetSize(18, 18)
-                r.icon:SetPoint("LEFT", 0, 0)
-                r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    -- A zone's own map, from the game's files (as its world map draws it): the tiles of its first layer.
+    -- Asked once a map.
+    function M.MapTiles(id)
+        if not id then return nil end
+        local c = M.artCache[id]
+        if c == nil then
+            c = false
+            local Map = C_Map
+            if Map and Map.GetMapArtLayers and Map.GetMapArtLayerTextures then
+                local ok, layers = pcall(Map.GetMapArtLayers, id)
+                local layer = ok and type(layers) == "table" and layers[1]
+                local okT, tex = pcall(Map.GetMapArtLayerTextures, id, 1)
+                if type(layer) == "table" and okT and type(tex) == "table" and #tex > 0 and (layer.tileWidth or 0) > 0 and (layer.tileHeight or 0) > 0 then
+                    c = { w = layer.layerWidth, h = layer.layerHeight, tw = layer.tileWidth, th = layer.tileHeight, tex = tex }
+                end
             end
-            r.key = Style.Text(r, 12, "text")
-            r.key:SetPoint("LEFT", rows.NAME_X, 0)
-            r.key:SetWidth(138 - rows.NAME_X)
-            r.key:SetWordWrap(false)
-            r.key:SetJustifyH("LEFT")
-            r.track = CreateFrame("Frame", nil, r)
-            r.track:SetSize(M.halfW - 146 - 66, 6)
-            r.track:SetPoint("LEFT", 146, 0)
-            Style.Fill(r.track, "line")
-            r.bar = r.track:CreateTexture(nil, "ARTWORK")
-            r.bar:SetPoint("TOPLEFT")
-            r.bar:SetPoint("BOTTOMLEFT")
-            r.n = Style.Text(r, 12, "secondary")
-            r.n:SetPoint("RIGHT")
-            r.n:SetJustifyH("RIGHT")
-            rows[i] = r
+            M.artCache[id] = c
         end
-        return rows
+        return c or nil
     end
-    local usedRows = M.List(0, "MOST USED", true)
-    local zoneRows = M.List(M.halfW + M.LIST_GAP, "MOST TIME IN")
-    -- Lately: the Story's last five moments, each with when it was and a
-    -- square in its kind's colour.
-    do
-        local x = 2 * (M.halfW + M.LIST_GAP)
-        local head = Style.Text(summary, 12, "gold", nil, true)
-        head:SetPoint("TOPLEFT", x, -M.listY)
-        head:SetText("LATELY")
-        for i = 1, 5 do
-            local r = CreateFrame("Frame", nil, summary)
-            r:SetSize(M.halfW, M.LIST_H)
-            r:SetPoint("TOPLEFT", x, -(M.listY + 22 + (i - 1) * M.LIST_H))
-            if i == 1 then Style.Rule(r, "TOP", "lineStrong") end
-            r.when = Style.Text(r, 11, "muted")
-            r.when:SetPoint("LEFT")
-            r.mark = r:CreateTexture(nil, "ARTWORK")
-            r.mark:SetSize(7, 7)
-            r.mark:SetPoint("LEFT", 68, 0)
-            r.text = Style.Text(r, 12, "text")
-            r.text:SetWordWrap(false)
-            r.text:SetJustifyH("LEFT")
-            M.lately[i] = r
+
+    -- A stretch's backdrop, one place to change how a zone looks: its zone's map, desaturated, darkened and
+    -- see-through over the stretch's fill so every word over it reads, under a faint wash of the zone's
+    -- colour; where the game gives no map (or the zone isn't known), the wash alone, a little stronger;
+    -- for levels whose zone isn't known, nothing.
+    function M.ZoneArt(p, id, tint)
+        local art = tint and M.MapTiles(id)
+        local used = 0
+        if art then
+            local pw, ph = p:GetWidth(), M.PANEL_H
+            local scale = math.max(pw / art.w, ph / art.h)
+            local ox, oy = (pw - art.w * scale) / 2, (ph - art.h * scale) / 2
+            local cols = math.ceil(art.w / art.tw)
+            for k, file in ipairs(art.tex) do
+                local t = p.tiles[k]
+                if not t then
+                    t = p.art:CreateTexture(nil, "BACKGROUND")
+                    p.tiles[k] = t
+                end
+                local col, row = (k - 1) % cols, math.floor((k - 1) / cols)
+                t:SetTexture(file)
+                t:SetSize(art.tw * scale, art.th * scale)
+                t:ClearAllPoints()
+                t:SetPoint("TOPLEFT", p, "TOPLEFT", ox + col * art.tw * scale, -(oy + row * art.th * scale))
+                if t.SetDesaturated then t:SetDesaturated(true) end
+                t:SetVertexColor(tint[1] * 0.55, tint[2] * 0.55, tint[3] * 0.55)
+                t:SetAlpha(0.3)
+                t:Show()
+                used = k
+            end
+        end
+        for k = used + 1, #p.tiles do p.tiles[k]:Hide() end
+        p.wash:SetShown(tint ~= nil)
+        if tint then p.wash:SetColorTexture(tint[1], tint[2], tint[3], art and 0.06 or 0.09) end
+    end
+
+    function M.Tint(zone, id)
+        local key = id or 0
+        if not id then for i = 1, #zone do key = key + zone:byte(i) * i end end
+        return M.WASH[key % #M.WASH + 1]
+    end
+
+    -- A stop on the road: a dot as big as its time, its number or date under it, a red mark a death over it.
+    function M.Stop(i)
+        local s = M.stops[i]
+        if s then return s end
+        s = CreateFrame("Frame", nil, M.layer)
+        s:SetSize(24, 40)
+        s.dot = Style.Dot(s, 12, "ARTWORK")
+        s.dot:SetPoint("CENTER", s, "TOP", 0, -14)
+        s.num = Style.Text(s, 11, "muted")
+        s.num:SetPoint("TOP", 0, -26)
+        s.marks = {}
+        s:EnableMouse(true)
+        s:SetScript("OnEnter", Guard(M.Tip))
+        s:SetScript("OnLeave", Guard(M.Untip))
+        M.stops[i] = s
+        return s
+    end
+    function M.Marks(s, deaths, room, r)
+        local n = math.min(deaths, 6, math.max(1, math.floor((room - 4) / 6)))
+        for k = 1, math.max(n, #s.marks) do
+            local m = s.marks[k]
+            if not m and k <= n then
+                m = s:CreateTexture(nil, "ARTWORK")
+                m:SetSize(4, 4)
+                m:SetColorTexture(Style.Color("red"))
+                s.marks[k] = m
+            end
+            if m then
+                m:SetShown(k <= n and deaths > 0)
+                m:ClearAllPoints()
+                m:SetPoint("BOTTOMLEFT", s, "TOP", (k - 1) * 6 - (n * 6 - 2) / 2, -(14 - r - 5))
+            end
         end
     end
-    M.foot = Style.Text(summary, 11, "muted")
-    M.foot:SetPoint("TOPLEFT", 0, -(M.listY + 22 + 5 * M.LIST_H + 10))
-    -- A line in `room`, giving way whole: first its place ("Defeated X in Y" keeps "Defeated X"), then
-    -- its last words, one at a time; never a word cut short.
-    function M.Fit(text, line, room)
+
+    -- A highlight: its stem from the road, its picture, a quiet word for what it is, and the name.
+    function M.Light(i)
+        local h = M.lights[i]
+        if h then return h end
+        h = CreateFrame("Frame", nil, M.layer)
+        h.stem = h:CreateTexture(nil, "BACKGROUND")
+        h.stem:SetColorTexture(Style.Color("lineStrong"))
+        h.stem:SetWidth(1)
+        h.edge = h:CreateTexture(nil, "BORDER")
+        h.icon = h:CreateTexture(nil, "ARTWORK")
+        h.icon:SetSize(24, 24)
+        h.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        h.label = Style.Text(h, 11, "muted")
+        h.label:SetPoint("TOP", 0, -28)
+        h.name = Style.Text(h, 12, "text", nil, true)
+        h.name:SetPoint("TOP", 0, -43)
+        for _, line in ipairs({ h.label, h.name }) do
+            line:SetWordWrap(false)
+            line:SetJustifyH("CENTER")
+        end
+        h:EnableMouse(true)
+        h:SetScript("OnEnter", Guard(M.LightTip))
+        h:SetScript("OnLeave", Guard(M.Untip))
+        M.lights[i] = h
+        return h
+    end
+
+    -- A quiet sign on the road ahead, every ten levels.
+    function M.Sign(i)
+        local g = M.signs[i]
+        if g then return g end
+        g = CreateFrame("Frame", nil, M.layer)
+        g:SetSize(12, 12)
+        g.ring = Style.Dot(g, 12, "BACKGROUND")
+        g.ring:SetPoint("CENTER")
+        g.ring:Paint("lineStrong")
+        g.well = Style.Dot(g, 10, "BORDER")
+        g.well:SetPoint("CENTER")
+        g.well:Paint("window")
+        g.num = Style.Text(g, 11, "muted")
+        g.num:SetPoint("TOP", g, "BOTTOM", 0, -6)
+        M.signs[i] = g
+        return g
+    end
+
+    -- A stretch's words: its zone, its time, its levels and deaths. A name in letters the game can raise
+    -- to capitals is in capitals.
+    function M.Upper(text)
+        if text:find("[\128-\255]") then return text end
+        return text:upper()
+    end
+    function M.Deaths(n)
+        return n == 0 and "no deaths" or Counted(n, "death")
+    end
+    function M.FillPanel(p, u, mine)
+        local w = p:GetWidth() - 28
+        p.name:SetWidth(w)
+        p.sub:SetWidth(w)
+        p.time:SetTextColor(Style.Color("text"))
+        if u.kind == "nights" then
+            local since = u.since
+            p.name:SetText("SINCE 60")
+            p.time:SetText(Hours(u.newest and since.secs or u.seconds))
+            p.soFar:SetText(u.newest and "time in dungeons so far" or "time in dungeons")
+            local n = u.newest and #since.nights or #u.stops
+            local words = ("%s  ·  %s  ·  %s"):format(Counted(n, "night"), S60 and S60.Bosses(u.newest and since.kills or u.kills) or "",
+                M.Deaths(u.newest and since.deaths or u.deaths))
+            if u.newest and since.mostly then words = words .. "  ·  mostly " .. since.mostly end
+            if n == 0 then words = "no nights in a dungeon yet" end
+            p.sub:SetText(words)
+            local key = "nights:" .. (since.mostly or "") .. ":" .. p:GetWidth()
+            if p.artKey ~= key then
+                M.ZoneArt(p, since.mostly and Road.MapOf(since.mostly, M.book), M.DUNGEON)
+                p.artKey = key
+            end
+            return
+        end
+        local s = u.stretch
+        local from, to = u.stops[1], u.stops[#u.stops]
+        local range = from == to and ("level " .. from) or ("levels %d to %d"):format(from, to)
+        if s.before then
+            p.name:SetText("BEFORE THE JOURNAL")
+            p.time:SetText("not on record")
+            p.time:SetTextColor(Style.Color("muted"))
+            p.soFar:SetText("")
+            p.sub:SetText(range)
+        else
+            p.name:SetText(s.plain and M.Upper(range) or M.Upper(s.zone))
+            p.time:SetText(Hours(u.seconds))
+            p.soFar:SetText(mine and "so far" or "")
+            local words = (s.plain and "where isn't known" or range) .. "  ·  " .. M.Deaths(u.deaths)
+            p.sub:SetText(words)
+            -- A narrow stretch drops the word "levels" first.
+            if not s.plain and Style.Wide(p.sub, #words * 6.2) > w then
+                p.sub:SetText((from == to and tostring(from) or ("%d to %d"):format(from, to)) .. "  ·  " .. M.Deaths(u.deaths))
+            end
+        end
+        local zone = (not s.plain and not s.before) and s.zone or nil
+        local key = "levels:" .. (zone or "") .. ":" .. p:GetWidth()
+        if p.artKey ~= key then
+            local id = zone and Road.MapOf(zone, M.book) or nil
+            M.ZoneArt(p, id, zone and M.Tint(zone, id) or nil)
+            p.artKey = key
+        end
+    end
+
+    -- The road as it is in view: the stretches, the gold up to you, the dots, you, the road ahead to 60 (or,
+    -- at 60, the gold 60 between your levels and your nights), and the highlights under it. Only what's in
+    -- view is drawn; the frames are kept and used again.
+    function M.PaintRoad()
+        local units, below60 = M.units, not M.at60
+        local n = #units
+        M.last = math.max(1, math.min(M.last or n, n))
+        local v = Road.View(units, M.last, width, below60)
+        M.view = v
+        local y = -M.ROAD_Y
+        local x, panelCount, stopCount = v.left, 0, 0
+        local candidates, headX, firstX, sixtyX = {}, nil, nil, nil
+        local mostLevel, mostNight = 1, 1
+        for _, row in pairs(M.levels) do if type(row) == "table" then mostLevel = math.max(mostLevel, row.seconds or 0) end end
+        for _, d in ipairs(M.since and M.since.nights or {}) do mostNight = math.max(mostNight, d.secs) end
+        for i = v.first, v.last do
+            local u, w = units[i], v.widths[i]
+            local mine = i == n
+            panelCount = panelCount + 1
+            local p = M.Panel(panelCount)
+            p:ClearAllPoints()
+            p:SetPoint("TOPLEFT", x, 0)
+            p:SetSize(w - ((i < v.last or v.later or (below60 and mine)) and M.GAP or 0), M.PANEL_H)
+            p:Show()
+            M.FillPanel(p, u, mine and below60)
+            local nights = u.kind == "nights"
+            local slots = #u.stops + ((nights and u.newest) and 1 or 0)
+            local inner = nights and (w - 24) or w
+            local spacing = inner / math.max(1, slots)
+            local start = x + (nights and 12 or 0)
+            if nights and u.first then sixtyX = (i > v.first) and x - M.GAP / 2 or x + 18 end
+            for k, stop in ipairs(u.stops) do
+                local sx = math.floor(start + spacing * (k - 0.5) + 0.5)
+                firstX = firstX or sx
+                local isHead = below60 and mine and k == #u.stops
+                if isHead then
+                    headX = sx
+                else
+                    stopCount = stopCount + 1
+                    local s = M.Stop(stopCount)
+                    s:ClearAllPoints()
+                    s:SetPoint("TOP", M.layer, "TOPLEFT", sx, y + 14)
+                    s:SetWidth(math.max(12, math.min(30, spacing)))
+                    s:Show()
+                    local secs, deaths, colour, label, size
+                    if nights then
+                        secs, deaths = stop.secs, stop.deaths
+                        colour = stop.best and "green" or "gold"
+                        -- A date under the first, and then as often as there's room for one.
+                        local every = math.max(1, math.ceil(46 / spacing))
+                        label = ((k - 1) % every == 0) and (date("%d %b", stop.t):gsub("^0", "")) or ""
+                        size = 6 + 14 * math.sqrt(secs / mostNight)
+                        s.tip = { (date("%A %d %B", stop.t):gsub(" 0", " ")), table.concat(stop.places, ", "),
+                                  ("%s  ·  %s  ·  %s"):format(S60.Bosses(stop.kills), Hours(stop.secs), S60.Wipes(stop.wipes)) }
+                        if deaths > 0 then table.insert(s.tip, S60.Died(deaths)) end
+                        for _, h in ipairs(M.byDay[stop.key] or {}) do h.x = sx; candidates[#candidates + 1] = h end
+                    else
+                        local row = M.levels[stop]
+                        secs, deaths = type(row) == "table" and row.seconds or 0, type(row) == "table" and row.deaths or 0
+                        colour = u.stretch.before and "lineStrong" or (stop == M.records.quick and "green") or "gold"
+                        local every = spacing >= 20 and 1 or (spacing >= 8 and 5 or 10)
+                        label = (stop % every == 0 or k == 1) and tostring(stop) or ""
+                        size = u.stretch.before and 6 or (6 + 14 * math.sqrt(secs / mostLevel))
+                        if type(row) == "table" then
+                            s.tip = { "Level " .. stop, ("%s  ·  %s  ·  %s  ·  %s"):format(Hours(secs), Counted(row.foes, "kill"),
+                                Counted(row.quests, "quest"), Counted(deaths, "death")) }
+                            local zone = Road.LevelZone(row, M.book)
+                            if type(zone) == "string" and not u.stretch.plain then table.insert(s.tip, "Mostly in " .. zone) end
+                            for _, z in ipairs(M.diedIn[stop] or {}) do table.insert(s.tip, "Died in " .. z) end
+                        else
+                            s.tip = { "Level " .. stop, "Before the Journal began" }
+                        end
+                        for _, h in ipairs(M.byLevel[stop] or {}) do h.x = sx; candidates[#candidates + 1] = h end
+                    end
+                    size = math.floor(size + 0.5)
+                    s.dot:SetSize(size, size)
+                    s.dot:Paint(colour)
+                    s.num:SetText(label)
+                    M.Marks(s, deaths, spacing, size / 2)
+                end
+            end
+            -- You, at the end of your nights.
+            if nights and u.newest and mine then headX = math.floor(start + spacing * (#u.stops + 0.5) + 0.5) end
+            x = x + w
+        end
+        for i = panelCount + 1, #M.panels do M.panels[i]:Hide() end
+        for i = stopCount + 1, #M.stops do M.stops[i]:Hide() end
+
+        -- The gold: from the first stop in view (or the road's start, with more behind) to you, or across
+        -- the whole view while you're later on.
+        local lineFrom = v.behind and v.left or math.max(v.left, (firstX or v.left) - 10)
+        local lineTo = headX or (v.left + v.area)
+        M.line:ClearAllPoints()
+        M.line:SetPoint("LEFT", M.layer, "TOPLEFT", lineFrom, y)
+        M.line:SetSize(math.max(1, lineTo - lineFrom), 4)
+        M.head:SetShown(headX ~= nil)
+        if headX then
+            M.head:ClearAllPoints()
+            M.head:SetPoint("CENTER", M.layer, "TOPLEFT", headX, y)
+            M.head:SetFrameLevel(M.layer:GetFrameLevel() + 4)
+            for _, h in ipairs(M.byLevel[M.level] or {}) do
+                if below60 then h.x = headX; candidates[#candidates + 1] = h end
+            end
+        end
+        M.pal:SetShown(headX ~= nil and M.palTexture ~= nil)
+        if M.palTexture then M.pal:SetTexture(M.palTexture) end
+        M.sixty:SetShown(sixtyX ~= nil or (below60 and headX ~= nil))
+        -- Below 60, with you in view: the road ahead to a gold 60, how many levels to go, and a quiet sign
+        -- every ten levels where there's room.
+        local aheadShown = below60 and headX ~= nil and not v.later
+        M.ahead:SetShown(aheadShown)
+        M.toGo:SetShown(aheadShown)
+        local signs = 0
+        if aheadShown then
+            local endX = width - 18
+            M.ahead:ClearAllPoints()
+            M.ahead:SetPoint("LEFT", M.layer, "TOPLEFT", headX, y)
+            M.ahead:SetSize(math.max(1, endX - headX), 4)
+            M.sixty:ClearAllPoints()
+            M.sixty:SetPoint("CENTER", M.layer, "TOPLEFT", endX, y)
+            local togo = 60 - M.level
+            M.toGo:SetText(Counted(togo, "level") .. " to go")
+            M.toGo:ClearAllPoints()
+            M.toGo:SetPoint("BOTTOM", M.layer, "TOPLEFT", math.floor((headX + 30 + endX) / 2), y + 10)
+            if endX - headX >= 300 then
+                for lv = (math.floor(M.level / 10) + 1) * 10, 50, 10 do
+                    signs = signs + 1
+                    local g = M.Sign(signs)
+                    g:ClearAllPoints()
+                    g:SetPoint("CENTER", M.layer, "TOPLEFT", math.floor(headX + (endX - headX) * (lv - M.level) / togo + 0.5), y)
+                    g.num:SetText(tostring(lv))
+                    g:Show()
+                end
+            end
+        elseif sixtyX then
+            M.sixty:ClearAllPoints()
+            M.sixty:SetPoint("CENTER", M.layer, "TOPLEFT", sixtyX, y)
+        end
+        for i = signs + 1, #M.signs do M.signs[i]:Hide() end
+
+        -- The cards: what's behind you, and what's later.
+        M.behind:SetShown(v.behind)
+        M.later:SetShown(v.later)
+        if v.behind then
+            local what, word = M.Span(units, 1, v.first - 1)
+            M.behind.what:SetText(what)
+            M.behind.word:SetText(word .. "behind you")
+        end
+        if v.later then
+            local what, word = M.Span(units, v.last + 1, n)
+            M.later.what:SetText(what)
+            M.later.word:SetText(word .. "later")
+        end
+
+        -- The highlights: placed in rows above and below the road, one side then the other left to right so
+        -- they spread out, the rest left out. A name too long for its room gives up its last words, whole;
+        -- its tooltip has it all.
+        for _, h in ipairs(candidates) do
+            if h.pic then
+                -- A boss or an item is its picture alone; its words are in the tooltip.
+                h.w, h.lh = M.PIC_W, M.PIC_H
+                h.face = Road.Face(h.id)
+            else
+                M.measureLabel:SetText(h.label or "")
+                local nameW
+                h.shown, nameW = M.Shorten(h.name or "", M.measureName, Road.NAME_W)
+                local wide = math.max(24, Style.Wide(M.measureLabel, #(h.label or "") * 6), nameW)
+                h.w = math.min(Road.NAME_W, math.ceil(wide)) + 2
+                h.lh = M.LIGHT_H
+            end
+        end
+        -- (Nothing left to read in the measures.)
+        M.measureLabel:SetText("")
+        table.sort(candidates, function(a, b)
+            if a.x ~= b.x then return a.x < b.x end
+            return (a.order or 0) < (b.order or 0)
+        end)
+        local below, above = {}, {}
+        for i, h in ipairs(candidates) do
+            local side = (i % 2 == 1) and below or above
+            side[#side + 1] = h
+        end
+        local placed = {}
+        for _, h in ipairs(Road.Place(below, v.left + 2, v.left + v.area - 2, M.ROWS_DOWN)) do
+            h.up = false
+            placed[#placed + 1] = h
+        end
+        for _, h in ipairs(Road.Place(above, v.left + 2, v.left + v.area - 2, M.ROWS_UP)) do
+            h.up = true
+            placed[#placed + 1] = h
+        end
+        local roadY = M.ROAD_Y
+        for i, h in ipairs(placed) do
+            local f = M.Light(i)
+            -- Below the road: the picture first, its words under it. Above: the words first and the
+            -- picture last, beside the stem.
+            local top
+            local lh = h.lh
+            if h.up then
+                top = roadY - M.STEM_UP - lh - (h.row - 1) * M.ROW_H
+            else
+                top = roadY + M.STEM_DOWN + (h.row - 1) * M.ROW_H
+            end
+            f:ClearAllPoints()
+            f:SetPoint("TOPLEFT", M.layer, "TOPLEFT", h.left, -top)
+            f:SetSize(h.w, lh)
+            f.stem:ClearAllPoints()
+            f.stem:SetPoint("TOP", M.layer, "TOPLEFT", h.x, h.up and -(top + lh) or y - M.TIE_DOWN)
+            f.stem:SetPoint("BOTTOM", M.layer, "TOPLEFT", h.x, h.up and -(roadY - M.TIE_UP) or -top)
+            f.icon:ClearAllPoints()
+            if h.pic then
+                -- The picture in a frame: its quality's colour for an item, a quiet line for a boss.
+                f.edge:ClearAllPoints()
+                f.edge:SetPoint("TOP", M.layer, "TOPLEFT", h.x, -top)
+                f.edge:SetSize(M.PIC_H, M.PIC_H)
+                if h.quality then
+                    local hex = Style.Quality(h.quality)
+                    f.edge:SetColorTexture(tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255, 1)
+                else
+                    f.edge:SetColorTexture(Style.Color("lineStrong"))
+                end
+                f.edge:Show()
+                f.icon:SetSize(M.PIC_H - 4, M.PIC_H - 4)
+                f.icon:SetPoint("CENTER", f.edge, "CENTER")
+                f.icon:SetShown(not h.face)
+                if h.face then
+                    if not f.model then
+                        f.model = CreateFrame("PlayerModel", nil, f)
+                        f.model:SetSize(M.PIC_H - 4, M.PIC_H - 4)
+                    end
+                    f.model:ClearAllPoints()
+                    f.model:SetPoint("CENTER", f.edge, "CENTER")
+                    -- Shown first: the game loads a model only into a frame that's showing.
+                    f.model:Show()
+                    if f.model.ClearModel then f.model:ClearModel() end
+                    f.model:SetDisplayInfo(h.face)
+                elseif f.model then
+                    f.model:Hide()
+                end
+            else
+                f.edge:Hide()
+                if f.model then f.model:Hide() end
+                f.icon:SetSize(24, 24)
+                f.icon:SetPoint("TOP", M.layer, "TOPLEFT", h.x, -(h.up and (top + lh - 24) or top))
+                f.icon:Show()
+            end
+            f.label:ClearAllPoints()
+            f.name:ClearAllPoints()
+            f.label:SetPoint("TOP", f, "TOP", 0, h.up and -15 or -28)
+            f.name:SetPoint("TOP", f, "TOP", 0, h.up and 0 or -43)
+            f.icon:SetTexture(h.icon or (M.ICONS .. "INV_Misc_QuestionMark"))
+            f.label:SetWidth(h.w)
+            f.name:SetWidth(h.w)
+            f.label:SetText(h.pic and "" or h.label or "")
+            f.name:SetText(h.pic and "" or h.shown or h.name or "")
+            f.kind, f.words, f.item, f.quality = h.label, h.name, h.item, h.quality
+            if h.quality then
+                local hex = Style.Quality(h.quality)
+                f.name:SetTextColor(tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255)
+            else
+                f.name:SetTextColor(Style.Color(h.colour or "text"))
+            end
+            local when = h.t and (date("%d %B", h.t):gsub("^0", "")) or nil
+            f.tip = { ((h.label or "") .. " " .. (h.name or "")):gsub("^%s+", ""), h.where or (h.lv and ("Level " .. h.lv)) or "", when }
+            f:Show()
+        end
+        for i = #placed + 1, #M.lights do M.lights[i]:Hide() end
+        -- With nothing to stand on the road yet, it says what will.
+        local empty = #candidates == 0 and next(M.byLevel) == nil and (not M.since or next(M.byDay) == nil)
+        M.hint:SetShown(empty)
+        if empty then
+            M.hint:ClearAllPoints()
+            M.hint:SetPoint("TOPLEFT", M.layer, "TOPLEFT", (aheadShown and headX + 40) or (v.left + 14), -(M.ROAD_Y + M.STEM_DOWN + 8))
+            M.hint:SetText(M.at60 and "Each night in a dungeon or raid will stand here, a dot a night." or
+                "A first kill, a new blue, a dungeon boss:\neach will stand on the road, under the level it happened on.")
+        end
+    end
+
+    -- Words that fit `room` on `line`, measured there: whole, or with their last words given up for "…". And
+    -- how wide they are.
+    function M.Shorten(text, line, room)
         line:SetText(text)
-        local function Over() return Style.Wide(line, #text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") * 6.6) > room end
-        if Over() then
-            local short = text:match("^(.-) in [^:]+$")
-            if short then text = short; line:SetText(text) end
+        local cut = false
+        while Style.Wide(line, #text * 7) > room and text:find(" ", 1, true) do
+            text, cut = text:gsub("%s*%S+$", ""), true
+            line:SetText(text .. "…")
         end
-        while Over() and text:find(" ", 1, true) do
-            text = text:gsub("%s*%S+$", "")
-            line:SetText(text)
-        end
-        return text
+        local wide = Style.Wide(line, #text * 7)
+        line:SetText("")
+        return cut and (text .. "…") or text, wide
     end
 
-    local function FillList(rows, entries, format, empty)
-        local most = entries[1] and entries[1].n or 0
-        for i, r in ipairs(rows) do
-            local e = entries[i]
-            r:SetShown(e ~= nil or i == 1)
-            r.key:SetText(e and e.key or empty)
-            r.n:SetText(e and format(e.n) or "")
-            r.n:SetTextColor(Style.Color(i == 1 and "gold" or "secondary"))
-            r.track:SetShown(e ~= nil)
-            if e then
-                r.bar:SetWidth(math.max(1, (M.halfW - 146 - 66) * (most > 0 and e.n / most or 0)))
-                r.bar:SetColorTexture(Style.Color(i == 1 and "gold" or "lineStrong"))
-            end
-            if r.icon then
-                r.icon:SetShown(e ~= nil)
-                -- A move's picture, by the spell ID kept with its count.
-                if e then r.icon:SetTexture(J.SpellIcon(e.key) or (M.ICONS .. "INV_Misc_QuestionMark")) end
+    -- What a card stands for: the levels ("1 to 40"), and the nights past them.
+    function M.Span(units, from, to)
+        local lo, hi, nights = nil, nil, 0
+        for i = from, to do
+            local u = units[i]
+            if u and u.kind == "levels" then
+                lo = lo or u.stops[1]
+                hi = u.stops[#u.stops]
+            elseif u then
+                nights = nights + #u.stops
             end
         end
+        local what = lo and (lo == hi and tostring(lo) or ("%d to %d"):format(lo, hi)) or Counted(nights, "night")
+        if lo and nights > 0 then return what, "and " .. Counted(nights, "night") .. "\n" end
+        return what, ""
+    end
+
+    -- Your most used moves, a chip each: its picture, its name, how many times.
+    -- They stand together in one muted card under the road, the road's own fill, as wide as it is.
+    M.PAD = 14
+    M.card = CreateFrame("Frame", nil, summary)
+    M.card:SetPoint("TOPLEFT", 0, -(M.PANEL_Y + M.PANEL_H + 12))
+    M.card:SetSize(width, 158)
+    Style.Fill(M.card, "well")
+    M.movesHead = Style.Text(M.card, 12, "gold", nil, true)
+    M.movesHead:SetPoint("TOPLEFT", M.PAD, -14)
+    M.movesHead:SetText("MOST USED MOVES")
+    M.noMoves = Style.Text(M.card, 12, "muted")
+    M.noMoves:SetPoint("TOPLEFT", M.PAD, -40)
+    M.noMoves:SetText("Nothing cast yet. Your moves show here as you use them.")
+    function M.Chip(i)
+        local c = M.chips[i]
+        if c then return c end
+        c = CreateFrame("Frame", nil, M.card)
+        c:SetHeight(30)
+        Style.Box(c, 5, "well", "cardLine")
+        c.icon = c:CreateTexture(nil, "ARTWORK")
+        c.icon:SetSize(18, 18)
+        c.icon:SetPoint("LEFT", 8, 0)
+        c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        c.name = Style.Text(c, 12, "text")
+        c.name:SetPoint("LEFT", 32, 0)
+        c.n = Style.Text(c, 12, "secondary")
+        c.n:SetPoint("LEFT", c.name, "RIGHT", 10, 0)
+        M.chips[i] = c
+        return c
+    end
+
+    -- Six small counts across the foot: a picture, the number, what it counts, a few words under it.
+    M.countW = math.floor((width - 2 * M.PAD) / 6)
+    M.rule = M.card:CreateTexture(nil, "ARTWORK")
+    M.rule:SetColorTexture(Style.Color("line"))
+    M.rule:SetPoint("TOPLEFT", M.PAD, -80)
+    M.rule:SetPoint("TOPRIGHT", -M.PAD, -80)
+    M.rule:SetHeight(1)
+    for i = 1, 6 do
+        local t = CreateFrame("Frame", nil, M.card)
+        t:SetSize(M.countW - 8, 52)
+        t:SetPoint("TOPLEFT", M.PAD + (i - 1) * M.countW, -94)
+        t.icon = t:CreateTexture(nil, "ARTWORK")
+        t.icon:SetSize(28, 28)
+        t.icon:SetPoint("TOPLEFT", 0, -2)
+        t.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        t.icon:SetTexture(M.ICONS .. M.COUNT_ICON[i])
+        t.n = Style.Text(t, 15, "gold", nil, true)
+        t.n:SetPoint("TOPLEFT", 38, 0)
+        t.label = Style.Text(t, 12, "secondary")
+        t.label:SetPoint("TOPLEFT", 38, -20)
+        t.note = Style.Text(t, 11, "muted")
+        t.note:SetPoint("TOPLEFT", 38, -36)
+        for _, line in ipairs({ t.n, t.label, t.note }) do
+            line:SetWidth(M.countW - 8 - 38)
+            line:SetWordWrap(false)
+            line:SetJustifyH("LEFT")
+        end
+        M.counts[i] = t
+    end
+    -- Where distance and jumps are counted from is said on the two tiles that count them.
+    for _, tile in ipairs({ M.nums[2], M.counts[1] }) do
+        tile:EnableMouse(true)
+        tile:SetScript("OnEnter", Guard(M.Tip))
+        tile:SetScript("OnLeave", Guard(M.Untip))
+    end
+
+    -- A number and its words; a number that reads as nothing ("0", "0-0", "0 yd", "0g") is muted: gold is
+    -- for what's yours.
+    function M.Say(t, figure, label, note)
+        t.n:SetText(figure)
+        t.n:SetTextColor(Style.Color(figure:find("[1-9]") and "gold" or "muted"))
+        t.label:SetText(label)
+        t.note:SetText(note or "")
     end
 
     local function PaintSummary()
-        local book = J.Book()
-        local levels = book.levels or {}
+        local book = J.Book() or {}
+        local levels = type(book.levels) == "table" and book.levels or {}
         local className, classFile = UnitClass("player")
         -- (Pretend.Level is the game's level unless /jsal pretend 60 is on; so are the nights.)
         local level = (ns.Pretend and ns.Pretend.Level()) or UnitLevel("player") or 1
         local life = (ns.Pretend and ns.Pretend.JournalData()) or (type(J.Nights) == "table" and J.Nights.Data()) or {}
-        local at60 = level >= 60 and ns.JournalSince60 ~= nil
-        model:SetUnit("player")
-        model:SetRotation(0.35)
-        -- The camera a little closer than the game's default, so the
-        -- character fills its frame.
-        if model.SetCamDistanceScale then pcall(model.SetCamDistanceScale, model, 0.75) end
+        local at60 = level >= 60 and S60 ~= nil and S60.Road ~= nil
+        M.book, M.levels, M.level, M.at60 = book, levels, level, at60
         name:SetText(ClassColor(classFile) .. (Compat.MyName() or UnitName("player")) .. "|r")
-        who:SetText(("Level %d %s"):format(level, className or ""))
-        local seconds = J.Stat("seconds")
-        M.record:SetText(Hours(seconds) .. " on record")
-
-        -- To the next level: how far, and how long at your pace (M.Pace).
-        local xp, max = UnitXP and UnitXP("player") or 0, UnitXPMax and UnitXPMax("player") or 0
-        if at60 then
-            -- At 60 the bar is full, and says since when and how long it took.
-            for _, region in ipairs({ M.track, M.toNext, M.pace }) do region:Show() end
-            M.fill:SetWidth(M.heroW)
-            M.toNext:SetText(life.since60 and ("Level 60 since %s"):format((date("%d %B", life.since60):gsub("^0", ""))) or "Level 60")
-            M.pace:SetText(M.Reached(levels, book))
-        else
-            for _, region in ipairs({ M.track, M.toNext, M.pace }) do region:SetShown(max > 0) end
+        local race = UnitRace and UnitRace("player")
+        who:SetText(("Level %d %s%s"):format(level, race and (race .. " ") or "", className or ""))
+        for _, f in ipairs({ M.face, M.head }) do
+            f.ring:Paint(at60 and "gold" or (f == M.head and "gold" or "lineStrong"))
+            if SetPortraitTexture then pcall(SetPortraitTexture, f.pic, "player") end
         end
-        if max > 0 and not at60 then
+        -- The time on record, and the pal you keep (no words for one you don't).
+        local seconds = J.Stat("seconds") or 0
+        local pal = ns.Pet and ns.Pet.Portrait and ns.Pet.Portrait() or nil
+        M.palTexture = pal and pal.texture or nil
+        M.record:SetText(Hours(seconds) .. " on record" .. (pal and ("  ·  with %s the %s"):format(pal.name or "your pal", pal.form or "pal") or ""))
+
+        -- To the next level: how far, and how long at your pace; at 60, when and after how long.
+        local xp, max = UnitXP and UnitXP("player") or 0, UnitXPMax and UnitXPMax("player") or 0
+        M.track:SetShown(not at60 and max > 0)
+        if at60 then
+            M.toNext:SetText(M.Reached(levels, book, life.since60))
+            local days = life.since60 and math.floor((Compat.ServerTime() - life.since60) / 86400)
+            M.pace:SetText(days and ("  ·  %s at 60"):format(Counted(days, "day")) or "")
+        elseif max > 0 then
             local part = math.max(0, math.min(1, xp / max))
-            M.fill:SetWidth(math.max(1, M.heroW * part))
+            M.fill:SetWidth(math.max(1, 340 * part))
             M.toNext:SetText(("%d%% of the way to %d"):format(math.floor(part * 100), level + 1))
             local rate = M.Pace(levels, level)
-            M.pace:SetText(rate and ("about %s at your pace"):format(Hours((max - xp) / rate)) or "")
+            M.pace:SetText(rate and ("  ·  about %s to go at your pace"):format(Hours((max - xp) / rate)) or "")
+        else
+            M.toNext:SetText("")
+            M.pace:SetText("")
         end
 
-        -- Three things about you.
-        local spells, zones = J.Top(book.spells, 5), J.Top(book.zones, 5)
-        local killer = J.Top(book.killers, 1)[1]
-        M.Card(1, "FAVOURITE MOVE", spells[1] and spells[1].key or "None yet",
-            spells[1] and Counted(spells[1].n, "time") or "shows once you've cast a few",
-            spells[1] and J.SpellIcon(spells[1].key) or nil)
-        M.Card(2, "HOME GROUND", zones[1] and zones[1].key or "Nowhere yet", zones[1] and (Hours(zones[1].n) .. " there") or "",
-            M.ICONS .. "INV_Misc_Map_01")
-        -- What you were fighting when you died, most often. Deaths from
-        -- before that was counted have no name to them.
-        local deaths = J.Total("deaths")
-        M.Card(3, "NEMESIS", killer and killer.key or (deaths > 0 and "Not known yet" or "No one yet"),
-            killer and ("%s death%s fighting it"):format(Count(killer.n), killer.n == 1 and "" or "s")
-                or (deaths > 0 and "counted from now on" or "you haven't died"),
-            M.ICONS .. "INV_Misc_Bone_HumanSkull_01")
-        -- A killer not known is a nothing, so muted: white is for a name.
-        M.cards[3].what:SetTextColor(Style.Color((killer or deaths == 0) and "text" or "muted"))
-        -- Under them: the pal you keep, and no line without one. (Hearths and
-        -- campfires are a tile of their own.)
-        local pal = ns.Pet and ns.Pet.Portrait and ns.Pet.Portrait() or nil
-        M.palBox:SetShown(pal ~= nil)
-        since:SetShown(pal ~= nil)
-        if pal then M.pal:SetTexture(pal.texture) end
-        since:SetText(pal and ("with %s the %s"):format(pal.name or "your pal", pal.form or "pal") or "")
-
-        M.chartHead:SetText("YOUR LEVELS")
-        M.legend:SetText("time on each level")
-        M.dotText:SetText("died on it")
-        -- The chart: every level up to yours, the ones the Journal has a
-        -- row for as tall as the time they took.
-        local top, last, sum, fastest, longest = 0, level, { seconds = 0, foes = 0, quests = 0, n = 0 }, nil, nil
-        for lv, row in pairs(levels) do
-            local took = row.seconds or 0
-            last, top = math.max(last, lv), math.max(top, took)
-            sum.seconds, sum.foes, sum.quests, sum.n = sum.seconds + took, sum.foes + (row.foes or 0), sum.quests + (row.quests or 0), sum.n + 1
-            -- The fastest and the longest, of the levels seen start to end.
-            if lv ~= level and not row.partial and took >= 60 then
-                if not fastest or took < levels[fastest].seconds then fastest = lv end
-                if not longest or took > levels[longest].seconds then longest = lv end
+        -- The four numbers. The game's own totals cover the whole life of the character; a rate beside one
+        -- is from the Journal's own counting, over the time it has counted.
+        local sum = { seconds = 0, foes = 0, quests = 0, n = 0 }
+        for _, row in pairs(levels) do
+            if type(row) == "table" then
+                sum.seconds, sum.foes, sum.quests, sum.n = sum.seconds + (row.seconds or 0), sum.foes + (row.foes or 0), sum.quests + (row.quests or 0), sum.n + 1
             end
         end
-        local gap = last > 40 and 2 or 4
-        local barW = math.max(2, math.min(30, math.floor((width - (last - 1) * gap) / last)))
-        for i = 1, last do
-            local b, row = M.Bar(i), levels[i]
-            local took = row and row.seconds or 0
-            b:SetWidth(barW)
-            b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", (i - 1) * (barW + gap), -(M.chartY + 24))
-            b:Show()
-            b.fill:SetHeight(math.max(2, top > 0 and M.CHART_H * took / top or 2))
-            b.fill:SetColorTexture(Style.Color(i == level and "gold" or (i == fastest and "green") or (row and "lineStrong") or "line"))
-            b.dot:SetShown(row ~= nil and (row.deaths or 0) > 0)
-            -- A number under the first, each tenth and yours, where they don't crowd.
-            local tenth = i == 1 or i % 10 == 0
-            local mine = i == level and i > 2 and i % 10 > 1 and i % 10 < 9
-            b.label:SetText((tenth or mine or (i == level and last < 10)) and i or "")
-            b.label:SetTextColor(Style.Color(i == level and "text" or "muted"))
-            b.tip = { "Level " .. i, row and ("%s%s  ·  %s  ·  %s  ·  %s"):format(Hours(took), i == level and " so far" or "",
-                Counted(row.foes, "kill"), Counted(row.quests, "quest"), Counted(row.deaths, "death")) or "Before the Journal began" }
-        end
-        for i = last + 1, #M.bars do M.bars[i]:Hide() end
-        -- Over it, the fastest named in green as its bar is; the longest in the line's own muted.
-        M.records:SetText((fastest and longest and fastest ~= longest)
-            and ("%sfastest: %d in %s|r   ·   longest: %d in %s"):format(Style.Tint("green"), fastest, Hours(levels[fastest].seconds),
-                longest, Hours(levels[longest].seconds)) or "")
-        -- At 60 it's SINCE 60 instead: a bar a day, as tall as its time in dungeons (Journal\Since60.lua).
-        if at60 then ns.JournalSince60.Chart(M, width, life) end
-
-        -- The numbers. The game's own totals cover the whole life of the
-        -- character; a rate beside one is from the Journal's own counting,
-        -- over the time it has counted.
-        local source = J.MoneySource()
-        local bosses = J.Bosses()
-        if at60 then bosses = math.max(bosses, ns.JournalSince60.Kills(life)) end
-        local duelsWon, duelsLost = J.Total("duelsWon"), J.Total("duelsLost")
         local hours = seconds / 3600
         local function Rate(n, per, unit)
             if per <= 0 or n <= 0 then return "" end
             return Count(math.floor(n / per + 0.5)) .. unit
         end
-        local data = {
-            { Count(J.Total("foes")), "Foes defeated", sum.seconds >= 3600 and Rate(sum.foes, sum.seconds / 3600, " an hour") or "" },
-            { Miles(J.Stat("yards")), "Travelled", hours >= 1 and ("%.1f mph"):format(J.Stat("yards") / 1760 / hours) or "" },
-            { Count(J.Total("quests")), "Quests done", sum.n >= 2 and Rate(sum.quests, sum.n, " a level") or "" },
-            { Count(bosses), bosses == 1 and "Dungeon boss" or "Dungeon bosses",
-              at60 and ("%d first kill%s at 60"):format(ns.JournalSince60.FirstKills(life), ns.JournalSince60.FirstKills(life) == 1 and "" or "s") or "" },
-            at60 and { Count(ns.JournalSince60.NightsSince(life)), ns.JournalSince60.NightsSince(life) == 1 and "Night" or "Nights",
-                       life.since60 and ("since " .. (date("%d %B", life.since60):gsub("^0", ""))) or "" }
-                or { Count(J.Total("flights")), "Flights taken", "" },
-            { Count(deaths), "Deaths", "" },
-            { Gold(J.Total("earned")), "Gold earned", source and ("most from " .. source) or "" },
-            { ("%d-%d"):format(duelsWon, duelsLost), "Duels won and lost", "" },
-            { Count(J.Stat("jumps")), "Jumps", hours >= 1 and Rate(J.Stat("jumps"), hours, " an hour") or "" },
-            { Count(J.Total("hearths")), "Hearths used", J.Total("camped") > 0 and Counted(J.Total("camped"), "campfire") or "" },
-        }
-        for i, t in ipairs(M.tiles) do
-            t.n:SetText(data[i][1])
-            -- A number that reads as nothing ("0", "0-0", "0 yd", "0g") is muted: gold is for what's yours.
-            t.n:SetTextColor(Style.Color(data[i][1]:find("[1-9]") and "gold" or "muted"))
-            t.label:SetText(data[i][2])
-            t.note:SetText(data[i][3])
-        end
-        M.tiles[5].icon:SetTexture(M.ICONS .. (at60 and "Spell_Nature_Starfall" or M.TILE_ICON[5]))
-        FillList(usedRows, spells, Count, "Nothing cast yet")
-        FillList(zoneRows, zones, Hours, "Nowhere yet")
-        -- The latest moments: today's by the clock, an older one by its day.
-        local moments, today = J.Story(), date("%Y%m%d")
-        for i, r in ipairs(M.lately) do
-            local e = moments[i]
-            r:SetShown(e ~= nil or i == 1)
-            r.mark:SetShown(e ~= nil)
-            r.text:ClearAllPoints()
-            r.text:SetPoint("LEFT", e and 84 or 0, 0)
-            r.text:SetWidth(M.halfW - (e and 84 or 0))
-            local words = e and ((e.k == "night" and ns.JournalSince60) and ("%s: %s"):format(e.s or "", ns.JournalSince60.Bosses(e.b)) or (e.s or ""))
-            -- A death says where, by the zone kept with the moment (Journal.Note), unless its words do already;
-            -- M.Fit gives the place up first where the row is too narrow.
-            if e and e.k == "death" and e.z and not words:find(e.z, 1, true) then words = ("%s in %s"):format(words, e.z) end
-            M.Fit(words or "Nothing yet. It fills in as you play.", r.text, M.halfW - (e and 84 or 0))
-            r.text:SetTextColor(Style.Color(e and "text" or "muted"))
-            -- (A night's time is when it ended, as the Story has it.)
-            local at = e and (e.till or e.t) or 0
-            r.when:SetText(e and (date("%Y%m%d", at) == today and Clock(at) or (date("%d %b", at):gsub("^0", ""))) or "")
-            if e then
-                local c = TINT[e.k] or OTHER
-                r.mark:SetColorTexture(c[1], c[2], c[3])
+        local deaths = J.Total("deaths") or 0
+        local killer = (J.Top(book.killers, 1) or {})[1]
+        M.Say(M.nums[1], Count(J.Total("foes")), "Foes defeated", sum.seconds >= 3600 and Rate(sum.foes, sum.seconds / 3600, " an hour") or "")
+        M.Say(M.nums[2], Miles(J.Stat("yards")), "Travelled", hours >= 1 and ("%.1f mph"):format((J.Stat("yards") or 0) / 1760 / hours) or "")
+        M.Say(M.nums[3], Count(J.Total("quests")), "Quests done", sum.n >= 2 and Rate(sum.quests, sum.n, " a level") or "")
+        -- What you were fighting when you died, most often; deaths from before that was counted have none.
+        M.Say(M.nums[4], Count(deaths), "Deaths", killer and ("nemesis " .. killer.key) or (deaths > 0 and "nemesis not known yet" or "you haven't died"))
+
+        -- The road: its stretches, the nights since 60, and what stands under them.
+        M.since = at60 and S60.Road(life) or nil
+        M.records = Road.Records(levels, level)
+        M.byLevel, M.diedIn = Road.Highlights(book, level, M.records)
+        M.byDay = {}
+        if M.since then
+            local worst
+            for _, d in ipairs(M.since.nights) do
+                if d.deaths >= 2 and (not worst or d.deaths > worst.deaths) then worst = d end
+            end
+            local function OnDay(key, h)
+                M.byDay[key] = M.byDay[key] or {}
+                table.insert(M.byDay[key], h)
+            end
+            for _, f in ipairs(M.since.firsts) do
+                OnDay(f.key, { rank = 1, label = f.raid and "Raid boss" or "First kill", name = f.name, id = f.id, pic = true, icon = M.ICONS .. "INV_Misc_Head_Dragon_01", t = f.t, where = "First kill at 60" })
+            end
+            for _, e in ipairs(type(book.events) == "table" and book.events or {}) do
+                if e.k == "loot" and (tonumber(e.q) or 0) >= 4 and life.since60 and (e.t or 0) >= life.since60 then
+                    local h = Road.Moment(e)
+                    if h then h.t = e.t; h.where = "At 60"; OnDay(S60.DayKey(e.t), h) end
+                end
+            end
+            if worst then
+                OnDay(worst.key, { rank = 2, label = "Worst night", name = Counted(worst.deaths, "death"), icon = M.ICONS .. "INV_Misc_Bone_HumanSkull_01", t = worst.t,
+                                 where = table.concat(worst.places, ", ") })
             end
         end
-        M.foot:SetText(("Distance and jumps are counted since %s."):format((date("%d %B %Y", book.since or Compat.ServerTime()):gsub("^0", ""))))
+        local units = Road.Units(book, level, M.since, UnitLevel("player"))
+        -- It opens at you; a scroll back stays while the road is the same length.
+        if #units ~= M.unitCount then M.last, M.unitCount = nil, #units end
+        M.units = units
+        M.roadHead:SetText(at60 and "YOUR ROAD" or "YOUR ROAD TO 60")
+        M.legend:SetText(at60 and "to 60 a dot a level, since 60 a dot a night, each as big as its time"
+            or "where you levelled, a dot as big as the time a level took")
+        M.PaintRoad()
+
+        -- Your most used moves, as many as fit the width; the most in gold.
+        local spells = J.Top(book.spells, 5) or {}
+        local x, shown = 0, 0
+        for i, e in ipairs(spells) do
+            local c = M.Chip(i)
+            c.name:SetText(e.key)
+            c.n:SetText(Count(e.n))
+            c.n:SetTextColor(Style.Color(i == 1 and "gold" or "secondary"))
+            c.icon:SetTexture(J.SpellIcon(e.key) or (M.ICONS .. "INV_Misc_QuestionMark"))
+            local w = math.ceil(32 + Style.Wide(c.name, #e.key * 7) + 10 + Style.Wide(c.n, #Count(e.n) * 7) + 12)
+            c:SetWidth(w)
+            c:ClearAllPoints()
+            c:SetPoint("TOPLEFT", M.card, "TOPLEFT", M.PAD + x, -38)
+            c:SetShown(x + w <= width - 2 * M.PAD)
+            if x + w <= width - 2 * M.PAD then shown = i end
+            x = x + w + 8
+        end
+        for i = #spells + 1, #M.chips do M.chips[i]:Hide() end
+        M.noMoves:SetShown(shown == 0)
+
+        -- The six counts.
+        local source = J.MoneySource()
+        local bosses = J.Bosses() or 0
+        if at60 then bosses = math.max(bosses, S60.Kills(life)) end
+        local firsts = at60 and S60.FirstKills(life) or nil
+        M.Say(M.counts[1], Count(J.Stat("jumps")), "Jumps", hours >= 1 and Rate(J.Stat("jumps") or 0, hours, " an hour") or "")
+        M.Say(M.counts[2], Count(J.Total("flights")), "Flights taken", "")
+        M.Say(M.counts[3], Gold(J.Stat("spent")), "Gold spent", "")
+        M.Say(M.counts[4], Gold(J.Total("earned")), "Gold earned", source and ("most from " .. source) or "")
+        M.Say(M.counts[5], Count(bosses), bosses == 1 and "Dungeon boss" or "Dungeon bosses",
+            firsts and ("%d first kill%s at 60"):format(firsts, firsts == 1 and "" or "s") or "")
+        -- The wipes on every dungeon boss fought, as kept boss by boss.
+        local wipes, fought = 0, 0
+        for _, b in pairs(type(life.bosses) == "table" and life.bosses or {}) do
+            if type(b) == "table" then
+                wipes, fought = wipes + (tonumber(b.wipes) or 0), fought + 1
+            end
+        end
+        M.Say(M.counts[6], Count(wipes), wipes == 1 and "Dungeon wipe" or "Dungeon wipes", fought > 0 and ("in %d %s"):format(fought, fought == 1 and "boss" or "bosses") or "")
+        local counted = ("Distance and jumps are counted since %s."):format((date("%d %B %Y", book.since or Compat.ServerTime()):gsub("^0", "")))
+        M.nums[2].tip = { "Travelled", counted }
+        M.counts[1].tip = { "Jumps", counted }
     end
 
     -----------------------------------------------------------------
