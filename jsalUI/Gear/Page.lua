@@ -716,6 +716,11 @@ Window.Page("gear", function(page)
     local rows = {}
     -- A paint was left out while the plan was made again (a star's): the list goes to the top with it.
     local starMoved
+    -- A star throws every place's plan away, and they're made again a few a frame (Fill). Till they're
+    -- all back (`starring`), each line, the count above and where to go show the place's last plan
+    -- (`readings`), not "Checking...": every line read "Checking..." for a frame or two, and the count
+    -- ran through other numbers as the plans came back. A place never read still says "Checking...".
+    local starring, readings = false, {}
     local POOL = math.ceil(VIEW_H / OPT_H) + 1
     -- An upgrade: its picture, its name with its tag beside it (best for you, wear it now), how
     -- it's got and where under it, the level it needs, what it adds, and a star.
@@ -739,6 +744,7 @@ Window.Page("gear", function(page)
         r.star.tex:SetPoint("CENTER")
         r.star.tex:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_1")
         r.star:SetScript("OnClick", Guard(function(self)
+            starring = true
             G.ToggleStar(self:GetParent().item)
             Paint()
         end))
@@ -925,6 +931,7 @@ Window.Page("gear", function(page)
     said:SetWordWrap(false)
     local pending
     local function Add()
+        starring = true
         local message, ok, slot = G.Add(box:GetText())
         if message == "waiting" then
             pending = box:GetText()
@@ -1067,12 +1074,15 @@ Window.Page("gear", function(page)
         -- The plans kept between paints (Gear.SlotPlan): a click, a chip or a look again with nothing
         -- changed works nothing out. One not made yet, or due to be made again for items that came,
         -- is worked out a few a frame after this paint (Fill), shown meanwhile as it stands.
-        local plans, todo = {}, false
+        local plans, showing, todo = {}, {}, false
         for _, row in ipairs(slotRows) do
             local due, plan = Due(row)
             todo = todo or due
             plans[row.key] = plan or G.Pending(row.slot, row.equip)
+            readings[row.key] = plan or readings[row.key]
+            showing[row.key] = starring and readings[row.key] or plans[row.key]
         end
+        starring = starring and todo
         if todo and not filling then
             filling = true
             Compat.After(0, ns.Safe(G, Fill))
@@ -1083,7 +1093,7 @@ Window.Page("gear", function(page)
             local worn = plan.worn and plan.worn.link and tonumber(plan.worn.link:match("item:(%d+)"))
             if worn then seen[worn] = true end
         end
-        local better, slots, checking = PaintNearLines(lines, slotRows, plans, chosen, P)
+        local better, slots, checking = PaintNearLines(lines, slotRows, showing, chosen, P)
         hero:Paint(better, slots, checking)
         local className = UnitClass("player") or ""
         hero.who:SetText(("%s %s, level %d"):format(trees[spec].name, className:lower(), level)
@@ -1110,7 +1120,7 @@ Window.Page("gear", function(page)
         if chosen then
             if stay then starMoved = true else PaintList(plans) end
         else
-            runs:Paint(NearRuns(slotRows, plans), ns.GearGoal.BEFORE, nil)
+            runs:Paint(NearRuns(slotRows, showing), ns.GearGoal.BEFORE, nil)
         end
     end
     page.Refresh = function() Paint() end
