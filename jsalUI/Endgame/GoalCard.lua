@@ -372,7 +372,7 @@ function ns.EndgameGoal(parent, width)
         for _, block in ipairs({ { "QUESTS", g.quests }, { "CRAFTED", g.crafted } }) do
             if #block[2] > 0 then
                 y = y + Heading(x, y, block[1])
-                for _, p in ipairs(block[2]) do y = y + Piece(x, y, p, tostring(p.req)) end
+                for _, p in ipairs(block[2]) do y = y + Piece(x, y, p, F.LevelText(p)) end
                 y = y + 10
             end
         end
@@ -382,7 +382,7 @@ function ns.EndgameGoal(parent, width)
         if #g.vendors > 0 then
             y = y + Heading(x, y, "VENDORS")
             for _, v in ipairs(g.vendors) do
-                y = y + Line(x, y, v.name, ("at %d"):format(v.level), { how = v.place, vendor = true }) + 2
+                y = y + Line(x, y, v.name, F.VendorLevel(v), { how = v.place, vendor = true }) + 2
                 for _, p in ipairs(v.pieces) do y = y + Piece(x, y, p, "") end
                 y = y + 8
             end
@@ -390,7 +390,7 @@ function ns.EndgameGoal(parent, width)
         for _, block in ipairs({ { "ELSEWHERE", g.elsewhere }, { "WHERE ISN'T KNOWN", g.unknown } }) do
             if #block[2] > 0 then
                 y = y + Heading(x, y, block[1])
-                for _, p in ipairs(block[2]) do y = y + Piece(x, y, p, tostring(p.req)) end
+                for _, p in ipairs(block[2]) do y = y + Piece(x, y, p, F.LevelText(p)) end
                 y = y + 10
             end
         end
