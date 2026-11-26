@@ -1,0 +1,31 @@
+{"from": "A hand list of the patterns and items had only during a holiday, kept by hand: the game's tables mark none of them. events: the game's own ID for each holiday (its Holidays and HolidayNames tables, build 1.60.1.71091: Forever has no Brewfest or Pilgrim's Bounty) and the name a player calls it, in English, shown only where the game's calendar gives no name. items: a pattern or a piece of gear by its item ID, the holiday's ID, and how it was confirmed; spells: a recipe whose pattern's name the recipe lists can't match, by its spell.",
+"events": {
+"141": "Winter Veil",
+"327": "Lunar Festival",
+"324": "Hallow's End",
+"341": "Midsummer",
+"181": "Noblegarden",
+"335": "Love is in the Air",
+"201": "Children's Week",
+"321": "Harvest Festival"
+},
+"items": {
+"17200": {"event": 141, "name": "Recipe: Gingerbread Cookie", "how": "Sold only by Smokywood Pastures (Penney Copperpinch, Wulmort Jinglepocket and four more: Wowhead Forever's NPC tooltips, read 2026-11-26), Winter Veil's vendors"},
+"17201": {"event": 141, "name": "Recipe: Egg Nog", "how": "Sold only by Smokywood Pastures, as the Gingerbread Cookie"},
+"17706": {"event": 141, "name": "Plans: Edge of Winter", "how": "In the Smokywood Pastures Special Gift, the reward of the Winter Veil quest A Smokywood Pastures' Thank You! (Wowhead Classic, item 17726 and quest 6984, read 2026-11-26); Wowhead's lists call it a drop with no mob named"},
+"17709": {"event": 141, "name": "Recipe: Elixir of Frost Power", "how": "In the Smokywood Pastures Special Gift, as Plans: Edge of Winter"},
+"17720": {"event": 141, "name": "Schematic: Snowmaster 9000", "how": "In the Smokywood Pastures Special Gift, as Plans: Edge of Winter"},
+"17722": {"event": 141, "name": "Pattern: Gloves of the Greatfather", "how": "In the Smokywood Pastures Special Gift, as Plans: Edge of Winter"},
+"17724": {"event": 141, "name": "Pattern: Green Holiday Shirt", "how": "In the Smokywood Pastures Special Gift, as Plans: Edge of Winter"},
+"17725": {"event": 141, "name": "Formula: Enchant Weapon - Winter's Might", "how": "In the Smokywood Pastures Special Gift, as Plans: Edge of Winter"},
+"21524": {"event": 141, "name": "Red Winter Hat", "how": "A drop from any creature during Winter Veil alone (Wowhead Classic, item 21524, its players' notes, read 2026-11-26)"},
+"21525": {"event": 141, "name": "Green Winter Hat", "how": "As the Red Winter Hat (Wowhead Classic, item 21525)"},
+"21722": {"event": 327, "name": "Pattern: Festival Dress", "how": "The reward of Festive Recipes (quest 8878), a Lunar Festival quest: Wowhead's quest category, the game's QuestSort 366, Lunar Festival"},
+"21723": {"event": 327, "name": "Pattern: Festival Suit", "how": "As the Festival Dress"},
+"21737": {"event": 327, "name": "Schematic: Cluster Launcher", "how": "The reward of the Lunar Festival quest Cluster Launcher (8882): QuestSort 366, as the Festival Dress"},
+"21738": {"event": 327, "name": "Schematic: Firework Launcher", "how": "The reward of the Lunar Festival quest Firework Launcher (8877): QuestSort 366, as the Festival Dress"}
+},
+"spells": {
+"26443": {"event": 327, "name": "Firework Cluster Launcher", "how": "Taught by Schematic: Cluster Launcher (21737, above), whose name isn't the recipe's"}
+}
+}
