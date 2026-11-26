@@ -251,10 +251,17 @@ local statsOf, statsLevel = {}, nil
 local loading = {}
 local RETRY = 2
 -- After five asks (about ten seconds) an item that still hasn't come is given
--- up on until the next /reload: some of Wowhead's items the game never sends,
--- and the plan said "checking..." for good.
+-- up on: some of Wowhead's items the game never sends, and the plan said
+-- "checking..." for good. Should it come after all, the plans that gave it up
+-- are made again.
 local TRIES = 5
 local tries = {}
+-- Where the count of arrivals (Gear.arrived, below) stood when an item was last asked for: an ask
+-- counts as a try only when nothing asked for has come since the one before. While the game is still
+-- sending, an item not come yet is in its queue, not refused: at /jsal pretend 60 on a low character
+-- the page asks for a thousand items or so at once, five asks went by while they came, and most of
+-- them were given up on, so their slots said "Nothing better yet".
+local askedAt = {}
 -- Gear.arrived counts the items that came after being asked for here: a plan waiting on items
 -- is worth making again once it has moved on. `cameAt` is where that count stood as each came,
 -- so one waiting on a few items can tell whether one of its own has (Gear.CameAfter).
@@ -262,11 +269,14 @@ Gear.arrived = 0
 local cameAt = {}
 function Gear.Arrived(id)
     if not id then return end
-    if loading[id] then
+    -- Asked for here: still marked, or past its mark or given up on (it has tries) and come at last. One
+    -- that came after its two seconds were up wasn't counted, and a plan that had given it up was never
+    -- made again.
+    if loading[id] or tries[id] then
         Gear.arrived = Gear.arrived + 1
         cameAt[id] = Gear.arrived
     end
-    loading[id], tries[id] = nil, nil
+    loading[id], tries[id], askedAt[id] = nil, nil, nil
 end
 -- Whether an item asked for here came after the count of arrivals stood at `mark`.
 function Gear.CameAfter(id, mark)
@@ -288,7 +298,8 @@ local function Mark(id)
     -- Only while the module runs: its event is what clears the mark early.
     if Gear.running then
         loading[id] = GetTime and (GetTime() + RETRY) or true
-        tries[id] = (tries[id] or 0) + 1
+        if not tries[id] or askedAt[id] == Gear.arrived then tries[id] = (tries[id] or 0) + 1 end
+        askedAt[id] = Gear.arrived
     end
 end
 -- Crit and hit an "Equip:" line gives as a percent ("Improves your chance to get a critical
@@ -1399,11 +1410,24 @@ local function PlaceKey(slot, only)
     if only and #slot.equip < 2 then only = nil end
     return only and (slot.key .. ":" .. only) or slot.key, only
 end
+-- Whether one of the items a plan gave up on (`gaveUp`) has come since it was made. Looked at once
+-- for each new arrival.
+local function CameBack(plan)
+    if not plan.gaveUp or plan.arrived == Gear.arrived or plan.lookedAt == Gear.arrived then return false end
+    for _, id in ipairs(plan.gaveUp) do
+        if Gear.CameAfter(id, plan.arrived) then return true end
+    end
+    plan.lookedAt = Gear.arrived
+    return false
+end
 -- Whether a kept plan is to be made again: it's waiting on items, and one of them has come or
--- they can be asked for again.
+-- they can be asked for again; or an item it gave up on has come after all.
 local function Due(plan, now)
-    return (plan.waiting or 0) > 0 and plan.madeAt ~= now
-        and (plan.arrived ~= Gear.arrived or not (now and plan.madeAt) or now - plan.madeAt >= RETRY)
+    if plan.madeAt == now then return false end
+    if (plan.waiting or 0) > 0 then
+        return plan.arrived ~= Gear.arrived or not (now and plan.madeAt) or now - plan.madeAt >= RETRY
+    end
+    return CameBack(plan)
 end
 
 -- A place's plan as it's kept, making nothing: nil when there's none yet, and true beside it when
@@ -1648,7 +1672,7 @@ function Gear.Plan(slot, spec, only)
     end
     t = Spent("weights and what you wear", t)
     local stars, added = Gear.Starred(), Gear.Added()
-    local options, waiting, seen = {}, 0, {}
+    local options, waiting, seen, gaveUp = {}, 0, {}, {}
     local candidates = Gear.Candidates(slot, level, classFile, classID, SideNumber())
     t = Spent("the items near your level", t)
     -- Items you added by hand come in wherever they fit, at any level, even
@@ -1683,8 +1707,9 @@ function Gear.Plan(slot, spec, only)
             local stats = Stats(c.id)
             asking = asking + debugprofilestop() - s0
             if not stats then
-                -- One the game never sent, given up on, isn't waited for.
-                if not Gear.GivenUp(c.id) then waiting = waiting + 1 end
+                -- One the game never sent, given up on, isn't waited for, but kept (`gaveUp`): should it
+                -- come after all, the plan is made again (Due).
+                if Gear.GivenUp(c.id) then gaveUp[#gaveUp + 1] = c.id else waiting = waiting + 1 end
             else
                 local score = Gear.Score(stats, weights, slot.dps) or 0
                 if c.added or score > worn.score + 0.01 then
@@ -1806,7 +1831,8 @@ function Gear.Plan(slot, spec, only)
         return a.id < b.id
     end)
     Spent("sources and sorting", t)
-    return { worn = worn, options = options, waiting = waiting, Would = Would, Uncounted = Uncounted }
+    return { worn = worn, options = options, waiting = waiting, gaveUp = gaveUp[1] and gaveUp or nil, Would = Would,
+             Uncounted = Uncounted }
 end
 
 ---------------------------------------------------------------------------
@@ -1912,9 +1938,9 @@ function Gear.Warm(after)
     Compat.After(after or WARM_AFTER, Step)
 end
 
--- The kept plans still waiting on items, made again behind the page: one plan a step, a step
--- every REFILL_STEP seconds, until none is waiting (an item never sent is given up on after a
--- few asks), and not in a fight. True when that's under way, false where it can't be. It stops
+-- The kept plans still waiting on items, made again behind the page (and one an item it gave up on
+-- has come for): one plan a step, a step every REFILL_STEP seconds, until none is waiting (an item
+-- never sent is given up on after a few asks), and not in a fight. True when that's under way, false where it can't be. It stops
 -- after REFILL_MOST steps whatever is left: the next ask for a plan starts it again.
 local REFILL_STEP, REFILL_MOST = 0.5, 120
 function Gear.Refill()
@@ -1932,9 +1958,10 @@ function Gear.Refill()
         local any
         for _, place in ipairs(Gear.Places()) do
             local plan = kept[(PlaceKey(place.slot, place.only))]
-            if plan and (plan.waiting or 0) > 0 then
+            local due = plan and Due(plan, now)
+            if plan and ((plan.waiting or 0) > 0 or due) then
                 any = true
-                if Due(plan, now) then
+                if due then
                     local started = debugprofilestop()
                     xpcall(Gear.SlotPlan, ns.Report, place.slot, false, place.only)
                     ns.Timed("Gear plan, made again for items still to come: " .. place.slot.label, started)
