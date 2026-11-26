@@ -412,10 +412,12 @@ function Road.Moment(e)
     return nil
 end
 
--- A dungeon boss's face: the model the Dungeons page shows for it, by the game's encounter ID (never by
--- name). Nil for a boss it has none for.
+-- A dungeon boss's face: its creature display ID, by the game's encounter ID (never by name), for its
+-- flat portrait: every boss's table, else the model the Dungeons page's map keeps for a boss it places.
+-- Nil for a boss none is known for.
 function Road.Face(id)
     if not id then return nil end
+    if ns.BossFaces and ns.BossFaces[id] then return ns.BossFaces[id] end
     for _, d in pairs(ns.DungeonMaps or {}) do
         local b = type(d.bosses) == "table" and d.bosses[id]
         if b and b[4] then return b[4] end
@@ -723,6 +725,8 @@ Window.Page("journal", function(page)
     M.WASH = { { 0.42, 0.58, 0.38 }, { 0.60, 0.50, 0.34 }, { 0.40, 0.50, 0.64 }, { 0.64, 0.58, 0.40 }, { 0.62, 0.40, 0.34 },
                { 0.38, 0.58, 0.58 }, { 0.52, 0.44, 0.62 } }
     M.DUNGEON = { 0.66, 0.30, 0.26 }
+    -- Every level the Journal saw has a dot of one size: its time is in its tooltip, and By level compares them.
+    M.LEVEL_DOT = 12
     -- The dark band behind a pictured stretch's heading block (which ends 76 down): solid, then fading out.
     M.BAND_H, M.FADE_H, M.BAND_A = 78, 40, 0.55
 
@@ -1095,7 +1099,8 @@ Window.Page("journal", function(page)
         return M.WASH[key % #M.WASH + 1]
     end
 
-    -- A stop on the road: a dot as big as its time, its number or date under it, a skull a death over it.
+    -- A stop on the road: a dot (a level's all one size, a night's as big as its time), its number or date
+    -- under it, a skull a death over it.
     function M.Stop(i)
         local s = M.stops[i]
         if s then return s end
@@ -1298,8 +1303,7 @@ Window.Page("journal", function(page)
         local candidates, headX, firstX, sixtyX = {}, nil, nil, nil
         -- Each unit's highlights by stop, to spread a crowded one's out (Road.Spread).
         local groups = {}
-        local mostLevel, mostNight = 1, 1
-        for _, row in pairs(M.levels) do if type(row) == "table" then mostLevel = math.max(mostLevel, row.seconds or 0) end end
+        local mostNight = 1
         for _, d in ipairs(M.since and M.since.nights or {}) do mostNight = math.max(mostNight, d.secs) end
         for i = v.first, v.last do
             local u, w = units[i], v.widths[i]
@@ -1350,7 +1354,7 @@ Window.Page("journal", function(page)
                         colour = u.stretch.before and "lineStrong" or (stop == M.records.quick and "green") or "gold"
                         local every = spacing >= 20 and 1 or (spacing >= 8 and 5 or 10)
                         label = (stop % every == 0 or k == 1) and tostring(stop) or ""
-                        size = u.stretch.before and 6 or (6 + 14 * math.sqrt(secs / mostLevel))
+                        size = u.stretch.before and 6 or M.LEVEL_DOT
                         if type(row) == "table" then
                             s.tip = { "Level " .. stop, ("%s  ·  %s  ·  %s  ·  %s"):format(Hours(secs), Counted(row.foes, "kill"),
                                 Counted(row.quests, "quest"), Counted(deaths, "death")) }
@@ -1519,27 +1523,34 @@ Window.Page("journal", function(page)
                 else
                     f.edge:SetColorTexture(Style.Color("lineStrong"))
                 end
-                f.edge:Show()
                 f.icon:SetSize(M.PIC_H - 4, M.PIC_H - 4)
                 f.icon:SetPoint("CENTER", f.edge, "CENTER")
-                f.icon:SetShown(not h.face)
-                if h.face then
-                    if not f.model then
-                        f.model = CreateFrame("PlayerModel", nil, f)
-                        f.model:SetSize(M.PIC_H - 4, M.PIC_H - 4)
+                -- A boss with a known face: its flat portrait, cut round, in a ring in place of the square
+                -- line. A picture drawn once, not a model the game keeps drawing.
+                local face = h.face ~= nil and SetPortraitTextureFromCreatureDisplayID ~= nil
+                if face then
+                    if not f.portrait then
+                        f.ring = Style.Dot(f, M.PIC_H, "BORDER")
+                        f.ring:Paint("lineStrong")
+                        f.portrait = f:CreateTexture(nil, "ARTWORK")
+                        f.portrait:SetSize(M.PIC_H - 4, M.PIC_H - 4)
+                        M.Mask(f, f.portrait)
                     end
-                    f.model:ClearAllPoints()
-                    f.model:SetPoint("CENTER", f.edge, "CENTER")
-                    -- Shown first: the game loads a model only into a frame that's showing.
-                    f.model:Show()
-                    if f.model.ClearModel then f.model:ClearModel() end
-                    f.model:SetDisplayInfo(h.face)
-                elseif f.model then
-                    f.model:Hide()
+                    f.ring:ClearAllPoints()
+                    f.ring:SetPoint("CENTER", f.edge, "CENTER")
+                    f.portrait:ClearAllPoints()
+                    f.portrait:SetPoint("CENTER", f.edge, "CENTER")
+                    face = pcall(SetPortraitTextureFromCreatureDisplayID, f.portrait, h.face)
+                end
+                f.edge:SetShown(not face)
+                f.icon:SetShown(not face)
+                if f.portrait then
+                    f.ring:SetShown(face)
+                    f.portrait:SetShown(face)
                 end
             else
                 f.edge:Hide()
-                if f.model then f.model:Hide() end
+                if f.portrait then f.ring:Hide(); f.portrait:Hide() end
                 f.icon:SetSize(24, 24)
                 f.icon:SetPoint("TOP", M.layer, "TOPLEFT", h.x, -(h.up and (top + lh - 24) or top))
                 f.icon:Show()
@@ -1778,8 +1789,8 @@ Window.Page("journal", function(page)
         if #units ~= M.unitCount then M.last, M.unitCount = nil, #units end
         M.units = units
         M.roadHead:SetText(at60 and "YOUR ROAD" or "YOUR ROAD TO 60")
-        M.legend:SetText(at60 and "a dot for each level, then each night since 60; bigger took longer"
-            or "a dot for each level; bigger took longer")
+        M.legend:SetText(at60 and "a dot for each level, then each night since 60; a bigger night took longer"
+            or "a dot for each level")
         M.PaintRoad()
 
         -- Your most used moves, as many as fit the width; the most in gold.
