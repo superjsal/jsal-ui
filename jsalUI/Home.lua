@@ -159,8 +159,8 @@ end
 -- What the next level brings. A part of its own, so it has a switch.
 ---------------------------------------------------------------------------
 local NextLevel = ns.NewModule("nextlevel", {
-    title = "Next level on Today",
-    note = "Beside Today's title: the talent and trainer visit your next level brings, and whether your gold covers it.",
+    title = "What your next level brings",
+    note = "On Home, under your XP: the talent, spells and dungeon your next level brings, and if you have the gold.",
 })
 ns.NextLevel = NextLevel
 
@@ -236,7 +236,7 @@ function Today.NextLevel()
     for _, mine in ipairs(P and P.Mine() or {}) do
         local rank = P.Rank(mine.cap)
         if rank.next and rank.level == info.level and mine.skill >= P.At(mine.line, rank) then
-            info.profession = ("%s %s to train"):format(rank.next, mine.name)
+            info.profession = ("%s %s"):format(rank.next, mine.name)
             break
         end
     end
@@ -253,6 +253,9 @@ local function VisitText(visit)
     return text
 end
 
+-- The game's tick and cross, for whether you have the gold.
+local CHECK_YES, CHECK_NO = "Interface\\RaidFrame\\ReadyCheck-Ready", "Interface\\RaidFrame\\ReadyCheck-NotReady"
+
 -- What the next level brings, a row for each thing: its picture, what it
 -- is, and a word more at the right (what the visit costs and whether you
 -- have it, say). It was three right-aligned lines of text.
@@ -266,18 +269,19 @@ function Today.NextLevelRows(info)
         local detail = VisitText(info.visit)
         if info.visit.cost > 0 then
             local short = info.visit.cost - info.money
-            detail = detail .. " · " .. (short > 0 and (Style.Tint("red") .. Compat.Money(short) .. " short|r")
-                or (Style.Tint("green") .. "you have enough|r"))
+            -- A green tick says you have it; short, a red cross and how much.
+            detail = detail .. " · " .. (short > 0 and (Style.Tint("red") .. "|T" .. CHECK_NO .. ":12|t " .. Compat.Money(short) .. " short|r")
+                or (Style.Tint("green") .. "|T" .. CHECK_YES .. ":12|t|r"))
         end
         rows[#rows + 1] = { icon = OWN .. "training", label = ("Trainer visit at %d"):format(info.level), detail = detail }
     elseif info.later then
         rows[#rows + 1] = { icon = OWN .. "training", label = ("Trainer visit at %d"):format(info.later.level), detail = VisitText(info.later) }
     end
     if info.dungeon then
-        rows[#rows + 1] = { icon = OWN .. "dungeons", label = info.dungeon .. " opens", detail = "a dungeon for your level" }
+        rows[#rows + 1] = { icon = OWN .. "dungeons", label = info.dungeon, detail = "a new dungeon for your level" }
     end
     if info.profession then
-        rows[#rows + 1] = { icon = OWN .. "professions", label = info.profession, detail = "at a trainer" }
+        rows[#rows + 1] = { icon = OWN .. "professions", label = info.profession, detail = "learn it at your trainer" }
     end
     return rows
 end
@@ -470,9 +474,9 @@ local function Ready()
         if not points then return end
         Add({
             icon = "build", title = Plural(points, "talent point"),
-            sub = node and node.name or "Your plan has no next talent yet", node = node, rank = rank,
-            tip = node and ("Next in your plan: %s, rank %d of %d"):format(node.name, rank, node.max) or nil,
-            button = "Open plan", click = function() Window.Open("build") end,
+            sub = node and node.name or "Your build has no next talent yet", node = node, rank = rank,
+            tip = node and ("Next in your build: %s, rank %d of %d"):format(node.name, rank, node.max) or nil,
+            button = "Open Build", click = function() Window.Open("build") end,
         })
     end)
 
@@ -870,7 +874,7 @@ local function Hero(page, width)
         else
             goal.count:SetText(s.at)
             goal.label:SetPoint("BOTTOMLEFT", goal.count, "BOTTOMRIGHT", 8, 3)
-            goal.label:SetText(("of %d slot%s at your pre-BiS"):format(s.of, s.of == 1 and "" or "s"))
+            goal.label:SetText(("of %d pre-BiS piece%s worn"):format(s.of, s.of == 1 and "" or "s"))
         end
         goal.tick:SetShown(done)
         for i, t in ipairs(goal.pips) do
@@ -913,11 +917,11 @@ local function Hero(page, width)
         if s.empty then
             Fits(nextRow.line, { { "", "Choose its pieces in the Gear plan" } }, lineRoom)
         elseif done then
-            Fits(nextRow.line, { { "Your set is done", " \194\183 Raids opens once there's raid loot" }, { "Your set is done", "" } }, lineRoom)
+            Fits(nextRow.line, { { "Your set is done", " \194\183 Raid gear shows once raid loot is known" }, { "Your set is done", "" } }, lineRoom)
         elseif run then
             local n = #run.pieces
             local pieces = (" \194\183 %d piece%s"):format(n, n == 1 and "" or "s")
-            local share = run.any and (" \194\183 a piece in %d%% of runs"):format(math.max(1, math.floor(run.any * 100 + 0.5))) or ""
+            local share = run.any and (" \194\183 %d%% chance a run"):format(math.max(1, math.floor(run.any * 100 + 0.5))) or ""
             Fits(nextRow.line, { { run.name, pieces .. share }, { run.name, pieces }, { run.name, "" } }, lineRoom)
             nextRow.title = run.name .. pieces .. share
             nextRow.lines = {}
@@ -929,7 +933,7 @@ local function Hero(page, width)
             local from = ns.GearGoal.From(piece.goal.e)
             Fits(nextRow.line, { { piece.label, " \194\183 " .. (from.text or "") }, { piece.label, "" } }, lineRoom)
         elseif (s.unknown or 0) > 0 then
-            Fits(nextRow.line, { { "", ("%d piece%s with no known source yet"):format(s.unknown, s.unknown == 1 and "" or "s") } }, lineRoom)
+            Fits(nextRow.line, { { "", ("%d piece%s: where to get %s isn't known yet"):format(s.unknown, s.unknown == 1 and "" or "s", s.unknown == 1 and "it" or "them") } }, lineRoom)
         else
             -- Every piece chosen is worn; a set of yours has places still empty.
             Fits(nextRow.line, { { "", "Choose the rest of its pieces in the Gear plan" }, { "", "Choose the rest in the Gear plan" } }, lineRoom)
@@ -1015,7 +1019,8 @@ local function Hero(page, width)
             local cost = visit.cost > 0 and Compat.Money(visit.cost) or ""
             local short = visit.cost - info.money
             local sure = info.visit ~= nil and visit.cost > 0
-            local enough = not sure and "" or (short > 0 and "short" or "enough")
+            -- A green tick says you have it; short, a red cross and the word.
+            local enough = not sure and "" or (short > 0 and ("|T" .. CHECK_NO .. ":12|t short") or ("|T" .. CHECK_YES .. ":12|t"))
             soon.cost:SetText(cost)
             soon.enough:SetText(enough)
             soon.enough:SetTextColor(Style.Color(short > 0 and "red" or "green"))
@@ -1207,19 +1212,14 @@ local function BuildCard(parent, width)
     c.say = Style.Text(c, 12, "muted")
     c.say:SetPoint("TOPLEFT", PAD, -98)
     c.say:SetWidth(inner)
-    c.nextHead = Caps(c, "NEXT", "muted")
-    c.nextHead:SetPoint("TOPLEFT", PAD, -99)
-    c.next = Style.Text(c, 13, "text")
-    c.next:SetPoint("LEFT", c.nextHead, "RIGHT", 10, 0)
-    c.next:SetWordWrap(false)
-    c.pips = Style.Pips(c)
-    c.pips:SetPoint("RIGHT", c, "TOPRIGHT", -PAD, -106)
-    -- The plan's next talents, the level each comes at under it; the first,
-    -- the one named above, in a gold line.
+    -- The build's next talents, the level each comes at under it; the first
+    -- in a gold line. The next one's name is on READY NOW when a point is
+    -- waiting and beside the XP bar's next level when not, so it isn't said
+    -- here again.
     c.queue = {}
     for i = 1, 5 do
         local q = GameIcon(c, 34)
-        q:SetPoint("TOPLEFT", PAD + (i - 1) * 44, -126)
+        q:SetPoint("TOPLEFT", PAD + (i - 1) * 44, -106)
         q.level = Style.Text(q, 11, i == 1 and "gold" or "muted", nil, i == 1)
         q.level:SetPoint("TOP", q, "BOTTOM", 0, -3)
         q.level:SetJustifyH("CENTER")
@@ -1242,16 +1242,8 @@ local function BuildCard(parent, width)
             c.meter:SetWidth(meterW)
             c.meter:Set(b.taken / b.planned, meterW)
         end
-        local upcoming = planned and b.next ~= nil
         c.say:SetText(not b and "" or (not planned and "No points planned yet. Plan a build, or copy a ready-made one.")
-            or (not b.next and "Every planned point is taken.") or "")
-        c.nextHead:SetShown(upcoming)
-        c.pips:SetShown(upcoming)
-        c.next:SetText(upcoming and b.next.name or "")
-        if upcoming then
-            c.pips:Set(b.rank - 1, b.next.max or b.rank, 1)
-            c.next:SetWidth(inner - Style.Wide(c.nextHead, 34) - 10 - 60)
-        end
+            or (not b.next and "You've learned every talent in your build.") or "")
         for i, q in ipairs(c.queue) do
             local step = queue[i]
             q:SetShown(step ~= nil)
@@ -1314,7 +1306,7 @@ local function GearCard(parent, width)
         c.filled:SetShown(slots ~= nil and not some)
         local stars = slots ~= nil and (starred or 0) > 0
         c.starSign:SetShown(stars)
-        c.starText:SetText(stars and (starred .. " starred to find") or "")
+        c.starText:SetText(stars and (starred .. " starred, still to get") or "")
     end
 end
 
@@ -1343,7 +1335,7 @@ local function ProfessionsCard(parent, width)
         local P = ns.Professions
         local mine = P and P.Mine() or {}
         local level = UnitLevel("player") or 1
-        c.empty:SetText(#mine == 0 and "No professions yet. Learn one and its road to the next rank shows here." or "")
+        c.empty:SetText(#mine == 0 and "No professions yet. Learn one and how to level it shows here." or "")
         for i, l in ipairs(c.lines) do
             local p = mine[i]
             for _, region in ipairs({ l.icon, l.name, l.count, l.meter, l.train }) do region:SetShown(p ~= nil) end
@@ -1542,7 +1534,7 @@ local function GamesCard(parent, width)
     return c, function()
         local games = Today.GameTiles()
         c.empty:SetText(#games == 0 and "Turned off. Switch the daily games on in Settings." or "")
-        c.note:SetText(#games > 0 and ns.Games and ns.Games.Until and ("new in " .. ns.Games.Until(true)) or "")
+        c.note:SetText(#games > 0 and ns.Games and ns.Games.Until and ("new games in " .. ns.Games.Until(true)) or "")
         for i, t in ipairs(c.tiles) do
             local game = games[i]
             t:SetShown(game ~= nil)
@@ -1557,6 +1549,9 @@ local function GamesCard(parent, width)
     end
 end
 
+-- The raid skull: a death, in place of the word.
+local DEATH_SKULL = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
+
 local function JournalCard(parent, width)
     local c = PageCard(parent, "journal", "JOURNAL", "journal", width, LOW_H)
     local MOST, BAR_W, BAR_GAP, CHART_H = 12, 18, 7, 52
@@ -1567,9 +1562,9 @@ local function JournalCard(parent, width)
         local b = { fill = c:CreateTexture(nil, "ARTWORK"), dot = c:CreateTexture(nil, "ARTWORK") }
         b.fill:SetWidth(BAR_W)
         b.fill:SetPoint("BOTTOMLEFT", PAD + (i - 1) * (BAR_W + BAR_GAP), 34)
-        b.dot:SetSize(4, 4)
-        b.dot:SetColorTexture(Style.Color("red"))
-        b.dot:SetPoint("BOTTOM", b.fill, "TOP", 0, 3)
+        b.dot:SetSize(9, 9)
+        b.dot:SetTexture(DEATH_SKULL)
+        b.dot:SetPoint("BOTTOM", b.fill, "TOP", 0, 2)
         c.bars[i] = b
     end
     c.span = Style.Text(c, 12, "muted")
@@ -1577,8 +1572,6 @@ local function JournalCard(parent, width)
     c.deaths = Style.Text(c, 12, "muted")
     c.deaths:SetPoint("BOTTOMRIGHT", -PAD, 11)
     c.deaths:SetJustifyH("RIGHT")
-    c.deathSign = Sign(c, "red", "full")
-    c.deathSign:SetPoint("RIGHT", c.deaths, "LEFT", -6, 0)
 
     return c, function()
         local rows = Today.Levels(MOST)
@@ -1598,8 +1591,7 @@ local function JournalCard(parent, width)
         local last = any and rows[#rows] or nil
         c.note:SetText(last and (Style.Tint("text") .. Took(last.seconds) .. "|r on this level") or "")
         c.span:SetText(any and (#rows > 1 and ("levels %d to %d"):format(rows[1].level, last.level) or ("level %d"):format(last.level)) or "")
-        c.deaths:SetText(any and died > 0 and Plural(died, "death") or "")
-        c.deathSign:SetShown(any and died > 0)
+        c.deaths:SetText(any and died > 0 and ("|T" .. DEATH_SKULL .. ":12|t " .. died) or "")
     end
 end
 
