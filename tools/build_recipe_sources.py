@@ -10,6 +10,10 @@ pattern sold on both sides read as one side's only. The faction a vendor's stand
 pattern item's own, from the game's ItemSparse table (MinFactionID), kept vendor by vendor, as a
 side's vendor may ask what the other side's doesn't.
 
+A vendor's price is the game's own, ItemSparse's BuyPrice (the full price, before any standing's
+discount): Wowhead's seen price runs 5% over or under it, and EG Link's players pay it. Where the game
+has no BuyPrice for a pattern, EG Link's full price stands in, then Wowhead's.
+
 Run: python -I tools/build_recipe_sources.py
 """
 
@@ -135,6 +139,27 @@ def eglink_sellers(items, known, sellers):
     return added, npcs
 
 
+def item_buy_prices():
+    """Each item's price at a vendor in copper, by the game's ID, from ItemSparse's BuyPrice (0 left out)."""
+    with open(SPARSE, newline="", encoding="utf-8") as f:
+        return {int(r["ID"]): int(r["BuyPrice"]) for r in csv.DictReader(f) if int(r["BuyPrice"] or 0) > 0}
+
+
+def eglink_prices():
+    """What EG Link's players paid, as the full price in copper: {(npc, item): copper}, for coin sales."""
+    if not EGLINK.exists():
+        return {}
+    out = {}
+    for npc_id, v in json.loads(EGLINK.read_text(encoding="utf-8"))["vendors"].items():
+        for item, sale in (v.get("sells") or {}).items():
+            if sale.get("costItems"):
+                continue
+            full = [paid / STANDING_SHARE[at] for at, paid in (sale.get("costs") or {}).items() if at in STANDING_SHARE]
+            if full and max(full) > 0:
+                out[(int(npc_id), int(item))] = int(round(max(full)))
+    return out
+
+
 def item_factions():
     """Each item a standing with a faction is needed for: {item: faction ID}, from ItemSparse."""
     with open(SPARSE, newline="", encoding="utf-8") as f:
@@ -161,6 +186,17 @@ def main():
     added, eglink = eglink_sellers(patterns, data["npcs"], sellers)
     for item, more in added.items():
         sellers.setdefault(item, []).extend(more)
+
+    # A coin price is the game's BuyPrice; EG Link's where the game has none; else the one already read.
+    buy, paid, changed = item_buy_prices(), eglink_prices(), []
+    for item, pairs in sellers.items():
+        for i, (npc_id, sale) in enumerate(pairs):
+            if sale[2] or not sale[0]:
+                continue
+            price = buy.get(item) or paid.get((npc_id, item)) or sale[0]
+            if price != sale[0]:
+                changed.append((abs(price - sale[0]), item, npc_id, sale[0], price))
+                pairs[i] = (npc_id, (price,) + tuple(sale[1:]))
 
     recipes, used, unmatched = {}, set(), 0
     pooled = {}
@@ -206,13 +242,17 @@ def main():
                 else:
                     entry.pop("s", None)
             vendor_ids = {npc_id for npc_id, _ in vendors}
+            # Wowhead lists a vendor among a pattern's droppers too (Pix Xizzix, Kendor Kabonka): one who sells
+            # it isn't a dropper, so when every mob it names is a seller there is no drop to show.
+            mobs = [ident for _n, kind, ident, _z, _c in more if kind in (1, 2)]
+            sold_only = bool(mobs) and all(ident in vendor_ids for ident in mobs)
             for n, kind, ident, zone, category in more:
                 if kind == 5 and n and "q" not in entry:
                     quest = quests.get(str(ident)) or [0, 0, 0]
                     entry["q"] = (n, category if category > 0 else 0, quest[0] if quest[0] in (1, 2) else 0)
                 elif kind in (1, 2) and n and ident not in vendor_ids and 2 in source and "d" not in entry:
                     entry["d"] = (n, zone)
-            if 2 in source and "d" not in entry:
+            if 2 in source and "d" not in entry and not sold_only:
                 entry["w"] = True
             if not entry:
                 del recipes[spell]
@@ -297,6 +337,9 @@ def main():
     print(f"  {len(recipes)} recipes, {len(used)} vendors; {unmatched} list items matched no recipe")
     print("  " + ", ".join(f"{k} {v}" for k, v in counts.items()))
     print(f"  {sum(1 for e in recipes.values() if any(e.get('s', [])[2::3]))} recipes with a faction, {len(used_factions)} factions")
+    print(f"  {len(changed)} vendor prices now the game's own; the 5 biggest changes (item, vendor, was -> now, copper):")
+    for _diff, item, npc_id, was, now in sorted(changed, reverse=True)[:5]:
+        print(f"    {item} at {npc_id}: {was} -> {now}")
 
 
 if __name__ == "__main__":
