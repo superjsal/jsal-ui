@@ -870,12 +870,8 @@ local function StepRow(i)
         r[key]:SetWordWrap(false)
     end
     r.after:SetPoint("RIGHT", r, "TOPLEFT", END_AFTER, STEP_MID)
-    -- Under MATS, where the step's pattern is got first and no price was seen for it: that it isn't in
-    -- the number.
-    r.got = Style.Text(r, 11, "muted")
-    r.got:SetWidth(NUMBER_W)
-    r.got:SetJustifyH("RIGHT")
-    r.got:SetPoint("RIGHT", r, "TOPLEFT", END_MATS, STEP_MID - 9)
+    -- MATS alone, nothing under it: whether a pattern's price is in it is the foot line's to say, once.
+    r.mats:SetPoint("RIGHT", r, "TOPLEFT", END_MATS, STEP_MID)
     r.how = Style.Text(r, 11, "muted")
     r.how:SetWidth(NUMBER_W)
     r.how:SetJustifyH("RIGHT")
@@ -969,13 +965,6 @@ local function PaintStep(r, step, list, line, lit)
         r.mats:SetText("needs a price")
         r.mats:SetTextColor(Style.Color("muted"))
     end
-    -- A pattern got first with no price seen: "pattern not counted". One with a price is in the number,
-    -- which the line at the row's foot says once.
-    local got = (step.spent and step.pattern == false) and "pattern not counted" or nil
-    r.mats:ClearAllPoints()
-    r.mats:SetPoint("RIGHT", r, "TOPLEFT", END_MATS, STEP_MID + (got and 8 or 0))
-    r.got:SetShown(got ~= nil)
-    if got then r.got:SetText(got) end
     local back = step.back or 0
     r.back:ClearAllPoints()
     r.back:SetPoint("RIGHT", r, "TOPLEFT", END_BACK, STEP_MID + (back > 0 and 8 or 0))
