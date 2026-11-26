@@ -64,6 +64,13 @@ end
 -- starts again from everything, so a filter you forgot never hides an upgrade.
 local sourceOn = {}
 
+-- Your level as the Gear plan reads it (Gear.Level: 60 while /jsal pretend 60 is on); the game's
+-- where the plan's own file isn't loaded.
+local function Level()
+    local G = ns.Gear
+    return G and G.Level and G.Level() or UnitLevel("player") or 1
+end
+
 -- The filter over a slot's upgrades: a chip for each kind of source the slot has (a dungeon, a
 -- quest, a vendor...), each with how many, and "All". Click one to see only that kind, another to
 -- add its kind, "All" for everything again. It holds the count at the right of the slot's heading
@@ -364,7 +371,7 @@ local function PaintNearLines(lines, slotRows, plans, chosen, P)
             else
                 -- A level 60's every better piece is one only raids drop (Gear.Top leaves those out):
                 -- it says so, not that nothing is better.
-                local raidsOnly = (UnitLevel("player") or 1) >= 60 and G.OnlyRaidsBetter(plan)
+                local raidsOnly = Level() >= 60 and G.OnlyRaidsBetter(plan)
                 r.name:SetText(MUTED .. (plan.waiting > 0 and "Checking..."
                     or raidsOnly and "Better only in raids" or "Nothing better yet") .. "|r")
             end
@@ -1026,7 +1033,7 @@ Window.Page("gear", function(page)
         if made > 0 then Paint() end
     end
     Paint = function()
-        local level = UnitLevel("player") or 1
+        local level = Level()
         local spec = G.Spec()
         local trees = G.Trees()
         for i, b in ipairs(specButtons) do
