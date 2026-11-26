@@ -79,11 +79,22 @@ FoodTile.GivesBuff = GivesBuff
 
 -- Food, not drink: a Food & Drink item whose use is eating. Drinks only
 -- restore mana, so they aren't offered unless they also feed you.
+-- Food above your level gives a game error when eaten, so it isn't offered; an item the game hasn't
+-- loaded yet is left out until it loads (the item events below repaint the tile).
+local waiting = {}
 local function IsFood(itemID)
     local info = C_Item and C_Item.GetItemInfoInstant
     if not info then return false end
     local _, _, _, _, _, class, subclass = info(itemID)
     if class ~= FOOD_CLASS or subclass ~= FOOD_SUBCLASS then return false end
+    if Compat.ItemMinLevel and UnitLevel then
+        local need = Compat.ItemMinLevel(itemID)
+        if need == nil then
+            waiting[itemID] = true
+            return false
+        end
+        if need > (UnitLevel("player") or 0) then return false end
+    end
     local spell = C_Item.GetItemSpell and C_Item.GetItemSpell(itemID)
     if spell == "Drink" or (spell and spell == Compat.DrinkName()) then return GivesBuff(itemID) end
     return true
@@ -321,12 +332,20 @@ function FoodTile:OnEnable()
     self.events = events
     for _, e in ipairs({ "UNIT_AURA", "BAG_UPDATE_DELAYED", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED",
                          "PLAYER_REGEN_DISABLED", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
-                         "PLAYER_CONTROL_GAINED", "PLAYER_CONTROL_LOST" }) do
+                         "PLAYER_CONTROL_GAINED", "PLAYER_CONTROL_LOST", "PLAYER_LEVEL_UP" }) do
         events:RegisterEvent(e)
+    end
+    for _, e in ipairs({ "GET_ITEM_INFO_RECEIVED", "ITEM_DATA_LOAD_RESULT" }) do
+        pcall(events.RegisterEvent, events, e)
     end
     events:SetScript("OnEvent", ns.Safe(self, function(_, event, unit)
         unit = Compat.Plain(unit)
         if event == "UNIT_AURA" and unit ~= "player" then return end
+        -- An item that was left out for not being loaded: only its own arrival repaints.
+        if event == "GET_ITEM_INFO_RECEIVED" or event == "ITEM_DATA_LOAD_RESULT" then
+            if not waiting[unit] then return end
+            waiting[unit] = nil
+        end
         -- The fight's lockdown starts after this event, so hide now.
         if event == "PLAYER_REGEN_DISABLED" then
             CloseRow()

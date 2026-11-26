@@ -59,6 +59,7 @@ end
 -- The food in your bags your pet eats, once per kind with where the first
 -- of it is: highest level first (a pet likes food near its own level), then
 -- the most you carry.
+local waiting = {}
 function PetFeed.Foods()
     local seen, list = {}, {}
     local info = (C_Item and C_Item.GetItemInfo) or GetItemInfo
@@ -68,9 +69,15 @@ function PetFeed.Foods()
             local id = item and item.itemID
             if id and not seen[id] and C_PetInfo.CanPetEatItem(id) then
                 seen[id] = true
-                local level = select(4, info(id)) or 0
-                list[#list + 1] = { id = id, icon = item.iconFileID, bag = bag, slot = slot,
-                                    count = Compat.ItemCount(id) or 1, level = level }
+                local level = select(4, info(id))
+                if level == nil then
+                    -- Not loaded yet: left out (never read as level 0) until the item events repaint the tile.
+                    waiting[id] = true
+                    if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
+                else
+                    list[#list + 1] = { id = id, icon = item.iconFileID, bag = bag, slot = slot,
+                                        count = Compat.ItemCount(id) or 1, level = level }
+                end
             end
         end
     end
@@ -340,6 +347,9 @@ function PetFeed:OnEnable()
     end
     local events = self.events or CreateFrame("Frame")
     self.events = events
+    for _, e in ipairs({ "GET_ITEM_INFO_RECEIVED", "ITEM_DATA_LOAD_RESULT" }) do
+        pcall(events.RegisterEvent, events, e)
+    end
     for _, e in ipairs({ "UNIT_HAPPINESS", "UNIT_PET", "UNIT_AURA", "PET_UI_UPDATE", "BAG_UPDATE_DELAYED",
                          "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED", "PLAYER_DEAD",
                          "PLAYER_ALIVE", "PLAYER_UNGHOST", "PLAYER_CONTROL_GAINED", "PLAYER_CONTROL_LOST" }) do
@@ -352,6 +362,11 @@ function PetFeed:OnEnable()
     events:SetScript("OnEvent", ns.Safe(self, function(_, event, unit)
         unit = Compat.Plain(unit)
         if event == "UNIT_AURA" and unit ~= "pet" then return end
+        -- An item that was left out for not being loaded: only its own arrival repaints.
+        if event == "GET_ITEM_INFO_RECEIVED" or event == "ITEM_DATA_LOAD_RESULT" then
+            if not waiting[unit] then return end
+            waiting[unit] = nil
+        end
         -- The fight's lockdown starts after this event, so hide now.
         if event == "PLAYER_REGEN_DISABLED" then
             CloseRow()

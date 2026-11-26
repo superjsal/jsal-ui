@@ -100,8 +100,9 @@ end
 -- Whether this character knows a recipe, as its profession window last showed.
 function Orders.CanMake(spell)
     local all = type(ns.char.professions) == "table" and ns.char.professions or {}
-    for _, p in pairs(all) do
-        if type(p) == "table" and type(p.known) == "table" and p.known[spell] then return true end
+    local has = Professions.Lines()
+    for line, p in pairs(all) do
+        if (not has or has[line]) and type(p) == "table" and type(p.known) == "table" and p.known[spell] then return true end
     end
     return false
 end

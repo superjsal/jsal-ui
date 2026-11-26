@@ -145,7 +145,7 @@ function ns.EndgameNightLine(parent, width, changed)
         end
         local n, total, priced = ns.EndgameNightOneNight()
         local cost = priced > 0 and (", about %s a night"):format(Compat.Money(ns.EndgameNightRounded(total))) or ""
-        return Fit(("%d consumables for your raid%s"):format(n, cost), room)
+        return Fit(("%d %s for your raid%s"):format(n, (n == 1 and "consumable" or "consumables"), cost), room)
     end
     return bar
 end

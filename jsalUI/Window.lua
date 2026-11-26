@@ -419,6 +419,20 @@ local function MarkOwn(own)
     mark:SetPoint("LEFT", title, "LEFT", (title:GetStringWidth() or 0) + 12, 0)
 end
 
+-- A page's own window at the scale the screen holds it: its own size, shrunk evenly only on a
+-- screen too small for it. A window shrunk to fit has only a little room round it, so it sits in
+-- the middle, the same room above as below: a little above the middle would press its title bar
+-- against the top. One at its own size keeps the panel's place. A place the player dragged it
+-- to is theirs.
+local function FitOwn(f, own)
+    local scale = math.min(1, (UIParent:GetWidth() - 40) / own.width, (UIParent:GetHeight() - 40) / own.height)
+    f:SetScale(scale)
+    if scale < 1 and not (f.IsUserPlaced and f:IsUserPlaced()) then
+        f:ClearAllPoints()
+        f:SetPoint("CENTER")
+    end
+end
+
 local function OpenOwn(page, spent)
     local own = page.own
     if not own.frame then
@@ -428,16 +442,7 @@ local function OpenOwn(page, spent)
         f.jsalRoomy = true
         -- As the hub does: its own size, shrunk evenly only on a screen too small to hold it.
         -- Scaled before anything is drawn on it, so its 1px lines start crisp.
-        local scale = math.min(1, (UIParent:GetWidth() - 40) / own.width, (UIParent:GetHeight() - 40) / own.height)
-        f:SetScale(scale)
-        -- A window shrunk to fit has only a little room round it, so it opens in the middle, the
-        -- same room above as below: a little above the middle would press its title bar against
-        -- the top. One at its own size keeps the panel's place. A place the player
-        -- dragged it to is theirs.
-        if scale < 1 and not (f.IsUserPlaced and f:IsUserPlaced()) then
-            f:ClearAllPoints()
-            f:SetPoint("CENTER")
-        end
+        FitOwn(f, own)
         local inner = CreateFrame("Frame", nil, f)
         inner:SetPoint("TOPLEFT", PANEL_PAD, -(BAR_H + 16))
         inner:SetPoint("BOTTOMRIGHT", -PANEL_PAD, 18)
@@ -577,6 +582,21 @@ combat:SetScript("OnEvent", Guard(function()
         if ns.OpenAfterCombat then
             AfterFight(back, "The dashboard", function() OpenPage(back, nil, false) end, true)
         end
+    end
+end))
+
+-- A change of the UI's scale or of the screen's size changes the room the windows have, so the
+-- ones built are fitted again (they were only fitted as they were built). Not in a fight: the
+-- dashboard holds secure buttons and can't be resized then; it's fitted by the next change
+-- or the next time it's built.
+local refit = CreateFrame("Frame")
+refit:RegisterEvent("UI_SCALE_CHANGED")
+refit:RegisterEvent("DISPLAY_SIZE_CHANGED")
+refit:SetScript("OnEvent", Guard(function()
+    if Compat.InCombat() then return end
+    if frame then frame:SetScale(FitScale()) end
+    for _, page in ipairs(PAGES) do
+        if page.own and page.own.frame then FitOwn(page.own.frame, page.own) end
     end
 end))
 

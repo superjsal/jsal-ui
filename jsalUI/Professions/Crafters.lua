@@ -61,8 +61,11 @@ end
 -- This character's recipes: "line:skill:codes" per profession, joined by ",".
 function Crafters.MineText()
     local all = type(ns.char.professions) == "table" and ns.char.professions or {}
+    local has = Professions.Lines()
     local lines = {}
-    for line in pairs(all) do lines[#lines + 1] = line end
+    for line in pairs(all) do
+        if not has or has[line] then lines[#lines + 1] = line end
+    end
     table.sort(lines)
     local parts = {}
     for _, line in ipairs(lines) do
