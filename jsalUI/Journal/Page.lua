@@ -93,7 +93,10 @@ local Road = {
     -- bosses), as its highlights side by side: a picture PIC_W, LIGHT_GAP between, two to a place (one over
     -- the road, one under). Up to MAX_W, the width of MAX_LEVELS levels, so it still fits beside the road
     -- ahead; past that the least telling are left out.
-    MAX_W = 680, PIC_W = 42, LIGHT_GAP = 8,
+    MAX_W = 680, PIC_W = 42, PIC_H = 32, LIGHT_GAP = 8,
+    -- A dungeon's bosses on one level stand as one block of their faces, FACE_STEP apart (a face and the line
+    -- beside it).
+    FACE_STEP = 30,
     -- The road ahead to 60, and a card for what's behind you or later.
     AHEAD_W = 176, CARD_W = 76, NAME_W = 176,
 }
@@ -442,7 +445,12 @@ function Road.Moment(e)
         return name and { rank = 3, label = "First kill", name = name, icon = I .. "Ability_DualWield", pic = true }
     elseif e.k == "boss" then
         local name = e.boss or s:match("^Defeated (.+) in ") or s:match("^Defeated (.+)$")
-        return name and { rank = 1, label = "Dungeon boss", name = name, icon = I .. "INV_Misc_Head_Dragon_01", pic = true, id = tonumber(e.id) }
+        if not name then return nil end
+        -- Where, as the words say it ("Defeated X in Y"), so a dungeon's bosses on one level stand together.
+        local lead = "Defeated " .. tostring(name) .. " in "
+        local place = s:sub(1, #lead) == lead and s:sub(#lead + 1) or ""
+        return { rank = 1, label = "Dungeon boss", name = name, icon = I .. "INV_Misc_Head_Dragon_01", pic = true, id = tonumber(e.id),
+                 place = place ~= "" and place or nil }
     elseif e.k == "loot" then
         local name, q = s:match(": (.+)$"), tonumber(e.q) or 3
         local icon = e.item and C_Item and C_Item.GetItemIconByID and Compat.Plain(C_Item.GetItemIconByID(e.item))
@@ -474,6 +482,47 @@ function Road.Face(id)
         if b and b[4] then return b[4] end
     end
     return nil
+end
+
+-- A block of `n` faces: how many across and how many rows (one row up to three, else two, the last row
+-- centred), and how wide and high it stands, a line around each face.
+function Road.Block(n)
+    local rows = n > 3 and 2 or 1
+    local across = math.ceil(n / rows)
+    return across, rows, 2 + across * Road.FACE_STEP, 2 + rows * Road.FACE_STEP
+end
+
+-- Whether a highlight is a block of faces two rows high.
+function Road.Tall(h)
+    if not h.bosses then return false end
+    local _, rows = Road.Block(#h.bosses)
+    return rows > 1
+end
+
+-- The bosses of one place on one level (or night) as one highlight: their faces in a block on one stem,
+-- named for the place, in the order they fell, where the first of them stood. A lone boss, or one whose
+-- place isn't known, stays as it is. `lights`: lists of highlights, by level or by night, changed in place.
+function Road.Group(lights)
+    for key, list in pairs(lights or {}) do
+        local count, made, out = {}, {}, {}
+        for _, h in ipairs(list) do
+            if h.place then count[h.place] = (count[h.place] or 0) + 1 end
+        end
+        for _, h in ipairs(list) do
+            local many = h.place ~= nil and count[h.place] > 1
+            if many and made[h.place] then
+                table.insert(made[h.place].bosses, h)
+            elseif many then
+                made[h.place] = { rank = h.rank, label = h.label, name = h.place, place = h.place, pic = true, icon = h.icon,
+                                  bosses = { h }, lv = h.lv, order = h.order, t = h.t, where = h.where }
+                out[#out + 1] = made[h.place]
+            else
+                out[#out + 1] = h
+            end
+        end
+        lights[key] = out
+    end
+    return lights
 end
 
 -- The highlights below 60, by level: the moments that make the story, each under the level it happened on
@@ -519,21 +568,27 @@ function Road.Highlights(book, level, records)
             end
         end
     end
-    return byLevel, diedIn
+    return Road.Group(byLevel), diedIn
 end
 
--- How wide a highlight stands before its words are measured: a picture PIC_W, words about as wide as they read.
+-- How wide a highlight stands before its words are measured: a picture PIC_W, a block of faces its own width
+-- with the same room beside it, words about as wide as they read.
 function Road.LightW(h)
+    if h.bosses then
+        local _, _, w = Road.Block(#h.bosses)
+        return w + Road.PIC_W - Road.PIC_H
+    end
     if h.pic then return Road.PIC_W end
     return math.min(Road.NAME_W, math.max(24, #(h.label or "") * 6, #(h.name or "") * 7)) + 2
 end
 
 -- A place's highlights two to a column (one over the road, one under), in the order they came: { w, h... },
--- `w` the wider one's (measured, or else as LightW guesses).
+-- `w` the wider one's (measured, or else as LightW guesses). A block two faces high starts a column, since
+-- it always stands under the road and the next one over it.
 function Road.Columns(list)
     local out = {}
-    for i, h in ipairs(list or {}) do
-        if i % 2 == 1 then out[#out + 1] = { w = 0 } end
+    for _, h in ipairs(list or {}) do
+        if #out == 0 or #out[#out] == 2 or Road.Tall(h) then out[#out + 1] = { w = 0 } end
         local c = out[#out]
         c[#c + 1] = h
         c.w = math.max(c.w, h.w or Road.LightW(h))
@@ -704,8 +759,9 @@ function Road.Place(list, lo, hi, rows)
     end
     local placed = {}
     for _, h in ipairs(list) do
+        h.row = nil
         local l = math.max(lo, math.min(h.x - h.w / 2, hi - h.w))
-        for r = 1, rows do
+        for r = 1, math.min(rows, h.rows or rows) do
             local ok = Free(r, l - 6, l + h.w + 6)
             for up = 1, r - 1 do ok = ok and Free(up, h.x - 3, h.x + 3) end
             if ok then
@@ -760,7 +816,7 @@ Window.Page("journal", function(page)
     -- level, four numbers, your road (a stretch a zone, a dot a level, the
     -- highlights under it; at 60 it goes on as SINCE 60, a dot a night), your
     -- most used moves, and six small counts.
-    local M = { ICONS = "Interface\\Icons\\", HERO_H = 112, PANEL_Y = 146, GAP = 4, HEAD_END = 84, LIGHT_H = 58, PIC_H = 32, PIC_W = Road.PIC_W, ROW_H = 66, STEM_UP = 34, STEM_DOWN = 36, TIE_UP = 2, TIE_DOWN = 2,
+    local M = { ICONS = "Interface\\Icons\\", HERO_H = 112, PANEL_Y = 146, GAP = 4, HEAD_END = 84, LIGHT_H = 58, PIC_H = Road.PIC_H, PIC_W = Road.PIC_W, ROW_H = 66, STEM_UP = 34, STEM_DOWN = 36, TIE_UP = 2, TIE_DOWN = 2,
                 panels = {}, stops = {}, lights = {}, signs = {}, nums = {}, counts = {}, chips = {}, artCache = {},
                 CIRCLE = "Interface\\AddOns\\jsalUI\\Media\\Round\\circle" }
     -- Under the road, UNDER for whose the pictures are, then the card of moves and counts (CARD_H).
@@ -1005,7 +1061,11 @@ Window.Page("journal", function(page)
             end
         end
         if not (self.item and GameTooltip:NumLines() > 0) then
-            if self.quality then
+            if self.bosses then
+                -- A dungeon's bosses: the place, then each boss in the order they fell.
+                GameTooltip:SetText(self.tip[1], Style.Color("gold"))
+                for _, name in ipairs(self.bosses) do GameTooltip:AddLine(name, Style.Color("text")) end
+            elseif self.quality then
                 local hex = Style.Quality(self.quality)
                 GameTooltip:SetText(self.kind or "")
                 GameTooltip:AddLine(self.words or "", tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255)
@@ -1225,6 +1285,73 @@ Window.Page("journal", function(page)
         return h
     end
 
+    -- A day as a highlight's tooltip says it ("14 January"), and a span of them ("12 to 14 January",
+    -- "30 December to 2 January"; one day alone when both are the same).
+    function M.Day(t) return (date("%d %B", t):gsub("^0", "")) end
+    function M.Days(from, to)
+        local a, b = M.Day(from), M.Day(to)
+        if a == b then return a end
+        if date("%m %Y", from) == date("%m %Y", to) then return (date("%d", from):gsub("^0", "")) .. " to " .. b end
+        return a .. " to " .. b
+    end
+
+    -- The day a block's bosses fell, or the days from the first to the last; nil when none has a time.
+    function M.BlockDays(bosses)
+        local first, last
+        for _, b in ipairs(bosses) do
+            if b.t then first, last = math.min(first or b.t, b.t), math.max(last or b.t, b.t) end
+        end
+        return first and M.Days(first, last) or nil
+    end
+
+    -- A block with no room under the road (another dungeon's at the same level, or the next level's) goes
+    -- over it, as deep as the room under the heading lets it, rather than be left out.
+    function M.Overflow(below, above)
+        for _, h in ipairs(below) do
+            if h.tall and not h.row then
+                h.rows = math.floor((M.ROAD_Y - M.STEM_UP - h.lh - M.HEAD_END) / M.ROW_H) + 1
+                above[#above + 1] = h
+            end
+        end
+    end
+
+    -- A dungeon's bosses in the block on a highlight's edge: each its face (its portrait cut round, on the
+    -- well's colour; the dragon's head with none known), FACE_STEP apart, the last row centred. Nil hides them.
+    function M.Block(f, bosses)
+        f.cells = f.cells or {}
+        local list = bosses or {}
+        local across = Road.Block(#list)
+        local step = Road.FACE_STEP
+        for k, b in ipairs(list) do
+            local c = f.cells[k]
+            if not c then
+                c = { back = f:CreateTexture(nil, "ARTWORK", nil, 1), icon = f:CreateTexture(nil, "ARTWORK", nil, 2),
+                      face = f:CreateTexture(nil, "ARTWORK", nil, 2) }
+                c.back:SetColorTexture(Style.Color("well"))
+                c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                for _, t in pairs(c) do t:SetSize(step - 2, step - 2) end
+                M.Mask(f, c.face)
+                f.cells[k] = c
+            end
+            local row = math.ceil(k / across)
+            local inRow = math.min(across, #list - (row - 1) * across)
+            local x = 2 + ((k - 1) % across) * step + math.floor((across - inRow) * step / 2)
+            for _, t in pairs(c) do
+                t:ClearAllPoints()
+                t:SetPoint("TOPLEFT", f.edge, "TOPLEFT", x, -(2 + (row - 1) * step))
+            end
+            local face = Road.Face(b.id)
+            local drawn = face ~= nil and SetPortraitTextureFromCreatureDisplayID ~= nil and pcall(SetPortraitTextureFromCreatureDisplayID, c.face, face)
+            c.icon:SetTexture(b.icon or (M.ICONS .. "INV_Misc_Head_Dragon_01"))
+            c.back:Show()
+            c.face:SetShown(drawn)
+            c.icon:SetShown(not drawn)
+        end
+        for k = #list + 1, #f.cells do
+            for _, t in pairs(f.cells[k]) do t:Hide() end
+        end
+    end
+
     -- A quiet sign on the road ahead, every ten levels.
     function M.Sign(i)
         local g = M.signs[i]
@@ -1283,7 +1410,10 @@ Window.Page("journal", function(page)
     function M.BossesOf(stops)
         local out = {}
         for _, lv in ipairs(stops) do
-            for _, h in ipairs(M.byLevel[lv] or {}) do if h.id then out[#out + 1] = h.id end end
+            for _, h in ipairs(M.byLevel[lv] or {}) do
+                if h.id then out[#out + 1] = h.id end
+                for _, b in ipairs(h.bosses or {}) do if b.id then out[#out + 1] = b.id end end
+            end
         end
         return out
     end
@@ -1524,7 +1654,14 @@ Window.Page("journal", function(page)
         -- they spread out, the rest left out. A name too long for its room gives up its last words, whole;
         -- its tooltip has it all.
         for _, h in ipairs(candidates) do
-            if h.pic then
+            if h.bosses then
+                -- A dungeon's bosses on one level: their faces in a block, as big as it is; one two faces
+                -- high is tall.
+                local _, _, bw, bh = Road.Block(#h.bosses)
+                h.bw, h.lh = bw, bh
+                h.w = h.bw + M.PIC_W - M.PIC_H
+                h.tall, h.rows = Road.Tall(h), nil
+            elseif h.pic then
                 -- A boss or an item is its picture alone; its words are in the tooltip.
                 h.w, h.lh = M.PIC_W, M.PIC_H
                 h.face = Road.Face(h.id)
@@ -1542,18 +1679,25 @@ Window.Page("journal", function(page)
         Road.Spread(groups)
         table.sort(candidates, function(a, b)
             if a.x ~= b.x then return a.x < b.x end
+            if (a.tall or false) ~= (b.tall or false) then return a.tall == true end
             return (a.order or 0) < (b.order or 0)
         end)
+        -- Under, then over, in turn; a block two faces high always under, where the room is deeper, and the
+        -- next one over.
         local below, above = {}, {}
-        for i, h in ipairs(candidates) do
-            local side = (i % 2 == 1) and below or above
+        local down = true
+        for _, h in ipairs(candidates) do
+            if h.tall then down = true end
+            local side = down and below or above
             side[#side + 1] = h
+            down = not down
         end
         local placed = {}
         for _, h in ipairs(Road.Place(below, v.left + 2, v.left + v.area - 2, M.ROWS_DOWN)) do
             h.up = false
             placed[#placed + 1] = h
         end
+        M.Overflow(below, above)
         for _, h in ipairs(Road.Place(above, v.left + 2, v.left + v.area - 2, M.ROWS_UP)) do
             h.up = true
             placed[#placed + 1] = h
@@ -1577,7 +1721,18 @@ Window.Page("journal", function(page)
             f.stem:SetPoint("TOP", M.layer, "TOPLEFT", h.x, h.up and -(top + lh) or y - M.TIE_DOWN)
             f.stem:SetPoint("BOTTOM", M.layer, "TOPLEFT", h.x, h.up and -(roadY - M.TIE_UP) or -top)
             f.icon:ClearAllPoints()
-            if h.pic then
+            if h.bosses then
+                -- A dungeon's bosses: one quiet box on the stem, a face in each place of it. It keeps to the
+                -- middle of its frame, which stays inside the road, so near the road's ends the stem meets it
+                -- off its middle.
+                f.edge:ClearAllPoints()
+                f.edge:SetPoint("TOPLEFT", M.layer, "TOPLEFT", h.left + (h.w - h.bw) / 2, -top)
+                f.edge:SetSize(h.bw, lh)
+                f.edge:SetColorTexture(Style.Color("lineStrong"))
+                f.edge:Show()
+                f.icon:Hide()
+                if f.portrait then f.ring:Hide(); f.portrait:Hide() end
+            elseif h.pic then
                 -- The picture in a frame: its quality's colour for an item, a quiet line for a boss.
                 f.edge:ClearAllPoints()
                 f.edge:SetPoint("TOP", M.layer, "TOPLEFT", h.x, -top)
@@ -1620,6 +1775,7 @@ Window.Page("journal", function(page)
                 f.icon:SetPoint("TOP", M.layer, "TOPLEFT", h.x, -(h.up and (top + lh - 24) or top))
                 f.icon:Show()
             end
+            M.Block(f, h.bosses)
             f.label:ClearAllPoints()
             f.name:ClearAllPoints()
             f.label:SetPoint("TOP", f, "TOP", 0, h.up and -15 or -28)
@@ -1630,14 +1786,20 @@ Window.Page("journal", function(page)
             f.label:SetText(h.pic and "" or h.label or "")
             f.name:SetText(h.pic and "" or h.shown or h.name or "")
             f.kind, f.words, f.item, f.quality = h.label, h.name, h.item, h.quality
+            local names
+            if h.bosses then
+                names = {}
+                for k, b in ipairs(h.bosses) do names[k] = b.name end
+            end
+            f.bosses = names
             if h.quality then
                 local hex = Style.Quality(h.quality)
                 f.name:SetTextColor(tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255)
             else
                 f.name:SetTextColor(Style.Color(h.colour or "text"))
             end
-            local when = h.t and (date("%d %B", h.t):gsub("^0", "")) or nil
-            f.tip = { ((h.pic and h.label == "Dungeon boss" and "" or h.label or "") .. " " .. (h.name or "")):gsub("^%s+", ""), h.where or (h.lv and ("Level " .. h.lv)) or "", when }
+            local when = h.bosses and M.BlockDays(h.bosses) or (h.t and M.Day(h.t) or nil)
+            f.tip = { (((h.bosses or (h.pic and h.label == "Dungeon boss")) and "" or h.label or "") .. " " .. (h.name or "")):gsub("^%s+", ""), h.where or (h.lv and ("Level " .. h.lv)) or "", when }
             f:Show()
         end
         for i = #placed + 1, #M.lights do M.lights[i]:Hide() end
@@ -1836,7 +1998,8 @@ Window.Page("journal", function(page)
                 table.insert(M.byDay[key], h)
             end
             for _, f in ipairs(M.since.firsts) do
-                OnDay(f.key, { rank = 1, label = f.raid and "Raid boss" or "First kill", name = f.name, id = f.id, pic = true, icon = M.ICONS .. "INV_Misc_Head_Dragon_01", t = f.t, where = "First kill at 60" })
+                OnDay(f.key, { rank = 1, label = f.raid and "Raid boss" or "First kill", name = f.name, id = f.id, pic = true, icon = M.ICONS .. "INV_Misc_Head_Dragon_01", t = f.t, where = "First kill at 60",
+                               place = f.place })
             end
             for _, e in ipairs(type(book.events) == "table" and book.events or {}) do
                 if e.k == "loot" and (tonumber(e.q) or 0) >= 4 and life.since60 and (e.t or 0) >= life.since60 then
@@ -1848,6 +2011,7 @@ Window.Page("journal", function(page)
                 OnDay(worst.key, { rank = 2, label = "Worst night", name = Counted(worst.deaths, "death"), icon = M.ICONS .. "INV_Misc_Bone_HumanSkull_01", t = worst.t,
                                  where = table.concat(worst.places, ", ") })
             end
+            Road.Group(M.byDay)
         end
         local units = Road.Units(book, level, M.since, UnitLevel("player"), { byLevel = M.byLevel, byDay = M.byDay, name = M.TitleWide })
         -- It opens at you; a scroll back stays while the road is the same length.
