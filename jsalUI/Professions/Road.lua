@@ -233,7 +233,7 @@ end
 -- Where a step's pattern is got and what it asks, for a quiet line under its stop, where that's past a
 -- trainer and a vendor who sells it for coin alone (the ways of a fork in the road): the vendor and the
 -- standing they ask, "Meilosh · needs Honored", or "at auction · about 9g 80s" for a dropped pattern bought
--- there ("at auction" alone while no price has been seen). Nil for any other step. The second result is
+-- there ("at auction · price not seen yet" while none has been seen). Nil for any other step. The second result is
 -- what the line keeps where the whole doesn't fit: the standing alone, "Needs Honored", or "at auction".
 function Road.Where(step)
     if not step.buy then return nil end
@@ -250,7 +250,7 @@ function Road.Where(step)
     end
     if recipe.how == 3 then
         local cost = Professions.PatternCost and Professions.PatternCost(recipe)
-        return cost and ("at auction · about " .. Compat.Money(cost)) or "at auction", "at auction"
+        return "at auction · " .. (cost and ("about " .. Compat.Money(cost)) or "price not seen yet"), "at auction"
     end
     return nil
 end
