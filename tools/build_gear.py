@@ -148,6 +148,7 @@ PVP_VENDORS = {12777: 1, 12782: 1, 12805: 1, 15127: 1, 14753: 1, 13217: 1,
 # The battlegrounds' factions, by ID: the League of Arathor and the Defilers, the Stormpike Guard and the Frostwolf
 # Clan, the Silverwing Sentinels and the Warsong Outriders.
 BATTLEGROUND_FACTIONS = {509, 510, 730, 729, 890, 889}
+BATTLEGROUND_SIDE = {509: 1, 730: 1, 890: 1, 510: 2, 729: 2, 889: 2}
 PVP_SIDES = SRC / "pvp-sides.json"
 EGLINK_VENDORS = ROOT / "data" / "vendors" / "eglink-vendors.json"
 # ItemSparse's Flags_0 bit for a piece whose price is refundable (bought with honor): every Premier piece has it.
@@ -590,9 +591,12 @@ def item_sets():
     return of, pieces
 
 
-def pvp_sides(items, pvp):
+def pvp_sides(items, pvp, sellers=None, tooltips=None, clash=None):
     """By item ID, the side (1 Alliance, 2 Horde) of each PvP piece (`pvp`) Wowhead's lists give none: the one side of
     the PvP vendors that sell it there, where those are all it has (a piece Lady Palanseer sells is the Horde's); else
+    the one side of the PvP vendors EG Link saw sell it (`sellers`), unless the battleground faction its tooltip asks
+    (`tooltips`) belongs to the other side: then it stays for both sides and (id, standing's side, seller's side) is
+    added to `clash`; else
     the one side its item set's other pieces have, by Wowhead or by their vendors (a Premier set whose boots she sells);
     else pvp-sides.json's, by its set's ID or its own (read by hand, see the file). A piece with none of those stays
     for both sides."""
@@ -606,6 +610,19 @@ def pvp_sides(items, pvp):
         sides = {PVP_VENDORS.get(v) for v in vendors}
         if vendors and len(sides) == 1 and None not in sides:
             out[x[0]] = known[x[0]] = sides.pop()
+    for x in items:
+        if x[0] not in pvp or x[8] or x[0] in out:
+            continue
+        sides = {PVP_VENDORS.get(v) for v in (sellers or {}).get(x[0], ())} - {None}
+        if len(sides) != 1:
+            continue
+        side = next(iter(sides))
+        stand = BATTLEGROUND_SIDE.get((tooltips or {}).get(x[0], {}).get("f"))
+        if stand and stand != side:
+            if clash is not None:
+                clash.append((x[0], stand, side))
+        else:
+            out[x[0]] = known[x[0]] = side
     for x in items:
         if x[0] not in pvp or x[8] or x[0] in out or x[0] not in set_of:
             continue
@@ -1364,8 +1381,10 @@ def main():
         block = {int(i): v for i, v in json.loads(SHIELDS.read_text(encoding="utf-8"))["block"].items() if v}
     # The PvP sweep (see the top).
     sellers, upgrades = eglink_sellers(), seal_upgrades(data["items"])
-    pvp = pvp_pieces(data["items"], sellers, read_requires(), upgrades)
-    sides = pvp_sides(data["items"], pvp)
+    tips = read_requires()
+    pvp = pvp_pieces(data["items"], sellers, tips, upgrades)
+    clash = []
+    sides = pvp_sides(data["items"], pvp, sellers, tips, clash)
     sold_at = {x[0]: where(x, zones)[1] for x in data["items"] if vendor_ids(x)}
     from_set = set_vendors(data["items"], pvp, sold_at)
     rank, seal, standing, seasonal = requirements(data["items"], pvp, upgrades)
@@ -1561,6 +1580,9 @@ def main():
           f" Premier epics a seal's upgrade with its rank; {len(old_pvp)} no one sells left out (older IDs of pieces sold"
           " under newer ones, and battleground sets of a class the side had none of): "
           + "; ".join(f"{x[0]} {x[1]}" for x in old_pvp))
+    names = {1: "Alliance", 2: "Horde"}
+    print(f"{len(clash)} PvP pieces left for both sides, their standing and their seller disagreeing: "
+          + "; ".join(f"{i} {by_id[i][1]}: standing says {names[a]}, seller says {names[b]}" for i, a, b in sorted(clash)))
     print(f"{len(both)} PvP pieces still for both sides (nothing gives one side: sold by both sides' quartermasters, "
           "or twins with nothing to tell apart): " + "; ".join(f"{i} {by_id[i][1]}" for i in both))
     pvp_before = [i for i in unknown_before if i in pvp]
