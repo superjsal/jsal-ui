@@ -85,6 +85,11 @@ local Road = {
     -- from before the Journal BEFORE_W, a night NIGHT_W. A stretch longer than the road can show is cut
     -- into parts of at most MAX_LEVELS levels, or MAX_NIGHTS nights.
     MIN_W = 164, LEVEL_W = 40, BEFORE_W = 16, NIGHT_W = 36, MAX_LEVELS = 17, MAX_BEFORE = 40, MAX_NIGHTS = 23,
+    -- A stretch is also as wide as its name, and, where a level has more than two highlights (a dungeon's
+    -- bosses), as its highlights side by side: a picture PIC_W, LIGHT_GAP between, two to a place (one over
+    -- the road, one under). Up to MAX_W, the width of MAX_LEVELS levels, so it still fits beside the road
+    -- ahead; past that the least telling are left out.
+    MAX_W = 680, PIC_W = 42, LIGHT_GAP = 8,
     -- The road ahead to 60, and a card for what's behind you or later.
     AHEAD_W = 176, CARD_W = 76, NAME_W = 176,
 }
@@ -335,10 +340,100 @@ function Road.Highlights(book, level, records)
     return byLevel, diedIn
 end
 
+-- How wide a highlight stands before its words are measured: a picture PIC_W, words about as wide as they read.
+function Road.LightW(h)
+    if h.pic then return Road.PIC_W end
+    return math.min(Road.NAME_W, math.max(24, #(h.label or "") * 6, #(h.name or "") * 7)) + 2
+end
+
+-- A place's highlights two to a column (one over the road, one under), in the order they came: { w, h... },
+-- `w` the wider one's (measured, or else as LightW guesses).
+function Road.Columns(list)
+    local out = {}
+    for i, h in ipairs(list or {}) do
+        if i % 2 == 1 then out[#out + 1] = { w = 0 } end
+        local c = out[#out]
+        c[#c + 1] = h
+        c.w = math.max(c.w, h.w or Road.LightW(h))
+    end
+    return out
+end
+
+-- Widens a unit so its name shows whole and, where one of its places has more than two highlights, so they
+-- all stand side by side: up to MAX_W, never narrower than its stops make it. `fit`: the highlights by level
+-- (`byLevel`) and by night (`byDay`), and `name(u)`, how wide the unit's name needs it to be.
+function Road.Fit(u, fit)
+    if type(fit) ~= "table" then return end
+    local lights = (u.kind == "nights" and fit.byDay or fit.byLevel) or {}
+    local need, crowded = 0, false
+    for _, stop in ipairs(u.stops) do
+        local list = lights[u.kind == "nights" and stop.key or stop] or {}
+        crowded = crowded or #list > 2
+        for _, c in ipairs(Road.Columns(list)) do need = need + c.w + Road.LIGHT_GAP end
+    end
+    need = crowded and need + Road.LIGHT_GAP or 0
+    u.natural = math.max(u.natural, math.min(Road.MAX_W, math.max(need, fit.name and fit.name(u) or 0)))
+end
+
+-- Columns { w, at } moved as little as they can to stand LIGHT_GAP apart between lo and hi; evenly spaced when
+-- they can't all fit, so the most telling win the room when they're placed. Each highlight takes its column's x.
+function Road.Pack(cols, lo, hi)
+    local n, G = #cols, Road.LIGHT_GAP
+    local total = -G
+    for _, c in ipairs(cols) do total = total + c.w + G end
+    if total > hi - lo then
+        for i, c in ipairs(cols) do c.at = lo + (hi - lo) * (i - 0.5) / n end
+    else
+        for i, c in ipairs(cols) do
+            local least = (i == 1) and (lo + c.w / 2) or (cols[i - 1].at + (cols[i - 1].w + c.w) / 2 + G)
+            c.at = math.max(c.at, least)
+        end
+        for i = n, 1, -1 do
+            local c = cols[i]
+            local most = (i == n) and (hi - c.w / 2) or (cols[i + 1].at - (cols[i + 1].w + c.w) / 2 - G)
+            c.at = math.min(c.at, most)
+        end
+    end
+    for _, c in ipairs(cols) do
+        for _, h in ipairs(c) do h.x = math.floor(c.at + 0.5) end
+    end
+end
+
+-- In a unit where a place has more than two highlights (a dungeon's bosses on one level), spreads them side by
+-- side across it, in the order they came, each place's around its dot and none over another; a unit with no
+-- place so crowded keeps every highlight on its dot. `groups`: by unit, { lo, hi, { x = the stop's x, list } }.
+function Road.Spread(groups)
+    for _, g in pairs(groups) do
+        local crowded = false
+        for _, stop in ipairs(g) do crowded = crowded or #stop.list > 2 end
+        if crowded then
+            local cols = {}
+            for _, stop in ipairs(g) do
+                local mine = Road.Columns(stop.list)
+                local span = -Road.LIGHT_GAP
+                for _, c in ipairs(mine) do span = span + c.w + Road.LIGHT_GAP end
+                local x = stop.x - span / 2
+                for _, c in ipairs(mine) do
+                    c.at = x + c.w / 2
+                    x = x + c.w + Road.LIGHT_GAP
+                    cols[#cols + 1] = c
+                end
+            end
+            Road.Pack(cols, g.lo, g.hi)
+        end
+    end
+end
+
+-- A stop's highlights, for Spread: in its unit's group, at the stop's x.
+function Road.Join(g, x, list)
+    if g and list and #list > 0 then g[#g + 1] = { x = x, list = list } end
+end
+
 -- The road's units, oldest first: each stretch to your level (at 60, to 59; pretending to be 60, to the
 -- level you are, `real`) as it fits, then at 60 the nights since, the newest part beside you. Each has its
--- stops (levels, or nights), its natural width, and its own time and deaths.
-function Road.Units(book, level, since, real)
+-- stops (levels, or nights), its natural width (wider for its name and its highlights, with `fit`: Road.Fit),
+-- and its own time and deaths.
+function Road.Units(book, level, since, real, fit)
     local levels, units = type(book.levels) == "table" and book.levels or {}, {}
     for _, s in ipairs(Road.Stretches(book, since and math.min(59, real or 59) or level)) do
         local per = s.before and Road.MAX_BEFORE or Road.MAX_LEVELS
@@ -352,6 +447,7 @@ function Road.Units(book, level, since, real)
                 if type(row) == "table" then u.seconds, u.deaths = u.seconds + (row.seconds or 0), u.deaths + (row.deaths or 0) end
             end
             u.natural = math.max(Road.MIN_W, #u.stops * (s.before and Road.BEFORE_W or Road.LEVEL_W))
+            Road.Fit(u, fit)
             units[#units + 1] = u
         end
     end
@@ -370,6 +466,7 @@ function Road.Units(book, level, since, real)
                 u.seconds, u.kills, u.deaths = u.seconds + d.secs, u.kills + d.kills, u.deaths + d.deaths
             end
             u.natural = math.max(220, (#u.stops + 1) * Road.NIGHT_W + 24)
+            Road.Fit(u, fit)
             units[#units + 1] = u
         end
     end
@@ -481,7 +578,7 @@ Window.Page("journal", function(page)
     -- level, four numbers, your road (a stretch a zone, a dot a level, the
     -- highlights under it; at 60 it goes on as SINCE 60, a dot a night), your
     -- most used moves, and six small counts.
-    local M = { ICONS = "Interface\\Icons\\", HERO_H = 112, PANEL_Y = 146, GAP = 4, HEAD_END = 84, LIGHT_H = 58, PIC_H = 40, PIC_W = 42, ROW_H = 66, STEM_UP = 34, STEM_DOWN = 36, TIE_UP = 24, TIE_DOWN = 28,
+    local M = { ICONS = "Interface\\Icons\\", HERO_H = 112, PANEL_Y = 146, GAP = 4, HEAD_END = 84, LIGHT_H = 58, PIC_H = 40, PIC_W = Road.PIC_W, ROW_H = 66, STEM_UP = 34, STEM_DOWN = 36, TIE_UP = 24, TIE_DOWN = 28,
                 panels = {}, stops = {}, lights = {}, signs = {}, nums = {}, counts = {}, chips = {}, artCache = {},
                 CIRCLE = "Interface\\AddOns\\jsalUI\\Media\\Round\\circle" }
     M.PANEL_H = height - 52 - M.PANEL_Y - 170
@@ -646,6 +743,9 @@ Window.Page("journal", function(page)
     M.measureName = Style.Text(summary, 12, "text", nil, true)
     M.measureLabel:SetAlpha(0)
     M.measureName:SetAlpha(0)
+    -- And a stretch's name, before the stretch is given its width.
+    M.measureTitle = Style.Text(summary, 13, "text", nil, true)
+    M.measureTitle:SetAlpha(0)
     -- You on the road, with your pal beside you; and the gold 60.
     M.head = M.Face(M.layer, 44, 3)
     M.pal = M.layer:CreateTexture(nil, "ARTWORK")
@@ -959,6 +1059,24 @@ Window.Page("journal", function(page)
     function M.Deaths(n)
         return n == 0 and "no deaths" or Counted(n, "death")
     end
+    -- A unit's name, on its first line.
+    function M.Title(u)
+        if u.kind == "nights" then return "SINCE 60" end
+        local s, from, to = u.stretch, u.stops[1], u.stops[#u.stops]
+        if s.before then return "BEFORE THE JOURNAL" end
+        if s.plain then return M.Upper(from == to and ("level " .. from) or ("levels %d to %d"):format(from, to)) end
+        return M.Upper(s.zone)
+    end
+    -- How wide a unit must be for its name to show whole: as the game measures it, and never less than about
+    -- 9.5 a letter (a capital at this size), as the game's letters set a little wider than a measure can say.
+    function M.TitleWide(u)
+        local text = M.Title(u)
+        M.measureTitle:SetText(text)
+        local _, letters = text:gsub("[^\128-\191]", "")
+        local wide = math.max(Style.Wide(M.measureTitle, 0), letters * 9.5)
+        M.measureTitle:SetText("")
+        return math.ceil(wide) + 28 + M.GAP
+    end
     function M.FillPanel(p, u, mine)
         local w = p:GetWidth() - 28
         p.name:SetWidth(w)
@@ -992,7 +1110,7 @@ Window.Page("journal", function(page)
             p.soFar:SetText("")
             p.sub:SetText(range)
         else
-            p.name:SetText(s.plain and M.Upper(range) or M.Upper(s.zone))
+            p.name:SetText(M.Title(u))
             p.time:SetText(Hours(u.seconds))
             p.soFar:SetText(mine and "so far" or "")
             local words = (s.plain and "where isn't known" or range) .. (s.guess and "  ·  began here" or "") .. "  ·  " .. M.Deaths(u.deaths)
@@ -1023,6 +1141,8 @@ Window.Page("journal", function(page)
         local y = -M.ROAD_Y
         local x, panelCount, stopCount = v.left, 0, 0
         local candidates, headX, firstX, sixtyX = {}, nil, nil, nil
+        -- Each unit's highlights by stop, to spread a crowded one's out (Road.Spread).
+        local groups = {}
         local mostLevel, mostNight = 1, 1
         for _, row in pairs(M.levels) do if type(row) == "table" then mostLevel = math.max(mostLevel, row.seconds or 0) end end
         for _, d in ipairs(M.since and M.since.nights or {}) do mostNight = math.max(mostNight, d.secs) end
@@ -1036,6 +1156,7 @@ Window.Page("journal", function(page)
             p:SetSize(w - ((i < v.last or v.later or (below60 and mine)) and M.GAP or 0), M.PANEL_H)
             p:Show()
             M.FillPanel(p, u, mine and below60)
+            groups[i] = { lo = x + 2, hi = x + p:GetWidth() - 2 }
             local nights = u.kind == "nights"
             local slots = #u.stops + ((nights and u.newest) and 1 or 0)
             local inner = nights and (w - 24) or w
@@ -1067,6 +1188,7 @@ Window.Page("journal", function(page)
                                   ("%s  ·  %s  ·  %s"):format(S60.Bosses(stop.kills), Hours(stop.secs), S60.Wipes(stop.wipes)) }
                         if deaths > 0 then table.insert(s.tip, S60.Died(deaths)) end
                         for _, h in ipairs(M.byDay[stop.key] or {}) do h.x = sx; candidates[#candidates + 1] = h end
+                        Road.Join(groups[i], sx, M.byDay[stop.key])
                     else
                         local row = M.levels[stop]
                         secs, deaths = type(row) == "table" and row.seconds or 0, type(row) == "table" and row.deaths or 0
@@ -1084,6 +1206,7 @@ Window.Page("journal", function(page)
                             s.tip = { "Level " .. stop, "Before the Journal began" }
                         end
                         for _, h in ipairs(M.byLevel[stop] or {}) do h.x = sx; candidates[#candidates + 1] = h end
+                        Road.Join(groups[i], sx, M.byLevel[stop])
                     end
                     size = math.floor(size + 0.5)
                     s.dot:SetSize(size, size)
@@ -1121,6 +1244,7 @@ Window.Page("journal", function(page)
             for _, h in ipairs(M.byLevel[M.level] or {}) do
                 if below60 then h.x = headX; candidates[#candidates + 1] = h end
             end
+            if below60 then Road.Join(groups[n], headX, M.byLevel[M.level]) end
         end
         M.pal:SetShown(headX ~= nil and M.palTexture ~= nil)
         if M.palTexture then M.pal:SetTexture(M.palTexture) end
@@ -1191,6 +1315,7 @@ Window.Page("journal", function(page)
         end
         -- (Nothing left to read in the measures.)
         M.measureLabel:SetText("")
+        Road.Spread(groups)
         table.sort(candidates, function(a, b)
             if a.x ~= b.x then return a.x < b.x end
             return (a.order or 0) < (b.order or 0)
@@ -1492,7 +1617,7 @@ Window.Page("journal", function(page)
                                  where = table.concat(worst.places, ", ") })
             end
         end
-        local units = Road.Units(book, level, M.since, UnitLevel("player"))
+        local units = Road.Units(book, level, M.since, UnitLevel("player"), { byLevel = M.byLevel, byDay = M.byDay, name = M.TitleWide })
         -- It opens at you; a scroll back stays while the road is the same length.
         if #units ~= M.unitCount then M.last, M.unitCount = nil, #units end
         M.units = units
