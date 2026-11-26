@@ -85,8 +85,9 @@ Power and Zandalar Tribe quests, Nefarian's and Hakkar's), or whose quest asks f
 drops, or a raid trader's, is of kind Raid with its raid for its place ("Raid · Naxxramas"), not "Quest · Cryptstalker
 Tunic". So everything that reads a raid's pieces as the raid's (the near-level plan, which never names one best and
 leaves out a raid that isn't in the game; the Endgame goal's raids) reads these too, and the Dungeon guide's Trash
-card, which reads drops (kind 1) whose place is the dungeon alone, doesn't take them for the raid's trash. A craft
-of what only drops in a raid stays a craft; it's in GearData's `raid` all the same. RAID_ITEMS and RAID_NAMES below are the few no list ties to their raid.
+card, which reads drops (kind 1) whose place is the dungeon alone, doesn't take them for the raid's trash. So is a
+craft of what only a raid drops (Icebane Bracers, of Naxxramas' Frozen Runes): its source still says the profession
+that makes it, and the plan reads it as its raid's. RAID_ITEMS and RAID_NAMES below are the few no list ties to their raid.
 
 A class's set piece can be listed with no class (Plagueheart's, 0) or with every class (Dreadnaught's, 1535) by
 both Wowhead and the game's ItemSparse, where the set's ring has the one class: a set piece takes its set's lock
@@ -284,18 +285,25 @@ SOURCE = {1: "Crafted", 2: "Drop", 3: "PvP", 4: "Quest", 5: "Vendor"}
 # the Zandalar Tribe's trader).
 # Zul'Gurub, Molten Core, Blackwing Lair, Onyxia's Lair, Ahn'Qiraj, Ruins of Ahn'Qiraj, Naxxramas.
 RAID_ZONES = {1977, 2717, 2677, 2159, 3428, 3429, 3456}
-ZUL_GURUB, BLACKWING_LAIR, ONYXIAS_LAIR, AHN_QIRAJ = 1977, 2677, 2159, 3428
+MOLTEN_CORE, ZUL_GURUB, BLACKWING_LAIR, ONYXIAS_LAIR, AHN_QIRAJ = 2717, 1977, 2677, 2159, 3428
+RUINS_OF_AHN_QIRAJ, NAXXRAMAS = 3429, 3456
+# What only a raid drops, by item, with the raid: a craft that takes one is that raid's.
 RAID_REAGENTS = {
-    17010, 17011, 17012, 17203,                    # Fiery Core, Lava Core, Core Leather, Sulfuron Ingot
-    19767, 19768, 19726, 19774, 19943,             # Primal Bat and Tiger Leather, Bloodvine, Souldarite, Massive Mojo
-    19698, 19699, 19700, 19701, 19702, 19703, 19704, 19705, 19706,   # Zul'Gurub's coins
-    18562, 17771, 15410,                           # Elementium Ore and Bar, Scale of Onyxia
-    22202, 22203, 22682, 22373, 22374, 22375, 22376,   # Obsidian Shards, Frozen Rune, Wartorn Scraps
+    **dict.fromkeys((17010, 17011, 17012, 17203), MOLTEN_CORE),   # Fiery Core, Lava Core, Core Leather, Sulfuron Ingot
+    # Primal Bat and Tiger Leather, Bloodvine, Souldarite, Massive Mojo, and Zul'Gurub's coins.
+    **dict.fromkeys((19767, 19768, 19726, 19774, 19943,
+                     19698, 19699, 19700, 19701, 19702, 19703, 19704, 19705, 19706), ZUL_GURUB),
+    **dict.fromkeys((18562, 17771), BLACKWING_LAIR),             # Elementium Ore and Bar
+    15410: ONYXIAS_LAIR,                                         # Scale of Onyxia
+    **dict.fromkeys((22202, 22203), RUINS_OF_AHN_QIRAJ),         # Obsidian Shards, in both of Ahn'Qiraj's raids
+    **dict.fromkeys((22682, 22373, 22374, 22375, 22376), NAXXRAMAS),   # Frozen Rune, Wartorn Scraps
 }
 # By hand, each with its raid, as no list ties them to it: the rewards for Onyxia's head and for Nefarian's
 # (Wowhead's list has them as quest rewards with no quest); the Brood of Nozdormu's rings, whose quests and vendor
 # are in Tanaris but whose standing comes only from Ahn'Qiraj; and the Zandalar Tribe's trader, on Yojamba Isle,
 # whose standing comes from Zul'Gurub.
+# The raids in the order they opened.
+RAID_ORDER = [MOLTEN_CORE, ONYXIAS_LAIR, BLACKWING_LAIR, ZUL_GURUB, RUINS_OF_AHN_QIRAJ, AHN_QIRAJ, NAXXRAMAS]
 RAID_ITEMS = {18404: ONYXIAS_LAIR, 18403: ONYXIAS_LAIR, 18406: ONYXIAS_LAIR,
               19383: BLACKWING_LAIR, 19384: BLACKWING_LAIR, 19366: BLACKWING_LAIR}
 RAID_NAMES = {"Signet Ring of the Bronze Dragonflight": AHN_QIRAJ}
@@ -501,11 +509,12 @@ def raid_quest_items():
     return {int(i): v[1] for i, v in read.items() if v and v[1] in RAID_ZONES}
 
 
-def raid_of(item, needs, raid_drops):
+def raid_of(item, needs, raid_drops, reagents):
     """The raid (its Wowhead zone ID) a piece got by another road than a boss's drop comes from, else None: by
     hand (RAID_ITEMS, RAID_NAMES); a quest Wowhead files under a raid, or one that asks for a quest item only a raid's
-    boss drops (`needs`, quest_needs; `raid_drops`, raid_quest_items); a vendor in a raid, or a raid's
-    trader (RAID_VENDORS). A craft is never one: it's made, wherever what it takes drops."""
+    boss drops (`needs`, quest_needs; `raid_drops`, raid_quest_items); a craft of what only a raid drops
+    (`reagents`, craft_reagents; RAID_REAGENTS: Icebane Bracers take Naxxramas' Frozen Runes); a vendor in a raid,
+    or a raid's trader (RAID_VENDORS)."""
     item_id, name = item[0], item[1]
     if item_id in RAID_ITEMS:
         return RAID_ITEMS[item_id]
@@ -517,13 +526,18 @@ def raid_of(item, needs, raid_drops):
         if not more:
             continue
         mname, mtype, mid, zone, cat = more
-        if kind == "Quest":
+        if kind == "Quest" or mtype == 5:
             for z in (cat, zone):
                 if z in RAID_ZONES:
                     return z
             for need in sorted(needs.get(mid, ())) if mtype == 5 and mid else ():
                 if need in raid_drops:
                     return raid_drops[need]
+        if mtype == 6:
+            # Of several raids' reagents, the last of them to open (Naxxramas' last).
+            found = [RAID_REAGENTS[r] for r in reagents.get(mid, ()) if r in RAID_REAGENTS]
+            if found:
+                return max(found, key=RAID_ORDER.index)
         if kind == "Vendor":
             if zone in RAID_ZONES:
                 return zone
@@ -533,17 +547,8 @@ def raid_of(item, needs, raid_drops):
 
 
 def raid_only(item, reagents, needs=None, raid_drops=None):
-    """Whether a piece got by another road than a boss's drop needs a raid first: one of a raid (raid_of), or a
-    craft of what only drops in a raid."""
-    if raid_of(item, needs or {}, raid_drops or {}) is not None:
-        return True
-    sources = item[10] or []
-    if not sources or SOURCE.get(sources[0], "") != "Crafted":
-        return False
-    for more in item[11] or []:
-        if more and more[1] == 6 and reagents.get(more[2], set()) & RAID_REAGENTS:
-            return True
-    return False
+    """Whether a piece got by another road than a boss's drop needs a raid first (raid_of)."""
+    return raid_of(item, needs or {}, raid_drops or {}, reagents) is not None
 
 
 def lua_string(text):
@@ -1209,7 +1214,7 @@ def main():
             unique.append(item_id)
         kind, place = where(item, zones, None if gone else lost)
         # A raid's piece by another road reads as its raid's (see the top).
-        its_raid = raid_of(item, needs, raid_drops) if kind != "Drop" else None
+        its_raid = raid_of(item, needs, raid_drops, reagents) if kind != "Drop" else None
         if its_raid is not None:
             if not gone:
                 moved.setdefault(place_name(its_raid, zones)[0], []).append((item_id, kind))
@@ -1232,8 +1237,7 @@ def main():
             if others:
                 more[item_id] = others
         quest = only_quest(item)
-        if (its_raid is not None or (kind not in ("Drop", "Raid") and raid_only(item, reagents, needs, raid_drops))) \
-                and not gone:
+        if its_raid is not None and not gone:
             raid.append(item_id)
         if quest and not gone:
             quests[item_id] = quest
