@@ -579,6 +579,24 @@ function Gear.OnlyRaidsBetter(plan)
     return found
 end
 
+-- Whether a plan has a better piece and every better piece with a known source asks a standing or a
+-- PvP rank you don't have (`unmet`), so Gear.Top names none; then what they lack: "standing" where
+-- each lacks a standing alone, "rank" where each lacks a PvP rank alone, else "both". Nil where any
+-- other better piece is there (one you can get, one in your bags, a raid's, a craft you can't make):
+-- that slot's line reads as it did. A piece whose standing or rank the game hasn't answered for isn't
+-- `unmet`, so it's one of those.
+function Gear.OnlyOutOfReachBetter(plan)
+    local lacks
+    for _, o in ipairs(plan and plan.options or {}) do
+        if o.better and not o.unknown then
+            if not o.unmet then return nil end
+            local what = o.lacks or "both"
+            lacks = (lacks == nil or lacks == what) and what or "both"
+        end
+    end
+    return lacks
+end
+
 -- Each place's upgrade for its line (`pick`: Gear.Top, the default, or Gear.Best), by its row's
 -- key; `rows` are the page's places ({ key, slot }), `plans` their plans by key. Where both places
 -- of a pair would take the same ring or trinket that can be worn only once, it's the upgrade of
@@ -1160,6 +1178,18 @@ function Gear.OutOfReach(e)
     return hasStanding == false or hasRank == false
 end
 
+-- What a piece out of your reach lacks: "standing", "rank", or "both" where it asks both and you have
+-- neither. Nil for one that asks nothing, one you have, or one the game hasn't answered for.
+function Gear.Lacks(e)
+    local need = Gear.Requires(type(e) == "table" and e.id or e)
+    if not need then return nil end
+    local hasStanding, hasRank = Has(need)
+    if hasStanding == false and hasRank == false then return "both" end
+    if hasStanding == false then return "standing" end
+    if hasRank == false then return "rank" end
+    return nil
+end
+
 -- What a piece asks, as its line in the Gear plan says it, and whether you have it: "Honored with
 -- Silverwing Sentinels", true; "Honored with Stormpike Guard", false (the line puts "Needs" before
 -- it); "PvP rank Master Sergeant". The part you don't have, where there's one; a faction the game
@@ -1679,6 +1709,7 @@ function Gear.Plan(slot, spec, only)
         -- your reach now: such a piece stays in the list, marked, after all you can get (`unmet`).
         o.need, o.needMet = Gear.NeedText(o.id)
         o.unmet = not o.held and Gear.OutOfReach(o) or nil
+        o.lacks = o.unmet and Gear.Lacks(o) or nil
         anyMain = anyMain or Main(o.stats)
         o.share = (total > 0 and o.score > worn.score + 0.01) and (o.score - worn.score) / total or nil
     end
