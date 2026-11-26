@@ -147,23 +147,46 @@ end
 -- carry them.
 if ns.OnLogin then
     ns.OnLogin(function()
+        ItemPrices.DropBlankRealm(ns.db)
         ItemPrices.Slim()
         ItemPrices.Sweep()
     end)
 end
 
+-- Early at login the game can give "" for the realm's name, and prices were kept under it: several
+-- realms' in one list, with no way to tell whose. They go (a visit to the auction house sees them
+-- again). Gives how many went; run again, it changes nothing.
+function ItemPrices.DropBlankRealm(db)
+    local all = type(db) == "table" and db.ahPrices
+    if type(all) ~= "table" or all[""] == nil then return 0 end
+    local gone = 0
+    if type(all[""]) == "table" then
+        for _ in pairs(all[""]) do gone = gone + 1 end
+    end
+    all[""] = nil
+    return gone
+end
+
 -- Prices remembered from your own searches, for this realm. The first ask
--- since the game loaded sweeps out the ones too old to keep.
-local swept = false
+-- since the game loaded sweeps out the ones too old to keep. Prices seen
+-- before the game gives the realm's name wait, unkept, and join the realm's
+-- once it does.
+local swept, unnamed = false, {}
 local function Remembered()
     if not swept then
         swept = true
         ItemPrices.Sweep()
     end
-    local realm = GetRealmName and GetRealmName() or "?"
+    local realm = Compat.Realm()
+    if not realm then return unnamed end
     ns.db.ahPrices = type(ns.db.ahPrices) == "table" and ns.db.ahPrices or {}
     ns.db.ahPrices[realm] = type(ns.db.ahPrices[realm]) == "table" and ns.db.ahPrices[realm] or {}
-    return ns.db.ahPrices[realm]
+    local prices = ns.db.ahPrices[realm]
+    if next(unnamed) ~= nil then
+        for item, kept in pairs(unnamed) do prices[item] = kept end
+        counts[unnamed], counts[prices], unnamed = nil, nil, {}
+    end
+    return prices
 end
 
 -- An item's price from your own searches on this realm: its copper and
