@@ -30,6 +30,9 @@ And, for Crafting profit's Leveling tab, the pattern item of each dropped recipe
 sold at the auction house (not bound when picked up), so the road can price it there: packed the same
 way, `patternsPacked`, a table `patterns` only once a road asks.
 
+A recipe only Season of Discovery's patterns teach is left out (data/professions/season-of-discovery.json,
+by way of build_recipe_sources.py's season_recipes): this is Forever, and the game's tables hold them all.
+
 Run: python -I tools/build_professions.py 1.60.1.70790
 """
 
@@ -41,6 +44,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from maps import forever_spot  # noqa: E402
+from build_recipe_sources import season_recipes  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SPELLS = ROOT / "data" / "spells"
@@ -275,6 +279,7 @@ def main():
     vendor = {item_id: int(item.get("BuyPrice") or 0) for item_id, item in items.items()
               if item["Display_lang"] in VENDOR_NAMES and int(item.get("BuyPrice") or 0) > 0}
     known = learned()
+    seasonal = season_recipes()
     # A recipe's wait before it can be made again, in seconds: its own or its
     # category's (the transmutes share one), whichever is longer.
     waits = {}
@@ -318,6 +323,7 @@ def main():
     report = []
     used_vendor = set()
     used = set()
+    left_out = []
     slots = {}
     every = []
     # A dropped recipe's pattern that can be sold at the auction house: the lowest such item.
@@ -362,6 +368,9 @@ def main():
                 how = 2
             if how == 0 and (line_id, name) in TAUGHT:
                 how = 1
+            if spell in seasonal and how != 1:
+                left_out.append(names.get(spell, str(spell)))
+                continue
             item, count = makes.get(spell, (0, 0))
             seen.add(spell)
             if spell in waits:
@@ -472,6 +481,7 @@ def main():
     print(f"-> {OUT.relative_to(ROOT)} ({OUT.stat().st_size // 1024} KB)")
     for line in report:
         print("  " + line)
+    print(f"  {len(left_out)} Season of Discovery recipes left out: " + "; ".join(sorted(left_out)))
     print(f"  {len(used_vendor)} vendor reagents, {len(valued)} others valued, {len(slow)} recipes with a wait, {len(needs)} for a specialisation, {len(slots)} enchants with a slot, "
           f"{sum(len(v) for v in tools.values())} recipes that need a tool, "
           f"{len(shops)} vendors selling {len(sellers)} of the vendor reagents, "

@@ -14,6 +14,12 @@ A vendor's price is the game's own, ItemSparse's BuyPrice (the full price, befor
 discount): Wowhead's seen price runs 5% over or under it, and EG Link's players pay it. Where the game
 has no BuyPrice for a pattern, EG Link's full price stands in, then Wowhead's.
 
+A pattern Season of Discovery added is left out (data/professions/season-of-discovery.json, read from
+each pattern's Wowhead Forever tooltip), as build_gear.py leaves out its gear: this is Forever, and a
+recipe only such a pattern teaches is no recipe to send anyone after. And a pattern or a piece of gear
+had only during a holiday (data/professions/holidays.json, a hand list) carries the holiday, so the
+addon says "Only during Winter Veil" and never puts it on a road.
+
 Run: python -I tools/build_recipe_sources.py
 """
 
@@ -45,6 +51,8 @@ HORDE_MAPS = {1454, 1456, 1458, 1411, 1412, 1420, 1421, 1413}
 STANDING_SHARE = {"4": 1.0, "5": 1.0, "6": 0.9}
 OUT = ROOT / "jsalUI" / "Professions" / "RecipeSources.lua"
 SPARSE = ROOT / "data" / "professions" / "ItemSparse.csv"
+SEASON = ROOT / "data" / "professions" / "season-of-discovery.json"
+HOLIDAYS = ROOT / "data" / "professions" / "holidays.json"
 # The factions whose standing a pattern's vendor asks, by the game's ID, in English: the addon asks the game for
 # the name in the player's language and falls back on these. From Wowhead's Forever faction links: the game's
 # tables here carry the ID but not the name.
@@ -166,15 +174,64 @@ def item_factions():
         return {int(r["ID"]): int(r["MinFactionID"]) for r in csv.DictReader(f) if int(r["MinFactionID"] or 0) > 0}
 
 
-def main():
-    data = json.loads(SRC.read_text(encoding="utf-8"))
-    faction_of = item_factions()
+def recipe_spells():
+    """Each recipe's spell by its profession's skill line and its name: {(line, name): spell}."""
     names = {int(r["ID"]): r["Name_lang"] for r in rows("SpellName")}
     by_name = {}
     for r in rows("SkillLineAbility"):
         line, spell = int(r["SkillLine"]), int(r["Spell"])
         if spell in names:
             by_name.setdefault((line, names[spell]), spell)
+    return by_name
+
+
+def season_items():
+    """The pattern items Season of Discovery added, and every item the read looked at: (sod, read)."""
+    items = json.loads(SEASON.read_text(encoding="utf-8"))["items"]
+    return {int(i) for i, v in items.items() if v.get("sod")}, {int(i) for i in items}
+
+
+def season_recipes(data=None, by_name=None):
+    """The recipes only Season of Discovery's patterns teach, {spell: a pattern's name}: a recipe that
+    also has a pattern of its own (the Argent Dawn's Golden Mantle of the Dawn, which Season of Discovery
+    sells again under a new item) is kept. build_professions.py leaves these out of the recipe lists."""
+    data = data or json.loads(SRC.read_text(encoding="utf-8"))
+    by_name = by_name or recipe_spells()
+    sod, _read = season_items()
+    taught, kept = {}, set()
+    for prof, items in data["lists"].items():
+        for item, name, *_ in items:
+            m = PATTERN.match(name)
+            spell = m and by_name.get((LINES[prof], m.group(2)))
+            if not spell:
+                continue
+            if item in sod:
+                taught.setdefault(spell, name)
+            else:
+                kept.add(spell)
+    return {spell: name for spell, name in taught.items() if spell not in kept}
+
+
+def holidays():
+    """The hand list of what is had only during a holiday: ({holiday ID: its English name},
+    {item: holiday ID}, {item: its name}, {spell: holiday ID} for a recipe whose pattern's name isn't its own)."""
+    data = json.loads(HOLIDAYS.read_text(encoding="utf-8"))
+    events = {int(k): v for k, v in data["events"].items()}
+    items = {int(k): int(v["event"]) for k, v in data["items"].items()}
+    spells = {int(k): int(v["event"]) for k, v in (data.get("spells") or {}).items()}
+    for what, event in list(items.items()) + list(spells.items()):
+        if event not in events:
+            sys.exit(f"holidays.json: {what} names holiday {event}, which isn't in its events")
+    return events, items, {int(k): v["name"] for k, v in data["items"].items()}, spells
+
+
+def main():
+    data = json.loads(SRC.read_text(encoding="utf-8"))
+    faction_of = item_factions()
+    by_name = recipe_spells()
+    sod, read = season_items()
+    events, holiday, holiday_name, holiday_spells = holidays()
+    unread = sorted(item for items in data["lists"].values() for item, *_ in items if item >= 200000 and item not in read)
 
     quests = data.get("quests", {})
     sellers = {}
@@ -182,7 +239,7 @@ def main():
         for item, sale in npc["sells"].items():
             sellers.setdefault(int(item), []).append((int(npc_id), sale))
 
-    patterns = {item for items in data["lists"].values() for item, *_ in items}
+    patterns = {item for items in data["lists"].values() for item, *_ in items} - sod
     added, eglink = eglink_sellers(patterns, data["npcs"], sellers)
     for item, more in added.items():
         sellers.setdefault(item, []).extend(more)
@@ -200,14 +257,20 @@ def main():
 
     recipes, used, unmatched = {}, set(), 0
     pooled = {}
-    counts = {"vendor": 0, "quest": 0, "mob": 0, "world": 0}
+    counts = {"vendor": 0, "quest": 0, "mob": 0, "world": 0, "holiday": 0}
+    seasonal = []
     for prof, items in data["lists"].items():
         for item, name, _skill, source, more in items:
+            if item in sod:
+                seasonal.append(name)
+                continue
             m = PATTERN.match(name)
             spell = m and by_name.get((LINES[prof], m.group(2)))
             if not spell:
                 unmatched += 1
                 continue
+            if item in holiday:
+                holiday_spells[spell] = holiday[item]
             entry = recipes.setdefault(spell, {})
             vendors = sorted(sellers.get(item, []))
             # A recipe taught by two pattern items keeps the vendors of both.
@@ -254,11 +317,20 @@ def main():
                     entry["d"] = (n, zone)
             if 2 in source and "d" not in entry and not sold_only:
                 entry["w"] = True
+            if spell in holiday_spells:
+                # Wowhead's "drop" for a holiday's pattern is the holiday's gift: no world drop.
+                entry["h"] = holiday_spells[spell]
+                entry.pop("w", None)
             if not entry:
                 del recipes[spell]
 
+    for spell, event in holiday_spells.items():
+        if spell in by_name.values():
+            recipes.setdefault(spell, {})["h"] = event
+            recipes[spell].pop("w", None)
+
     for entry in recipes.values():
-        for key, label in (("v", "vendor"), ("q", "quest"), ("d", "mob"), ("w", "world")):
+        for key, label in (("v", "vendor"), ("q", "quest"), ("d", "mob"), ("w", "world"), ("h", "holiday")):
             if key in entry:
                 counts[label] += 1
 
@@ -301,7 +373,8 @@ def main():
         "    -- is enough), s what each vendor asks besides coin (vendor, standing 4 to 7 or",
         "    -- 1 for another currency, the faction of that standing or 0; a vendor not in it",
         "    -- asks coin alone), q its quest, zone and side, d the one mob or chest that",
-        "    -- drops it and its zone, w when it drops from many.",
+        "    -- drops it and its zone, w when it drops from many, h the holiday it is had",
+        "    -- during alone (the game's ID for it: events below).",
         "    recipes = {",
     ]
     for spell in sorted(recipes):
@@ -318,6 +391,8 @@ def main():
             parts.append(f"d = {{ {lua_string(entry['d'][0])}, {entry['d'][1]} }}")
         if "w" in entry:
             parts.append("w = true")
+        if "h" in entry:
+            parts.append(f"h = {entry['h']}")
         lines.append(f"        [{spell}] = {{ " + ", ".join(parts) + " },")
     used_factions = sorted({f for entry in recipes.values() for f in entry.get("s", [])[2::3] if f})
     lines += [
@@ -331,11 +406,31 @@ def main():
             print(f"  no name for faction {faction}: add it to FACTION_NAMES")
             continue
         lines.append(f"        [{faction}] = {lua_string(FACTION_NAMES[faction])},")
+    gear = {item: event for item, event in holiday.items() if not PATTERN.match(holiday_name[item])}
+    used_events = sorted(set(holiday_spells.values()) | set(gear.values()))
+    lines += [
+        "    },",
+        "    -- A holiday, by the game's ID for it (its calendar's): its name in English, for when the",
+        "    -- calendar gives none.",
+        "    events = {",
+    ]
+    lines += [f"        [{event}] = {lua_string(events[event])}," for event in used_events]
+    lines += [
+        "    },",
+        "    -- Gear had only during a holiday, by item ID: the holiday's ID.",
+        "    holiday = {",
+    ]
+    lines += [f"        [{item}] = {event}," for item, event in sorted(gear.items())]
     lines += ["    },", "}", ""]
     OUT.write_text("\n".join(lines), encoding="utf-8", newline="\n")
     print(f"-> {OUT.relative_to(ROOT)} ({OUT.stat().st_size // 1024} KB)")
     print(f"  {len(recipes)} recipes, {len(used)} vendors; {unmatched} list items matched no recipe")
     print("  " + ", ".join(f"{k} {v}" for k, v in counts.items()))
+    print(f"  {len(seasonal)} Season of Discovery patterns left out: " + "; ".join(sorted(seasonal)))
+    if unread:
+        print(f"  {len(unread)} list items from ID 200000 up not in season-of-discovery.json (read their tooltips): "
+              + ", ".join(str(i) for i in unread))
+    print(f"  {len(holiday_spells)} holiday recipes, {len(gear)} holiday gear")
     print(f"  {sum(1 for e in recipes.values() if any(e.get('s', [])[2::3]))} recipes with a faction, {len(used_factions)} factions")
     print(f"  {len(changed)} vendor prices now the game's own; the 5 biggest changes (item, vendor, was -> now, copper):")
     for _diff, item, npc_id, was, now in sorted(changed, reverse=True)[:5]:
