@@ -25,6 +25,8 @@ local ART_PX = 1024
 local CREDIT = "Map by Santiago Reyes \194\183 Atlas de Azeroth: Forever \194\183 sreyesmaps.com"
 -- A row needs this much height for its two lines; under it, a row is one line.
 local TWO_LINES = 34
+-- A boss that's dead: a tick, in place of the word.
+local KILLED = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12|t"
 -- A boss's picture in its tooltip is this many of the tooltip's lines high.
 local FACE_LINES = 8
 -- The margin a tooltip keeps either side of the picture.
@@ -65,8 +67,7 @@ function Map.About(d)
         return "This map is Santiago Reyes's, drawn for his Atlas de Azeroth: Forever and used with his leave. "
             .. "More of his maps are at sreyesmaps.com."
     end
-    return "The maps are the game's own pictures. Where each boss stands comes from later versions of the game, "
-        .. "which kept the same pictures, so a sign may be a little off."
+    return "The maps are the game's own. Boss spots come from later versions of the game, so a marker may be a little off."
 end
 
 -- Which floor a boss is on, and where: nil for one with no place yet.
@@ -371,7 +372,7 @@ function Map.Build(parent, width, onBoss)
         GameTooltip:SetText(boss[3] or boss[2], 1, 1, 1)
         local place = Map.Place(d, k)
         local where = pane.manyFloors and place and Map.Floor(ns.DungeonMaps[d.id], place[1]) or ""
-        if pane.killed and pane.killed(k) then where = where ~= "" and (where .. " · killed") or "Killed" end
+        if pane.killed and pane.killed(k) then where = where ~= "" and (where .. " · " .. KILLED) or KILLED end
         if where ~= "" then GameTooltip:AddLine(where, 0.6, 0.59, 0.53) end
         local face, first = place and place[4], nil
         if face then
@@ -558,7 +559,7 @@ function Map.Build(parent, width, onBoss)
                 -- Which floor it's on, where there's more than one to say.
                 local where = (not place and (placed and "not on the map yet" or "")) or (count > 1 and Map.Floor(maps, place[1])) or ""
                 if dead then
-                    r.note:SetText(where ~= "" and (where .. " · killed") or "killed")
+                    r.note:SetText(where ~= "" and (where .. " · " .. KILLED) or KILLED)
                 else
                     -- The quest that needs it is said in place of its floor.
                     if quest then where = Style.Tint("gold") .. quest .. "|r" end
