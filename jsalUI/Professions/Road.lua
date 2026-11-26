@@ -268,7 +268,7 @@ function Road.Where(step)
     end
     if recipe.how == 3 then
         local cost = Professions.PatternCost and Professions.PatternCost(recipe)
-        return "at auction · " .. (cost and ("about " .. Compat.Money(cost)) or "price not seen yet"), "at auction"
+        return "at auction · " .. (cost and ("~" .. Compat.Money(cost)) or "price not seen yet"), "at auction"
     end
     return nil
 end
@@ -778,14 +778,14 @@ Road.COUNT = { "one", "two", "three", "four", "five", "six" }
 function Road.About(c)
     c = math.floor(math.abs(c) + 0.5)
     if c >= 100000 then c = math.floor(c / 10000 + 0.5) * 10000 elseif c >= 10000 then c = math.floor(c / 100 + 0.5) * 100 end
-    return "about " .. Compat.Money(c)
+    return "~" .. Compat.Money(c)
 end
 
 -- About what a fork's way comes to, shorter, as its segment is narrow: whole gold from a gold, else to the silver.
 local function WayAbout(c)
     c = math.floor(c + 0.5)
     if c >= 10000 then c = math.floor(c / 10000 + 0.5) * 10000 elseif c >= 100 then c = math.floor(c / 100 + 0.5) * 100 end
-    return "about " .. Compat.Money(c)
+    return "~" .. Compat.Money(c)
 end
 
 -- A fork's way in words, as the Professions page's pill and the profession panel's list both say it: { name, price,

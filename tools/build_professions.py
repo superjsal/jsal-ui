@@ -77,6 +77,24 @@ def side_of(react):
     return 1 if a and not h else 2 if h and not a else 0
 
 
+def latin(name):
+    """True when `name` has no letter outside Latin script (the road's font draws nothing else)."""
+    return all(ord(c) < 0x250 or not c.isalpha() for c in name)
+
+
+def english_names(known):
+    """{npc: English name} from Wowhead's records, which are always English."""
+    names = {}
+    for npc, v in known.items():
+        if v.get("n"):
+            names[str(npc)] = v["n"]
+    if SUPPLIES.exists():
+        for sold_by in (json.loads(SUPPLIES.read_text(encoding="utf-8")).get("items") or {}).values():
+            for npc, name, *_rest in sold_by:
+                names.setdefault(str(npc), name)
+    return names
+
+
 def sellers_of(items):
     """For the vendor reagents in `items`: {item: [npc, ...]} and {npc: (name, map, x, y, side)},
     side 1 Alliance, 2 Horde, 0 both or not known."""
@@ -84,6 +102,7 @@ def sellers_of(items):
         return {}, {}
     known = json.loads(WOWHEAD.read_text(encoding="utf-8")).get("npcs", {}) if WOWHEAD.exists() else {}
     sellers, shops = {}, {}
+    english = english_names(known)
     for npc, v in json.loads(VENDORS.read_text(encoding="utf-8"))["vendors"].items():
         sold = sorted(int(i) for i in (v.get("sells") or {}) if int(i) in items)
         spot = (v.get("positions") or [{}])[0]
@@ -97,7 +116,12 @@ def sellers_of(items):
             side = 1
         elif spot["uiMap"] in HORDE_MAPS:
             side = 2
-        shops[int(npc)] = (v["name"], int(spot["uiMap"]), round(spot["mapX"], 3), round(spot["mapY"], 3), side)
+        # Wowhead's English name first: EG Link keeps the name in the language of whoever opened the
+        # vendor, and a Korean one is drawn as boxes. Its own only when it is Latin script.
+        name = english.get(npc) or (v["name"] if latin(v["name"]) else None)
+        if not name:
+            continue
+        shops[int(npc)] = (name, int(spot["uiMap"]), round(spot["mapX"], 3), round(spot["mapY"], 3), side)
         for item in sold:
             sellers.setdefault(item, set()).add(int(npc))
     eglink = set(shops)
