@@ -399,7 +399,7 @@ local function Hero(view, width, onStage, onCost, onSets, onDraft)
         local s = read[stage]
         local set = stage == Goal.BEFORE and read.set
         self.count:SetText(("|cffe3b04b%d|r of %d"):format(s.done, s.slots))
-        self.label:SetText(set and "slots at your pre-BiS" or ("slots at your goal for " .. Goal.LEVEL))
+        self.label:SetText(set and "pre-BiS pieces worn" or ("pieces for " .. Goal.LEVEL .. " worn"))
         self:Choosers(set or nil, stage == Goal.BEFORE)
         for i, t in ipairs(self.pips) do
             t:SetShown(i <= s.slots)
@@ -421,12 +421,12 @@ local function Hero(view, width, onStage, onCost, onSets, onDraft)
             self.note:SetText("Your set \226\128\156" .. set.name .. "\226\128\157" .. (set.from and (", started from WoWSims' " .. set.from) or ""))
         elseif set then
             local guessed = set.estimated or 0
-            self.note:SetText("WoWSims Forever's pre-raid set for " .. set.name .. (set.cheap and ", the cheap one" or "") .. ", from its sims"
+            self.note:SetText("WoWSims' pre-raid set for " .. set.name .. (set.cheap and ", the cheap one" or "")
                 .. (guessed > 0 and (", " .. guessed .. (guessed == 1 and " piece" or " pieces") .. " estimated") or ""))
         elseif stage == Goal.BEFORE then
-            self.note:SetText("An estimate by your weights: WoWSims has no pre-raid set for this spec yet.")
+            self.note:SetText("WoWSims has no pre-raid set for this spec yet, so these are picked by your stat weights.")
         else
-            self.note:SetText("The best of the raids in the dungeon guide, over what comes before them.")
+            self.note:SetText("The best raid gear for each slot.")
         end
         local changed = stage == Goal.BEFORE and set and set.changed
         local own = changed and set.own and true or false
@@ -511,7 +511,7 @@ local function Waiting(view, width, height)
     title:SetText("Waiting for raid loot")
     local line = Style.Text(box, 13, "muted")
     line:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -10)
-    line:SetText("Raids opens once there's raid loot in the game.")
+    line:SetText("Raid gear shows here once raid loot is known.")
     cover:Hide()
     return cover
 end
@@ -690,13 +690,13 @@ local function SlotList(view, rowH, onPick, bare)
                         -- Or it asks a standing or a PvP rank you don't have yet: said in the game's words.
                         local need = row.estimate == "need" and row.base and Gear.NeedText and Gear.NeedText(row.base.id)
                         r.lines[#r.lines + 1] = only
-                            and ("An estimate by your weights: WoWSims' piece for this slot binds when made, for %s only."):format(only.name)
-                            or need and ("An estimate by your weights: WoWSims' piece for this slot needs %s, which you don't have yet."):format(need)
-                            or "An estimate by your weights: WoWSims' piece for this slot is the other faction's."
+                            and ("WoWSims' piece here is %s only, so this one is picked by your stat weights."):format(only.name)
+                            or need and ("WoWSims' piece here needs %s, which you don't have yet, so this one is picked by your stat weights."):format(need)
+                            or "WoWSims' piece here is for the other faction, so this one is picked by your stat weights."
                     elseif row.share and row.share <= 0 and row.base and row.base.id == row.goal.id then
-                        r.gain:SetText("sims' pick")
+                        r.gain:SetText("WoWSims' pick")
                         r.gain:SetTextColor(Style.Color("muted"))
-                        r.lines[#r.lines + 1] = "WoWSims' sims count what this piece does; the weights can't."
+                        r.lines[#r.lines + 1] = "WoWSims tested this piece in full. Stat weights can't measure what it does."
                     end
                 elseif row.done then
                     -- Finished: you wear it. Marked in gold, as something earned, never dimmed.
@@ -873,7 +873,7 @@ local function RunCard(parent, width)
         local left = 14 + Style.Wide(self.name, 150) + (first and (10 + (self.tag:GetWidth() or 90)) or 0) + 10
         local right = 14 + (guide and (Style.Wide(self.open.text, 70) + 18) or 0) + Style.Wide(self.count, 60) + 8
         local room = width - left - right
-        local long, short = pct and ("a piece in %d%% of runs"):format(pct) or "", pct and ("%d%% of runs"):format(pct) or ""
+        local long, short = pct and ("%d%% chance a run"):format(pct) or "", pct and ("%d%% a run"):format(pct) or ""
         self.share:SetText(long)
         if Style.Wide(self.share, 120) > room then self.share:SetText(short) end
         if Style.Wide(self.share, 80) > room then self.share:SetText("") end
@@ -889,7 +889,7 @@ end
 -- The column: a heading, then a list that scrolls when a class has many places to go. `note`
 -- is what the heading says at its right.
 local function Runs(view, width, height, onUse, onAdd, onBack, note)
-    note = note or "ranked by the pieces left for you"
+    note = note or "most pieces for you first"
     local col = CreateFrame("Frame", nil, view)
     col:SetSize(width, height)
     col:SetPoint("TOPLEFT", LEFT_W + COL_GAP, -(HERO_H + HERO_GAP))
@@ -906,7 +906,7 @@ local function Runs(view, width, height, onUse, onAdd, onBack, note)
     scroll:SetPoint("TOPLEFT", 0, -(HEAD_H + 4))
     local cards, pieces = {}, {}
     local otherHead = Style.Section(child, inner)
-    otherHead.title:SetText("NOT FROM A RUN")
+    otherHead.title:SetText("FROM ELSEWHERE")
     local otherCard = CreateFrame("Frame", nil, child)
     otherCard:SetWidth(inner)
     Style.Box(otherCard, 6, "well", "cardLine")
@@ -934,7 +934,7 @@ local function Runs(view, width, height, onUse, onAdd, onBack, note)
         weighed = Style.Text(child, 12, "muted")
         weighed:SetWidth(inner)
         weighed:SetJustifyH("LEFT")
-        weighed:SetText("The % come from your stat weights, a rough guide. WoWSims' set comes from full sims: where they disagree, go by the set.")
+        weighed:SetText("The % numbers come from your stat weights, a rough guide. WoWSims' set is fully tested: when they disagree, trust the set.")
         runsHead = Style.Section(child, inner)
         runsHead.title:SetText("WHERE TO GO")
         runsHead.note:SetText(note)
@@ -1001,7 +1001,7 @@ local function Runs(view, width, height, onUse, onAdd, onBack, note)
             local r = Choice(k)
             local from = Goal.From(o.piece.e)
             local where = Gear.GoalSources(from, Goal.BEFORE)[1] or ""
-            r:Set({ goal = o.piece, gains = nil }, Goal.BEFORE, (o.pick and ((choice.own or choice.draft) and "your pick · " or choice.set and (choice.row.estimate and "the weights' estimate · " or "the pre-BiS pick · ") or "your goal · ") or o.base and (o.estimate and "the weights' estimate · " or "WoWSims' pick · ") or "") .. where, nil)
+            r:Set({ goal = o.piece, gains = nil }, Goal.BEFORE, (o.pick and ((choice.own or choice.draft) and "your pick · " or choice.set and (choice.row.estimate and "by your stat weights · " or "pre-BiS · ") or "your goal · ") or o.base and (o.estimate and "by your stat weights · " or "WoWSims' pick · ") or "") .. where, nil)
             local worn = o.pick and choice.row.done
             if worn then GoldTick(r, r.against):Show() elseif r.goldTick then r.goldTick:Hide() end
             r.against:SetText(o.pick and (worn and "|cffe3b04bworn|r" or "|cffe3b04bpick|r") or (o.against and ("%+d%%"):format(math.floor(o.against * 100 + 0.5)) or ""))
@@ -1299,8 +1299,8 @@ function Gear.GoalView(page, width, height)
         none:SetWidth(width)
         none:SetJustifyH("LEFT")
         none:SetText("This spec has no stat weights yet, so there's no goal to work out. Add some under Weights.")
-        local about = Style.About(view, "Before raids, where WoWSims Forever has a pre-raid set for your spec, your goal is that set, from its sims, which weigh the hit cap and a weapon and a bow as a pair; click a slot for its other choices, by the Gear plan's weights. Elsewhere your goal is the best piece for each slot at level 60 by those weights. It can be opened at any level.\n"
-            .. "Before raids: what a dungeon boss in the guide drops, and crafts, quests and vendors up to the item level dungeons give. Raids: what the guide's raid bosses drop.\n"
+        local about = Style.About(view, "Before raids, your goal is WoWSims' pre-raid set for your spec. WoWSims tests whole sets, so it counts things like the hit cap. Click a slot for other choices. With no WoWSims set, your goal is the best piece for each slot at level 60 by your stat weights. You can open it at any level.\n"
+            .. "Before raids: dungeon drops, and crafts, quests and vendors as good as dungeon gear. Raids: raid boss drops.\n"
             .. "Items, bosses and chances are from Wowhead Forever, and are still filling in at level 60.")
         about:SetPoint("BOTTOMRIGHT", view, "BOTTOMRIGHT", 0, 0)
     end

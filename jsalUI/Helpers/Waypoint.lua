@@ -13,7 +13,7 @@ local Style, Compat = ns.Style, ns.Compat
 
 local Waypoint = ns.NewModule("waypoint", {
     title = "Waypoint label",
-    note = "A label over the game's navigation marker saying where it leads and how far, and your RestedXP guide's next step as the destination.",
+    note = "Shows where the map marker leads and how far. It can follow your RestedXP guide.",
     options = {
         { key = "guide", title = "Follow your RestedXP guide", default = true,
           note = "With RestedXP Guides on, the navigation marker points at the guide's next step and moves on with it. A pin you set yourself is kept." },

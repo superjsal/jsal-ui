@@ -59,7 +59,7 @@ local function HookTooltip(button)
         local id = self.GetNodeID and self:GetNodeID()
         if id and id == nextID and GameTooltip:IsOwned(self) then
             GameTooltip:AddLine(" ")
-            GameTooltip:AddLine(("Next in your jsal.ui plan: rank %d of %d"):format(nextRank, nextMax), 0.89, 0.69, 0.29)
+            GameTooltip:AddLine(("Next in your jsal.ui build: rank %d of %d"):format(nextRank, nextMax), 0.89, 0.69, 0.29)
             GameTooltip:Show()
         end
     end))

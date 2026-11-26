@@ -169,7 +169,8 @@ Window.Page("build", function(page)
             for i in ipairs(data.trees) do
                 if (treePoints[i] or 0) > most then best, most = i, treePoints[i] or 0 end
             end
-            text = short and ("%d points"):format(#order) or ("%s, %d points"):format(data.trees[best].name, #order)
+            local named = short or (b.name and b.name:lower():find(data.trees[best].name:lower(), 1, true))
+            text = named and ("%d points"):format(#order) or ("%s, %d points"):format(data.trees[best].name, #order)
         end
         return text
     end
@@ -204,7 +205,7 @@ Window.Page("build", function(page)
     delete:HookScript("OnEnter", Guard(function(self)
         if self:IsEnabled() then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:AddLine("Your only build: make another first.", Style.Color("muted"))
+        GameTooltip:AddLine("You can't delete your only build. Make another first.", Style.Color("muted"))
         GameTooltip:Show()
     end))
     delete:HookScript("OnLeave", Guard(function() GameTooltip:Hide() end))
@@ -416,7 +417,7 @@ Window.Page("build", function(page)
     end
 
     local function PaintView()
-        viewHead.title:SetText("THE PLAN, LEVEL BY LEVEL")
+        viewHead.title:SetText("TALENTS, LEVEL BY LEVEL")
         local taken, nextIndex = Progress()
         local waiting = data.own and Compat.UnspentTalentPoints() or 0
         -- Where the build stands, in a line: what's taken, and what's next
@@ -424,11 +425,11 @@ Window.Page("build", function(page)
         if not data.own then
             Note(viewHead, ("%d points planned"):format(#kept))
         elseif not nextIndex then
-            Note(viewHead, #kept > 0 and ("all %d points taken"):format(#kept) or "")
+            Note(viewHead, #kept > 0 and ("all %d points learned"):format(#kept) or "")
         elseif waiting > 0 then
-            Note(viewHead, ("%d of %d points taken  ·  %d to spend now"):format(taken, #kept, waiting), "gold")
+            Note(viewHead, ("%d of %d points learned"):format(taken, #kept), "gold")
         else
-            Note(viewHead, ("%d of %d points taken  ·  next at level %d"):format(taken, #kept, Tree.Level(nextIndex)))
+            Note(viewHead, ("%d of %d points learned  ·  next at level %d"):format(taken, #kept, Tree.Level(nextIndex)))
         end
 
         local renaming = nameBox:IsShown()
@@ -465,8 +466,8 @@ Window.Page("build", function(page)
         -- A suggested build says where it's from, above its plan.
         local shift = builtin and SOURCE_H or 0
         source:SetShown(builtin)
-        source:SetText(builtin and (build.raid and ("For 60, from |cffece6d6%s|r: the talents it sims %s with. Copy it to change anything."):format(build.source, build.name)
-            or ("Suggested, from |cffece6d6%s|r. Copy it to change anything."):format(build.source)) or "")
+        source:SetText(builtin and (build.raid and ("WoWSims' talents for its |cffece6d6%s|r set. Copy it to make changes."):format(build.name)
+            or ("From |cffece6d6%s|r. Copy it to make changes."):format(build.source)) or "")
         cols:ClearAllPoints()
         cols:SetPoint("TOPLEFT", 0, -(MAIN_TOP - BODY_TOP + shift))
         nextCard:ClearAllPoints()
@@ -517,9 +518,9 @@ Window.Page("build", function(page)
             nextCard.title:SetTextColor(Style.Color(tone))
             -- Yours only for the build you follow; one you're looking at says it's that build's.
             nextCard.title:SetText(fresh and (learned.many > 1 and ("LEARNED %d POINTS"):format(learned.many) or "LEARNED")
-                or off > 0 and "OFF THE PLAN"
+                or off > 0 and "NOT IN THIS BUILD"
                 or ready and "READY TO LEARN"
-                or not data.own and "THE BUILD'S FIRST POINT" or (following and "YOUR NEXT POINT" or "THIS BUILD'S NEXT POINT"))
+                or not data.own and "FIRST TALENT" or (following and "YOUR NEXT POINT" or "NEXT TALENT"))
             nextCard.level:SetText(ready and "now" or ("level %d"):format(Tree.Level(nextAt)))
             nextCard.icon:SetTexture(node.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
             nextCard.name:SetText(node.name or "")
@@ -547,10 +548,10 @@ Window.Page("build", function(page)
                 local setName = ForYourSet(build) and Goal and select(2, Goal.SetKey())
                 -- Whole words that fit its line: a long set or spec name gives way to fewer words.
                 local room = NEXT_W - 16 - 40 - 12 - 16
-                local said = setName and ("Simmed with your %s set"):format(setName) or ("WoWSims' %s talents"):format(build.spec or "")
+                local said = setName and ("For your %s set"):format(setName) or ("WoWSims' %s talents"):format(build.spec or "")
                 nextCard.sub:SetText(said)
                 if Style.Wide(nextCard.sub, #said * 6.5) > room then
-                    nextCard.sub:SetText(setName and "Simmed with your own set" or "WoWSims' talents for 60")
+                    nextCard.sub:SetText(setName and "For your own set" or "WoWSims' talents for 60")
                 end
                 local _, _, treePoints = Tree.Replay(data, build.order or {})
                 local most = 0
@@ -563,11 +564,11 @@ Window.Page("build", function(page)
                     t:SetShown(tree ~= nil)
                 end
                 local className = UnitClass("player") or ""
-                local how = following and ("%d of your points are where this build doesn't have them. Reset your talents at a %s trainer: then Learn %d puts every point where this build has them.")
+                local how = following and ("%d of your points aren't in this build. Reset your talents at a %s trainer, then press Learn %d.")
                         :format(off, className:lower(), #kept)
-                    or spent > 0 and ("Your %d points are in other talents. Follow this build, reset your talents at a %s trainer, and Learn %d puts them all where this build has them.")
+                    or spent > 0 and ("Your %d points are in other talents. Follow this build, reset at a %s trainer, then press Learn %d.")
                         :format(spent, className:lower(), #kept)
-                    or ("Follow this build, and Learn puts your points where it has them.")
+                    or ("Follow this build, then Learn spends your points for you.")
                 nextCard.text:SetText(how)
                 nextCard.text:ClearAllPoints()
                 nextCard.text:SetPoint("TOPLEFT", 16, -(94 + 44 + 12))
@@ -587,8 +588,8 @@ Window.Page("build", function(page)
             if forSixty and other then
                 nextCard.footText:SetText("From WoWSims Forever")
             elseif off > 0 then
-                nextCard.footText:SetText(("%d of your points %s off this plan, so Learn is off. Respec, or follow a build that has them.")
-                    :format(off, off == 1 and "is" or "are"))
+                nextCard.footText:SetText(("%d of your points %s in this build, so Learn can't be used. Respec, or follow a build that matches.")
+                    :format(off, off == 1 and "isn't" or "aren't"))
             elseif other then
                 local followed = Tree.Active()
                 nextCard.footText:SetText(followed and followed ~= build and ("You follow |cffe8e4d8%s|r, not this build."):format(followed.name or "")
@@ -601,7 +602,7 @@ Window.Page("build", function(page)
                 local afterRank = 0
                 for k = 1, after or 0 do if kept[k] == afterID then afterRank = afterRank + 1 end end
                 nextCard.footText:SetText(afterNode and ("Next: |cffe3b04b%s|r rank %d, at level %d"):format(afterNode.name or "", afterRank, Tree.Level(after))
-                    or "Every point of the plan is taken.")
+                    or "You've learned every talent in this build.")
             end
             if nextCard.foot:IsShown() then
                 local words = nextCard.footText.GetStringHeight and nextCard.footText:GetStringHeight() or 0
@@ -622,7 +623,7 @@ Window.Page("build", function(page)
                 V.fold:ClearAllPoints()
                 V.fold:SetPoint("TOPLEFT", 0, -y)
                 V.fold.sign:SetText(step.open and "–" or "+")
-                V.fold.text:SetText(("%d point%s taken, level%s %s"):format(step.points, step.points == 1 and "" or "s",
+                V.fold.text:SetText(("%d point%s learned, level%s %s"):format(step.points, step.points == 1 and "" or "s",
                     step.points == 1 and "" or "s",
                     step.points == 1 and tostring(Tree.Level(1)) or (Tree.Level(1) .. "–" .. Tree.Level(step.points))))
                 V.fold:SetScript("OnClick", Guard(function()
@@ -659,18 +660,11 @@ Window.Page("build", function(page)
                 local isNext = nextIndex and step.first <= nextIndex and nextIndex <= step.last
                 row:SetAlpha(step.done and 0.6 or 1)
                 if step.done then
-                    row.state:SetText("taken")
+                    row.state:SetText("learned")
                     row.state:SetTextColor(Style.Color("muted"))
                 elseif isNext then
-                    -- The longest words that fit between the rank dots and the row's right edge: a long
-                    -- name with five dots leaves no room for all of them.
-                    local dotsEnd = 76 + 22 + 8 + Style.Wide(row.name, #node.name * 7) + 10 + (row.pips:IsShown() and row.pips.wide or 0)
-                    local room = row:GetWidth() - dotsEnd - 10 - 8
-                    local says = waiting > 0 and { "next: learn it now", "learn it now", "next" } or { "next" }
-                    for i, words in ipairs(says) do
-                        row.state:SetText(words)
-                        if i == #says or Style.Wide(row.state, #words * 6.5) <= room then break end
-                    end
+                    -- The card beside the list says when a point is ready to learn; the row only marks the next one.
+                    row.state:SetText("next")
                     row.state:SetTextColor(Style.Color("gold"))
                 else
                     row.state:SetText("")
@@ -713,7 +707,7 @@ Window.Page("build", function(page)
     local levelHead = Style.Section(page, width)
     levelHead:SetPoint("TOPLEFT", 0, -(height - LEVELS + 6))
     levelHead.title:SetText("LEVEL BY LEVEL")
-    levelHead.note:SetText("The order the points are taken in")
+    levelHead.note:SetText("The order the points are learned in")
     local chips, more = {}, Style.Text(page, 11, "muted")
 
     local function TalentButton()
@@ -1082,7 +1076,7 @@ Window.Page("build", function(page)
         local group = Tree.Group and Tree.Group() or 1
         local dual = group > 1 or (GetNumSpecGroups and (tonumber(GetNumSpecGroups()) or 1) > 1)
         ask.title:SetText(("Learn %d point%s?"):format(#ids, #ids == 1 and "" or "s"))
-        ask.where:SetText(("Into %s, by the plan %s."):format(not dual and "your talents"
+        ask.where:SetText(("Into %s, following %s."):format(not dual and "your talents"
             or (group == 1 and "your first spec" or "your second spec"), build.name or ""))
         ask.list:SetText(table.concat(lines, "\n"))
         ask.ids = key
@@ -1100,11 +1094,11 @@ Window.Page("build", function(page)
         ask.ids = nil
         ask:Hide()
         if not ids or key ~= listed then
-            Say("Your talents changed since. Look at the plan again before learning.")
+            Say("Your talents have changed. Check the build before you learn.")
             return
         end
         local ok, why = Tree.LearnMany(data, ids)
-        Say(ok and (("Learned %d point%s from the plan."):format(#ids, #ids == 1 and "" or "s")) or why)
+        Say(ok and (("Learned %d point%s from your build."):format(#ids, #ids == 1 and "" or "s")) or why)
     end))
     cardFollow:SetScript("OnClick", Guard(function()
         Tree.Follow(build)

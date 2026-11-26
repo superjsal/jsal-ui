@@ -157,7 +157,7 @@ function Gear.Tidy(equipSlot)
         if reason then
             local info = Info(id)
             Gear.Unstar(id)
-            ns.Print(("%s is off your gear plan's stars: %s."):format(info and info.link or ("item " .. id), reason))
+            ns.Print(("Star taken off %s: %s."):format(info and info.link or ("item " .. id), reason))
         end
     end
 end

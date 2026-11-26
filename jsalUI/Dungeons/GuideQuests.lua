@@ -353,7 +353,7 @@ function ns.DungeonGuide.Quests(guide, Kit)
         if #c.todo == 0 then return "", ("All %d done"):format(#c.finished) end
         local now, low = #c.tops, c.tooLow
         local parts = {}
-        if c.later > 0 and drop < 2 then parts[#parts + 1] = ("%d more follow%s those"):format(c.later, c.later == 1 and "s" or "") end
+        if c.later > 0 and drop < 2 then parts[#parts + 1] = ("%d more come%s after %s"):format(c.later, c.later == 1 and "s" or "", c.later == 1 and "this" or "these") end
         if #c.finished > 0 and drop < 1 then parts[#parts + 1] = ("%d done"):format(#c.finished) end
         if low == 0 then
             parts[#parts + 1] = now == 1 and "you can pick it up now" or ("you can pick up all %d now"):format(now)
@@ -363,7 +363,8 @@ function ns.DungeonGuide.Quests(guide, Kit)
             parts[#parts + 1] = ("%d you can pick up now"):format(now - low)
             parts[#parts + 1] = RED .. ("%d need%s level %d or more"):format(low, low == 1 and "s" or "", c.least) .. "|r"
         end
-        return ("%d quest%s"):format(now, now == 1 and "" or "s"), " \194\183 " .. table.concat(parts, " \194\183 ")
+        -- (The count is the Quests tab's own, beside it.)
+        return "", table.concat(parts, " \194\183 ")
     end
 
     -- The heading's second line, at its right under the tabs, on every tab: the dungeon's quests in plain

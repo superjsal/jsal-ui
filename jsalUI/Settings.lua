@@ -397,7 +397,7 @@ Window.Page("settings", function(page)
         end))
         -- And jsal.ui's own Unlock Mode, to move its pieces (/jsal unlock).
         if ns.Unlock and ns.Unlock.Open then
-            local move = Style.Button(page, "Move pieces", "plain", 120)
+            local move = Style.Button(page, "Move things on screen", "plain", 164)
             move:SetPoint("RIGHT", again, "LEFT", -8, 0)
             move:SetScript("OnClick", Guard(function()
                 ns.Window.Toggle()
@@ -473,7 +473,7 @@ Window.Page("settings", function(page)
     if info.note.SetMaxLines then info.note:SetMaxLines(2) end
     info.idle = Style.Text(info, 12, "muted")
     info.idle:SetPoint("LEFT", 16, 0)
-    info.idle:SetText("Point at a part for all it does")
+    info.idle:SetText("Point at an option to see what it does")
     info.version = Style.Text(info, 11, "muted")
     info.version:SetPoint("RIGHT", -16, 0)
     info.version:SetJustifyH("RIGHT")

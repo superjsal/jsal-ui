@@ -19,7 +19,7 @@ local _, ns = ...
 
 local GuideTags = ns.NewModule("guidetags", {
     title = "Quest tags on RestedXP",
-    note = "Left of RestedXP's guide window: beside each step that has you take or do a quest, its place in a chain and about how many minutes it will take. For when you follow the guide and keep the quest tracker hidden. Hover a tag for the reasons.",
+    note = "Tags on RestedXP's guide steps: where a quest sits in its chain and about how long it takes. Handy if you hide the quest tracker. Point at a tag for more.",
 })
 ns.GuideTags = GuideTags
 

@@ -22,7 +22,7 @@ ns.OrderMail = M
 
 local HEAD, ROW, FOOT, GAP, MIN_W = 34, 34, 30, 30, 300
 local MAX_ROWS = 6
-local HOW = "Fill in letter, drag the item in, then Send."
+local HOW = "Fills in the letter. Drag the item in, then press Send."
 
 -- The orders to mail: accepted by you, for an item, with some of it in your bags.
 function M.ToMail()
@@ -74,7 +74,7 @@ local function MakeRow(parent)
     r.who = Style.Text(r, 11, "muted")
     r.who:SetPoint("TOPLEFT", 32, -19)
     r.who:SetWordWrap(false)
-    r.fill = Quiet(r, "Fill in letter", "gold")
+    r.fill = Quiet(r, "Fill in the letter", "gold")
     r.fill:SetPoint("RIGHT", 0, 0)
     r.rule = Style.Rule(r, "BOTTOM", "line")
     return r
