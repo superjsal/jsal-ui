@@ -538,7 +538,7 @@ local function Head(y, count, words, cost, money, costX, partial)
         local short = money < cost
         panel.gold:SetText(("You have %s,  %s"):format(Compat.Money(money), short
             and (Style.Tint("red") .. (partial and "short by at least " or "short by ") .. Compat.Money(cost - money) .. "|r")
-            or (Style.Tint("green") .. (partial and "at most " or "") .. Compat.Money(money - cost) .. " after|r")))
+            or (Style.Tint("green") .. (partial and "at most " or "") .. Compat.Money(money - cost) .. " left after|r")))
         Place(panel.gold, y)
         y = y + 22
     else

@@ -40,7 +40,7 @@ local function OnTrainer()
         end
     end
     if count > 0 then
-        ns.Print(("You can learn %d thing%s here now, for %s in all."):format(
+        ns.Print(("You can learn %d spell%s here now, %s in all."):format(
             count, count == 1 and "" or "s", Compat.Money(cost)))
     end
 end
