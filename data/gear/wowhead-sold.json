@@ -1,0 +1,8 @@
+{"about":"Where Wowhead Forever's item pages say a bought piece is sold when its lists name no vendor (\"This item can be purchased in Ironforge (6) and Orgrimmar (2)\"): by item ID, each zone ID with how many vendors there (n) and whose side they are (side: 1 Alliance, 2 Horde, 0 both). Read by tools/wowhead/sold.js and folded in by tools/wowhead/sold.py; the first four from the item pages read on 26 Nov 2026, each city's vendors taken as its own side's.",
+"fetched":"2026-11-26",
+"items":{
+"226862":{"fetched":"2026-11-26","zones":{"1537":{"n":6,"side":1},"1637":{"n":2,"side":2}}},
+"226865":{"fetched":"2026-11-26","zones":{"1537":{"n":6,"side":1},"1637":{"n":2,"side":2}}},
+"226867":{"fetched":"2026-11-26","zones":{"1537":{"n":6,"side":1},"1637":{"n":2,"side":2}}},
+"226870":{"fetched":"2026-11-26","zones":{"1537":{"n":6,"side":1},"1637":{"n":2,"side":2}}}
+}}

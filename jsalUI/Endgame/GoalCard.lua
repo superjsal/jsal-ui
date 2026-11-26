@@ -213,7 +213,7 @@ function ns.EndgameGoal(parent, width)
     end
     -- A line of a list: a piece (picture, name in its quality's colour, its level at the right), or a group's
     -- own line (a dungeon or a vendor: its name, and "from 53" or "at 60"). A name too long for its room takes
-    -- a second line.
+    -- a second line; a vendor's, when it doesn't fit beside its level, the whole line with its level under it.
     local function Row(i)
         if rows[i] then return rows[i] end
         local r = CreateFrame("Button", nil, card)
@@ -329,15 +329,37 @@ function ns.EndgameGoal(parent, width)
             r.name:ClearAllPoints()
             r.name:SetPoint("TOPLEFT", left, -3)
             -- The words at the right first: the name keeps clear of them, never under them.
+            r.right:ClearAllPoints()
+            r.right:SetPoint("TOPRIGHT", 0, -4)
+            r.right:SetJustifyH("RIGHT")
             r.right:SetText(right)
-            local room = colW - left - (right ~= "" and math.max(30, Style.Wide(r.right, #right * 7) + 10) or 0)
-            r.name:SetWidth(room)
+            local beside = right ~= "" and math.max(30, Style.Wide(r.right, #right * 7) + 10) or 0
             r.name:SetText(words)
             r.name:SetTextColor(Style.Color("text"))
             local plain = words:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-            local two = Style.Wide(r.name, #plain * 6.6) > room
-            r.name:SetWordWrap(two)
-            local h = two and TALL or LINE
+            local need = Style.Wide(r.name, #plain * 6.6)
+            -- A group's own line (`stack`, a vendor's) whose name doesn't fit beside its level: the name takes
+            -- the whole line, over as many lines as it needs, and the level goes on the line under it, so
+            -- the name never wraps into the level's room.
+            local under = opts.stack and right ~= "" and need > colW - left - beside
+            local room = colW - left - (under and 0 or beside)
+            r.name:SetWidth(room)
+            local h
+            if opts.stack then
+                local lines = math.max(1, math.ceil(need / room))
+                r.name:SetWordWrap(lines > 1)
+                h = LINE + (lines - 1) * 14
+                if under then
+                    r.right:ClearAllPoints()
+                    r.right:SetPoint("TOPLEFT", left, -(5 + lines * 14))
+                    r.right:SetJustifyH("LEFT")
+                    h = h + 14
+                end
+            else
+                local two = need > room
+                r.name:SetWordWrap(two)
+                h = two and TALL or LINE
+            end
             r:SetSize(colW, h)
             r:Show()
             return h
@@ -382,7 +404,7 @@ function ns.EndgameGoal(parent, width)
         if #g.vendors > 0 then
             y = y + Heading(x, y, "VENDORS")
             for _, v in ipairs(g.vendors) do
-                y = y + Line(x, y, v.name, F.VendorLevel(v), { how = v.place, vendor = true }) + 2
+                y = y + Line(x, y, v.name, F.VendorLevel(v), { how = v.place, vendor = true, stack = true }) + 2
                 for _, p in ipairs(v.pieces) do y = y + Piece(x, y, p, "") end
                 y = y + 8
             end
