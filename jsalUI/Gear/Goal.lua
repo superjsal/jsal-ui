@@ -122,11 +122,14 @@ end
 -- (Gear.OutOfReach), so At 60 never makes it a goal and a set's piece of it is stood in for; and, as
 -- far as who makes it goes, anything but a craft that binds when made, which only its maker can wear,
 -- so only a character with a profession that makes it (by its skill line ID, never its name) can get
--- it. One that also drops, or comes another way, is anyone's.
+-- it. One that also drops, or comes another way, is anyone's; one that waits for a raid only for what
+-- it's made of (GearData's kind Raid: its run is `byRoad`) is still its maker's alone.
 function Goal.CanGet(e)
     if Gear.OutOfReach and Gear.OutOfReach(e) then return false end
     local lines = MadeLines(e.id)
-    if not lines or Goal.From(e).kind ~= "crafted" then return true end
+    if not lines then return true end
+    local from = Goal.From(e)
+    if from.kind ~= "crafted" and not from.byRoad then return true end
     local P = ns.Professions
     if not (P and P.Mine) then return false end
     local ok, mine = pcall(P.Mine)
@@ -140,7 +143,8 @@ end
 -- "world" or "unknown"; `runs` the places it drops in a run; `text` how the others read
 -- ("Crafted, Leatherworking"); `notYet` for a piece of a raid that isn't in the game; `bound` for
 -- a craft that binds when made, whose text says whose it is ("Crafted, Tailoring 295 only", as
--- profession gear says it). Worked out once for an entry and kept on it.
+-- profession gear says it); `byRoad` for a run that's a raid's by another road (GearData's kind Raid),
+-- not a drop. Worked out once for an entry and kept on it.
 function Goal.From(e)
     if e.from then return e.from end
     local from = { runs = {} }
@@ -159,6 +163,7 @@ function Goal.From(e)
             from.notYet = true
         else
             from.runs[1] = { boss = boss, name = name, dungeon = d, raid = d and d.raid and true or false }
+            from.byRoad = e.kind == "Raid" or nil
         end
     end
     if set.crafted then from.craft = Gear.Source(e):match("^(.-) · Crafted") or "" end
