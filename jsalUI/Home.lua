@@ -490,7 +490,7 @@ local function Ready()
             icon = "training", title = "Trainer visit",
             sub = Plural(count, "spell") .. " · " .. (nearest and (nearest.name .. (place and (", " .. place) or "")) or "no trainer found nearby"),
             value = cost > 0 and Compat.Money(cost) or nil,
-            button = nearest and "Show on map" or "Open planner", primary = true,
+            button = nearest and "Show on map" or "Open Training", primary = true,
             click = function()
                 if nearest then ns.Trainers.Pin(nearest) else Window.Open("training") end
             end,

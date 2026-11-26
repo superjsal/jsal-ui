@@ -83,7 +83,7 @@ function Setup.Read()
             return
         end
         read.build = { icon = "build", title = build.name or "Your build",
-            sub = build.next and ("Next: " .. build.next.name) or "Every planned point is taken" }
+            sub = build.next and ("Next: " .. build.next.name) or "All your talents are learned" }
     end)
     Try(function()
         if not Today.Training then return end
