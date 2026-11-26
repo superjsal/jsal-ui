@@ -344,9 +344,9 @@ function ns.DungeonGuide.Quests(guide, Kit)
     end
     function Q.Forget() Q.counted = nil end
 
-    -- The heading's quest line in plain words, as two parts: the count, then the rest after it. What's
-    -- later in a chain and what's done follow the count; then what you can pick up now, and in red how many
-    -- need a higher level and the lowest they need. `drop` leaves parts out for room: 1 how many are done,
+    -- The heading's quest line in plain words, as two returns: an empty count (the Quests tab shows its own,
+    -- beside it), then the rest. What's later in a chain and what's done come first; then what you can pick
+    -- up now, and in red how many need a higher level and the lowest they need. `drop` leaves parts out for room: 1 how many are done,
     -- 2 that and how many later parts follow.
     function Q.Words(c, drop)
         drop = drop or 0
