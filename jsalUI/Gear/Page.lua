@@ -931,7 +931,6 @@ Window.Page("gear", function(page)
     said:SetWordWrap(false)
     local pending
     local function Add()
-        starring = true
         local message, ok, slot = G.Add(box:GetText())
         if message == "waiting" then
             pending = box:GetText()
@@ -946,6 +945,8 @@ Window.Page("gear", function(page)
             box:SetText("")
             box:ClearFocus()
             chosen = firstRow[slot.key]
+            -- Added and starred: painted again with the lines kept, in the same frame as the add's own paint.
+            starring = true
             Paint()
         end
     end
