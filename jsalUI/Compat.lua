@@ -172,6 +172,18 @@ function Compat.MyName()
     return Ambiguate(whole, "none")
 end
 
+-- This realm's name, or nil while the game has none to give: early at login Forever can
+-- give "" for it, and what was kept under "" mixed every realm's characters and prices
+-- in one list. Asked again each time until a name comes; then kept, as a realm doesn't
+-- change without a reload. Every part asks here and nowhere else.
+local realmName
+function Compat.Realm()
+    if realmName then return realmName end
+    local name = GetRealmName and GetRealmName()
+    if type(name) == "string" and name ~= "" then realmName = name end
+    return realmName
+end
+
 -- This character's side: the game's own token ("Alliance" or "Horde", never translated), or nil while
 -- the game has none to give. Every part asks here and nowhere else. While a beta pretends to be the
 -- other side (/jsal pretend horde), the pages are given the pretended one; what is kept or sent to the
@@ -408,6 +420,7 @@ end
 
 -- Spells: a name and an icon file ID, or nil when the client has no such spell.
 function Compat.SpellInfo(spellID)
+    if not spellID then return nil end
     if C_Spell and C_Spell.GetSpellInfo then
         local info = C_Spell.GetSpellInfo(spellID)
         if info then return info.name, info.iconID end

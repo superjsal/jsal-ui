@@ -16,11 +16,11 @@ local RANK_H = Road.RANK_H
 
 -- A recipe's name: the item it makes, or the spell for an enchant.
 function Road.RecipeName(recipe)
-    return recipe.label or (recipe.item and Compat.ItemName(recipe.item)) or (Compat.SpellInfo(recipe.spell)) or "..."
+    return recipe.label or (recipe.item and Compat.ItemName(recipe.item)) or (recipe.spell and (Compat.SpellInfo(recipe.spell))) or "..."
 end
 
 function Road.RecipeIcon(recipe)
-    return (recipe.item and Compat.ItemIcon(recipe.item)) or select(2, Compat.SpellInfo(recipe.spell))
+    return (recipe.item and Compat.ItemIcon(recipe.item)) or (recipe.spell and select(2, Compat.SpellInfo(recipe.spell)))
 end
 
 -- What a craft of a step costs and sells for, and what a point of skill
