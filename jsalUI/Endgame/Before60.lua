@@ -1,6 +1,6 @@
 -- The Endgame page's two small parts below level 60: BUILD FOR 60 (whether talents go with your set, and the
 -- levelling build you follow until then with how many of its 51 points are spent), and RAID NIGHT folded to
--- one line ("9 consumables for your raid, about 21g 37s a night · Show ›"), which opens the card as it is at
+-- one line ("9 consumables for your raid, ~21g 37s a night · Show ›"), which opens the card as it is at
 -- 60 and folds it again, remembered per character. The set's name is said once, on the goal card above.
 local _, ns = ...
 -- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
@@ -144,7 +144,7 @@ function ns.EndgameNightLine(parent, width, changed)
             return Fit("WoWSims has no raid consumables for your spec yet.", room)
         end
         local n, total, priced = ns.EndgameNightOneNight()
-        local cost = priced > 0 and (", about %s a night"):format(Compat.Money(ns.EndgameNightRounded(total))) or ""
+        local cost = priced > 0 and (", ~%s a night"):format(Compat.Money(ns.EndgameNightRounded(total))) or ""
         return Fit(("%d %s for your raid%s"):format(n, (n == 1 and "consumable" or "consumables"), cost), room)
     end
     return bar

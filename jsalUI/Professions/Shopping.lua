@@ -1192,7 +1192,7 @@ local function PaintList()
         Place(frame.buyHead, y)
         y = y + 24
         Group("FROM A VENDOR", vendorCost > 0 and Compat.Money(vendorCost) or nil, vendor, whereToBuy)
-        Group("AUCTION HOUSE OR THE WORLD", auctionCost > 0 and ("about " .. Compat.Money(auctionCost)) or nil, other)
+        Group("AUCTION HOUSE OR THE WORLD", auctionCost > 0 and ("~" .. Compat.Money(auctionCost)) or nil, other)
         More(#vendor + #other - listed, "and %d more not shown, counted in the total")
     else
         frame.buyHead:Hide()
@@ -1243,13 +1243,13 @@ local function PaintList()
     Place(frame.rule, y)
     y = y + 10
     -- The total, the longest of its wordings that leaves room for "about these prices" and Clear beside it:
-    -- it gives way whole ("in all", then "About", then the count not priced), never by letters.
+    -- it gives way whole ("in all", then the "~", then the count not priced), never by letters.
     local tries
     if total > 0 then
         local money = ("|cffece6d6%s|r"):format(Compat.Money(total))
         local notPriced = unpriced > 0 and (" · %d not priced"):format(unpriced) or ""
-        tries = { "About " .. money .. " in all" .. notPriced, money .. " in all" .. notPriced, money .. notPriced,
-                  "About " .. money .. " in all", money }
+        tries = { "~" .. money .. " in all" .. notPriced, money .. " in all" .. notPriced, money .. notPriced,
+                  "~" .. money .. " in all", money }
     elseif unpriced > 0 then
         tries = { ("%d still to get, no price known yet"):format(unpriced), ("%d with no price known yet"):format(unpriced),
                   ("%d not priced"):format(unpriced) }

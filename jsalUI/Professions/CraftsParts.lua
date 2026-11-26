@@ -129,7 +129,7 @@ C.Title = Title
 -- asker has them, or when one has no price.
 local function CostNote(order)
     local cost = not order.have and ns.Orders.Cost(order)
-    return cost and (DOT .. "materials about " .. Compat.Money(cost)) or ""
+    return cost and (DOT .. "materials ~" .. Compat.Money(cost)) or ""
 end
 
 local function Icon(order)
@@ -422,7 +422,7 @@ local function ShowTip(self, owner)
             0.93, 0.9, 0.84, each and 0.93 or 0.6, each and 0.9 or 0.59, each and 0.84 or 0.53)
     end
     if priced > 0 then
-        GameTooltip:AddDoubleLine(priced == #materials and "All of it, about" or ("The %d with a price, about"):format(priced), Compat.Money(total),
+        GameTooltip:AddDoubleLine(priced == #materials and "All of it" or ("The %d with a price"):format(priced), "~" .. Compat.Money(total),
             0.89, 0.69, 0.29, 0.89, 0.69, 0.29)
     end
     if order.note then GameTooltip:AddLine("“" .. order.note .. "”", 0.77, 0.75, 0.69, true) end
