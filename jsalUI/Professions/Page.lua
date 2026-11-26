@@ -6,8 +6,8 @@
 -- the one in hand with a round sign at the skill it reaches, a gold stop
 -- where the next rank is learned, and the cap at its end. Six stops show at
 -- a time; the mouse wheel moves along the rest. Where the road forks (Professions.Fork), each way is a
--- button in a row, in a card over the road headed "CHOOSE YOUR WAY": the way taken is the picked one, gold, and
--- a click on another takes it instead (kept per character and
+-- segment of one small pill over the road, after the label "Choose your way" (the pill the Dungeons page's tabs
+-- are): the way taken is the raised one, its words gold, and a click on another takes it instead (kept per character and
 -- profession while the fork's stretch is the same). The road itself is one road, through the way taken. The recipes you know are the
 -- ones seen the last time its profession window was open. Fishing, which has
 -- no crafts, has a tile in the row too, and its own cards and road
@@ -29,16 +29,12 @@ local MAX_NEEDS = 16
 local PITCH, STOP_W, FIRST_X, YOU_X, BAND_H = 160, 152, 56, 30, 26
 local ACROSS = 6                    -- stops that fit across the page at that pitch
 local SIGN, ROAD_H = Road.SIGN, Road.ACROSS_H + 4
--- A fork's ways: a button each, WAY_W wide and WAY_H tall (two lines and a button's room above and below
--- them), WAY_PAD in from its ends, WAY_GAP apart, in a card as wide as the road: CARD_PAD of room round, the
--- heading (HEAD_H tall) at its top left and HEAD_GAP under it the buttons. Where the row won't fit across, the
--- buttons come closer first, to WAY_GAP_LEAST, then narrower. The road's heading rule, the card and the road
--- stand FORK_AIR apart, the 16 the profession tiles are apart. That puts the road FORK_ROW lower than its
--- usual 10 px under the heading.
-local WAY_W, WAY_H, WAY_PAD, WAY_GAP, WAY_GAP_LEAST, FORK_AIR = 236, 46, 16, 16, 8, 16
-local CARD_PAD, HEAD_H, HEAD_GAP = 12, 14, 8
-local FORK_CARD_H = CARD_PAD + HEAD_H + HEAD_GAP + WAY_H + CARD_PAD
-local FORK_ROW = (FORK_AIR - 10) + FORK_CARD_H + FORK_AIR
+-- A fork's ways: the segments of one pill (Style.Tabs, as the Dungeons page's tabs), the first the label "Choose
+-- your way", not clickable, then a segment each way. The pill stands FORK_AIR over the road and under the
+-- road's heading rule, the 16 the profession tiles are apart; PILL_H is Style.Tabs' height (24 and its 3 each
+-- side). That puts the road FORK_ROW lower than its usual 10 px under the heading.
+local FORK_AIR, PILL_H = 16, 30
+local FORK_ROW = (FORK_AIR - 10) + PILL_H + FORK_AIR
 
 Window.Page("professions", function(page)
     local width, height = Window.fullWidth, Window.contentHeight
@@ -257,7 +253,7 @@ Window.Page("professions", function(page)
     thumb:SetHeight(3)
     thumb:Hide()
     local most = 0
-    -- The card of a fork's buttons (below).
+    -- The pill of a fork's ways (below).
     local forkRow
     local function PlaceRoad()
         local at = math.max(0, math.min(most, scroll:GetHorizontalScroll() or 0))
@@ -276,99 +272,92 @@ Window.Page("professions", function(page)
         PlaceRoad()
         PaintRoadView()
     end))
-    -- A fork's parts: a card over the road, as wide as it, headed what the buttons in it are, a row of buttons
-    -- one a way, and after the road's heading how many ways there are and over which skills. A button: the way's name and
-    -- what it comes to (the money left out where a price wasn't seen), and under them the standing its patterns
-    -- ask, where they ask one; a way that asks none is its one line. The way taken is the picked one, gold, as a
-    -- picked spec is; a click on another takes that way. Who sells the patterns is in the button's tooltip.
+    -- A fork's parts: a pill over the road, its first segment a label, a segment a way after it, and after the road's
+    -- heading how many ways there are and over which skills. A way's segment says its name and what it comes to
+    -- (the money left out where a price wasn't seen); the standing its patterns ask, and who sells them, are in its
+    -- tooltip. The way taken is the raised segment, its words gold; a click on another takes that way.
     forkRow = CreateFrame("Frame", nil, page)
-    forkRow:SetSize(width, FORK_CARD_H)
+    forkRow:SetSize(width, PILL_H)
     forkRow:Hide()
-    forkRow.box = Style.Box(forkRow, 6, "well", "cardLine")
     local forkWords = Style.Text(roadHead, 11, "muted")
     forkWords:SetPoint("LEFT", roadHead, "LEFT", 150, 0)
     forkWords:SetWordWrap(false)
     forkWords:Hide()
-    -- The card's heading, a section heading's gold, at its top left.
-    local forkLabel = Style.Text(forkRow, 11, "gold", nil, true)
-    forkLabel:SetPoint("TOPLEFT", forkRow, "TOPLEFT", CARD_PAD, -CARD_PAD)
-    forkLabel:SetJustifyH("LEFT")
-    forkLabel:SetWordWrap(false)
-    forkLabel:SetText("CHOOSE YOUR WAY")
-    -- A way's price is the colour of its name: gold on the way taken, lighter under the pointer.
-    local function WayTone(b)
-        b.cost:SetTextColor(Style.Color(b.selected and "gold" or (b.hover and "text" or "secondary")))
+    -- The segments' words: the label muted, the way taken gold, the others as a tab's, lighter under the pointer.
+    local function WayTone(bar)
+        for i, b in ipairs(bar.buttons) do
+            local tone = "muted"
+            if i > 1 then tone = b.selected and "gold" or (b.hover and "text" or "secondary") end
+            b.label:SetTextColor(Style.Color(tone))
+        end
     end
-    local wayButtons = {}
-    local function WayButton(i)
-        if wayButtons[i] then return wayButtons[i] end
-        -- A row of choices, as the Gear plan's specs are: the button's own look and light, its name its label.
-        local b = Style.Button(forkRow, "", "tab", WAY_W)
-        b:SetHeight(WAY_H)
-        b.name = b.label
-        b.name:SetJustifyH("LEFT")
-        b.name:SetWordWrap(false)
-        b.cost = Style.Text(b, 13, "secondary")
-        b.cost:SetJustifyH("RIGHT")
-        b.cost:SetWordWrap(false)
-        b.need = Style.Text(b, 12, "muted")
-        b.need:SetPoint("LEFT", b, "TOPLEFT", WAY_PAD, -32)
-        b.need:SetJustifyH("LEFT")
-        b.need:SetWordWrap(false)
-        b:SetScript("OnClick", Guard(function(self)
-            if self.pick then self.pick() end
-        end))
-        -- (after the button's own light, which these add to)
-        b:HookScript("OnEnter", Guard(function(self)
-            WayTone(self)
-            if not self.tip then return end
-            GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:AddLine(self.name:GetText() or "", Style.Color("text"))
-            GameTooltip:AddLine(self.tip, Style.Color("muted"))
-            GameTooltip:Show()
-        end))
-        b:HookScript("OnLeave", Guard(function(self)
-            WayTone(self)
-            GameTooltip:Hide()
-        end))
-        wayButtons[i] = b
-        return b
+    -- The pill for n ways, made once.
+    local wayBars = {}
+    local function WayBar(n)
+        if wayBars[n] then return wayBars[n] end
+        local items = { { "label", "Choose your way" } }
+        for i = 1, n do items[#items + 1] = { "way" .. i, "" } end
+        local bar
+        bar = Style.Tabs(forkRow, items, function(key)
+            local b = bar.byKey[key]
+            if b and b.pick then b.pick() end
+        end)
+        bar:SetPoint("BOTTOMLEFT", forkRow, "BOTTOMLEFT", 0, 0)
+        -- The label is only a label: no hover, no click.
+        bar.buttons[1]:EnableMouse(false)
+        for i = 2, #bar.buttons do
+            local b = bar.buttons[i]
+            b:HookScript("OnEnter", Guard(function(self)
+                WayTone(bar)
+                if not self.tip then return end
+                GameTooltip:SetOwner(self, "ANCHOR_TOP")
+                GameTooltip:AddLine(self.wayName or "", Style.Color("text"))
+                GameTooltip:AddLine(self.tip, Style.Color("muted"))
+                GameTooltip:Show()
+            end))
+            b:HookScript("OnLeave", Guard(function()
+                WayTone(bar)
+                GameTooltip:Hide()
+            end))
+        end
+        wayBars[n] = bar
+        return bar
     end
     local COUNT = { "one", "two", "three", "four", "five", "six" }
-    local TextWide = Road.TextWide
-    -- The fork as drawn, from its list of ways (cheapest first) and the place in it of the way taken: a button
-    -- each, in the list's order, in the card, and the words after the heading. The only part of the page that
+    -- A name cut to `keep` bytes without leaving half a letter, "..." after it.
+    local function Cut(text, keep)
+        if keep >= #text then return text end
+        while keep > 0 and text:byte(keep + 1) >= 128 and text:byte(keep + 1) < 192 do keep = keep - 1 end
+        return text:sub(1, keep) .. "..."
+    end
+    -- The fork as drawn, from its list of ways (cheapest first) and the place in it of the way taken: the pill,
+    -- a segment each, in the list's order, and the words after the heading. The only part of the page that
     -- reads the list.
     local function DrawFork(fork, ways, taken, line)
         local n = #ways
-        -- The buttons in the card's width less its padding: closer, then narrower, where they must be.
-        local room = width - 2 * CARD_PAD
-        local gap = WAY_GAP
-        if n > 1 and n * WAY_W + (n - 1) * gap > room then
-            gap = math.max(WAY_GAP_LEAST, math.floor((room - n * WAY_W) / (n - 1)))
-        end
-        local w = math.min(WAY_W, math.floor((room - gap * (n - 1)) / n))
+        local bar = WayBar(n)
+        for count, other in pairs(wayBars) do other:SetShown(count == n) end
         forkRow:ClearAllPoints()
         forkRow:SetPoint("BOTTOMLEFT", scroll, "TOPLEFT", 0, FORK_AIR)
         forkWords:SetText(("\194\183  %s ways from %d to %d"):format(COUNT[n] or tostring(n), fork.from, fork.to))
         local sources = ns.RecipeSourceText
+        local names = {}
         for i, way in ipairs(ways) do
-            local b = WayButton(i)
-            local lit = i == taken
-            b:SetSize(w, WAY_H)
-            b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", forkRow, "TOPLEFT", CARD_PAD + (i - 1) * (w + gap), -(CARD_PAD + HEAD_H + HEAD_GAP))
+            local b = bar.buttons[i + 1]
             b.way = way.id
             -- Its name: at the auction house, or its faction's as the game names it, by ID; "At a vendor"
             -- where neither the game nor the data names one.
             local name = "At auction"
             if way.id ~= "auction" then
-                local names = {}
-                for _, id in ipairs(way.factions) do names[#names + 1] = sources and sources.FactionName(id) or nil end
-                name = #names > 0 and table.concat(names, " + ") or "At a vendor"
+                local each = {}
+                for _, id in ipairs(way.factions) do each[#each + 1] = sources and sources.FactionName(id) or nil end
+                name = #each > 0 and table.concat(each, " + ") or "At a vendor"
             end
-            -- The standing it asks (the most asked, where a way has more than one pattern), never cut; who
-            -- sells it is in the tooltip, with the standing.
+            names[i] = name
+            b.wayName = name
+            b.price = way.unseen and "" or Compat.Money(math.floor(way.cost / 10000 + 0.5) * 10000)
+            -- The standing it asks (the most asked, where a way has more than one pattern) and who sells it, in
+            -- the tooltip.
             local need, who = "", nil
             if way.standings > 1 then
                 need = ("Needs %s standings"):format(COUNT[way.standings] or tostring(way.standings))
@@ -378,22 +367,8 @@ Window.Page("professions", function(page)
                 end
                 need = "Needs " .. (sources and sources.StandingWord(way.standing) or "")
             end
-            -- Two lines, or the one in the button's middle where nothing is asked.
-            local top = need ~= "" and 15 or WAY_H / 2
-            b.cost:SetText(way.unseen and "" or Compat.Money(math.floor(way.cost / 10000 + 0.5) * 10000))
-            b.cost:ClearAllPoints()
-            b.cost:SetPoint("RIGHT", b, "TOPRIGHT", -WAY_PAD, -top)
-            b.name:SetText(name)
-            b.name:ClearAllPoints()
-            b.name:SetPoint("LEFT", b, "TOPLEFT", WAY_PAD, -top)
-            b.name:SetWidth(math.max(20, w - WAY_PAD * 2 - (way.unseen and 0 or (Style.Wide(b.cost, 40) + 8))))
-            b.need:SetText(need)
-            b.need:SetWidth(math.max(w - WAY_PAD * 2, math.ceil(TextWide(b.need))))
-            b.need:SetShown(need ~= "")
-            b.tip = (who and who ~= "") and (need .. " \194\183 " .. who) or nil
-            b:SetSelected(lit)
-            WayTone(b)
-            b.pick = not lit and function()
+            b.tip = need ~= "" and ((who and who ~= "") and (need .. " \194\183 " .. who) or need) or nil
+            b.pick = i ~= taken and function()
                 local all = ns.Pretend and ns.Pretend.Kept and ns.Pretend.Kept("roadFork")
                 if not all then
                     all = type(ns.char.roadFork) == "table" and ns.char.roadFork or {}
@@ -402,9 +377,19 @@ Window.Page("professions", function(page)
                 all[line] = { key = fork.key, way = way.id }
                 if page.Refresh then page.Refresh() end
             end or nil
-            b:Show()
         end
-        for i = n + 1, #wayButtons do wayButtons[i]:Hide() end
+        -- Names whole; where the pill is wider than the page, each is cut a letter more until it fits.
+        local cut = 0
+        repeat
+            for i = 1, n do
+                local b = bar.buttons[i + 1]
+                local words = Cut(names[i], #names[i] - cut)
+                bar:Set(b.key, b.price ~= "" and (words .. "  " .. b.price) or words)
+            end
+            cut = cut + 1
+        until bar:GetWidth() <= width or cut > 40
+        bar:Pick("way" .. taken)
+        WayTone(bar)
         forkRow:Show()
         forkWords:Show()
     end
@@ -476,7 +461,7 @@ Window.Page("professions", function(page)
     -- shown above), and the cap at its end when the road gets there
     -- (`o.capped`). `note` is said at the right of its heading; `o.trainer`
     -- is who a step learned at a trainer pins. With `o.fork`, `plan` has the way taken (`o.taken`, its place
-    -- in the fork's list) in it, and the fork's ways stand in a row of buttons over the road (DrawFork).
+    -- in the fork's list) in it, and the fork's ways stand in a pill over the road (DrawFork).
     local function LayRoad(y, plan, note, o)
         roadHead.title:SetText(("YOUR ROAD TO %d"):format(o.cap))
         roadHead.note:SetText(note)
@@ -564,7 +549,7 @@ Window.Page("professions", function(page)
         local tall = Road.ACROSS_H + (quiet and Road.WHERE_H or 0) + 4
         scroll:SetHeight(tall)
         lane:SetHeight(tall)
-        -- The fork's card, over the road.
+        -- The fork's pill, over the road.
         if fork then DrawFork(fork, fork.ways, o.taken, o.line) end
         most = long - width
         scroll:UpdateScrollChildRect()
