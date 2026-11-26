@@ -1032,9 +1032,22 @@ local function ReadRank()
 end
 -- A moment, to ask an unanswered thing once a pass.
 local function Moment() return GetTime and GetTime() or 0 end
+-- Heard from the first ask on (with nothing asked, nothing is listened for): a standing or the rank
+-- moving, and coming into the world, when the game's data may only now be there.
+local heardStand
+local function Listen()
+    if heardStand or not CreateFrame then return end
+    heardStand = CreateFrame("Frame")
+    for _, event in ipairs({ "UPDATE_FACTION", "PLAYER_PVP_RANK_CHANGED", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED",
+                             "PLAYER_ENTERING_WORLD" }) do
+        pcall(heardStand.RegisterEvent, heardStand, event)
+    end
+    heardStand:SetScript("OnEvent", Guard(function() Gear.StandingMoved() end))
+end
 local function Faction(id)
     local f = stand.factions[id]
     if f then return f end
+    Listen()
     stand.asked[id] = true
     local now = Moment()
     if stand.tried[id] == now then return nil end
@@ -1044,6 +1057,7 @@ local function Faction(id)
 end
 local function Rank()
     if stand.rank then return stand.rank end
+    Listen()
     stand.rankAsked = true
     local now = Moment()
     if stand.rankTried == now then return nil end
@@ -1085,14 +1099,6 @@ function Gear.StandingMoved(now)
     local C = ns.Compat
     if C and C.After then C.After(1, Look) else Look() end
 end
--- Heard from the start, so a standing the game had no data for at the first ask is asked again as
--- soon as you're in the world: with nothing wanted yet, an event does nothing.
-local heardStand = CreateFrame("Frame")
-for _, event in ipairs({ "UPDATE_FACTION", "PLAYER_PVP_RANK_CHANGED", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED",
-                         "PLAYER_ENTERING_WORLD" }) do
-    pcall(heardStand.RegisterEvent, heardStand, event)
-end
-heardStand:SetScript("OnEvent", Guard(function() Gear.StandingMoved() end))
 
 -- The game's own words, in your language and your character's form of them: a standing's
 -- ("FACTION_STANDING_LABEL6", Honored) and a PvP rank's ("PVP_RANK_8_1"). Kept once read; nil where
