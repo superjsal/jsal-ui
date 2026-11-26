@@ -60,6 +60,18 @@ Emboldened Seal of its slot (Blizzard's post on Forever's PvP), and only the sea
 rank: such a piece takes its seal's rank, and `seal` says which seal. A piece whose tooltip says it
 was added in Season of Discovery, which Forever may not have, is left out of GearData altogether.
 
+Wowhead's lists give no required level for some pieces (the newer IDs of the dungeon sets, like Battlegear of
+Heroism's Breastplate, item level 60): read as 0, an item-level-60 piece was one for any level, and the Endgame
+goal said it "can be had now" at 16. data/gear/wowhead-levels.json, read by tools/wowhead/levels.py from each
+such piece's own Wowhead data, gives the level where it has one; a piece that comes out of a container (a
+quest's box of set pieces) takes the container's. A piece above LOW item level that still has none, and isn't
+crafted (a craft's level is its skill's), is in GearData's `nolevel`: the plan reads it as "level not known",
+never as any level. The same read says which of them Season of Discovery added, and they are left out too.
+
+Blizzard's placeholders and test pieces are on Wowhead's lists as well ("DNT HEAD", "Test Dagger", "Monster -
+Sword 1H - ..."): by their names (PLACEHOLDER), or with no source, no level and no look in a slot that shows
+on the character, they are left out of GearData.
+
 Run: python -I tools/build_gear.py [--places <file>] [--out <file>]
 """
 
@@ -76,6 +88,15 @@ OUT = ROOT / "jsalUI" / "Gear" / "GearData.lua"
 PLACES = SRC / "wowhead-places.json"
 SHIELDS = SRC / "wowhead-shields.json"
 REQUIRES = SRC / "wowhead-requires.json"
+LEVELS = SRC / "wowhead-levels.json"
+# Item level at or below which a piece with no required level is one for any level (tools/wowhead/levels.py's LOW).
+LOW = 25
+# Blizzard's names for what isn't a real piece: "DNT" (do not translate), [TMP] and [PH], a creature's
+# weapon ("Monster - Sword 1H - ..."), what's marked old, unused or for testing.
+PLACEHOLDER = re.compile(r"\bDNT\b|\[(?:TMP|PH|DNT)\]|^Monster - |^zz|\bDEPRECATED\b|^Deprecated\b|^UNUSED\b"
+                         r"|\b[Tt]est\b|\bTEST\b|\bPlaceholder\b|^QA\b|^OLD\b")
+# Slots whose pieces have no look on the character (neck, finger, trinket, relic): no display ID says nothing there.
+UNSEEN = {2, 11, 12, 28}
 # The honor vendors, whose epic pieces are upgrades that take an Emboldened Seal, and each seal by the
 # inventory types it upgrades (the seal's own words: "Used by high-ranking veterans to upgrade Wrist armor.").
 RANK_VENDORS = {"Captain Dirgehammer", "Lady Palanseer"}
@@ -835,6 +856,39 @@ def requirements(items):
     return rank, seal, standing, seasonal
 
 
+def read_levels():
+    """What wowhead-levels.json read of each piece Wowhead's lists give no level for, by item ID; {} without it."""
+    if not LEVELS.exists():
+        return {}
+    return {int(i): v for i, v in json.loads(LEVELS.read_text(encoding="utf-8"))["items"].items()}
+
+
+def level_of(item, levels):
+    """An item's required level, and whether it is known: Wowhead's list's; else its own page's; else, for a piece
+    that comes out of a container, the lowest the containers need. One with none is known only at or below LOW
+    item level (a piece for any level)."""
+    if item[3]:
+        return item[3], True
+    own = levels.get(item[0], {}).get("l")
+    if own:
+        return own, True
+    boxes = [levels.get(m[2], {}).get("l") for m in item[11] or [] if m and m[1] == 3 and m[2]]
+    boxes = [b for b in boxes if b]
+    if boxes:
+        return min(boxes), True
+    return 0, item[4] <= LOW
+
+
+def placeholder(item, levels):
+    """Whether a piece on Wowhead's lists is one of Blizzard's placeholders or test pieces, not a real one: by its
+    name, or with no source, no level and no look in a slot that shows on the character."""
+    if PLACEHOLDER.search(item[1]):
+        return True
+    read = levels.get(item[0])
+    return (read is not None and not item[3] and not item[10] and "l" not in read and read.get("look") == 0
+            and item[5] not in UNSEEN)
+
+
 def percents(pct):
     """An item's crit and hit given as a percent by an "Equip:" line, which the game's item stats
     leave out, in GearData's short form: "c" a weapon's crit (melee or ranged, the larger), "sc" a
@@ -874,8 +928,15 @@ def main():
     if SHIELDS.exists():
         block = {int(i): v for i, v in json.loads(SHIELDS.read_text(encoding="utf-8"))["block"].items() if v}
     rank, seal, standing, seasonal = requirements(data["items"])
-    # A Season of Discovery piece is left out, but its place keeps its number, so no other line's moves.
+    levels = read_levels()
+    seasonal = seasonal | {i for i, v in levels.items() if v.get("sod")}
+    junk = {x[0] for x in data["items"] if placeholder(x, levels)} - seasonal
+    # A Season of Discovery piece or a placeholder is left out, but its place keeps its number, so no
+    # other line's moves.
     dropped = sorted(x for x in data["items"] if x[0] in seasonal)
+    fake = sorted(x for x in data["items"] if x[0] in junk)
+    seasonal = seasonal | junk
+    nolevel, filled = [], 0
     for item in sorted(data["items"], key=lambda i: i[0]):
         item_id, _name, quality, req, ilvl, slot, cls, sub, side, reqclass = item[:10]
         gone = item_id in seasonal
@@ -886,6 +947,11 @@ def main():
         if len(item) > 13 and item[13] and not gone:
             unique.append(item_id)
         kind, place = where(item, zones, None if gone else lost)
+        req, known = level_of(item, levels)
+        if not gone and not item[3] and req:
+            filled += 1
+        if not known and kind != "Crafted" and not gone:
+            nolevel.append(item_id)
         if kind == "Drop" and place == "" and item_id in dungeons_of:
             place, *others = dungeons_of[item_id]
             if not gone:
@@ -956,6 +1022,9 @@ def main():
         "    -- Items whose one source is a quest, \"item ID:quest ID\" separated by \";\": once the quest",
         "    -- is done, its reward can't be had again.",
         "    quests = " + lua_string(";".join(f"{i}:{q}" for i, q in sorted(quests.items()))) + ",",
+        "    -- Pieces whose required level no source gives (Wowhead's lists, their own pages, the container they",
+        "    -- come out of), separated by \";\": their line's 0 isn't \"any level\", and the plan says it isn't known.",
+        "    nolevel = " + lua_string(";".join(str(i) for i in sorted(nolevel))) + ",",
         "    -- Items got by a quest, a vendor or a craft that need a raid first, separated by \";\".",
         "    raid = " + lua_string(";".join(str(i) for i in sorted(raid))) + ",",
         "    -- The Barrens' and Warsong Gulch's quartermasters' twin pieces, \"Horde:Alliance\", separated by",
@@ -1004,6 +1073,8 @@ def main():
     print(f"{len([i for i in standing if i in kept])} need a standing, {len([i for i in rank if i in kept])} a PvP rank "
           f"({len([i for i in seal if i in kept])} by their seal); {len(dropped)} from Season of Discovery left out"
           + (": " + "; ".join(f"{x[0]} {x[1]}" for x in sorted(dropped)) if dropped else ""))
+    print(f"{filled} levels filled from {LEVELS.name} that Wowhead's lists left out; {len(nolevel)} still not known; "
+          f"{len(fake)} placeholders left out" + (": " + "; ".join(f"{x[0]} {x[1]}" for x in fake) if fake else ""))
     if lost:
         print(f"{len(lost)} drops in a zone of wings whose wing isn't known (WING_NPC): "
               + "; ".join(f"{i} from {who} at {at or 'no name'}" for i, who, at in lost))

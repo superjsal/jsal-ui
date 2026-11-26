@@ -12,9 +12,24 @@ Facts.CAP = 60
 Facts.STACK = 6           -- pictures a column on the road, before a level's pieces take another column
 Facts.ICON = 22           -- a picture on the road, and the room between one and the next is 3
 
--- A vendor's name, from its place ("Creeg Bothunk · The Barrens").
+-- A vendor's name, from its place ("Creeg Bothunk · The Barrens"). Wowhead names no vendor for some
+-- pieces: said so, never a bare "A vendor".
+Facts.NO_VENDOR = "A vendor, where isn't known"
 local function VendorOf(place)
-    return (place or ""):match("^(.-) · ") or (place ~= "" and place) or "A vendor"
+    return (place or ""):match("^(.-) · ") or (place ~= "" and place) or Facts.NO_VENDOR
+end
+
+-- A piece's level as the card's lists show it: the level, "any" for one that needs none, "not known"
+-- for one no source gives a level for.
+function Facts.LevelText(p)
+    if p.unknown then return "not known" end
+    return p.req > 0 and tostring(p.req) or "any"
+end
+
+-- A vendor's line: the highest level its pieces need, of those whose level is known.
+function Facts.VendorLevel(v)
+    if v.level > 0 then return ("at %d"):format(v.level) end
+    return v.unknown and "level not known" or "any level"
 end
 
 local function ByLevel(a, b)
@@ -25,7 +40,8 @@ end
 -- The goal from a summary: { name, own, of, at, empty, chosen, open (slots with no piece chosen),
 -- pieces = { { id, e, req, quality, label, from, how } },
 -- dungeons = { { name, level, dungeon, pieces } }, quests, crafted, vendors = { { name, level, pieces } },
--- elsewhere, unknown }. A piece with no known level stands at 60.
+-- elsewhere, unknown }. A piece with no known level (GearData's `nolevel`, or one it doesn't have) is
+-- `unknown`: it stands at 60 on the road and is never one that can be had now.
 function Facts.Read(s)
     local Goal = ns.GearGoal
     local chosen = s.chosen or s.of or 0
@@ -37,8 +53,9 @@ function Facts.Read(s)
         local e = row.goal and row.goal.e
         if e and e.id then
             local from = Goal and Goal.From and Goal.From(e) or { kind = "unknown", runs = {} }
-            local p = { id = e.id, e = e, req = tonumber(e.req) or Facts.CAP, quality = tonumber(e.quality) or 1,
-                        label = row.label, equip = row.equip, from = from }
+            local req = not e.noLevel and tonumber(e.req) or nil
+            local p = { id = e.id, e = e, req = req or Facts.CAP, unknown = req == nil or nil,
+                        quality = tonumber(e.quality) or 1, label = row.label, equip = row.equip, from = from }
             out.pieces[#out.pieces + 1] = p
             local place = e.place or ""
             if from.kind == "run" then
@@ -66,7 +83,7 @@ function Facts.Read(s)
                     vendors[name] = v
                     out.vendors[#out.vendors + 1] = v
                 end
-                v.level = math.max(v.level, p.req)
+                if p.unknown then v.unknown = true else v.level = math.max(v.level, p.req) end
                 v.pieces[#v.pieces + 1] = p
             elseif (from.kind == "zone" and place ~= "") or from.kind == "pvp" then
                 p.how = from.text
@@ -122,20 +139,36 @@ function Facts.Sentence(g, level, link)
     return Facts.SentenceOf(g, pieces, level, link) .. rest
 end
 
--- The sentence for the pieces still to get.
+-- The sentence for the pieces still to get. One whose level isn't known is never counted as one that can be
+-- had now, nor as the first: the sentence says how many such there are, after the rest.
 function Facts.SentenceOf(g, pieces, level, link)
-    local now, later = {}, {}
+    local now, later, unknown = {}, {}, {}
     for _, p in ipairs(pieces) do
-        if p.req <= level then now[#now + 1] = p else later[#later + 1] = p end
+        if p.unknown then unknown[#unknown + 1] = p
+        elseif p.req <= level then now[#now + 1] = p else later[#later + 1] = p end
     end
+    local known = #now + #later
     -- Most of what's left: from the first quarter of it on, to the last.
     local function Most(list)
         if #list == 0 then return nil end
         local low, high = list[math.max(1, math.floor(#list / 4) + 1)].req, list[#list].req
         if #list == 1 then return ("It opens at %d."):format(high) end
-        if low == high then return ("%s open at %d."):format(#list == #pieces and "All" or "The rest", high) end
-        return ("%s open from %d to %d."):format(#list == #pieces and "Most" or "The rest", low, high)
+        if low == high then return ("%s open at %d."):format(#list == known and "All" or "The rest", high) end
+        return ("%s open from %d to %d."):format(#list == known and "Most" or "The rest", low, high)
     end
+    local function Unknown(words)
+        if #unknown == 0 then return words end
+        local tail
+        if known == 0 then
+            tail = #unknown == 1 and ("%s has no known level yet."):format(link(unknown[1].id, Named(unknown[1].id)))
+                or ("None of the %d has a known level yet."):format(#unknown)
+        else
+            tail = #unknown == 1 and ("%s has no known level."):format(link(unknown[1].id, Named(unknown[1].id)))
+                or ("%d have no known level."):format(#unknown)
+        end
+        return words and (words .. " " .. tail) or tail
+    end
+    if known == 0 then return Unknown(nil) end
     if #now == 0 then
         local first = later[1]
         local away = first.req - level
@@ -143,15 +176,15 @@ function Facts.SentenceOf(g, pieces, level, link)
         local rest = {}
         for i = 2, #later do rest[#rest + 1] = later[i] end
         local most = Most(#rest > 0 and later or {})
-        return most and (words .. " " .. most) or words
+        return Unknown(most and (words .. " " .. most) or words)
     end
     if #later == 0 then
-        return #now == 1 and ("%s can be had now."):format(link(now[1].id, Named(now[1].id)))
-            or ("All %d can be had now, starting with %s."):format(#now, link(now[1].id, Named(now[1].id)))
+        return Unknown(#now == 1 and ("%s can be had now."):format(link(now[1].id, Named(now[1].id)))
+            or ("All %d can be had now, starting with %s."):format(#now, link(now[1].id, Named(now[1].id))))
     end
     local lead = #now == 1 and ("%s can be had now."):format(link(now[1].id, Named(now[1].id)))
         or ("%d can be had now, %s first."):format(#now, link(now[1].id, Named(now[1].id)))
-    return lead .. " " .. Most(later)
+    return Unknown(lead .. " " .. Most(later))
 end
 
 -- Where each piece stands on the road from `level` to 60, in a strip `width` wide and `height` tall:

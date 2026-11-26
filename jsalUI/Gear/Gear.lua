@@ -704,13 +704,25 @@ function Gear.HasSkill(need)
     return false
 end
 
+-- The pieces whose level no source gives (GearData's `nolevel`), read once. Their line says 0,
+-- which isn't "any level": an item-level-60 piece Wowhead gives no level for is no level-1 piece.
+local noLevel
+function Gear.NoLevel(data, id)
+    if not noLevel or noLevel.data ~= data then
+        noLevel = { data = data, ids = {} }
+        for n in ((data and data.nolevel) or ""):gmatch("%d+") do noLevel.ids[tonumber(n)] = true end
+    end
+    return noLevel.ids[id] == true
+end
+
 -- One of GearData's items as the plan uses it. A drop with no one place
--- to get it is a world drop.
+-- to get it is a world drop. One whose level isn't known says so (`noLevel`).
 function Gear.Entry(data, id, req, ilvl, invType, q, kind, place)
     local e = { id = tonumber(id), req = tonumber(req), ilvl = tonumber(ilvl), slotType = invType,
                 quality = tonumber(q), kind = data.kinds[tonumber(kind)] or "",
                 place = data.places[tonumber(place)] or "" }
     if e.kind == "Drop" and e.place == "" then e.kind = "World drop" end
+    if e.req == 0 and Gear.NoLevel(data, e.id) then e.noLevel = true end
     return e
 end
 

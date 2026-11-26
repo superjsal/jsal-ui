@@ -13,7 +13,7 @@ local Style, Compat, Window = ns.Style, ns.Compat, ns.Window
 
 local WINDOW_W, WINDOW_H = 1240, 960
 local OPT_H = 48               -- an upgrade's line in the picked slot's card
-local GAIN_W = 118             -- room for what an upgrade adds ("+14 AP, +3 Sta")
+local GAIN_W = 156             -- room for what an upgrade adds ("+14 AP, +3 Sta")
 local LEVEL_W = 36             -- an upgrade's level column
 local FILTER_H = 34            -- the row of chips over the upgrades, and the room under it
 local EMPTY_ALPHA = 0.6         -- the game's picture of an empty place, dimmed to read as empty
@@ -198,7 +198,7 @@ local LINE_SOURCE_R = LINE_GAIN_R + LINE_GAIN_W + 8
 -- Where an item comes from, in two parts: how it's got (crafted, a quest, who drops it), and
 -- where or from whom. Profession gear says who can wear it, in red when you can't (yet). And
 -- the level it needs, as its own column's text: red while it's above yours, nothing for
--- profession gear, "any" for an item that needs none.
+-- profession gear, "any" for an item that needs none, "?" for one whose level no source gives.
 local function Where(o)
     local G = ns.Gear
     local source = G.Source(o)
@@ -216,7 +216,7 @@ local function Where(o)
     end
     local level = ""
     if not o.needs then
-        level = (o.req or 0) > 0 and ((o.soon and RED or "") .. o.req .. (o.soon and "|r" or "")) or "any"
+        level = o.noLevel and "?" or (o.req or 0) > 0 and ((o.soon and RED or "") .. o.req .. (o.soon and "|r" or "")) or "any"
     end
     return how, place, level
 end
@@ -716,6 +716,11 @@ Window.Page("gear", function(page)
     local rows = {}
     -- A paint was left out while the plan was made again (a star's): the list goes to the top with it.
     local starMoved
+    -- A star throws every place's plan away, and they're made again a few a frame (Fill). Till they're
+    -- all back (`starring`), each line, the count above and where to go show the place's last plan
+    -- (`readings`), not "Checking...": every line read "Checking..." for a frame or two, and the count
+    -- ran through other numbers as the plans came back. A place never read still says "Checking...".
+    local starring, readings = false, {}
     local POOL = math.ceil(VIEW_H / OPT_H) + 1
     -- An upgrade: its picture, its name with its tag beside it (best for you, wear it now), how
     -- it's got and where under it, the level it needs, what it adds, and a star.
@@ -739,6 +744,7 @@ Window.Page("gear", function(page)
         r.star.tex:SetPoint("CENTER")
         r.star.tex:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_1")
         r.star:SetScript("OnClick", Guard(function(self)
+            starring = true
             G.ToggleStar(self:GetParent().item)
             Paint()
         end))
@@ -752,9 +758,15 @@ Window.Page("gear", function(page)
         r.star:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         -- What it adds over what you wear, beside the star: how much better it is as a share of
         -- all you wear over the stats it adds; the stats alone where there's no share to say.
+        -- Both stop short of the level column (cut with an ellipsis when too long to fit), so a long line
+        -- never runs under the level.
         r.gain = Style.Text(r, 13, "green", nil, true)
         r.gain:SetJustifyH("RIGHT")
+        r.gain:SetWidth(GAIN_W - 6)
+        r.gain:SetWordWrap(false)
         r.adds = Style.Text(r, 11, "muted")
+        r.adds:SetWidth(GAIN_W - 6)
+        r.adds:SetWordWrap(false)
         r.adds:SetPoint("TOPRIGHT", r.gain, "BOTTOMRIGHT", 0, -3)
         r.adds:SetJustifyH("RIGHT")
         function r:Adds(share, stats)
@@ -939,6 +951,8 @@ Window.Page("gear", function(page)
             box:SetText("")
             box:ClearFocus()
             chosen = firstRow[slot.key]
+            -- Added and starred: painted again with the lines kept, in the same frame as the add's own paint.
+            starring = true
             Paint()
         end
     end
@@ -1067,12 +1081,15 @@ Window.Page("gear", function(page)
         -- The plans kept between paints (Gear.SlotPlan): a click, a chip or a look again with nothing
         -- changed works nothing out. One not made yet, or due to be made again for items that came,
         -- is worked out a few a frame after this paint (Fill), shown meanwhile as it stands.
-        local plans, todo = {}, false
+        local plans, showing, todo = {}, {}, false
         for _, row in ipairs(slotRows) do
             local due, plan = Due(row)
             todo = todo or due
             plans[row.key] = plan or G.Pending(row.slot, row.equip)
+            readings[row.key] = plan or readings[row.key]
+            showing[row.key] = starring and readings[row.key] or plans[row.key]
         end
+        starring = starring and todo
         if todo and not filling then
             filling = true
             Compat.After(0, ns.Safe(G, Fill))
@@ -1083,7 +1100,7 @@ Window.Page("gear", function(page)
             local worn = plan.worn and plan.worn.link and tonumber(plan.worn.link:match("item:(%d+)"))
             if worn then seen[worn] = true end
         end
-        local better, slots, checking = PaintNearLines(lines, slotRows, plans, chosen, P)
+        local better, slots, checking = PaintNearLines(lines, slotRows, showing, chosen, P)
         hero:Paint(better, slots, checking)
         local className = UnitClass("player") or ""
         hero.who:SetText(("%s %s, level %d"):format(trees[spec].name, className:lower(), level)
@@ -1110,7 +1127,7 @@ Window.Page("gear", function(page)
         if chosen then
             if stay then starMoved = true else PaintList(plans) end
         else
-            runs:Paint(NearRuns(slotRows, plans), ns.GearGoal.BEFORE, nil)
+            runs:Paint(NearRuns(slotRows, showing), ns.GearGoal.BEFORE, nil)
         end
     end
     page.Refresh = function() Paint() end
