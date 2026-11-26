@@ -48,27 +48,37 @@ function Sources.FactionName(id)
     return data and data.factions and data.factions[id] or nil
 end
 
--- What the easiest of your side's vendors of a recipe asks besides coin, in a few words: "needs Honored
--- with Cenarion Circle", or the standing alone where the faction isn't known. Nil when one of them sells it
--- for coin alone, when they all want another currency, and when your side has none (an Alliance vendor's
+-- What the easiest of your side's vendors of a recipe asks besides coin: the standing (4 Friendly to 7
+-- Exalted), the faction's ID (nil where the data has none) and that vendor. Nil when one of them sells it for
+-- coin alone, when they all want another currency, and when your side has none (an Alliance vendor's
 -- standing is nothing a Horde player can use).
-function Sources.Standing(spell, faction)
+function Sources.Asks(spell, faction)
     local data = Data()
     local entry = data and data.recipes[spell]
     if not (entry and entry.s) then return nil end
     local at = {}
     for i = 1, #entry.s, 3 do at[entry.s[i]] = i end
-    local least, with
+    local least, with, who
     for _, v in ipairs((Sources.Vendors(spell, faction))) do
         local i = at[v.id]
         local asks = i and entry.s[i + 1] or 0
         if asks == 0 then return nil end
-        if asks >= 4 and (not least or asks < least) then least, with = asks, entry.s[i + 2] end
+        if asks >= 4 and (not least or asks < least) then least, with, who = asks, entry.s[i + 2], v end
     end
-    local standing = least and STANDING[least]
-    if not standing then return nil end
-    local name = with and with > 0 and Sources.FactionName(with) or nil
-    return name and ("needs %s with %s"):format(standing, name) or ("needs " .. standing)
+    if not (least and STANDING[least]) then return nil end
+    return least, with and with > 0 and with or nil, who
+end
+
+-- A standing by the data's number for it: "Friendly" to "Exalted".
+function Sources.StandingWord(n) return STANDING[n] end
+
+-- The same in a few words: "needs Honored with Cenarion Circle", or the standing alone where the faction
+-- isn't known.
+function Sources.Standing(spell, faction)
+    local least, with = Sources.Asks(spell, faction)
+    if not least then return nil end
+    local name = with and Sources.FactionName(with) or nil
+    return name and ("needs %s with %s"):format(STANDING[least], name) or ("needs " .. STANDING[least])
 end
 
 -- The vendors that sell a recipe to your side, the ones that never run out
