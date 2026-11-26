@@ -528,7 +528,7 @@ function ns.EndgameNightPaint(card, p, room)
     y = y + 12
     local text
     if total > 0 then
-        text = ("About |cffece6d6%s|r in all"):format(Compat.Money(total)) .. (unpriced > 0 and (" · %d not priced"):format(unpriced) or "")
+        text = ("~|cffece6d6%s|r in all"):format(Compat.Money(total)) .. (unpriced > 0 and (" · %d not priced"):format(unpriced) or "")
     elseif unpriced > 0 then
         text = ("%d not priced yet"):format(unpriced)
     else

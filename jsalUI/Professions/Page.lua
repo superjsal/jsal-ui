@@ -688,10 +688,10 @@ Window.Page("professions", function(page)
         return y + 30 + (o.fork and FORK_ROW or 0) + tall
     end
 
-    -- Money in a receipt's line: "about" muted, then the sum.
+    -- Money in a receipt's line: the "~" muted, then the sum.
     local function Sum(c)
         local words = Road.About(c)
-        return ("|cff%s%s|r%s"):format(Style.hex.muted, words:sub(1, 6), words:sub(7))
+        return ("|cff%s%s|r%s"):format(Style.hex.muted, words:sub(1, 1), words:sub(2))
     end
     -- The receipt and what's at its left, `y` down the page, for the road shown: `r` is what the page kept of it
     -- (its sums and its prices' age, worked out once a change, never at a draw).
@@ -709,7 +709,7 @@ Window.Page("professions", function(page)
         local tone = net > 0 and "green" or (net < 0 and "red" or "text")
         receipt.endLabel:SetText(net < 0 and "Loss:" or "Profit:")
         receipt.endLabel:SetTextColor(Style.Color(tone))
-        receipt.ends:SetText(("|cff%s%s|r"):format(Style.hex.muted, "about ") .. ("|cff%s%s|r"):format(Style.hex[tone] or Style.hex.text, Road.About(net):sub(7)))
+        receipt.ends:SetText(("|cff%s%s|r"):format(Style.hex.muted, "~") .. ("|cff%s%s|r"):format(Style.hex[tone] or Style.hex.text, Road.About(net):sub(2)))
         receipt.crafts:SetText(crafts > 0 and ("about %d %s%s"):format(crafts, unit, crafts == 1 and "" or "s") or "")
         receipt.cut:SetText(r.auction and ("The auction house's %d%% cut is already taken off"):format(math.floor((ns.ItemPrices.CUT or 0) * 100 + 0.5)) or "")
         -- Under the road where there's room, the legend's line too; where there isn't, the legend gives way, and

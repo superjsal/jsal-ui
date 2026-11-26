@@ -1061,7 +1061,7 @@ function Paint()
         if sale and #road > 0 and not Professions.IsGathering(line) then
             local missing = next(sale.missing or {}) ~= nil or (sale.unseen or 0) > 0
             local words = Road.About(sale.spent)
-            panel.mats:SetText(("Mats to %d:  about |cff%s%s|r%s"):format(stuck or one.at or cap, Style.hex.text, words:sub(7),
+            panel.mats:SetText(("Mats to %d:  ~|cff%s%s|r%s"):format(stuck or one.at or cap, Style.hex.text, words:sub(2),
                 missing and ", and some not priced yet" or ""))
             Place(panel.mats, y + 6)
             y = y + 26
