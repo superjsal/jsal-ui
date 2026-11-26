@@ -433,10 +433,15 @@ Window.Page("journal", function(page)
     -- level, four numbers, your road (a stretch a zone, a dot a level, the
     -- highlights under it; at 60 it goes on as SINCE 60, a dot a night), your
     -- most used moves, and six small counts.
-    local M = { ICONS = "Interface\\Icons\\", HERO_H = 112, PANEL_Y = 146, GAP = 4, ROAD_Y = 150, ROW_Y = 192, ROW_H = 72, ROWS = 3,
+    local M = { ICONS = "Interface\\Icons\\", HERO_H = 112, PANEL_Y = 146, GAP = 4, HEAD_END = 84, LIGHT_H = 58, ROW_H = 72, STEM_UP = 24, STEM_DOWN = 28,
                 panels = {}, stops = {}, lights = {}, signs = {}, nums = {}, counts = {}, chips = {}, artCache = {},
                 CIRCLE = "Interface\\AddOns\\jsalUI\\Media\\Round\\circle" }
     M.PANEL_H = height - 52 - M.PANEL_Y - 170
+    -- The road runs along the middle of the room under a stretch's heading block.
+    M.ROAD_Y = math.floor((M.HEAD_END + M.PANEL_H) / 2)
+    -- Rows of highlights that fit above the road (under the heading block) and below it (above the foot).
+    M.ROWS_UP = math.max(1, math.floor((M.ROAD_Y - M.STEM_UP - M.HEAD_END + (M.ROW_H - M.LIGHT_H)) / M.ROW_H))
+    M.ROWS_DOWN = math.max(1, math.floor((M.PANEL_H - 4 - M.ROAD_Y - M.STEM_DOWN + (M.ROW_H - M.LIGHT_H)) / M.ROW_H))
     M.COUNT_ICON = { "Ability_Hunter_AspectOfTheMonkey", "Ability_Hunter_EagleEye", "INV_Misc_Rune_01", "INV_Misc_Coin_01",
                      "INV_Misc_Head_Dragon_01", "Ability_Warrior_Challange" }
     -- A zone's quiet colour where its map can't be drawn, picked by its map (or name) so it's the same each
@@ -655,12 +660,12 @@ Window.Page("journal", function(page)
         p.wash:SetAllPoints()
         p.name = Style.Text(p, 13, "text", nil, true)
         p.name:SetPoint("TOPLEFT", 14, -16)
-        p.time = Style.Text(p, 22, "text", nil, true)
-        p.time:SetPoint("TOPLEFT", 14, -38)
+        p.time = Style.Text(p, 18, "text", nil, true)
+        p.time:SetPoint("TOPLEFT", 14, -36)
         p.soFar = Style.Text(p, 12, "muted")
         p.soFar:SetPoint("BOTTOMLEFT", p.time, "BOTTOMRIGHT", 7, 2)
         p.sub = Style.Text(p, 12, "muted")
-        p.sub:SetPoint("TOPLEFT", 14, -70)
+        p.sub:SetPoint("TOPLEFT", 14, -62)
         for _, line in ipairs({ p.name, p.sub }) do
             line:SetWordWrap(false)
             line:SetJustifyH("LEFT")
@@ -1025,8 +1030,9 @@ Window.Page("journal", function(page)
             M.later.word:SetText(word .. "later")
         end
 
-        -- The highlights: placed in up to three rows under the road, the rest left out. A name too long
-        -- for its room gives up its last words, whole; its tooltip has it all.
+        -- The highlights: placed in rows above and below the road, one side then the other left to right so
+        -- they spread out, the rest left out. A name too long for its room gives up its last words, whole;
+        -- its tooltip has it all.
         for _, h in ipairs(candidates) do
             M.measureLabel:SetText(h.label or "")
             local nameW
@@ -1036,18 +1042,47 @@ Window.Page("journal", function(page)
         end
         -- (Nothing left to read in the measures.)
         M.measureLabel:SetText("")
-        local placed = Road.Place(candidates, v.left + 2, v.left + v.area - 2, M.ROWS)
+        table.sort(candidates, function(a, b)
+            if a.x ~= b.x then return a.x < b.x end
+            return (a.order or 0) < (b.order or 0)
+        end)
+        local below, above = {}, {}
+        for i, h in ipairs(candidates) do
+            local side = (i % 2 == 1) and below or above
+            side[#side + 1] = h
+        end
+        local placed = {}
+        for _, h in ipairs(Road.Place(below, v.left + 2, v.left + v.area - 2, M.ROWS_DOWN)) do
+            h.up = false
+            placed[#placed + 1] = h
+        end
+        for _, h in ipairs(Road.Place(above, v.left + 2, v.left + v.area - 2, M.ROWS_UP)) do
+            h.up = true
+            placed[#placed + 1] = h
+        end
+        local roadY = M.ROAD_Y
         for i, h in ipairs(placed) do
             local f = M.Light(i)
-            local top = M.ROW_Y + (h.row - 1) * M.ROW_H
+            -- Below the road: the picture first, its words under it. Above: the words first and the
+            -- picture last, beside the stem.
+            local top
+            if h.up then
+                top = roadY - M.STEM_UP - M.LIGHT_H - (h.row - 1) * M.ROW_H
+            else
+                top = roadY + M.STEM_DOWN + (h.row - 1) * M.ROW_H
+            end
             f:ClearAllPoints()
             f:SetPoint("TOPLEFT", M.layer, "TOPLEFT", h.left, -top)
-            f:SetSize(h.w, 58)
+            f:SetSize(h.w, M.LIGHT_H)
             f.stem:ClearAllPoints()
-            f.stem:SetPoint("TOP", M.layer, "TOPLEFT", h.x, y - 28)
-            f.stem:SetPoint("BOTTOM", M.layer, "TOPLEFT", h.x, -top)
+            f.stem:SetPoint("TOP", M.layer, "TOPLEFT", h.x, h.up and -(top + M.LIGHT_H) or y - M.STEM_DOWN)
+            f.stem:SetPoint("BOTTOM", M.layer, "TOPLEFT", h.x, h.up and -(roadY - M.STEM_UP) or -top)
             f.icon:ClearAllPoints()
-            f.icon:SetPoint("TOP", M.layer, "TOPLEFT", h.x, -top)
+            f.icon:SetPoint("TOP", M.layer, "TOPLEFT", h.x, -(h.up and (top + M.LIGHT_H - 24) or top))
+            f.label:ClearAllPoints()
+            f.name:ClearAllPoints()
+            f.label:SetPoint("TOP", f, "TOP", 0, h.up and -15 or -28)
+            f.name:SetPoint("TOP", f, "TOP", 0, h.up and 0 or -43)
             f.icon:SetTexture(h.icon or (M.ICONS .. "INV_Misc_QuestionMark"))
             f.label:SetWidth(h.w)
             f.name:SetWidth(h.w)
@@ -1069,7 +1104,7 @@ Window.Page("journal", function(page)
         M.hint:SetShown(empty)
         if empty then
             M.hint:ClearAllPoints()
-            M.hint:SetPoint("TOPLEFT", M.layer, "TOPLEFT", (aheadShown and headX + 40) or (v.left + 14), -(M.ROW_Y + 8))
+            M.hint:SetPoint("TOPLEFT", M.layer, "TOPLEFT", (aheadShown and headX + 40) or (v.left + 14), -(M.ROAD_Y + M.STEM_DOWN + 8))
             M.hint:SetText(M.at60 and "Each night in a dungeon or raid will stand here, a dot a night." or
                 "A first kill, a new blue, a dungeon boss:\neach will stand on the road, under the level it happened on.")
         end
