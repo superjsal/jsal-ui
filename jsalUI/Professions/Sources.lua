@@ -25,6 +25,61 @@ local function With(name, area)
     return zone and (name .. ", " .. zone) or name
 end
 
+-- The holidays' names as the game's calendar gives them, in the player's language, by the game's ID for each:
+-- read from the calendar's next twelve months the first time a name is asked for, and again a minute on while one
+-- is missing (the calendar fills in once the game has sent it). Its words are never compared: a holiday is known
+-- by its ID.
+local calendarNames, calendarRead, calendarOpened = {}, nil, false
+local function ReadCalendar()
+    local C = C_Calendar
+    if not (C and C.GetNumDayEvents and C.GetDayEvent) then return end
+    local now = GetTime and GetTime() or 0
+    if calendarRead and now - calendarRead < 60 then return end
+    calendarRead = now
+    if not calendarOpened and C.OpenCalendar then
+        calendarOpened = true
+        pcall(C.OpenCalendar)
+    end
+    for offset = 0, 12 do
+        for day = 1, 31 do
+            local ok, count = pcall(C.GetNumDayEvents, offset, day)
+            count = ok and Compat.Plain(count) or 0
+            for i = 1, type(count) == "number" and count or 0 do
+                local got, event = pcall(C.GetDayEvent, offset, day, i)
+                if got and type(event) == "table" and Compat.Plain(event.calendarType) == "HOLIDAY" then
+                    local id, title = Compat.Plain(event.eventID), Compat.Plain(event.title)
+                    if type(id) == "number" and type(title) == "string" and title ~= "" then calendarNames[id] = title end
+                end
+            end
+        end
+    end
+end
+
+-- A holiday's name by the game's ID for it: the calendar's, else the English one the data keeps.
+function Sources.EventName(id)
+    if not id then return nil end
+    if not calendarNames[id] then ReadCalendar() end
+    local data = Data()
+    return calendarNames[id] or (data and data.events and data.events[id]) or nil
+end
+
+-- The holiday a recipe is had during alone, by its name ("Winter Veil"), or nil.
+function Sources.Holiday(spell)
+    local data = Data()
+    local entry = data and data.recipes and data.recipes[spell]
+    return entry and entry.h and Sources.EventName(entry.h) or nil
+end
+
+-- The same for a piece of gear, by its item ID.
+function Sources.HolidayItem(item)
+    local data = Data()
+    local event = data and data.holiday and data.holiday[item]
+    return event and Sources.EventName(event) or nil
+end
+
+-- What a holiday's recipe or piece says first: "Only during Winter Veil".
+function Sources.During(name) return "Only during " .. name end
+
 -- A recipe's quest as a line, and whether your side can take it.
 local function Quest(entry, faction)
     if not entry.q then return nil, false end
@@ -133,7 +188,7 @@ end
 function Sources.Kind(spell, faction)
     local data = Data()
     local entry = data and data.recipes[spell]
-    if not entry then return "hard" end
+    if not entry or entry.h then return "hard" end
     local mine, others = Sources.Vendors(spell, faction)
     if entry.n == nil then
         for _, v in ipairs(mine) do
@@ -148,8 +203,16 @@ function Sources.Kind(spell, faction)
 end
 
 -- The one line under a recipe: the first thing you can act on. Nil when
--- the data has nothing more exact than the kind of source.
+-- the data has nothing more exact than the kind of source. A holiday's
+-- recipe says so first: "Only during Winter Veil · Sold by ...".
+local Where
 function Sources.Line(spell, faction)
+    local line, holiday = Where(spell, faction), Sources.Holiday(spell)
+    if not holiday then return line end
+    return line and (Sources.During(holiday) .. " · " .. line) or Sources.During(holiday)
+end
+
+function Where(spell, faction)
     local data = Data()
     local entry = data and data.recipes[spell]
     if not entry then return nil end
@@ -219,6 +282,8 @@ function Sources.Tooltip(tooltip, spell, faction)
         tooltip:AddLine(text, r or 0.85, g or 0.84, b or 0.81, true)
         added = true
     end
+    local holiday = entry.h and Sources.EventName(entry.h)
+    if holiday then Add(Sources.During(holiday), 1, 0.82, 0) end
     for i, v in ipairs(mine) do
         if i > 6 then Add(("and %d more %s"):format(#mine - 6, (#mine - 6 == 1 and "vendor" or "vendors")), 0.6, 0.59, 0.53); break end
         local line = "Sold by " .. With(v.name, v.area)
