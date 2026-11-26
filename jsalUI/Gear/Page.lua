@@ -863,7 +863,7 @@ Window.Page("gear", function(page)
         r.gain:SetTextColor(Style.Color(o.unmet and "secondary" or "green"))
         local how, place, needs = Where(o)
         -- What it asks, where where it's from would be: green with a check when you have it ("Honored
-        -- with Silverwing Sentinels"), red when you don't ("Needs PvP rank Master Sergeant").
+        -- with Silverwing Sentinels"), red when you don't ("PvP rank Master Sergeant").
         if o.need then place = o.needMet and (GREEN .. o.need .. "|r") or (RED .. o.need .. "|r") end
         r.must, r.ticked = o.need ~= nil, (o.need ~= nil and o.needMet) and true or false
         r.how:SetText(how)

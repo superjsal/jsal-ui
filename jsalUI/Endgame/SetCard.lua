@@ -268,6 +268,11 @@ function ns.EndgameSet(parent, width)
     -- The build for 60 that goes with your set; Open Build opens the Build Planner on it, or as it is when none
     -- does. Below 60, the levelling build you follow until then. The set's name is said once, over the pips; a
     -- set of your own says nothing of the WoWSims set it began as.
+    -- What the line under the build says at 60 when it isn't the build you follow: never left blank.
+    local function YouFollow(followed)
+        return followed and followed.name and ("You follow " .. followed.name) or "You follow no build yet"
+    end
+
     local function PaintBuild(at60, s)
         local Goal = ns.GearGoal
         local key = Goal.SetKey()
@@ -275,16 +280,16 @@ function ns.EndgameSet(parent, width)
         card.build = build
         local followed = ns.TalentTree and ns.TalentTree.Active and ns.TalentTree.Active()
         local levelling = followed and followed ~= build and followed.name
-        local untilThen = { levelling and ("Until 60: " .. levelling) or "Until then, your levelling build", "Until then, your levelling build" }
+        local untilThen = { levelling and ("Until 60: " .. levelling) or "Until 60: your levelling build", "Until 60: levelling build" }
         if not build then
             Fits(buildName, s.own and { "No WoWSims talents for your own set", "No talents for your own set" }
                 or { "No WoWSims talents for this set" }, inner)
-            if at60 then buildLine:SetText("") else Fits(buildLine, untilThen, inner) end
+            if at60 then buildLine:SetText(YouFollow(followed)) else Fits(buildLine, untilThen, inner) end
             return
         end
         buildName:SetText(s.own and "Talents for this set" or "WoWSims' talents for this set")
         if at60 then
-            if followed == build then buildLine:SetText("You follow it") else buildLine:SetText("") end
+            buildLine:SetText(followed == build and "You follow it" or YouFollow(followed))
         else
             Fits(buildLine, untilThen, inner)
         end

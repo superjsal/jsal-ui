@@ -690,7 +690,7 @@ local function SlotList(view, rowH, onPick, bare)
                         -- Or it asks a standing or a PvP rank you don't have yet: said in the game's words.
                         local need = row.estimate == "need" and row.base and Gear.NeedText and Gear.NeedText(row.base.id)
                         r.lines[#r.lines + 1] = only
-                            and ("WoWSims' piece here is %s only, so this one is picked by your stat weights."):format(only.name)
+                            and ("WoWSims' piece here can only be made by %s, so this one is picked by your stat weights."):format(only.name)
                             or need and ("WoWSims' piece here needs %s, which you don't have yet, so this one is picked by your stat weights."):format(need)
                             or "WoWSims' piece here is for the other faction, so this one is picked by your stat weights."
                     elseif row.share and row.share <= 0 and row.base and row.base.id == row.goal.id then
