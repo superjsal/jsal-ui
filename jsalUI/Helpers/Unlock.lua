@@ -569,7 +569,7 @@ local function Build()
     end))
     local done = Style.Button(panel, "Done", "primary", 96)
     done:SetPoint("BOTTOMRIGHT", -20, 16)
-    done:SetScript("OnClick", Guard(function() Unlock.Close() end))
+    done:SetScript("OnClick", Guard(function() Unlock.Done() end))
 end
 
 Paint = function()
@@ -603,7 +603,9 @@ end
 
 -- In a fight it opens once the fight is over: the game won't let some pieces be moved in
 -- combat. (Core keeps that promise; this file read without Core only has the line.)
-function Unlock.Open()
+-- back: the dashboard page it was opened from (Settings' button), which Done opens again.
+local backTo
+function Unlock.Open(back)
     if Compat.InCombat() then
         if ns.OpenAfterCombat then return ns.OpenAfterCombat("unlock", "Unlock Mode", Unlock.Open) end
         return ns.Print("Unlock Mode opens once combat ends.")
@@ -611,6 +613,7 @@ function Unlock.Open()
     if not next(pieces) then return ns.Print("There's nothing of jsal.ui's to move: switch on the quick buttons, the bag button, the food reminder or the range check in Settings.") end
     if not overlay then Build() end
     picked = nil
+    backTo = back
     Lay()
     overlay:Show()
     panel:Show()
@@ -618,7 +621,16 @@ function Unlock.Open()
 end
 
 function Unlock.Close()
+    backTo = nil
     if overlay then overlay:Hide() end
+end
+
+-- The player's Done: closes, and brings the dashboard back on the page that opened it. A fight's
+-- close (Close) doesn't: that isn't the player saying Done.
+function Unlock.Done()
+    local back = backTo
+    Unlock.Close()
+    if back and ns.Window and ns.Window.Open then ns.Window.Open(back) end
 end
 
 function Unlock.IsOpen()

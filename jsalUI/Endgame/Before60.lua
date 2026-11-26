@@ -63,12 +63,13 @@ function ns.EndgameBuild(parent, width)
             local ok, s = pcall(Goal.Summary)
             own = ok and s and s.own or false
         end
-        name:SetText(build and "Talents for this set" or (own and "None goes with a set of your own" or "None goes with this set"))
+        name:SetText(build and (own and "Talents for this set" or "WoWSims' talents for this set")
+            or (own and "No WoWSims talents for your own set" or "No WoWSims talents for this set"))
         local followed = ns.TalentTree and ns.TalentTree.Active and ns.TalentTree.Active()
         local unspent = Compat.UnspentTalentPoints and Compat.UnspentTalentPoints() or 0
         local spent = math.max(0, math.min(51, (level or 1) - 9 - (tonumber(unspent) or 0)))
         local who = followed and followed ~= build and followed.name
-        line:SetText(who and ("Until then you follow %s: %d of 51 points spent."):format(who, spent)
+        line:SetText(who and ("Until 60: %s, %d of 51 points spent."):format(who, spent)
             or ("%d of 51 points spent."):format(spent))
         local plain = line:GetText() or ""
         local h = 72 + math.max(1, math.ceil(#plain * 6.2 / (width - 2 * PAD))) * 16 + 16
@@ -140,7 +141,7 @@ function ns.EndgameNightLine(parent, width, changed)
         show:SetShown(list ~= nil)
         local room = width - 2 * PAD - Style.Wide(title, 80) - 16 - Style.Wide(show.text, 50) - 16
         if not list then
-            return Fit(("WoWSims gives no consumables for %s yet."):format(RN.SpecWords(spec)), room)
+            return Fit("WoWSims has no raid consumables for your spec yet.", room)
         end
         local n, total, priced = ns.EndgameNightOneNight()
         local cost = priced > 0 and (", about %s a night"):format(Compat.Money(ns.EndgameNightRounded(total))) or ""

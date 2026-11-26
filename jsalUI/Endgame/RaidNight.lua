@@ -184,7 +184,7 @@ end
 if ns.Shopping and ns.Shopping.stockLines then
     ns.Shopping.stockLines[RaidNight.STOCK] = {
         title = "Raid night", count = "%d consumables", icon = "Interface\\AddOns\\jsalUI\\Media\\Icons\\endgame",
-        note = "WoWSims' consumables for your spec, for the nights on the Endgame page. What a raid uses comes back on the list.",
+        note = "Raid consumables for your spec, from WoWSims. What a raid uses goes back on your shopping list.",
         dropped = function() if ns.Window and ns.Window.Refresh then ns.Window.Refresh() end end,
     }
 end

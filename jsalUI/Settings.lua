@@ -401,7 +401,7 @@ Window.Page("settings", function(page)
             move:SetPoint("RIGHT", again, "LEFT", -8, 0)
             move:SetScript("OnClick", Guard(function()
                 ns.Window.Toggle()
-                ns.Unlock.Open()
+                ns.Unlock.Open("settings")
             end))
         end
     end

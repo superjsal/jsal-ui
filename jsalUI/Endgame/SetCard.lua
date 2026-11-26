@@ -9,7 +9,6 @@ local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Window = ns.Style, ns.Compat, ns.Window
 
 local PAD, ICON, PIECES = 16, 24, 17
-local MUTED = "|cff9a9688"
 
 -- A game picture in a thin frame, its edge in the item's quality colour.
 local function Icon(parent, size)
@@ -206,7 +205,7 @@ function ns.EndgameSet(parent, width)
         else
             count:SetText(s.at)
             label:SetPoint("BOTTOMLEFT", count, "BOTTOMRIGHT", 8, 3)
-            label:SetText(("of %d slot%s at your pre-BiS"):format(s.of, s.of == 1 and "" or "s"))
+            label:SetText(("of %d pre-BiS piece%s worn"):format(s.of, s.of == 1 and "" or "s"))
         end
         local name = s.own and s.name or ("WoWSims' " .. (s.name or "") .. " set")
         setLine:SetText(name .. ", before raids" .. (not at60 and shownPiece > 0 and (" · %d pieces"):format(shownPiece) or ""))
@@ -239,13 +238,13 @@ function ns.EndgameSet(parent, width)
             Fits(runLine, { "Choose its pieces in the Gear plan" }, inner)
         elseif done then
             runName:SetText("Your set is done")
-            Fits(runLine, { "Raids open once there's raid loot" }, inner)
+            Fits(runLine, { "Raid gear shows once raid loot is known" }, inner)
         elseif run then
             runName:SetText(run.name)
             local n = #run.pieces
             local pieceWords = ("%d piece%s for you"):format(n, n == 1 and "" or "s")
             local level = LevelOf(run.name)
-            local extra = at60 and (run.any and (" · a piece in %d%% of runs"):format(math.max(1, math.floor(run.any * 100 + 0.5))) or "")
+            local extra = at60 and (run.any and (" · %d%% chance a run"):format(math.max(1, math.floor(run.any * 100 + 0.5))) or "")
                 or (level and (" · from level %d"):format(level) or "")
             Fits(runLine, { pieceWords .. extra, pieceWords }, inner)
         elseif piece then
@@ -254,7 +253,8 @@ function ns.EndgameSet(parent, width)
             Fits(runLine, { from.text or "", "" }, inner)
         elseif (s.unknown or 0) > 0 then
             runName:SetText("")
-            Fits(runLine, { ("%d piece%s with no known source yet"):format(s.unknown, s.unknown == 1 and "" or "s") }, inner)
+            Fits(runLine, { ("%d piece%s: where to get %s isn't known yet"):format(s.unknown, s.unknown == 1 and "" or "s",
+                s.unknown == 1 and "it" or "them") }, inner)
         elseif (s.chosen or s.of) < s.of then
             -- Every piece chosen is worn; a set of yours has places still empty.
             runName:SetText("")
@@ -266,27 +266,25 @@ function ns.EndgameSet(parent, width)
     end
 
     -- The build for 60 that goes with your set; Open Build opens the Build Planner on it, or as it is when none
-    -- does. Below 60, the levelling build you follow until then. The set's name is said once, over the pips.
+    -- does. Below 60, the levelling build you follow until then. The set's name is said once, over the pips; a
+    -- set of your own says nothing of the WoWSims set it began as.
     local function PaintBuild(at60, s)
         local Goal = ns.GearGoal
-        local key, setName = Goal.SetKey()
+        local key = Goal.SetKey()
         local build = key and BuildFor(key)
         card.build = build
         local followed = ns.TalentTree and ns.TalentTree.Active and ns.TalentTree.Active()
         local levelling = followed and followed ~= build and followed.name
-        local untilThen = { levelling and ("Until then you follow " .. levelling) or "Until then, your levelling build", "Until then, your levelling build" }
+        local untilThen = { levelling and ("Until 60: " .. levelling) or "Until then, your levelling build", "Until then, your levelling build" }
         if not build then
-            Fits(buildName, s.own and { "No build for 60 goes with a set of your own", "No build for 60 for a set of yours" }
-                or { "No build for 60 goes with this set" }, inner)
+            Fits(buildName, s.own and { "No WoWSims talents for your own set", "No talents for your own set" }
+                or { "No WoWSims talents for this set" }, inner)
             if at60 then buildLine:SetText("") else Fits(buildLine, untilThen, inner) end
             return
         end
-        buildName:SetText("Talents for this set")
+        buildName:SetText(s.own and "Talents for this set" or "WoWSims' talents for this set")
         if at60 then
-            local words = s.own and ("Simmed with WoWSims' %s set, which yours began as"):format(setName or "")
-                or "Simmed with your set"
-            Fits(buildLine, { words .. ((followed == build) and (MUTED .. " · you follow it|r") or ""), words,
-                              s.own and ("Simmed with WoWSims' %s set"):format(setName or "") or "Simmed with your set" }, inner)
+            if followed == build then buildLine:SetText("You follow it") else buildLine:SetText("") end
         else
             Fits(buildLine, untilThen, inner)
         end

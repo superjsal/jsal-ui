@@ -79,11 +79,30 @@ Wowhead names no vendor for some bought pieces (Battlegear of Heroism's: "This i
 with how many and whose side they are; GearData's `sold` has them, most vendors first, and `soldzones` their
 names (zones.json's, else the game's map of the area), for when the game gives none.
 
+A piece a raid gives by another road is raid gear, and its line says so: a quest's reward whose quest is a
+raid's (Wowhead files the quest under the raid: Naxxramas' and Ahn'Qiraj's token turn-ins, Zul'Gurub's Paragons of
+Power and Zandalar Tribe quests, Nefarian's and Hakkar's), or whose quest asks for a quest item only a raid's boss
+drops, or a raid trader's, is of kind Raid with its raid for its place ("Raid · Naxxramas"), not "Quest · Cryptstalker
+Tunic". So everything that reads a raid's pieces as the raid's (the near-level plan, which never names one best and
+leaves out a raid that isn't in the game; the Endgame goal's raids) reads these too, and the Dungeon guide's Trash
+card, which reads drops (kind 1) whose place is the dungeon alone, doesn't take them for the raid's trash. So is a
+craft of what only a raid drops (Icebane Bracers, of Naxxramas' Frozen Runes): its source still says the profession
+that makes it, and the plan reads it as its raid's. RAID_ITEMS and RAID_NAMES below are the few no list ties to their raid.
+
+A class's set piece can be listed with no class (Plagueheart's, 0) or with every class (Dreadnaught's, 1535) by
+both Wowhead and the game's ItemSparse, where the set's ring has the one class: a set piece takes its set's lock
+(set_locks below). A set none of whose pieces is locked (the dungeon sets, Shadowcraft) stays open to all.
+
+A PvP piece's rank comes from its tooltip on Wowhead (wowhead-requires.json) and, where that has none (the rare sets
+at the honor vendors: Lieutenant Commander's Chain Shoulders), from the game's ItemSparse (RequiredPVPRank), and for
+a newer ID the table lacks, from the table's pieces of its name or of its rank's title (sparse_ranks below).
+
 Run: python -I tools/build_gear.py [--places <file>] [--out <file>]
 """
 
 import csv
 import ast
+from collections import Counter
 import json
 import pathlib
 import re
@@ -264,17 +283,31 @@ SOURCE = {1: "Crafted", 2: "Drop", 3: "PvP", 4: "Quest", 5: "Vendor"}
 # ID (a quest's or a vendor's); what a craft takes that only drops in a raid; and the rest by
 # hand, as nothing in the lists says it (Onyxia's and Nefarian's heads, the Ahn'Qiraj signets,
 # the Zandalar Tribe's trader).
+# Zul'Gurub, Molten Core, Blackwing Lair, Onyxia's Lair, Ahn'Qiraj, Ruins of Ahn'Qiraj, Naxxramas.
 RAID_ZONES = {1977, 2717, 2677, 2159, 3428, 3429, 3456}
+MOLTEN_CORE, ZUL_GURUB, BLACKWING_LAIR, ONYXIAS_LAIR, AHN_QIRAJ = 2717, 1977, 2677, 2159, 3428
+RUINS_OF_AHN_QIRAJ, NAXXRAMAS = 3429, 3456
+# What only a raid drops, by item, with the raid: a craft that takes one is that raid's.
 RAID_REAGENTS = {
-    17010, 17011, 17012, 17203,                    # Fiery Core, Lava Core, Core Leather, Sulfuron Ingot
-    19767, 19768, 19726, 19774, 19943,             # Primal Bat and Tiger Leather, Bloodvine, Souldarite, Massive Mojo
-    19698, 19699, 19700, 19701, 19702, 19703, 19704, 19705, 19706,   # Zul'Gurub's coins
-    18562, 17771, 15410,                           # Elementium Ore and Bar, Scale of Onyxia
-    22202, 22203, 22682, 22373, 22374, 22375, 22376,   # Obsidian Shards, Frozen Rune, Wartorn Scraps
+    **dict.fromkeys((17010, 17011, 17012, 17203), MOLTEN_CORE),   # Fiery Core, Lava Core, Core Leather, Sulfuron Ingot
+    # Primal Bat and Tiger Leather, Bloodvine, Souldarite, Massive Mojo, and Zul'Gurub's coins.
+    **dict.fromkeys((19767, 19768, 19726, 19774, 19943,
+                     19698, 19699, 19700, 19701, 19702, 19703, 19704, 19705, 19706), ZUL_GURUB),
+    **dict.fromkeys((18562, 17771), BLACKWING_LAIR),             # Elementium Ore and Bar
+    15410: ONYXIAS_LAIR,                                         # Scale of Onyxia
+    **dict.fromkeys((22202, 22203), RUINS_OF_AHN_QIRAJ),         # Obsidian Shards, in both of Ahn'Qiraj's raids
+    **dict.fromkeys((22682, 22373, 22374, 22375, 22376), NAXXRAMAS),   # Frozen Rune, Wartorn Scraps
 }
-RAID_ITEMS = {18404, 18403, 18406, 19383, 19384, 19366}
-RAID_NAMES = {"Signet Ring of the Bronze Dragonflight"}
-RAID_VENDORS = {"Rin'wosho the Trader"}
+# By hand, each with its raid, as no list ties them to it: the rewards for Onyxia's head and for Nefarian's
+# (Wowhead's list has them as quest rewards with no quest); the Brood of Nozdormu's rings, whose quests and vendor
+# are in Tanaris but whose standing comes only from Ahn'Qiraj; and the Zandalar Tribe's trader, on Yojamba Isle,
+# whose standing comes from Zul'Gurub.
+# The raids in the order they opened.
+RAID_ORDER = [MOLTEN_CORE, ONYXIAS_LAIR, BLACKWING_LAIR, ZUL_GURUB, RUINS_OF_AHN_QIRAJ, AHN_QIRAJ, NAXXRAMAS]
+RAID_ITEMS = {18404: ONYXIAS_LAIR, 18403: ONYXIAS_LAIR, 18406: ONYXIAS_LAIR,
+              19383: BLACKWING_LAIR, 19384: BLACKWING_LAIR, 19366: BLACKWING_LAIR}
+RAID_NAMES = {"Signet Ring of the Bronze Dragonflight": AHN_QIRAJ}
+RAID_VENDORS = {"Rin'wosho the Trader": ZUL_GURUB}
 
 
 # WoWSims Forever's pre-raid sets, from its batch sims (data/gear/wowsims-forever/sets, its COMMIT beside them;
@@ -351,6 +384,95 @@ def prebis_lines(items):
     return out
 
 
+SPARSE = ROOT / "data" / "professions" / "ItemSparse.csv"
+_sparse = None
+
+
+def sparse():
+    """The game's ItemSparse, by item ID: (name, inventory type, classes, PvP rank), each as the table has it."""
+    global _sparse
+    if _sparse is None:
+        _sparse = {}
+        if SPARSE.exists():
+            with open(SPARSE, newline="", encoding="utf-8") as f:
+                for r in csv.DictReader(f):
+                    _sparse[int(r["ID"])] = (r["Display_lang"], int(r["InventoryType"]), int(r["AllowableClass"]),
+                                             int(r["RequiredPVPRank"]))
+    return _sparse
+
+
+# Every class of the game's as a mask of reqclass bits (warrior, paladin, hunter, rogue, priest, shaman, mage,
+# warlock, druid: 2 to the power of the class's number less one). A mask with all of them locks no class.
+EVERY_CLASS = 1 + 2 + 4 + 8 + 16 + 64 + 128 + 256 + 1024
+
+
+def locked(mask):
+    """Whether a reqclass mask keeps some class out."""
+    return bool(mask) and mask & EVERY_CLASS != EVERY_CLASS
+
+
+def set_locks(items):
+    """By item ID, the classes a set piece takes from its item set (data/gear/ItemSet.csv), where Wowhead's lists
+    and the game's ItemSparse both lock it to no class but other pieces of the set are locked, all to the same
+    classes: Plagueheart's pieces are 0 on both but its ring is the warlock's. A set with no locked piece, or
+    pieces locked to different classes, is left as it is."""
+    path = SRC / "ItemSet.csv"
+    if not path.exists():
+        return {}
+    listed = {x[0]: x[9] for x in items}
+    table = sparse()
+    def lock(i):
+        for mask in (listed.get(i, 0), table.get(i, ("", 0, 0, 0))[2]):
+            if locked(mask):
+                return mask
+        return 0
+    out = {}
+    with open(path, newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            ids = [int(v) for k, v in r.items() if k.startswith("ItemID_") and v and int(v)]
+            masks = {lock(i) for i in ids} - {0}
+            if len(masks) != 1:
+                continue
+            mask = masks.pop()
+            for i in ids:
+                if i in listed and not lock(i):
+                    out[i] = mask
+    return out
+
+
+# The game's RequiredPVPRank counts the four dishonoured ranks below Private too: the table's Private piece is 5 and
+# every Grand Marshal's piece 18, where a tooltip says "Rank 1" and "Rank 14".
+SPARSE_RANK_BELOW = 4
+
+
+def sparse_ranks(items, known):
+    """By item ID, the PvP rank of each piece sold by a vendor or for PvP that `known` (its tooltip's) lacks, from
+    the game's ItemSparse: its own row's, else, for a newer ID the table doesn't have, the rank of the table's
+    pieces of the same name and slot, where they all agree (227068 is 23307's Lieutenant Commander's Chain
+    Shoulders), else of the table's pieces whose name begins with the same rank's title, where they all agree
+    (every "Knight-Captain's" piece there is rank 8, so Forever's new Knight-Captain's Chain Armor is too)."""
+    table = sparse()
+    by_name, by_title = {}, {}
+    for i, (name, inv, _c, r) in table.items():
+        if r > SPARSE_RANK_BELOW:
+            by_name.setdefault((name, inv), set()).add(r - SPARSE_RANK_BELOW)
+            if "'s " in name:
+                by_title.setdefault(name.split("'s ")[0], set()).add(r - SPARSE_RANK_BELOW)
+    out = {}
+    for x in items:
+        if x[0] in known or not {3, 5} & set(x[10] or []):
+            continue
+        row = table.get(x[0])
+        if row:
+            if row[3] > SPARSE_RANK_BELOW:
+                out[x[0]] = row[3] - SPARSE_RANK_BELOW
+            continue
+        ranks = by_name.get((x[1], x[5])) or (by_title.get(x[1].split("'s ")[0]) if "'s " in x[1] else None) or set()
+        if len(ranks) == 1:
+            out[x[0]] = next(iter(ranks))
+    return out
+
+
 def craft_reagents():
     """By a craft's spell ID: the items it takes."""
     out = {}
@@ -360,24 +482,73 @@ def craft_reagents():
     return out
 
 
-def raid_only(item, reagents):
-    """Whether a piece got by another road than a boss's drop needs a raid first."""
+def quest_needs():
+    """What each quest asks for, by quest ID: the items of its objectives, from pfQuest's quests and EG Link's
+    (data/quests)."""
+    out = {}
+    path = ROOT / "data" / "quests" / "pfquest.json"
+    if path.exists():
+        for q, entry in json.loads(path.read_text(encoding="utf-8"))["quests"].items():
+            out.setdefault(int(q), set()).update(int(i) for i in entry.get("items") or {})
+    path = ROOT / "data" / "quests" / "eglink.json"
+    if path.exists():
+        for q, entry in json.loads(path.read_text(encoding="utf-8"))["quests"].items():
+            out.setdefault(int(q), set()).update(entry.get("items") or [])
+            out[int(q)].update(o[1] for o in entry.get("obj") or [] if o[0] == "i")
+    return out
+
+
+def raid_quest_items():
+    """The quest items only a raid's boss drops, by item ID, with the raid's Wowhead zone ID: Wowhead's
+    "Dropped by" of each quest item a dungeon's or raid's quest asks for (data/dungeons/quest-items.json), such as
+    Hakkar's heart and Nefarian's head."""
+    path = ROOT / "data" / "dungeons" / "quest-items.json"
+    if not path.exists():
+        return {}
+    read = json.loads(path.read_text(encoding="utf-8"))["items"]
+    return {int(i): v[1] for i, v in read.items() if v and v[1] in RAID_ZONES}
+
+
+def raid_of(item, needs, raid_drops, reagents):
+    """The raid (its Wowhead zone ID) a piece got by another road than a boss's drop comes from, else None: by
+    hand (RAID_ITEMS, RAID_NAMES); a quest Wowhead files under a raid, or one that asks for a quest item only a raid's
+    boss drops (`needs`, quest_needs; `raid_drops`, raid_quest_items); a craft of what only a raid drops
+    (`reagents`, craft_reagents; RAID_REAGENTS: Icebane Bracers take Naxxramas' Frozen Runes); a vendor in a raid,
+    or a raid's trader (RAID_VENDORS)."""
     item_id, name = item[0], item[1]
-    if item_id in RAID_ITEMS or name in RAID_NAMES:
-        return True
+    if item_id in RAID_ITEMS:
+        return RAID_ITEMS[item_id]
+    if name in RAID_NAMES:
+        return RAID_NAMES[name]
     sources = item[10] or []
+    kind = SOURCE.get(sources[0], "") if sources else ""
     for more in item[11] or []:
         if not more:
             continue
         mname, mtype, mid, zone, cat = more
-        kind = SOURCE.get(sources[0], "") if sources else ""
-        if kind == "Quest" and (cat in RAID_ZONES or zone in RAID_ZONES):
-            return True
-        if kind == "Vendor" and (zone in RAID_ZONES or mname in RAID_VENDORS):
-            return True
-        if kind == "Crafted" and mtype == 6 and reagents.get(mid, set()) & RAID_REAGENTS:
-            return True
-    return False
+        if kind == "Quest" or mtype == 5:
+            for z in (cat, zone):
+                if z in RAID_ZONES:
+                    return z
+            for need in sorted(needs.get(mid, ())) if mtype == 5 and mid else ():
+                if need in raid_drops:
+                    return raid_drops[need]
+        if mtype == 6:
+            # Of several raids' reagents, the last of them to open (Naxxramas' last).
+            found = [RAID_REAGENTS[r] for r in reagents.get(mid, ()) if r in RAID_REAGENTS]
+            if found:
+                return max(found, key=RAID_ORDER.index)
+        if kind == "Vendor":
+            if zone in RAID_ZONES:
+                return zone
+            if mname in RAID_VENDORS:
+                return RAID_VENDORS[mname]
+    return None
+
+
+def raid_only(item, reagents, needs=None, raid_drops=None):
+    """Whether a piece got by another road than a boss's drop needs a raid first (raid_of)."""
+    return raid_of(item, needs or {}, raid_drops or {}, reagents) is not None
 
 
 def lua_string(text):
@@ -861,6 +1032,7 @@ def requirements(items):
         if x[2] == 4 and vendors & RANK_VENDORS and x[5] in seal_of and x[0] not in rank:
             seal[x[0]] = seal_of[x[5]]
             rank[x[0]] = read[seal_of[x[5]]]["r"]
+    rank.update(sparse_ranks(items, rank))
     return rank, seal, standing, seasonal
 
 
@@ -1009,8 +1181,11 @@ def main():
     placed, to_boss, more = 0, 0, {}
     places, place_index = [], {}
     by_slot, quests = {}, {}
-    kinds = {"": 0, "Drop": 1, "Quest": 2, "Vendor": 3, "Crafted": 4, "PvP": 5}
+    kinds = {"": 0, "Drop": 1, "Quest": 2, "Vendor": 3, "Crafted": 4, "PvP": 5, "Raid": 6}
     reagents, raid = craft_reagents(), []
+    needs, raid_drops = quest_needs(), raid_quest_items()
+    moved = {}
+    class_of = set_locks(data["items"])
     pct, unique = {}, []
     block, lost = {}, []
     if SHIELDS.exists():
@@ -1030,6 +1205,7 @@ def main():
     for item in sorted(data["items"], key=lambda i: i[0]):
         item_id, _name, quality, req, ilvl, slot, cls, sub, side, reqclass = item[:10]
         gone = item_id in seasonal
+        reqclass = class_of.get(item_id, reqclass)
         side = side or quartermaster_side(item)
         short = percents(item[12] if len(item) > 12 else None)
         if short and not gone:
@@ -1037,6 +1213,12 @@ def main():
         if len(item) > 13 and item[13] and not gone:
             unique.append(item_id)
         kind, place = where(item, zones, None if gone else lost)
+        # A raid's piece by another road reads as its raid's (see the top).
+        its_raid = raid_of(item, needs, raid_drops, reagents) if kind != "Drop" else None
+        if its_raid is not None:
+            if not gone:
+                moved.setdefault(place_name(its_raid, zones)[0], []).append((item_id, kind))
+            kind, place = "Raid", place_name(its_raid, zones)[0]
         req, known = level_of(item, levels, named)
         if not gone and not item[3] and req:
             filled += 1
@@ -1055,7 +1237,7 @@ def main():
             if others:
                 more[item_id] = others
         quest = only_quest(item)
-        if kind != "Drop" and raid_only(item, reagents) and not gone:
+        if its_raid is not None and not gone:
             raid.append(item_id)
         if quest and not gone:
             quests[item_id] = quest
@@ -1102,8 +1284,9 @@ def main():
         "local _, ns = ...",
         "",
         "ns.GearData = {",
-        "    -- Where each item comes from: 0 not known, 1 drop, 2 quest, 3 vendor, 4 crafted, 5 PvP.",
-        "    kinds = { [0] = \"\", \"Drop\", \"Quest\", \"Vendor\", \"Crafted\", \"PvP\" },",
+        "    -- Where each item comes from: 0 not known, 1 drop, 2 quest, 3 vendor, 4 crafted, 5 PvP, 6 a raid's by",
+        "    -- another road (a token's or a raid quest's reward, a raid trader's), its place the raid.",
+        "    kinds = { [0] = \"\", \"Drop\", \"Quest\", \"Vendor\", \"Crafted\", \"PvP\", \"Raid\" },",
         "    -- The places named in sources (a mob and its zone, a quest, a vendor), by number.",
         "    places = { " + ", ".join(lua_string(p) for p in places) + " },",
         "    -- By the game's slot (inventory type): one line of items, each \"item ID, required level,",
@@ -1175,6 +1358,14 @@ def main():
     print(f"{filled} levels filled from {LEVELS.name} that Wowhead's lists left out ({by_name} by the class box that names"
           f" the piece); {len(nolevel)} still not known; {len(sold_here)} bought pieces with their vendors' zones from {SOLD.name}; "
           f"{len(fake)} placeholders left out" + (": " + "; ".join(f"{x[0]} {x[1]}" for x in fake) if fake else ""))
+    print(f"{sum(len(v) for v in moved.values())} pieces a raid gives by another road read as its raid's: "
+          + "; ".join(f"{name} {len(v)} ({', '.join(f'{n} {k}' for k, n in sorted(Counter(k for _, k in v).items()))})"
+                      for name, v in sorted(moved.items())))
+    print(f"{len(class_of)} set pieces locked to their set's classes")
+    unranked = sorted(x[0] for x in data["items"] if x[0] not in rank and x[4] > 60
+                      and {m[0] for m in x[11] or [] if m and m[1] == 1} & RANK_VENDORS)
+    if unranked:
+        print(f"{len(unranked)} honor vendors' pieces above item level 60 with no PvP rank: " + ", ".join(map(str, unranked)))
     if lost:
         print(f"{len(lost)} drops in a zone of wings whose wing isn't known (WING_NPC): "
               + "; ".join(f"{i} from {who} at {at or 'no name'}" for i, who, at in lost))
