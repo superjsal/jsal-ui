@@ -90,6 +90,29 @@ local Road = {
 }
 ns.JournalRoad = Road
 
+-- A zone's picture behind its stretch (Media\Zones, teebling's wallpapers, made dim and muted by
+-- tools\build_zone_art.py), by the zone's map ID, so every client language gets the same one. The six starting
+-- zones have none of their own and show their race's capital. A zone not here keeps its map.
+Road.ART = "Interface\\AddOns\\jsalUI\\Media\\Zones\\"
+Road.PICTURES = {
+    [1416] = "AlteracMountains", [1417] = "ArathiHighlands", [1418] = "Badlands", [1419] = "BlastedLands",
+    [1421] = "SilverpineForest", [1422] = "WesternPlaguelands", [1423] = "EasternPlaguelands", [1424] = "HillsbradFoothills",
+    [1425] = "TheHinterlands", [1427] = "SearingGorge", [1428] = "BurningSteppes", [1431] = "Duskwood", [1432] = "LochModan",
+    [1433] = "RedridgeMountains", [1434] = "StranglethornVale", [1435] = "SwampOfSorrows", [1436] = "Westfall", [1437] = "Wetlands",
+    [1413] = "TheBarrens", [1439] = "Darkshore", [1440] = "Ashenvale", [1441] = "ThousandNeedles", [1442] = "StonetalonMountains",
+    [1443] = "Desolace", [1444] = "Feralas", [1445] = "DustwallowMarsh", [1446] = "Tanaris", [1447] = "Azshara", [1448] = "Felwood",
+    [1449] = "UnGoroCrater", [1451] = "Silithus", [1452] = "Winterspring",
+    -- Elwynn Forest, Dun Morogh, Teldrassil, Durotar, Mulgore, Tirisfal Glades.
+    [1429] = "Stormwind", [1426] = "Ironforge", [1438] = "Darnassus", [1411] = "Orgrimmar", [1412] = "ThunderBluff", [1420] = "Undercity",
+}
+Road.CREDIT = "Zone pictures by teebling, barrens.chat"
+
+-- The file of a zone's picture, by its map ID, or nil for a zone with none.
+function Road.Picture(id)
+    local name = id and Road.PICTURES[id]
+    return name and (Road.ART .. name .. ".jpg") or nil
+end
+
 -- A zone's map ID, by the name the game gave it: kept as it was played, else found among the game's own
 -- maps by their names in the player's language. Looked up once a session.
 local mapIndex
@@ -460,6 +483,8 @@ Window.Page("journal", function(page)
     M.WASH = { { 0.42, 0.58, 0.38 }, { 0.60, 0.50, 0.34 }, { 0.40, 0.50, 0.64 }, { 0.64, 0.58, 0.40 }, { 0.62, 0.40, 0.34 },
                { 0.38, 0.58, 0.58 }, { 0.52, 0.44, 0.62 } }
     M.DUNGEON = { 0.66, 0.30, 0.26 }
+    -- The dark band behind a pictured stretch's heading block (which ends 76 down): solid, then fading out.
+    M.BAND_H, M.FADE_H, M.BAND_A = 78, 40, 0.55
 
     -- A picture cut to a circle, where the game can.
     function M.Mask(frame, picture)
@@ -572,6 +597,18 @@ Window.Page("journal", function(page)
     M.redKey:SetSize(4, 4)
     M.redKey:SetColorTexture(Style.Color("red"))
     M.redKey:SetPoint("RIGHT", M.dotText, "LEFT", -5, 0)
+    -- Whose the zone pictures are, on the heading's line while one is in view, where it fits beside the legend.
+    M.credit = Style.Text(summary, 11, "muted")
+    M.credit:SetPoint("RIGHT", M.redKey, "LEFT", -18, 0)
+    M.credit:SetJustifyH("RIGHT")
+    M.credit:SetWordWrap(false)
+    M.credit:SetText(Road.CREDIT)
+    M.credit:Hide()
+    function M.ShowCredit(on)
+        local room = width - 18 - Style.Wide(M.dotText, 70) - 9 - 24
+            - Style.Wide(M.roadHead, #(M.roadHead:GetText() or "") * 7) - 14 - Style.Wide(M.legend, #(M.legend:GetText() or "") * 6)
+        M.credit:SetShown(on and Style.Wide(M.credit, #Road.CREDIT * 6) <= room)
+    end
 
     -- The road itself: the stretches behind, and over them the road, its dots, you, and the highlights.
     -- The wheel moves along it a stretch at a time.
@@ -697,6 +734,29 @@ Window.Page("journal", function(page)
         p.art = CreateFrame("Frame", nil, p)
         p.art:SetAllPoints()
         p.tiles = {}
+        -- A picture is the stretch's own (under its words, not over them like the map's frame), cut to its size.
+        p.pic = p:CreateTexture(nil, "BACKGROUND", nil, 1)
+        p.pic:SetAllPoints()
+        p.pic:Hide()
+        -- Over a picture, the panel's colour behind the zone's name, time and levels, fading out under them.
+        p.band = p:CreateTexture(nil, "BORDER")
+        p.band:SetPoint("TOPLEFT")
+        p.band:SetPoint("TOPRIGHT")
+        p.band:SetHeight(M.BAND_H)
+        p.fade = p:CreateTexture(nil, "BORDER")
+        p.fade:SetPoint("TOPLEFT", p.band, "BOTTOMLEFT")
+        p.fade:SetPoint("TOPRIGHT", p.band, "BOTTOMRIGHT")
+        p.fade:SetHeight(M.FADE_H)
+        local r, g, b = Style.Color("well")
+        p.band:SetColorTexture(r, g, b, M.BAND_A)
+        if p.fade.SetGradient and CreateColor then
+            p.fade:SetColorTexture(1, 1, 1, 1)
+            p.fade:SetGradient("VERTICAL", CreateColor(r, g, b, 0), CreateColor(r, g, b, M.BAND_A))
+        else
+            p.fade:SetColorTexture(r, g, b, M.BAND_A / 2)
+        end
+        p.band:Hide()
+        p.fade:Hide()
         p.wash = p.art:CreateTexture(nil, "ARTWORK")
         p.wash:SetAllPoints()
         p.name = Style.Text(p, 13, "text", nil, true)
@@ -736,12 +796,32 @@ Window.Page("journal", function(page)
         return c or nil
     end
 
-    -- A stretch's backdrop, one place to change how a zone looks: its zone's map, desaturated, darkened and
+    -- A stretch's backdrop, one place to change how a zone looks. A zone with a picture (`pictured` asks for
+    -- one) shows it, cut from its middle to cover the stretch; the file is already dim and muted, so it is
+    -- drawn as it is, with the dark band behind the words. Else its zone's map, desaturated, darkened and
     -- see-through over the stretch's fill so every word over it reads, under a faint wash of the zone's
     -- colour; where the game gives no map (or the zone isn't known), the wash alone, a little stronger;
     -- for levels whose zone isn't known, nothing.
-    function M.ZoneArt(p, id, tint)
-        local art = tint and M.MapTiles(id)
+    function M.ZoneArt(p, id, tint, pictured)
+        local file = tint and pictured and Road.Picture(id)
+        if file then
+            -- The file is 2 wide to 1 tall: a narrower stretch shows its middle, a wider one a band across it.
+            local aspect = p:GetWidth() / M.PANEL_H
+            p.pic:SetTexture(file)
+            if aspect <= 2 then
+                p.pic:SetTexCoord(0.5 - aspect / 4, 0.5 + aspect / 4, 0, 1)
+            else
+                p.pic:SetTexCoord(0, 1, 0.5 - 1 / aspect, 0.5 + 1 / aspect)
+            end
+            p.pic:Show()
+        elseif p.pic:IsShown() then
+            p.pic:Hide()
+            p.pic:SetTexture(nil)
+        end
+        p.band:SetShown(file and true or false)
+        p.fade:SetShown(file and true or false)
+        p.pictured = file or nil
+        local art = tint and not file and M.MapTiles(id)
         local used = 0
         if art then
             local pw, ph = p:GetWidth(), M.PANEL_H
@@ -767,8 +847,8 @@ Window.Page("journal", function(page)
             end
         end
         for k = used + 1, #p.tiles do p.tiles[k]:Hide() end
-        p.wash:SetShown(tint ~= nil)
-        if tint then p.wash:SetColorTexture(tint[1], tint[2], tint[3], art and 0.06 or 0.09) end
+        p.wash:SetShown(tint ~= nil and not file)
+        if tint and not file then p.wash:SetColorTexture(tint[1], tint[2], tint[3], art and 0.06 or 0.09) end
     end
 
     function M.Tint(zone, id)
@@ -913,7 +993,7 @@ Window.Page("journal", function(page)
         local key = "levels:" .. (zone or "") .. ":" .. p:GetWidth()
         if p.artKey ~= key then
             local id = zone and Road.MapOf(zone, M.book) or nil
-            M.ZoneArt(p, id, zone and M.Tint(zone, id) or nil)
+            M.ZoneArt(p, id, zone and M.Tint(zone, id) or nil, true)
             p.artKey = key
         end
     end
@@ -1003,7 +1083,14 @@ Window.Page("journal", function(page)
             if nights and u.newest and mine then headX = math.floor(start + spacing * (#u.stops + 0.5) + 0.5) end
             x = x + w
         end
-        for i = panelCount + 1, #M.panels do M.panels[i]:Hide() end
+        local pictured = false
+        for i = 1, panelCount do if M.panels[i].pictured then pictured = true end end
+        for i = panelCount + 1, #M.panels do
+            local p = M.panels[i]
+            p:Hide()
+            if p.pictured then M.ZoneArt(p, nil, nil); p.artKey = nil end
+        end
+        M.ShowCredit(pictured)
         for i = stopCount + 1, #M.stops do M.stops[i]:Hide() end
 
         -- The gold: from the first stop in view (or the road's start, with more behind) to you, or across
