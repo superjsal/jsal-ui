@@ -86,8 +86,7 @@ drops, or a raid trader's, is of kind Raid with its raid for its place ("Raid ·
 Tunic". So everything that reads a raid's pieces as the raid's (the near-level plan, which never names one best and
 leaves out a raid that isn't in the game; the Endgame goal's raids) reads these too, and the Dungeon guide's Trash
 card, which reads drops (kind 1) whose place is the dungeon alone, doesn't take them for the raid's trash. A craft
-of what only drops in a raid stays a craft; it's in GearData's `raid` all the same. RAID_ITEMS, RAID_QUESTS and RAID_NAMES below are the few no list ties to
-their raid.
+of what only drops in a raid stays a craft; it's in GearData's `raid` all the same. RAID_ITEMS and RAID_NAMES below are the few no list ties to their raid.
 
 A class's set piece can be listed with no class (Plagueheart's, 0) or with every class (Dreadnaught's, 1535) by
 both Wowhead and the game's ItemSparse, where the set's ring has the one class: a set piece takes its set's lock
@@ -285,7 +284,7 @@ SOURCE = {1: "Crafted", 2: "Drop", 3: "PvP", 4: "Quest", 5: "Vendor"}
 # the Zandalar Tribe's trader).
 # Zul'Gurub, Molten Core, Blackwing Lair, Onyxia's Lair, Ahn'Qiraj, Ruins of Ahn'Qiraj, Naxxramas.
 RAID_ZONES = {1977, 2717, 2677, 2159, 3428, 3429, 3456}
-ZUL_GURUB, BLACKWING_LAIR, ONYXIAS_LAIR, AHN_QIRAJ, RUINS_OF_AHN_QIRAJ = 1977, 2677, 2159, 3428, 3429
+ZUL_GURUB, BLACKWING_LAIR, ONYXIAS_LAIR, AHN_QIRAJ = 1977, 2677, 2159, 3428
 RAID_REAGENTS = {
     17010, 17011, 17012, 17203,                    # Fiery Core, Lava Core, Core Leather, Sulfuron Ingot
     19767, 19768, 19726, 19774, 19943,             # Primal Bat and Tiger Leather, Bloodvine, Souldarite, Massive Mojo
@@ -294,13 +293,11 @@ RAID_REAGENTS = {
     22202, 22203, 22682, 22373, 22374, 22375, 22376,   # Obsidian Shards, Frozen Rune, Wartorn Scraps
 }
 # By hand, each with its raid, as no list ties them to it: the rewards for Onyxia's head and for Nefarian's
-# (Wowhead's list has them as quest rewards with no quest); the rewards of "The Perfect Poison" (Cenarion Hold),
-# which asks for Venoxis's venom sac (Zul'Gurub) and Kurinnaxx's (the Ruins of Ahn'Qiraj), whose bosses no list
-# names; the Brood of Nozdormu's rings, whose quests and vendor are in Tanaris but whose standing comes only from
-# Ahn'Qiraj; and the Zandalar Tribe's trader, on Yojamba Isle, whose standing comes from Zul'Gurub.
+# (Wowhead's list has them as quest rewards with no quest); the Brood of Nozdormu's rings, whose quests and vendor
+# are in Tanaris but whose standing comes only from Ahn'Qiraj; and the Zandalar Tribe's trader, on Yojamba Isle,
+# whose standing comes from Zul'Gurub.
 RAID_ITEMS = {18404: ONYXIAS_LAIR, 18403: ONYXIAS_LAIR, 18406: ONYXIAS_LAIR,
               19383: BLACKWING_LAIR, 19384: BLACKWING_LAIR, 19366: BLACKWING_LAIR}
-RAID_QUESTS = {9023: RUINS_OF_AHN_QIRAJ}
 RAID_NAMES = {"Signet Ring of the Bronze Dragonflight": AHN_QIRAJ}
 RAID_VENDORS = {"Rin'wosho the Trader": ZUL_GURUB}
 
@@ -506,8 +503,8 @@ def raid_quest_items():
 
 def raid_of(item, needs, raid_drops):
     """The raid (its Wowhead zone ID) a piece got by another road than a boss's drop comes from, else None: by
-    hand (RAID_ITEMS, RAID_QUESTS, RAID_NAMES); a quest Wowhead files under a raid, or one that asks for a quest item only a
-    raid's boss drops (`needs`, quest_needs; `raid_drops`, raid_quest_items); a vendor in a raid, or a raid's
+    hand (RAID_ITEMS, RAID_NAMES); a quest Wowhead files under a raid, or one that asks for a quest item only a raid's
+    boss drops (`needs`, quest_needs; `raid_drops`, raid_quest_items); a vendor in a raid, or a raid's
     trader (RAID_VENDORS). A craft is never one: it's made, wherever what it takes drops."""
     item_id, name = item[0], item[1]
     if item_id in RAID_ITEMS:
@@ -524,8 +521,6 @@ def raid_of(item, needs, raid_drops):
             for z in (cat, zone):
                 if z in RAID_ZONES:
                     return z
-            if mtype == 5 and mid in RAID_QUESTS:
-                return RAID_QUESTS[mid]
             for need in sorted(needs.get(mid, ())) if mtype == 5 and mid else ():
                 if need in raid_drops:
                     return raid_drops[need]
