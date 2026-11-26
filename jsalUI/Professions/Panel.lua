@@ -737,9 +737,9 @@ local function PaintGroups(groups, y, skill, sources, faction, favourites)
             y = y + 4
         end
         if all and #groups.vendors > limit then
-            More(nil, ("and %d more vendors"):format(#groups.vendors - limit))
+            More(nil, ("and %d more %s"):format(#groups.vendors - limit, (#groups.vendors - limit == 1 and "vendor" or "vendors")))
         elseif not all and #groups.vendors > FEW.vendors then
-            More("vendors", ("and %d more vendors · Show"):format(#groups.vendors - FEW.vendors))
+            More("vendors", ("and %d more %s · Show"):format(#groups.vendors - FEW.vendors, (#groups.vendors - FEW.vendors == 1 and "vendor" or "vendors")))
         end
         y = y + 6
     end

@@ -208,7 +208,7 @@ function ns.EndgameSet(parent, width)
             label:SetText(("of %d pre-BiS piece%s worn"):format(s.of, s.of == 1 and "" or "s"))
         end
         local name = s.own and s.name or ("WoWSims' " .. (s.name or "") .. " set")
-        setLine:SetText(name .. ", before raids" .. (not at60 and shownPiece > 0 and (" · %d pieces"):format(shownPiece) or ""))
+        setLine:SetText(name .. ", before raids" .. (not at60 and shownPiece > 0 and (" · %d %s"):format(shownPiece, (shownPiece == 1 and "piece" or "pieces")) or ""))
     end
 
     local function PaintRun(s, at60)

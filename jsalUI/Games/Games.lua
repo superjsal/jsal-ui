@@ -14,7 +14,7 @@ local FIRST_DAY = 20764
 local DAY = 86400
 
 function Games.Today()
-    local nextReset = Compat.ServerTime() + Compat.SecondsUntilDailyReset()
+    local nextReset = Compat.ServerTime() + (Compat.SecondsUntilDailyReset() or 0)
     return math.max(1, math.floor(nextReset / DAY) - FIRST_DAY + 1)
 end
 
