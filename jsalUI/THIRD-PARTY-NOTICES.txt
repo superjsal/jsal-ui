@@ -7,8 +7,9 @@ jsal.ui's own code is under the MIT License in `LICENSE.txt`. The things below w
 
 The maps of Forever's own dungeons in the Dungeon guide (`jsalUI/Media/Maps/`) are Santiago Reyes's, from
 *Atlas de Azeroth: Forever* ([sreyesmaps.com](https://sreyesmaps.com)). They are in jsal.ui with his written permission
-and are credited under each map. All rights are his. They are not covered by jsal.ui's licence, and nobody may
-reuse them from here: ask him.
+and are credited under each map. A darkened copy of each dungeon's first floor (`jsalUI/Media/Maps/Road/`) stands
+behind that dungeon on the Journal's road, credited under the road. All rights are his. They are not covered by
+jsal.ui's licence, and nobody may reuse them from here: ask him.
 
 ## Zone, dungeon and raid pictures: teebling
 
