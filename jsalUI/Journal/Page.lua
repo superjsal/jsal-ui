@@ -433,7 +433,7 @@ Window.Page("journal", function(page)
     -- level, four numbers, your road (a stretch a zone, a dot a level, the
     -- highlights under it; at 60 it goes on as SINCE 60, a dot a night), your
     -- most used moves, and six small counts.
-    local M = { ICONS = "Interface\\Icons\\", HERO_H = 112, PANEL_Y = 146, GAP = 4, HEAD_END = 84, LIGHT_H = 58, ROW_H = 72, STEM_UP = 24, STEM_DOWN = 28,
+    local M = { ICONS = "Interface\\Icons\\", HERO_H = 112, PANEL_Y = 146, GAP = 4, HEAD_END = 84, LIGHT_H = 58, ROW_H = 66, STEM_UP = 34, STEM_DOWN = 36, TIE_UP = 24, TIE_DOWN = 28,
                 panels = {}, stops = {}, lights = {}, signs = {}, nums = {}, counts = {}, chips = {}, artCache = {},
                 CIRCLE = "Interface\\AddOns\\jsalUI\\Media\\Round\\circle" }
     M.PANEL_H = height - 52 - M.PANEL_Y - 170
@@ -1075,8 +1075,8 @@ Window.Page("journal", function(page)
             f:SetPoint("TOPLEFT", M.layer, "TOPLEFT", h.left, -top)
             f:SetSize(h.w, M.LIGHT_H)
             f.stem:ClearAllPoints()
-            f.stem:SetPoint("TOP", M.layer, "TOPLEFT", h.x, h.up and -(top + M.LIGHT_H) or y - M.STEM_DOWN)
-            f.stem:SetPoint("BOTTOM", M.layer, "TOPLEFT", h.x, h.up and -(roadY - M.STEM_UP) or -top)
+            f.stem:SetPoint("TOP", M.layer, "TOPLEFT", h.x, h.up and -(top + M.LIGHT_H) or y - M.TIE_DOWN)
+            f.stem:SetPoint("BOTTOM", M.layer, "TOPLEFT", h.x, h.up and -(roadY - M.TIE_UP) or -top)
             f.icon:ClearAllPoints()
             f.icon:SetPoint("TOP", M.layer, "TOPLEFT", h.x, -(h.up and (top + M.LIGHT_H - 24) or top))
             f.label:ClearAllPoints()
@@ -1142,17 +1142,22 @@ Window.Page("journal", function(page)
     end
 
     -- Your most used moves, a chip each: its picture, its name, how many times.
-    M.movesY = M.PANEL_Y + M.PANEL_H + 22
-    M.movesHead = Style.Text(summary, 12, "gold", nil, true)
-    M.movesHead:SetPoint("TOPLEFT", 0, -M.movesY)
+    -- They stand together in one muted card under the road, the road's own fill, as wide as it is.
+    M.PAD = 14
+    M.card = CreateFrame("Frame", nil, summary)
+    M.card:SetPoint("TOPLEFT", 0, -(M.PANEL_Y + M.PANEL_H + 12))
+    M.card:SetSize(width, 158)
+    Style.Fill(M.card, "well")
+    M.movesHead = Style.Text(M.card, 12, "gold", nil, true)
+    M.movesHead:SetPoint("TOPLEFT", M.PAD, -14)
     M.movesHead:SetText("MOST USED MOVES")
-    M.noMoves = Style.Text(summary, 12, "muted")
-    M.noMoves:SetPoint("TOPLEFT", 0, -(M.movesY + 26))
+    M.noMoves = Style.Text(M.card, 12, "muted")
+    M.noMoves:SetPoint("TOPLEFT", M.PAD, -40)
     M.noMoves:SetText("Nothing cast yet. Your moves show here as you use them.")
     function M.Chip(i)
         local c = M.chips[i]
         if c then return c end
-        c = CreateFrame("Frame", nil, summary)
+        c = CreateFrame("Frame", nil, M.card)
         c:SetHeight(30)
         Style.Box(c, 5, "well", "cardLine")
         c.icon = c:CreateTexture(nil, "ARTWORK")
@@ -1168,12 +1173,16 @@ Window.Page("journal", function(page)
     end
 
     -- Six small counts across the foot: a picture, the number, what it counts, a few words under it.
-    M.countsY = M.movesY + 22 + 30 + 18
-    M.countW = math.floor(width / 6)
+    M.countW = math.floor((width - 2 * M.PAD) / 6)
+    M.rule = M.card:CreateTexture(nil, "ARTWORK")
+    M.rule:SetColorTexture(Style.Color("line"))
+    M.rule:SetPoint("TOPLEFT", M.PAD, -80)
+    M.rule:SetPoint("TOPRIGHT", -M.PAD, -80)
+    M.rule:SetHeight(1)
     for i = 1, 6 do
-        local t = CreateFrame("Frame", nil, summary)
+        local t = CreateFrame("Frame", nil, M.card)
         t:SetSize(M.countW - 8, 52)
-        t:SetPoint("TOPLEFT", (i - 1) * M.countW, -M.countsY)
+        t:SetPoint("TOPLEFT", M.PAD + (i - 1) * M.countW, -94)
         t.icon = t:CreateTexture(nil, "ARTWORK")
         t.icon:SetSize(28, 28)
         t.icon:SetPoint("TOPLEFT", 0, -2)
@@ -1192,8 +1201,12 @@ Window.Page("journal", function(page)
         end
         M.counts[i] = t
     end
-    M.foot = Style.Text(summary, 11, "muted")
-    M.foot:SetPoint("TOPLEFT", 0, -(M.countsY + 56))
+    -- Where distance and jumps are counted from is said on the two tiles that count them.
+    for _, tile in ipairs({ M.nums[2], M.counts[1] }) do
+        tile:EnableMouse(true)
+        tile:SetScript("OnEnter", Guard(M.Tip))
+        tile:SetScript("OnLeave", Guard(M.Untip))
+    end
 
     -- A number and its words; a number that reads as nothing ("0", "0-0", "0 yd", "0g") is muted: gold is
     -- for what's yours.
@@ -1314,9 +1327,9 @@ Window.Page("journal", function(page)
             local w = math.ceil(32 + Style.Wide(c.name, #e.key * 7) + 10 + Style.Wide(c.n, #Count(e.n) * 7) + 12)
             c:SetWidth(w)
             c:ClearAllPoints()
-            c:SetPoint("TOPLEFT", x, -(M.movesY + 22))
-            c:SetShown(x + w <= width)
-            if x + w <= width then shown = i end
+            c:SetPoint("TOPLEFT", M.card, "TOPLEFT", M.PAD + x, -38)
+            c:SetShown(x + w <= width - 2 * M.PAD)
+            if x + w <= width - 2 * M.PAD then shown = i end
             x = x + w + 8
         end
         for i = #spells + 1, #M.chips do M.chips[i]:Hide() end
@@ -1336,7 +1349,9 @@ Window.Page("journal", function(page)
             firsts and ("%d first kill%s at 60"):format(firsts, firsts == 1 and "" or "s") or "")
         local won, lost = J.Total("duelsWon") or 0, J.Total("duelsLost") or 0
         M.Say(M.counts[6], ("%d-%d"):format(won, lost), "Duels won and lost", "")
-        M.foot:SetText(("Distance and jumps are counted since %s."):format((date("%d %B %Y", book.since or Compat.ServerTime()):gsub("^0", ""))))
+        local counted = ("Distance and jumps are counted since %s."):format((date("%d %B %Y", book.since or Compat.ServerTime()):gsub("^0", "")))
+        M.nums[2].tip = { "Travelled", counted }
+        M.counts[1].tip = { "Jumps", counted }
     end
 
     -----------------------------------------------------------------
