@@ -502,7 +502,7 @@ Window.Page("build", function(page)
         learned.build, learned.group, learned.taken, learned.open = build, group, data.own and taken or nil, true
         local fresh = data.own and learned.fresh
         -- A build for 60, on your own class: A BUILD FOR 60 while you don't follow it, and RESPEC
-        -- FIRST (gold, not OFF THE PLAN) while you follow it with points it doesn't have.
+        -- FIRST (gold) while you follow it with points it doesn't have.
         local forSixty = build.raid and data.own and not fresh and (not following or off > 0)
         local nextAt = fresh or (data.own and nextIndex or (#kept > 0 and 1 or nil))
         if forSixty then nextAt = #kept > 0 and 1 or nil end

@@ -73,8 +73,8 @@ end
 
 -- The filter over a slot's upgrades: a chip for each kind of source the slot has (a dungeon, a
 -- quest, a vendor...), each with how many, and "All". Click one to see only that kind, another to
--- add its kind, "All" for everything again. It holds the count at the right of the slot's heading
--- too: "28 upgrades", or "3 of 28 upgrades". It's a function of its own, apart from the page's,
+-- add its kind, "All" for everything again. It paints a count too ("28 upgrades", or "3 of 28 upgrades"),
+-- which the page hides where the heading has no room for it. It's a function of its own, apart from the page's,
 -- to keep both under the game's limit on what one function may reach outside itself.
 local function SourceFilter(list, listW, top, Repaint)
     local G = ns.Gear

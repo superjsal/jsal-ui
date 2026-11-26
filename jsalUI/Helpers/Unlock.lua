@@ -1,5 +1,5 @@
 -- jsal.ui's movable pieces, and its own Unlock Mode for them (/jsal unlock,
--- or Move pieces in Settings): every piece shown and named, even one that's
+-- or Move things on screen in Settings): every piece shown and named, even one that's
 -- hidden just now, on a grid, snapping to the grid, the centre and each
 -- other, with exact X and Y for the one picked. It needs nothing else
 -- installed, and each piece still drags on its own without it.
