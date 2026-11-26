@@ -77,15 +77,21 @@ ART = {
 }
 
 
-def Treat(im):
-    """Cut to 2 by 1 from the middle, make it WIDE by TALL, then take out colour, darken and draw toward the panel."""
+def Treat(im, x=0.5, y=0.5, scale=1.0):
+    """Cut to 2 by 1, make it WIDE by TALL, then take out colour, darken and draw toward the panel.
+
+    The cut is the largest 2 by 1 box the picture holds, made `scale` times smaller, centred on (x, y) as
+    parts of the picture's width and height and kept inside it: the middle, all of it, unless told otherwise.
+    """
     w, h = im.size
     if w / h > WIDE / TALL:
-        cut = round(h * WIDE / TALL)
-        im = im.crop(((w - cut) // 2, 0, (w - cut) // 2 + cut, h))
+        cw, ch = round(h * WIDE / TALL), h
     else:
-        cut = round(w * TALL / WIDE)
-        im = im.crop((0, (h - cut) // 2, w, (h - cut) // 2 + cut))
+        cw, ch = w, round(w * TALL / WIDE)
+    cw, ch = round(cw / scale), round(ch / scale)
+    left = min(max(0, round(x * w - cw / 2)), w - cw)
+    top = min(max(0, round(y * h - ch / 2)), h - ch)
+    im = im.crop((left, top, left + cw, top + ch))
     im = im.resize((WIDE, TALL), Image.LANCZOS)
     im = ImageEnhance.Color(im).enhance(COLOUR)
     a = np.asarray(im).astype(float)

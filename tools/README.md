@@ -153,6 +153,10 @@ The pictures behind the stretches of the Journal's road, in `jsalUI\Media\Zones\
 1024 by 512, dimmed and muted for the road. The tool's `ART` names each file; `Road.PICTURES` in `Journal\Page.lua`
 gives each zone's map ID its file.
 
+The dungeon and raid pictures, in `jsalUI\Media\Dungeons\`, are teebling's too, made by
+`python -I tools\build_dungeon_art.py <folder>` the same way, each cut around what makes the place known (its
+`PLACES` gives each file its original and its box), since a narrow stretch shows only the picture's middle.
+
 ## Gear plan
 
 `data\gear\wowhead-items.json` holds every uncommon and better armor piece, jewel, cloak and weapon on
