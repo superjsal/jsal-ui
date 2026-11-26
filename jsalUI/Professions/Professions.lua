@@ -5,6 +5,9 @@
 local _, ns = ...
 local Compat = ns.Compat
 
+-- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
+local Guard = ns.Guard or function(fn) return fn end
+
 local Professions = {}
 ns.Professions = Professions
 
@@ -132,6 +135,45 @@ function Professions.Mine(real)
         end
     end
     return out
+end
+
+-- The skill lines this character has now, as { [line] = true }: what it has kept of a profession it
+-- has dropped isn't one. Nil when the game's list is empty (it can be, early at login), and then
+-- what's kept all counts.
+function Professions.Lines()
+    local has
+    for _, p in ipairs(Professions.Mine(true)) do
+        has = has or {}
+        has[p.line] = true
+    end
+    return has
+end
+
+-- When the game says the skills changed and the set of lines is not the one last seen, what is
+-- shared with the guild and kept for crafting profit is made again, so a dropped profession goes
+-- without opening a profession window.
+local linesSeen
+local function LinesKey()
+    local list = {}
+    for line in pairs(Professions.Lines() or {}) do list[#list + 1] = line end
+    table.sort(list)
+    return table.concat(list, ",")
+end
+if CreateFrame then
+    local frame = CreateFrame("Frame")
+    local function OnSkills()
+        local key = LinesKey()
+        if linesSeen == nil then
+            linesSeen = key
+            return
+        end
+        if key == linesSeen then return end
+        linesSeen = key
+        if ns.Crafters and ns.Crafters.Changed then ns.Crafters.Changed() end
+        if ns.CraftProfit and ns.CraftProfit.Changed then ns.CraftProfit.Changed() end
+    end
+    frame:SetScript("OnEvent", Guard(OnSkills))
+    pcall(frame.RegisterEvent, frame, "SKILL_LINES_CHANGED")
 end
 
 -- The chance a craft at this skill gives a point: always while orange, then
