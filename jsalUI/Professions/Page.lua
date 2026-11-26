@@ -387,10 +387,12 @@ Window.Page("professions", function(page)
         for i, way in ipairs(ways) do
             local b = bar.buttons[i + 1]
             b.way = way.id
-            -- Its name: the auction house, a trainer and a vendor, or its faction's as the game names it, by ID;
-            -- "A vendor" where neither the game nor the data names one.
+            -- Its name, by what its steps really use: the auction house where it takes a pattern from there; a
+            -- trainer and a vendor where it asks no standing and takes none from there, whatever its ID (the
+            -- auction house's way, with nothing there it would buy, can be the trainer's and vendor's steps);
+            -- else its faction's as the game names it, by ID, "A vendor" where neither the game nor the data names one.
             local name = "Auction house"
-            if way.id == "plain" then
+            if way.id == "plain" or (way.id == "auction" and not way.auction) then
                 name = "Trainer and vendor"
             elseif way.id ~= "auction" then
                 local each = {}
@@ -795,7 +797,9 @@ Window.Page("professions", function(page)
         -- stops at the fork, and its crafts and what it needs run to there.
         local road, totals, stuck, fork, taken, waits = one.steps, one.totals, one.stuck, one.fork, one.taken, one.waits
         local crafts = 0
-        for _, step in ipairs(road) do crafts = crafts + step.crafts end
+        for _, step in ipairs(road) do
+            if not step.bought then crafts = crafts + step.crafts end
+        end
         local unit = Professions.IsGathering(line) and "vein" or "craft"
 
         -- The nearest trainer for your rank, or the next one once you're

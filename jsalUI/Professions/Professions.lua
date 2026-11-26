@@ -158,7 +158,8 @@ local function MadeBy(line, item)
 end
 Professions.MadeBy = MadeBy
 
--- Tools: the rod an enchant needs. Each recipe's kinds of tool, from the data, read once.
+-- Tools: the rod an enchant needs, the Arclight Spanner an engineer's gadgets need, the Blacksmith Hammer a
+-- smith's and an engineer's metalwork needs. Each recipe's kinds of tool, from the data, read once.
 local toolsOf
 local function ToolsOf(spell)
     if not toolsOf then
@@ -243,6 +244,63 @@ local function ToolMaker(line, need)
     return found or nil
 end
 Professions.ToolMaker = ToolMaker
+
+-- The tool a vendor sells that does the work of `need` (the least mask, then the cheapest): its item and price
+-- in copper, or nil where no vendor sells one (an Arclight Spanner is made). A Blacksmith Hammer is 18 copper
+-- from a trade supplier. Kept per kind.
+local toolShops = {}
+local function ToolShop(need)
+    local found = toolShops[need]
+    if found == nil then
+        found = false
+        local least, price
+        for item, copper in pairs(Data.toolShop or {}) do
+            local kind = Data.toolItems and Data.toolItems[item]
+            local mask = kind and Does(kind, need) and Data.toolKinds[kind][2]
+            if mask and (not least or mask < least or (mask == least and (copper < price or (copper == price and item < found)))) then
+                found, least, price = item, mask, copper
+            end
+        end
+        toolShops[need] = found
+    end
+    if not found then return nil end
+    return found, Data.toolShop[found]
+end
+Professions.ToolShop = ToolShop
+
+-- A tool bought from a vendor, as a step's recipe: the item, nothing to make it of, and no point from it.
+local boughtTools = {}
+local function BoughtTool(item)
+    local recipe = boughtTools[item]
+    if not recipe then
+        recipe = { item = item, reagents = {}, learn = 0, yellow = 0, grey = 0, how = 0, shop = true }
+        boughtTools[item] = recipe
+    end
+    return recipe
+end
+
+-- Whether a recipe that makes a material can be made as the road would come by it: every tool it needs is one
+-- you hold, one a vendor sells, or one the profession makes from something else. A Mote of Magic can't: it's
+-- made with the Runed Copper Rod it goes into. (A Handful of Copper Bolts can, with the hammer the road buys.)
+local function Workable(line, recipe)
+    local needs = ToolsOf(recipe and recipe.spell)
+    if not needs then return true end
+    local held
+    for _, need in ipairs(needs) do
+        if not ToolShop(need) then
+            local maker = ToolMaker(line, need)
+            local circular = maker == nil or maker == recipe
+            for _, reagent in ipairs(maker and maker.reagents or {}) do
+                if reagent.item == recipe.item then circular = true end
+            end
+            if circular then
+                held = held or Professions.ToolsHeld()
+                if not Covered(held, need) then return false end
+            end
+        end
+    end
+    return true
+end
 
 -- What an item is worth, in copper: a vendor's price for thread or dye, the worth the data
 -- gives every other material, or what it's made from where that's less (a bolt from cloth, a
@@ -488,18 +546,25 @@ end
 -- can change between roads.
 -- The one road (`every`) and a fork's ways (`opening`), at a step no real price decides, count instead (Counted).
 local plainWorth = {}
--- How much a material with no price known counts for on the one road: the same for every one, so where prices
--- can't decide, recipes are weighed by how many such materials they take (and a vendor's price for the rest),
--- never by a guess at what one costs; and at the same count, by the fewest crafts. Only ever compared, never shown.
+-- At a step no real price decides, on the one road and a fork's ways, recipes are weighed by three things, one
+-- after the other: the coin that's known (a vendor's price for a material, an auction price where one was seen,
+-- and a pattern's price shared over its points), then how many materials of no price known they take, then the
+-- fewest crafts (as the guides break a tie). So a material of no price known is never a guess at copper: it was
+-- 1g, UNPRICED against real copper, and First Aid's road bought an 8g pattern for its last nine points to save
+-- one Runecloth a craft. Known copper counts COIN times over, so a copper of it outweighs any count of the others;
+-- UNPRICED, a material with no price, outweighs the little a craft itself counts for (100) as many times. Only
+-- ever compared, never shown.
 Professions.UNPRICED = 10000
--- An item on the one road at a step no real price decides: its price where one is known (a vendor's, the auction
--- house's), what it's made of where that's how you'd come by it (a bolt is two cloth), else UNPRICED. Kept for
--- the road (`tallied`), as prices can change between roads.
+Professions.COIN = 100000000
+-- An item on the one road at a step no real price decides: COIN times its price where one is known (a vendor's,
+-- the auction house's), what it's made of where that's how you'd come by it (a bolt is two cloth), else
+-- UNPRICED. Kept for the road (`tallied`), as prices can change between roads.
 local tallied
 local function Counted(line, item, depth)
     depth = depth or 0
     if depth == 0 and tallied and tallied[item] then return tallied[item] end
     local buy = ns.ItemPrices and ns.ItemPrices.Of(item) or Data.vendor[item]
+    if buy then buy = buy * Professions.COIN end
     -- (Made only as you'd come by it, Makes: a leather that's skinned as it is counts as one, not five of another.)
     local recipe = depth < 2 and Professions.Makes(line, item)
     local made
@@ -554,14 +619,17 @@ end
 local function Makes(line, item)
     if Data.gathered and Data.gathered[item] then return nil end
     local recipe = Maker(line, item)
-    -- Nor is one made with a tool you don't hold: a Mote of Magic is made with the rod it goes into.
-    if recipe and not Professions.HasTools(recipe) then return nil end
+    -- Nor is one made with a tool you don't hold and can't come by but through it: a Mote of Magic is made with
+    -- the rod it goes into (Workable).
+    if recipe and not Workable(line, recipe) then return nil end
     return recipe
 end
 Professions.Makes = Makes
 
--- Every recipe that makes an item as you'd come by it, in the data's order: Makes's rule for each one, so a
--- first one made with a tool you don't hold leaves the next to make it. None for a leather that's skinned.
+-- Every recipe that makes an item as you'd come by it now, in the data's order, for the shopping list: a first
+-- one made with a tool you don't hold (a transmute without a Philosopher's Stone) leaves the next to make it. (The
+-- road's Makes counts too a tool the road would buy or make; the list is what you can make as you are.) None for
+-- a leather that's skinned.
 function Professions.MakesAll(line, item)
     if Data.gathered and Data.gathered[item] then return NONE end
     local out
@@ -929,34 +997,67 @@ function Professions.Needs(recipe)
     return Data.needs and recipe.spell and Data.needs[recipe.spell] or nil
 end
 
--- The tools a road makes. Where a step needs a tool that nothing you hold (`held`), and no tool made
--- earlier on the road, does the work of, the lowest tool that does is made first: a step of its own
--- in front of it, marked `tool` (its kind). Put in once the cheapest road is found, so no other step
--- moves. While it's orange there it gives a point, and the step it's in front of starts a point
--- later; past that it counts none, from and to the same skill. `toolFor` is how far the road needs
--- it: the end of the last step needing it before the road makes a higher one.
-local function AddTools(line, steps, known, held)
+-- The tools a road makes or buys, in every profession: an enchant's rod, the Arclight Spanner and the
+-- Gyromatic Micro-Adjustor an engineer makes, the Blacksmith Hammer a smith or an engineer buys. Where a step
+-- needs a tool that nothing you hold (`held`), and no tool made or bought earlier on the road, does the work
+-- of, the road gets the lowest that does, once, before that step: bought where a vendor sells one, a step of
+-- its own with its price (`bought`, in copper) that gives no point; else made, a step of its own. Either is
+-- marked `tool` (its kind). Put in once the cheapest road is found, so no other step changes but the one a made
+-- tool is in front of. A made one in front of the step needing it gives a point while it's orange there, and
+-- that step starts a point later; where it would give none there, it goes in front of the first step from the
+-- skill it's learned at where it's still orange, for that point (the guides make the Arclight Spanner at 50,
+-- not at Standard Scope's 137, where it's grey); where it's orange nowhere before, it's made where it's needed,
+-- from and to the same skill. `toolFor` is how far the road needs it: the end of the last step needing it
+-- before the road gets one that does its work too. `all` false (the plain road, which nothing shows now): an
+-- enchant's rods alone, each in front of the step needing it, as that road had them.
+local function Rod(kind)
+    local about = Data.toolKinds and Data.toolKinds[kind]
+    return about ~= nil and about[1] == 3
+end
+local function AddTools(line, steps, known, held, all)
     if not Data.tools then return steps end
     local have, out = {}, {}
     for i, kind in ipairs(held) do have[i] = kind end
+    -- A step starting a point later, for a made tool's point in front of it.
+    local function Later(step)
+        local chance = Chance(step.recipe, step.from)
+        step.from = step.from + 1
+        step.exact = math.max(0, step.exact - 1 / chance)
+        step.spread = math.max(0, step.spread - (1 - chance) / (chance * chance))
+    end
     for _, step in ipairs(steps) do
         for _, need in ipairs(ToolsOf(step.recipe.spell) or {}) do
-            local tool = not Covered(have, need) and ToolMaker(line, need)
-            if tool then
-                local at = step.from
-                local point = Chance(tool, at) >= 1 and 1 or 0
+            local shop, copper = nil, nil
+            local wanted = (all or Rod(need)) and not Covered(have, need)
+            if wanted then shop, copper = ToolShop(need) end
+            local tool = wanted and not shop and ToolMaker(line, need)
+            if shop then
+                local kind = Data.toolItems[shop]
+                out[#out + 1] = { from = step.from, to = step.from, recipe = BoughtTool(shop), exact = 1, spread = 0,
+                                  learn = false, buy = false, tool = kind, bought = copper }
+                have[#have + 1] = kind
+            elseif tool then
                 -- The Runed Copper Rod's recipe comes with the profession: nothing to learn.
                 local learn = not known(tool.spell) and tool.how ~= 0
                 local kind = Data.toolItems[tool.item]
-                out[#out + 1] = { from = at, to = at + point, recipe = tool, exact = 1, spread = 0, learn = learn,
-                                  buy = learn and tool.how == 2, tool = kind }
+                local made = { recipe = tool, exact = 1, spread = 0, learn = learn, buy = learn and tool.how == 2, tool = kind }
                 have[#have + 1] = kind
-                if point == 1 then
-                    local chance = Chance(step.recipe, at)
-                    step.from = at + 1
-                    step.exact = math.max(0, step.exact - 1 / chance)
-                    step.spread = math.max(0, step.spread - (1 - chance) / (chance * chance))
+                local host, place
+                if all and Chance(tool, step.from) < 1 then
+                    -- (Only in front of a step of two points or more, so none is left with nothing.)
+                    for j, earlier in ipairs(out) do
+                        if not earlier.tool and earlier.from >= tool.learn and earlier.to - earlier.from >= 2
+                            and Chance(tool, earlier.from) >= 1 then
+                            host, place = earlier, j
+                            break
+                        end
+                    end
                 end
+                host = host or step
+                local point = Chance(tool, host.from) >= 1 and 1 or 0
+                made.from, made.to = host.from, host.from + point
+                if point == 1 then Later(host) end
+                if place then table.insert(out, place, made) else out[#out + 1] = made end
             end
         end
         if step.from < step.to then out[#out + 1] = step end
@@ -966,7 +1067,7 @@ local function AddTools(line, steps, known, held)
             local to = step.to
             for j = i + 1, #out do
                 local later = out[j]
-                if later.tool then break end
+                if later.tool and Does(later.tool, step.tool) then break end
                 for _, need in ipairs(ToolsOf(later.recipe.spell) or {}) do
                     if Does(step.tool, need) then to = later.to end
                 end
@@ -1021,8 +1122,9 @@ local function Tally(steps, patterns)
     local price = ns.CraftProfit and ns.CraftProfit.CraftPrice
     for _, step in ipairs(steps) do
         local recipe = step.recipe
-        local cost = price and not recipe.vein and price(recipe) or nil
-        step.spent = cost and cost * step.crafts or nil
+        -- A tool bought from a vendor costs its price, once.
+        local cost = not step.bought and price and not recipe.vein and price(recipe) or nil
+        step.spent = step.bought or (cost and cost * step.crafts) or nil
         if patterns and step.buy and not fetched[recipe] then
             fetched[recipe] = true
             local pattern = PatternCost(recipe)
@@ -1043,7 +1145,7 @@ local function Tally(steps, patterns)
         step.kept = kept
         if recipe.item then counted[recipe.item] = (counted[recipe.item] or 0) + count - kept end
         if step.spent then sale.spent = sale.spent + step.spent else sale.unpriced = sale.unpriced + 1 end
-        if parts and not recipe.vein then
+        if parts and not recipe.vein and not step.bought then
             for _, part in ipairs(parts(recipe)) do
                 if part.how == "auction" then sale.seen = true end
                 if not part.each then
@@ -1112,10 +1214,13 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
     -- the skill it starts from (a recipe only gets less likely to give a point as you go), and one
     -- you know or could learn before the cap. At 158 most of Leatherworking's are neither, and
     -- looking at them all at every point of the road made a switch between professions lag. The
-    -- road it finds is the same.
+    -- road it finds is the same. On the one road and a fork's ways, never a tool (a rod, a spanner, a Philosopher's
+    -- Stone) for its points: one is made where the road needs it (AddTools), and no more. With no auction prices, the
+    -- stone, which takes no vendor's material, was 29 crafts of Alchemy's road.
     local recipes = {}
     for _, recipe in ipairs(line == MINING and Veins() or Professions.Recipes(line) or {}) do
-        if Chance(recipe, skill) >= Professions.LEAST and (recipe.vein or recipe.learn < target or known(recipe.spell)) then
+        local tool = (every or opening) and recipe.item ~= nil and Data.toolItems ~= nil and Data.toolItems[recipe.item] ~= nil
+        if not tool and Chance(recipe, skill) >= Professions.LEAST and (recipe.vein or recipe.learn < target or known(recipe.spell)) then
             recipes[#recipes + 1] = recipe
         end
     end
@@ -1145,11 +1250,14 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
     end
     -- A recipe that needs a tool you'd have to make is open only from the skill that tool is
     -- learned at: some of Enchanting's are learned before the Arcanite rod they need.
+    -- (A fork's way holds too what the road made or bought before the fork, `how.tools`.)
     local holding = Professions.ToolsHeld()
+    for _, kind in ipairs(type(how.tools) == "table" and how.tools or {}) do holding[#holding + 1] = kind end
     local toolFrom = {}
     for _, recipe in ipairs(recipes) do
         for _, need in ipairs(ToolsOf(recipe.spell) or {}) do
-            local tool = not Covered(holding, need) and ToolMaker(line, need)
+            local tool = (every or opening or Rod(need)) and not Covered(holding, need) and not ToolShop(need)
+                and ToolMaker(line, need)
             if tool and not known(tool.spell) then toolFrom[recipe] = math.max(toolFrom[recipe] or 0, tool.learn) end
         end
     end
@@ -1217,9 +1325,16 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
         return (every or opening) and not known(recipe.spell) and Fetched(recipe) and Pattern(recipe) == nil
     end
     -- The road a point at a time from `stock`: its steps, the skill it reached, and whether
-    -- anything you have made a recipe cheaper.
+    -- anything you have made a recipe cheaper. On the one road and a fork's ways (`every`, `opening`), a recipe
+    -- the road has learned or whose pattern it has bought (`had`) is known from then on: its pattern isn't paid
+    -- for again at every later point. Paid again, the Runecloth Cuffs bought at 254 carried 5g a point at 278,
+    -- and Tailoring's road left them early. (The plain road, which nothing shows now, is as it was.)
     local function Walk(stock)
         local used = false
+        local had = {}
+        local function Mine(recipe)
+            return recipe.vein or known(recipe.spell) or ((every or opening) and had[recipe] == true)
+        end
         -- Counting sales: how many of each item the road has made so far.
         local counted = {}
         local function Cost(recipe)
@@ -1251,7 +1366,7 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
             if pricing then
                 priced = false
                 for _, recipe in ipairs(recipes) do
-                    if Open(recipe, recipe.vein or known(recipe.spell), s) and Chance(recipe, s) >= Professions.LEAST
+                    if Open(recipe, Mine(recipe), s) and Chance(recipe, s) >= Professions.LEAST
                         and AllPriced(line, recipe) then
                         priced = true
                         break
@@ -1259,7 +1374,7 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
                 end
             end
             for _, recipe in ipairs(recipes) do
-                local mine = recipe.vein or known(recipe.spell)
+                local mine = Mine(recipe)
                 -- A recipe you know counts whatever skill the data says it's
                 -- learned at (some are taught earlier than that); one from a
                 -- trainer counts once your skill reaches it.
@@ -1273,11 +1388,13 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
                         local unseen = not mine and Blind(recipe)
                         if not mine and Fetched(recipe) and not unseen then
                             -- Priced, a pattern to buy adds its price, shared by the
-                            -- points it can give before it turns green; else it
-                            -- counts half again as costly.
-                            local pattern = priced and Pattern(recipe)
+                            -- points it can give before it turns green; so does one on the one road
+                            -- and a fork's ways at a step no real price decides, as the coin it is
+                            -- (COIN times over, as Counted counts it); else it counts half again as costly.
+                            local scale = (priced and 1) or ((every or opening) and Professions.COIN) or nil
+                            local pattern = scale and Pattern(recipe)
                             if pattern then
-                                cost = cost + pattern / math.max(1, math.floor((recipe.yellow + recipe.grey) / 2) - s)
+                                cost = cost + pattern * scale / math.max(1, math.floor((recipe.yellow + recipe.grey) / 2) - s)
                             else
                                 cost = cost * 1.5
                             end
@@ -1312,8 +1429,10 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
             -- Yellow and orange before green: a green one only as a last resort,
             -- and the one in hand isn't kept once it has gone green. Not on the Leveling tab's
             -- priced steps, where the cost a point decides: Runecloth Cuffs at under half a chance
-            -- cost a few silver a point, the Mooncloth Robe that was taken for being yellow 205g a craft.
-            if fair and not (every and priced) then
+            -- cost a few silver a point, the Mooncloth Robe that was taken for being yellow 205g a craft. Nor on a
+            -- fork's ways, planned as the road is: one that went green where the road didn't parted from it there,
+            -- and the road forked at a step every way took alike.
+            if fair and not ((every or opening) and priced) then
                 best, bestCost = fair, fairCost
                 if not stayFair then stayCost = nil end
             end
@@ -1336,7 +1455,8 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
             if last and last.recipe == best and s ~= breakAt then
                 last.to, last.exact, last.spread = s + 1, last.exact + crafts, last.spread + spread
             else
-                local learn = not best.vein and not known(best.spell)
+                local learn = not Mine(best)
+                if learn then had[best] = true end
                 steps[#steps + 1] = { from = s, to = s + 1, recipe = best, exact = crafts, spread = spread,
                                       learn = learn, buy = learn and Fetched(best) }
                 if selling then steps[#steps].made = made end
@@ -1420,7 +1540,7 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
             if Spend(plain, mode) < Spend(steps, mode) then steps, s = plain, plainAt end
         end
     end
-    steps = AddTools(line, steps, known, holding)
+    steps = AddTools(line, steps, known, holding, every or opening)
     for _, step in ipairs(steps) do
         step.crafts = math.ceil(step.exact - 0.01)
         -- Enough for nine tries in ten: the average and 1.28 spreads more.
@@ -1522,8 +1642,14 @@ function Professions.Fork(line, skill, target, known, breakAt, steps, stuck, mem
         for _, step in ipairs(list) do
             local recipe = step.recipe
             way.crafts = way.crafts + step.crafts
-            local each = price and price(recipe) or nil
-            if each then way.cost = way.cost + each * step.crafts else way.unseen = true end
+            local each = not step.bought and price and price(recipe) or nil
+            if step.bought then
+                way.cost = way.cost + step.bought
+            elseif each then
+                way.cost = way.cost + each * step.crafts
+            else
+                way.unseen = true
+            end
             if step.buy then
                 local pattern = PatternCost(recipe)
                 if pattern then way.cost = way.cost + pattern else way.unseen = true end
@@ -1573,6 +1699,16 @@ function Professions.Fork(line, skill, target, known, breakAt, steps, stuck, mem
     -- the road's own is the only way on from there.
     local function At(cut)
         local from = steps[cut].from
+        -- What the road has by the fork: the recipes it learned and the patterns it bought on the way there are
+        -- known to every way (none pays for the Runecloth Cuffs bought at 254 again), and the tools it made or
+        -- bought on the way there are held (none makes the Arclight Spanner again).
+        local had, tools = {}, {}
+        for i = 1, cut - 1 do
+            local step = steps[i]
+            if step.learn and step.recipe.spell then had[step.recipe.spell] = true end
+            if step.tool then tools[#tools + 1] = step.tool end
+        end
+        local function knownThen(spell) return known(spell) or had[spell] == true end
         -- The cheapest road's own way on, from the fork.
         local own = {}
         for i = cut, #steps do own[#own + 1] = steps[i] end
@@ -1590,8 +1726,8 @@ function Professions.Fork(line, skill, target, known, breakAt, steps, stuck, mem
             local kind = open .. ":" .. tostring(id)
             if wall[kind] and wall[kind] > from then return end
             runs = runs + 1
-            local list, _, short = Professions.Plan(line, from, target, known, breakAt, false,
-                { keep = false, open = open, faction = id, priced = true, memo = memo })
+            local list, _, short = Professions.Plan(line, from, target, knownThen, breakAt, false,
+                { keep = false, open = open, faction = id, priced = true, memo = memo, tools = tools })
             if #list == 0 or (short or target) < reach then
                 wall[kind] = short or from
                 return
@@ -1622,7 +1758,7 @@ function Professions.Fork(line, skill, target, known, breakAt, steps, stuck, mem
         local candidates, listed = {}, {}
         if sources and sources.Asks then
             for _, recipe in ipairs(Professions.Recipes(line)) do
-                if (recipe.how == 2 or recipe.how == 3) and recipe.learn < target and not known(recipe.spell)
+                if (recipe.how == 2 or recipe.how == 3) and recipe.learn < target and not knownThen(recipe.spell)
                     and Chance(recipe, from) >= Professions.LEAST and not Professions.Needs(recipe) and not Barred(recipe) then
                     local least, with = sources.Asks(recipe.spell, faction)
                     if least and with and not listed[with] then
@@ -1844,7 +1980,7 @@ end
 -- falls inside this one, so it can be named by its count, and part of one by its skills. A step
 -- that gives no point (a rod made past orange) takes nothing's place. Also whether the two are the
 -- same road throughout: the same steps, recipes and skills.
-local function RecipeKey(recipe) return recipe and (recipe.spell or recipe.label) end
+local function RecipeKey(recipe) return recipe and (recipe.spell or recipe.label or (recipe.shop and ("bought " .. tostring(recipe.item)))) end
 function Professions.InPlaceOf(road, other)
     road, other = road or {}, other or {}
     local marks, same = {}, #road == #other

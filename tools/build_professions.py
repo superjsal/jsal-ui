@@ -9,7 +9,7 @@ data/professions):
   SpellCooldowns     how long before a recipe can be made again (Mooncloth, the transmutes)
   ItemEffect, ItemXItemEffect   the pattern item that teaches each recipe (an effect that teaches a spell)
   SpellName          each recipe's English name, and from an enchant's the slot it goes on
-  SpellTotems        the tool a recipe needs: an enchant's rod
+  SpellTotems        the tool a recipe needs: an enchant's rod, an engineer's spanner, a smith's hammer
   TotemCategory      each kind of tool, its type and mask
 and from Wowhead Forever (data/professions/wowhead-learned.txt), the skill each recipe is
 learned at and how: the game's files have 1 there for nearly every recipe. And from the same
@@ -150,10 +150,10 @@ VENDOR_NAMES = {
     # first comes from the enchanting supply vendors (EG Link's record of what they sell).
     "Mote of Magic",
 }
-# The professions whose roads make the tools their recipes need: Enchanting's rods. The tools each
-# of its recipes needs are written out; other professions' (an engineer's spanner, a smith's hammer)
-# aren't, as their roads don't make them.
-TOOL_LINES = {333}
+# The professions whose recipes' tools are written out, for their roads to make or buy them: every one with
+# recipes (Enchanting's rods, Engineering's spanner and micro-adjustor, the smith's hammer an engineer and a
+# smith both need, Alchemy's Philosopher's Stone). Mining's veins need no recipe's tool.
+TOOL_LINES = {171, 164, 333, 202, 165, 197, 185, 129}
 # ItemSparse's Bonding for an item that can't be sold at the auction house: bound when picked up (1),
 # or a quest's (4). 2 is bound when worn, which can be sold until then.
 BOUND = {"1", "4"}
@@ -405,8 +405,20 @@ def main():
     lines.append("    -- Reagents a recipe makes that are also gathered as they are (leather): the")
     lines.append("    -- road asks for these themselves, not for what they could be made from.")
     lines.append("    gathered = { " + ", ".join(f"[{i}] = true" for i in gathered) + " },")
+    # The items that are tools of the types those recipes need, and the kind each is; and those a vendor
+    # sells (a Blacksmith Hammer, a Mining Pick), at their price, for a road to buy rather than make.
+    types = {kinds[k][0] for k in tools}
+    tool_items = {item_id: int(item.get("TotemCategoryID") or 0) for item_id, item in items.items()
+                  if kinds.get(int(item.get("TotemCategoryID") or 0), (None,))[0] in types}
     sellers, shops = sellers_of(used_vendor)
-    lines.append("    -- Who sells each of those reagents, as vendors' numbers; and each vendor: its name,")
+    tool_sellers, tool_vendors = sellers_of(set(tool_items))
+    tool_shop = {i: int(items[i].get("BuyPrice") or 0) for i in tool_items
+                 if i in tool_sellers and int(items[i].get("BuyPrice") or 0) > 0}
+    for i in tool_shop:
+        sellers[i] = tool_sellers[i]
+        for npc in tool_sellers[i]:
+            shops.setdefault(npc, tool_vendors[npc])
+    lines.append("    -- Who sells each of those reagents (and each tool a vendor sells, toolShop), as vendors' numbers; and each vendor: its name,")
     lines.append("    -- map, the spot on it (0 to 1) and its side (1 Alliance, 2 Horde, 0 both or not known).")
     lines.append("    -- From every vendor players opened on Forever (Efficient Games, CC BY 4.0).")
     lines.append("    sellers = { " + ", ".join(f'[{i}] = "{",".join(str(n) for n in sorted(sellers[i]))}"' for i in sorted(sellers)) + " },")
@@ -425,13 +437,9 @@ def main():
     lines.append("    -- The slot each enchant goes on, from its English name: the words Guild crafts")
     lines.append("    -- looks for in it, so the slot is known whatever language the game shows it in.")
     lines.append("    enchantSlot = { " + ", ".join(f'[{i}] = "{slots[i]}"' for i in sorted(slots)) + " },")
-    # The items that are tools of the types those recipes need, and the kind each is.
-    types = {kinds[k][0] for k in tools}
-    tool_items = {item_id: int(item.get("TotemCategoryID") or 0) for item_id, item in items.items()
-                  if kinds.get(int(item.get("TotemCategoryID") or 0), (None,))[0] in types}
     used_kinds = set(tools) | set(tool_items.values())
-    lines.append("    -- The tool a recipe needs (an enchant's rod), by the kind of tool: the recipes that need")
-    lines.append("    -- each. From the game's own tables; Enchanting's only.")
+    lines.append("    -- The tool a recipe needs (an enchant's rod, an engineer's spanner, a smith's hammer), by the kind of")
+    lines.append("    -- tool: the recipes that need each. From the game's own tables.")
     lines.append("    tools = {")
     for kind in sorted(tools):
         lines.append(f"        [{kind}] = {{ " + ", ".join(str(x) for x in sorted(tools[kind])) + " },")
@@ -441,6 +449,9 @@ def main():
     lines.append("    toolKinds = { " + ", ".join(f"[{k}] = {{ {kinds[k][0]}, {kinds[k][1]} }}" for k in sorted(used_kinds)) + " },")
     lines.append("    -- The items that are those tools, and the kind each is.")
     lines.append("    toolItems = { " + ", ".join(f"[{i}] = {tool_items[i]}" for i in sorted(tool_items)) + " },")
+    lines.append("    -- Those a vendor sells, and the price in copper: a road buys one of these rather than make a tool.")
+    lines.append("    -- Who sells each is in `sellers`, as for the vendor reagents.")
+    lines.append("    toolShop = { " + ", ".join(f"[{i}] = {tool_shop[i]}" for i in sorted(tool_shop)) + " },")
     # What each item a recipe makes brings back from a vendor, and which can't go to the auction house.
     crafted = sorted({flat[5] for flat in every if flat[5] and flat[5] in items})
     sells = {i: int(items[i].get("SellPrice") or 0) for i in crafted if int(items[i].get("SellPrice") or 0) > 0}

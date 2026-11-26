@@ -829,6 +829,11 @@ local function StepFacts(r, step, line, list)
     r.needs, r.crafts = recipe.reagents, step.crafts
     local facts = Road.Facts(step, Road.TrainerFor(line, step))
     InPlaceFacts(list, facts)
+    -- A tool bought from a vendor is no craft: its price is in its facts already, and it gives no point.
+    if step.bought then
+        r.facts = facts
+        return
+    end
     local cost, sells = ns.CraftProfit.CraftPrice(recipe)
     if cost then
         facts[#facts + 1] = { "To make", Compat.Money(cost) }

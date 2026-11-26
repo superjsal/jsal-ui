@@ -809,7 +809,9 @@ function Paint()
     local trainer = ns.Trainers and ns.Trainers.Nearest("skill" .. line, needed, skill)
     if view == "road" then
         local crafts = 0
-        for _, step in ipairs(road) do crafts = crafts + step.crafts end
+        for _, step in ipairs(road) do
+            if not step.bought then crafts = crafts + step.crafts end
+        end
         local unit = Professions.IsGathering(line) and "vein" or "craft"
 
         -- Training the next rank: from the skill it opens at, or now.
