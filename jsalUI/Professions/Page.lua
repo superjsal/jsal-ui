@@ -5,10 +5,12 @@
 -- rank's cap, drawn as a road: you at its start, a stop for each step after
 -- the one in hand with a round sign at the skill it reaches, a gold stop
 -- where the next rank is learned, and the cap at its end. Six stops show at
--- a time; the mouse wheel moves along the rest. Where the road forks (Professions.Fork), each way is a
--- segment of one small pill over the road, after the label "Choose your way:" (the pill the Dungeons page's tabs
--- are): the way taken is the raised one, its words gold, and a click on another takes it instead (kept per character and
--- profession while the fork's stretch is the same). The road itself is one road, through the way taken. The recipes you know are the
+-- a time; the mouse wheel moves along the rest. The road is the one road (Professions.OneRoad): the cheapest
+-- way, the same as Crafting profit's. Where it forks (Professions.Fork: a pattern from the auction house or for a
+-- standing), each way is a segment of one small pill over the road, after the label "Choose your way:" (the pill
+-- the Dungeons page's tabs are), saying what it costs and the standing it asks; until you pick one the road stops
+-- at the fork. The way taken is the raised one, its words gold, and a click on another takes it instead (kept per
+-- character and profession up to the cap). The road itself is one road, through the way taken. The recipes you know are the
 -- ones seen the last time its profession window was open. Fishing, which has
 -- no crafts, has a tile in the row too, and its own cards and road
 -- (FishingPage.lua).
@@ -31,9 +33,10 @@ local ACROSS = 6                    -- stops that fit across the page at that pi
 local SIGN, ROAD_H = Road.SIGN, Road.ACROSS_H + 4
 -- A fork's ways: the segments of one pill (Style.Tabs, as the Dungeons page's tabs), the first the label "Choose
 -- your way", not clickable, then a segment each way. The pill stands FORK_AIR over the road and under the
--- road's heading rule, the 16 the profession tiles are apart; PILL_H is Style.Tabs' height (24 and its 3 each
--- side). That puts the road FORK_ROW lower than its usual 10 px under the heading.
-local FORK_AIR, PILL_H = 16, 30
+-- road's heading rule, the 16 the profession tiles are apart; PILL_H is its height: Style.Tabs' 3 each side of
+-- segments two lines high (a way's name and about what it costs, and under them the standing it asks). That puts
+-- the road FORK_ROW lower than its usual 10 px under the heading.
+local FORK_AIR, PILL_H = 16, 46
 local FORK_ROW = (FORK_AIR - 10) + PILL_H + FORK_AIR
 
 Window.Page("professions", function(page)
@@ -125,6 +128,10 @@ Window.Page("professions", function(page)
     needStrip:SetHeight(34)
     Style.Cap(needStrip, 5, "titleBar", "BOTTOM")
     Style.Rule(needStrip, "TOP", "cardLine")
+    -- Under what the road needs, where none of it has an auction price yet: one quiet line saying how to price it.
+    local noPrices = Style.Text(page, 11, "muted")
+    noPrices:SetWidth(CARD_W)
+    noPrices:SetJustifyH("LEFT")
     local needSum = Style.Text(needStrip, 12, "muted")
     needSum:SetPoint("LEFT", 13, 0)
     local addRoad = Road.ShopLink(needStrip, "Add the road to my shopping list", "The road is on your shopping list", 200)
@@ -273,9 +280,10 @@ Window.Page("professions", function(page)
         PaintRoadView()
     end))
     -- A fork's parts: a pill over the road, its first segment a label, a segment a way after it, and after the road's
-    -- heading how many ways there are and over which skills. A way's segment says its name and what it comes to
-    -- (the money left out where a price wasn't seen); the standing its patterns ask, and who sells them, are in its
-    -- tooltip. The way taken is the raised segment, its words gold; a click on another takes that way.
+    -- heading how many ways there are and over which skills. A way's segment says its name, about what it comes to
+    -- (or that a price wasn't seen) and the standing it asks against yours ("needs Honored (you're Neutral)", "no
+    -- standing needed"); who sells its patterns is in its tooltip. None is raised until you pick one: the road
+    -- waits at the fork. The way taken is the raised segment, its words gold; a click on another takes that way.
     forkRow = CreateFrame("Frame", nil, page)
     forkRow:SetSize(width, PILL_H)
     forkRow:Hide()
@@ -291,6 +299,29 @@ Window.Page("professions", function(page)
             b.label:SetTextColor(Style.Color(tone))
         end
     end
+    -- Each segment two lines high, as wide as its wider line, after Style.Tabs' own one-line layout: the label's
+    -- words in the middle of its segment, a way's name and price on the first line and the standing on the second.
+    local function TwoLines(bar)
+        local x, high = 3, PILL_H - 6
+        for _, b in ipairs(bar.buttons) do
+            local inner = Style.Wide(b.label, #b.words * 8)
+            if b.needText then inner = math.max(inner, Style.Wide(b.needText, #(b.needText:GetText() or "") * 7)) end
+            local wide = math.floor(inner + 32)
+            b:SetSize(wide, high)
+            b:ClearAllPoints()
+            b:SetPoint("LEFT", x, 0)
+            b.label:ClearAllPoints()
+            if b.needText then
+                b.label:SetPoint("TOPLEFT", 16, -5)
+                b.needText:ClearAllPoints()
+                b.needText:SetPoint("TOPLEFT", 16, -22)
+            else
+                b.label:SetPoint("LEFT", 16, 0)
+            end
+            x = x + wide + 2
+        end
+        bar:SetWidth(x + 1)
+    end
     -- The pill for n ways, made once.
     local wayBars = {}
     local function WayBar(n)
@@ -303,10 +334,12 @@ Window.Page("professions", function(page)
             if b and b.pick then b.pick() end
         end)
         bar:SetPoint("BOTTOMLEFT", forkRow, "BOTTOMLEFT", 0, 0)
+        bar:SetHeight(PILL_H)
         -- The label is only a label: no hover, no click.
         bar.buttons[1]:EnableMouse(false)
         for i = 2, #bar.buttons do
             local b = bar.buttons[i]
+            b.needText = Style.Text(b, 12, "muted")
             b:HookScript("OnEnter", Guard(function(self)
                 WayTone(bar)
                 if not self.tip then return end
@@ -326,6 +359,12 @@ Window.Page("professions", function(page)
         return bar
     end
     local COUNT = { "one", "two", "three", "four", "five", "six" }
+    -- About what a way comes to: whole gold from a gold, else to the silver.
+    local function About(c)
+        c = math.floor(c + 0.5)
+        if c >= 10000 then c = math.floor(c / 10000 + 0.5) * 10000 elseif c >= 100 then c = math.floor(c / 100 + 0.5) * 100 end
+        return "about " .. Compat.Money(c)
+    end
     -- A name cut to `keep` bytes without leaving half a letter, "..." after it.
     local function Cut(text, keep)
         if keep >= #text then return text end
@@ -341,35 +380,54 @@ Window.Page("professions", function(page)
         for count, other in pairs(wayBars) do other:SetShown(count == n) end
         forkRow:ClearAllPoints()
         forkRow:SetPoint("BOTTOMLEFT", scroll, "TOPLEFT", 0, FORK_AIR)
-        forkWords:SetText(("\194\183  %s ways from %d to %d"):format(COUNT[n] or tostring(n), fork.from, fork.to))
+        forkWords:SetText(("\194\183  %s %s from %d to %d%s"):format(COUNT[n] or tostring(n), n == 1 and "way" or "ways", fork.from, fork.to,
+            taken and "" or "  \194\183  the road waits for your pick"))
         local sources = ns.RecipeSourceText
         local names = {}
         for i, way in ipairs(ways) do
             local b = bar.buttons[i + 1]
             b.way = way.id
-            -- Its name: at the auction house, or its faction's as the game names it, by ID; "At a vendor"
-            -- where neither the game nor the data names one.
-            local name = "At auction"
-            if way.id ~= "auction" then
+            -- Its name, by what its steps really use: the auction house where it takes a pattern from there; a
+            -- trainer and a vendor where it asks no standing and takes none from there, whatever its ID (the
+            -- auction house's way, with nothing there it would buy, can be the trainer's and vendor's steps);
+            -- else its faction's as the game names it, by ID, "A vendor" where neither the game nor the data names one.
+            local name = "Auction house"
+            if way.id == "plain" or (way.id == "auction" and not way.auction) then
+                name = "Trainer and vendor"
+            elseif way.id ~= "auction" then
                 local each = {}
                 for _, id in ipairs(way.factions) do each[#each + 1] = sources and sources.FactionName(id) or nil end
-                name = #each > 0 and table.concat(each, " + ") or "At a vendor"
+                name = #each > 0 and table.concat(each, " + ") or "A vendor"
             end
             names[i] = name
             b.wayName = name
-            b.price = way.unseen and "" or Compat.Money(math.floor(way.cost / 10000 + 0.5) * 10000)
-            -- The standing it asks (the most asked, where a way has more than one pattern) and who sells it, in
-            -- the tooltip.
-            local need, who = "", nil
+            b.price = way.unseen and "price not seen yet" or About(way.cost)
+            -- The standing it asks (the most asked, where a way has more than one pattern) against yours, by the
+            -- faction's ID; who sells it in the tooltip.
+            local need, who = "no standing needed", nil
             if way.standings > 1 then
-                need = ("Needs %s standings"):format(COUNT[way.standings] or tostring(way.standings))
+                need = ("needs %s standings"):format(COUNT[way.standings] or tostring(way.standings))
             elseif way.standing then
                 for _, each in ipairs(way.needs) do
                     if each.standing == way.standing and not who then who = each.vendor and each.vendor.name end
                 end
-                need = "Needs " .. (sources and sources.StandingWord(way.standing) or "")
+                need = "needs " .. (sources and sources.StandingWord(way.standing) or "")
+                local mine = sources and sources.YourStanding and sources.YourStanding(way.factions[1])
+                if mine and mine >= way.standing then
+                    need = need .. " (you have it)"
+                elseif mine then
+                    need = need .. (" (you're %s)"):format(sources.StandingName(mine) or "")
+                end
             end
-            b.tip = need ~= "" and ((who and who ~= "") and (need .. " \194\183 " .. who) or need) or nil
+            b.need = need
+            local tip = (who and who ~= "") and (need .. " \194\183 " .. who) or need
+            if way.auction and way.id ~= "auction" then tip = tip .. "\nand a pattern from the auction house" end
+            -- What's known of its price, where some of it hasn't been seen: never a guess at the rest.
+            if way.unseen then
+                tip = tip .. "\n" .. (way.cost > 0 and (About(way.cost) .. " for what has a price; ") or "")
+                    .. "a price on it not seen at the auction house yet"
+            end
+            b.tip = tip
             b.pick = i ~= taken and function()
                 local all = ns.Pretend and ns.Pretend.Kept and ns.Pretend.Kept("roadFork")
                 if not all then
@@ -380,17 +438,20 @@ Window.Page("professions", function(page)
                 if page.Refresh then page.Refresh() end
             end or nil
         end
-        -- Names whole; where the pill is wider than the page, each is cut a letter more until it fits.
+        -- "Auction house · about 120g", and under it "no standing needed": names whole; where the pill is wider
+        -- than the page, each name is cut a letter more until it fits.
         local cut = 0
         repeat
             for i = 1, n do
                 local b = bar.buttons[i + 1]
                 local words = Cut(names[i], #names[i] - cut)
-                bar:Set(b.key, b.price ~= "" and (words .. "  " .. b.price) or words)
+                bar:Set(b.key, words .. " \194\183 " .. b.price)
+                b.needText:SetText(b.need)
             end
+            TwoLines(bar)
             cut = cut + 1
         until bar:GetWidth() <= width or cut > 40
-        bar:Pick("way" .. taken)
+        bar:Pick(taken and ("way" .. taken) or nil)
         WayTone(bar)
         forkRow:Show()
         forkWords:Show()
@@ -607,7 +668,7 @@ Window.Page("professions", function(page)
         for _, r in ipairs(needs) do r:Hide() end
         for _, m in ipairs(card.mats) do m:Hide() end
         for _, region in ipairs({ nowHead, card, rankNow, message, needHead, needBox, where, pin, roadHead, scroll, rankStop, endSign,
-                                  thumb, legend, forkRow, forkWords }) do
+                                  thumb, legend, forkRow, forkWords, noPrices }) do
             region:Hide()
         end
         if bar then
@@ -722,32 +783,23 @@ Window.Page("professions", function(page)
         local knownCount = 0
         for _ in pairs(set) do knownCount = knownCount + 1 end
         local key = table.concat({ skill, cap, tostring(rankAt), seen and "seen" or "trainer", knownCount, tostring(Professions.Priced and Professions.Priced()),
-            prices and prices.seen or 0, prices and prices.scans or 0, tostring(prices and prices.useAuctionator), bags, tostring(Professions.Plan),
-            tostring(Compat.Faction()) }, ";")
+            prices and prices.seen or 0, prices and prices.scans or 0, tostring(prices and prices.useAuctionator), bags, tostring(Professions.Plan), tostring(Professions.OneRoad),
+            tostring(Compat.Faction()), Professions.PickKey(line) }, ";")
         local kept = plans[line]
-        local road, totals, stuck, fork
+        local one
         if kept and kept.key == key then
-            road, totals, stuck, fork = kept.road, kept.totals, kept.stuck, kept.fork
+            one = kept.one
         else
-            road, totals, stuck = Professions.Plan(line, skill, cap, known, rankAt)
-            fork = Professions.Fork and Professions.Fork(line, skill, cap, known, rankAt, road, stuck) or nil
-            plans[line] = { key = key, road = road, totals = totals, stuck = stuck, fork = fork }
+            one = Professions.OneRoad(line, skill, cap, known, rankAt)
+            plans[line] = { key = key, one = one }
         end
-        -- Where the road forks: the way you picked while its stretch is the same, else the one that needs no
-        -- standing; the road, its crafts and what it needs are that way's.
-        local taken
-        if fork then
-            local picks = ns.Pretend and ns.Pretend.Kept and ns.Pretend.Kept("roadFork")
-            if not picks then picks = type(ns.char.roadFork) == "table" and ns.char.roadFork or nil end
-            local pick = picks and picks[line]
-            local same
-            taken, same = Professions.ForkPick(fork, pick)
-            -- A pick for another stretch is dropped.
-            if pick ~= nil and not same then picks[line] = nil end
-            road, totals, stuck = Professions.ForkRoad(line, fork, taken)
-        end
+        -- The one road: the cheapest way up to a fork, then the way you picked there; until you pick one, it
+        -- stops at the fork, and its crafts and what it needs run to there.
+        local road, totals, stuck, fork, taken, waits = one.steps, one.totals, one.stuck, one.fork, one.taken, one.waits
         local crafts = 0
-        for _, step in ipairs(road) do crafts = crafts + step.crafts end
+        for _, step in ipairs(road) do
+            if not step.bought then crafts = crafts + step.crafts end
+        end
         local unit = Professions.IsGathering(line) and "vein" or "craft"
 
         -- The nearest trainer for your rank, or the next one once you're
@@ -772,7 +824,10 @@ Window.Page("professions", function(page)
         elseif skill >= cap and not rankAt then
             last = "That's as far as it goes."
         end
-        nowHead.title:SetText(first and "DO THIS NOW" or (skill >= cap and "AT THE CAP" or "NOTHING TO MAKE YET"))
+        if waits and not first then
+            last = ("The road forks at %d: choose your way below."):format(fork.from)
+        end
+        nowHead.title:SetText(first and "DO THIS NOW" or (waits and "CHOOSE YOUR WAY" or (skill >= cap and "AT THE CAP" or "NOTHING TO MAKE YET")))
         nowHead.note:SetText(first and Road.Span(first, " → ") or (last or ""))
         PlaceNow(nowHead, at)
         at = at + 28
@@ -814,7 +869,7 @@ Window.Page("professions", function(page)
         end
         local ry = 0
         if #all > 0 then
-            needHead.title:SetText(("EVERYTHING TO %d"):format(cap))
+            needHead.title:SetText(waits and ("EVERYTHING TO THE FORK AT %d"):format(fork.from) or ("EVERYTHING TO %d"):format(cap))
             PlaceRight(needHead, ry)
             ry = ry + 28
             local shown = math.min(#all, MAX_NEEDS)
@@ -837,6 +892,13 @@ Window.Page("professions", function(page)
             needBox:SetHeight(tall)
             PlaceRight(needBox, ry)
             ry = ry + tall
+            -- With no auction price for any of it (no Auctionator, no searches yet), the road is the cheapest by
+            -- what a vendor sells and how many of the rest it takes: say how to price it.
+            if one.sale and not one.sale.seen and next(one.sale.missing or {}) ~= nil then
+                noPrices:SetText("No auction prices yet: search the auction house to price this road")
+                PlaceRight(noPrices, ry + 6)
+                ry = ry + 6 + noPrices:GetStringHeight()
+            end
         end
         -- That trainer, with a quiet way to show them on the map.
         if trainer then
@@ -852,11 +914,13 @@ Window.Page("professions", function(page)
 
         -- The road, under the taller of the two. The step in hand is its first sign, so a last
         -- step still has a road: the steps you've passed behind you, and that step at its end.
-        if #road == 0 and not ahead then return end
+        -- Waiting at a fork, the road ends there, with the ways over it.
+        if #road == 0 and not ahead and not fork then return end
         LayRoad(bodyY + math.max(at, ry) + 22, road,
-            last or (crafts > 0 and ("about %d %s%s"):format(crafts, unit, crafts == 1 and "" or "s") or ""),
+            last or (crafts > 0 and ("about %d %s%s%s"):format(crafts, unit, crafts == 1 and "" or "s", waits and " to the fork" or "") or ""),
             { line = line, rank = rank, rankIndex = rankIndex, rankAt = rankAt, skill = skill, cap = cap, floor = floor,
-              ranked = ranked, ahead = ahead, capped = not stuck and skill < cap, trainer = trainer, fork = fork, taken = taken })
+              ranked = ranked, ahead = ahead and not waits, capped = not stuck and not waits and skill < cap, trainer = trainer,
+              fork = fork, taken = taken })
     end
 
     page.Refresh = TimedPaint

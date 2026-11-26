@@ -19,7 +19,7 @@ local CraftProfit = ns.NewModule("craftprofit", {
     note = "A dashboard page of every recipe your characters know, by what it earns at the auction house after its cut. Prices from Auctionator when it's installed, else from your own auction house searches. /jsal profit",
     options = {
         { key = "road", title = "Price the road to the next rank", default = true,
-          note = "The profession panel's road picks the cheapest way to each point by what its materials cost at these prices, instead of a rough worth of them." },
+          note = "The steps on the profession panel's and the Professions page's road say what their materials cost at these prices. The road itself is always the cheapest way at these prices." },
         -- The Leveling tab, on to start. Its own key: "sell" was a switch for the road itself, off to
         -- start, and whatever a player set it to says nothing about this tab.
         { key = "level", title = "Leveling tab", default = true,

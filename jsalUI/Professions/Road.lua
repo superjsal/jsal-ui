@@ -190,12 +190,27 @@ function Road.TrainerFor(line, step)
     return ns.Trainers.Nearest("skill" .. line, need, step.from, step.recipe.spell)
 end
 
+-- Who sells a tool the road buys (a Blacksmith Hammer): the nearest vendor of your side the data knows, shaped
+-- like a trainer for the map pin, or nil.
+local function ToolVendor(step)
+    if not (step.bought and step.recipe.item and ns.Shopping and ns.Shopping.Vendor) then return nil end
+    return (ns.Shopping.Vendor({ step.recipe.item }))
+end
+
 -- What a step asks of you before you can make it, and that in a word for a
 -- pill: buy its pattern, or learn it from the trainer who teaches it, by
--- name where one is known. The place is last, so it's what a narrow line cuts.
+-- name where one is known; for a tool the road buys, buy one, from the nearest
+-- vendor known to sell it. The place is last, so it's what a narrow line cuts.
 local function Todo(step, trainer)
     local recipe = step.recipe
-    if step.buy then
+    if step.bought then
+        local shop = ToolVendor(step)
+        local place = shop and ns.Trainers and ns.Trainers.Zone(shop)
+        if shop then
+            return ("Buy one for %s from %s%s"):format(Compat.Money(step.bought), shop.name, place and (", " .. place) or ""), "buy"
+        end
+        return ("Buy one from a vendor, for %s"):format(Compat.Money(step.bought)), "buy"
+    elseif step.buy then
         local note = ns.RecipeSourceText and ns.RecipeSourceText.BuyNote(recipe.spell)
         return note or ("Buy the pattern from a vendor, from %d"):format(recipe.learn), "pattern"
     elseif step.learn then
@@ -213,7 +228,10 @@ end
 -- learned. Returns the click, and the words for it in the tooltip.
 local function Way(step, trainer)
     local spell = step.recipe.spell
-    if step.buy then
+    if step.bought then
+        local shop = ToolVendor(step)
+        if shop and ns.Trainers then return function() ns.Trainers.Pin(shop) end, "Click to pin the vendor on your map" end
+    elseif step.buy then
         local sources = ns.RecipeSourceText
         local who, faction
         if sources and sources.Seller then who, faction = sources.Seller(spell) end
@@ -233,7 +251,7 @@ end
 -- Where a step's pattern is got and what it asks, for a quiet line under its stop, where that's past a
 -- trainer and a vendor who sells it for coin alone (the ways of a fork in the road): the vendor and the
 -- standing they ask, "Meilosh · needs Honored", or "at auction · about 9g 80s" for a dropped pattern bought
--- there ("at auction" alone while no price has been seen). Nil for any other step. The second result is
+-- there ("at auction · price not seen yet" while none has been seen). Nil for any other step. The second result is
 -- what the line keeps where the whole doesn't fit: the standing alone, "Needs Honored", or "at auction".
 function Road.Where(step)
     if not step.buy then return nil end
@@ -250,7 +268,7 @@ function Road.Where(step)
     end
     if recipe.how == 3 then
         local cost = Professions.PatternCost and Professions.PatternCost(recipe)
-        return cost and ("at auction · about " .. Compat.Money(cost)) or "at auction", "at auction"
+        return "at auction · " .. (cost and ("about " .. Compat.Money(cost)) or "price not seen yet"), "at auction"
     end
     return nil
 end
@@ -272,7 +290,14 @@ end
 local function Facts(step, trainer)
     local recipe = step.recipe
     local facts = { { "On your road", Road.Span(step, " to "), tone = "gold" } }
-    if step.buy then
+    if step.bought then
+        facts[#facts + 1] = { "Buy one from a vendor", Compat.Money(step.bought) }
+        local shop = ToolVendor(step)
+        if shop then
+            local place = ns.Trainers and ns.Trainers.Zone(shop)
+            facts[#facts + 1] = { shop.name .. (place and (", " .. place) or ""), tone = "muted" }
+        end
+    elseif step.buy then
         local sources = ns.RecipeSourceText
         local who, copper, limited
         if sources and sources.BuyFrom then who, copper, limited = sources.BuyFrom(recipe.spell) end
@@ -319,20 +344,30 @@ local function Sure(recipe, skill)
 end
 Road.Sure = Sure
 
+-- What the steps a tool is for are, in a word: crafts for a spanner or a hammer (a tool whose type, as the
+-- game's tables have it, isn't a rod's, 3), else enchants, as a rod's are.
+local function ToolUse(step)
+    local kinds = ns.ProfessionData and ns.ProfessionData.toolKinds
+    local kind = kinds and step.tool and kinds[step.tool]
+    return (kind and kind[1] ~= 3) and "crafts" or "enchants"
+end
+
 -- Under the name of a tool that's grey where the road makes it.
-local NO_POINT = "Gives no point, but the next enchants need it"
+local function NoPointWords(step)
+    return ("Gives no point, but the next %s need it"):format(ToolUse(step))
+end
 
 -- Whether a craft of it at this skill gives no point at all.
 local function Grey(recipe, skill)
     return not Professions.Chance or Professions.Chance(recipe, skill) <= 0
 end
 
--- A tool's facts where it counts no point: how surely a craft of it gives one there (grey: none),
--- and how far the road's enchants need it.
+-- A tool's facts where it counts no point: how surely a craft of it gives one there (grey: none;
+-- one bought gives none), and how far the road's enchants or crafts need it.
 local function ToolFacts(step, facts)
-    local sure = not Grey(step.recipe, step.from) and Sure(step.recipe, step.from)
-    facts[#facts + 1] = { "Gives a point", sure and sure:match("^a point (.+)$") or "no, it's grey" }
-    if step.toolFor then facts[#facts + 1] = { "Needed for", ("your enchants to %d"):format(step.toolFor) } end
+    local sure = not step.bought and not Grey(step.recipe, step.from) and Sure(step.recipe, step.from)
+    facts[#facts + 1] = { "Gives a point", sure and sure:match("^a point (.+)$") or (step.bought and "no" or "no, it's grey") }
+    if step.toolFor then facts[#facts + 1] = { "Needed for", ("your %s to %d"):format(ToolUse(step), step.toolFor) } end
 end
 
 -- A name as wide as its words, cut short at `room`.
@@ -457,7 +492,7 @@ function Road.PaintNow(card, line, first, skill, trainer)
     local priced, cost, sells, per, missing = Costs(recipe, first.crafts, first.to - first.from)
     local pointLine = per and not idle and (Compat.Money(per) .. " a point") or nil
     local sure = Sure(recipe, skill)
-    if idle and Grey(recipe, skill) then sure = NO_POINT end
+    if idle and Grey(recipe, skill) then sure = NoPointWords(first) end
     local said = todo or pointLine or sure or ""
     card.detail:SetText(said)
     card.detail:SetTextColor(Style.Color(todo and "gold" or "muted"))

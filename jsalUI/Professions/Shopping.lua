@@ -63,11 +63,12 @@ end
 -- left as it is where the list already has that many or more. So the step
 -- in hand and then the whole road, or either one twice, list each craft
 -- once, and a count raised by hand is kept. The list opens once.
+-- (A tool the road buys from a vendor is no craft: it isn't listed.)
 local function Want(steps)
     local want = {}
     for _, step in ipairs(steps) do
         local spell = step.recipe.spell
-        want[spell] = (want[spell] or 0) + math.max(1, math.floor(tonumber(step.crafts) or 1))
+        if spell then want[spell] = (want[spell] or 0) + math.max(1, math.floor(tonumber(step.crafts) or 1)) end
     end
     return want
 end
