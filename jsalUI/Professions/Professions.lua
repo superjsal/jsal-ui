@@ -10,6 +10,15 @@ ns.Professions = Professions
 
 local Data = ns.ProfessionData
 
+-- How many of an item your bags and bank hold. While the one road is worked out (Professions.OneRoad), each
+-- count it reads is kept (`bagReads`), so a bag change that touches none of them leaves the road as it was.
+local bagReads
+local function Count(item)
+    local n = Compat.ItemCount(item, true) or 0
+    if bagReads then bagReads[item] = n end
+    return n
+end
+
 -- The ranks: each one's cap, and the skill and level to learn the next.
 local RANKS = {
     { cap = 75, name = "Apprentice", next = "Journeyman", at = 50, level = 10 },
@@ -204,7 +213,7 @@ end
 function Professions.ToolsHeld()
     local held = {}
     for item, kind in pairs(Data.toolItems or {}) do
-        if (Compat.ItemCount(item, true) or 0) > 0 then held[#held + 1] = kind end
+        if Count(item) > 0 then held[#held + 1] = kind end
     end
     return held
 end
@@ -1163,7 +1172,7 @@ local function Totals(line, steps)
     local made = {}
     for item, need in pairs(totals) do
         local recipe = Makes(line, item)
-        local short = need - Compat.ItemCount(item, true)
+        local short = need - Count(item)
         if recipe and short > 0 then
             local times = math.ceil(short / math.max(1, recipe.makes or 1))
             for _, reagent in ipairs(recipe.reagents) do
@@ -1339,7 +1348,7 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
     -- counting, it's all bought.
     local function Stock(counting)
         return setmetatable({}, { __index = function(t, item)
-            local n = counting and Compat.ItemCount(item, true) or 0
+            local n = counting and Count(item) or 0
             rawset(t, item, n)
             return n
         end })
@@ -2135,7 +2144,30 @@ local function SameSteps(a, b)
     return true
 end
 
-local OneRoad
+local OneRoad, Solve
+-- The one road last worked out, kept for each profession and way (Cheapest, Most profit), with what it was worked
+-- out from: your skill, cap and recipes, the number sold at auction, the prices, your side, your pick at its fork,
+-- the step in hand it starts from, and how many of each item in your bags and bank it read. The Professions page,
+-- the profession panel and the fishing guide all ask for it here, so with the page and the panel both open a flip or
+-- a bag change works it out once, not once for each (Most profit took up to 73 ms, Tailoring from 1); and a bag
+-- change of an item it never read leaves it as it is.
+local solved = {}
+local function Hand(slot)
+    local pretend = ns.Pretend and ns.Pretend.Kept and ns.Pretend.Kept("roadHand")
+    local hands = pretend or (type(ns.char) == "table" and type(ns.char.roadHand) == "table" and ns.char.roadHand) or nil
+    local hand = hands and hands[slot]
+    if type(hand) ~= "table" then return "-" end
+    return tostring(hand.spell) .. "-" .. tostring(hand.to)
+end
+local function SolvedKey(line, skill, cap, known, rankAt, how)
+    local marks = {}
+    for i, recipe in ipairs(Professions.Recipes(line) or {}) do marks[i] = known(recipe.spell) and "1" or "0" end
+    local prices = ns.ItemPrices
+    return table.concat({ skill, cap, tostring(rankAt), table.concat(marks), math.floor(tonumber(how.copies) or Professions.AUCTION_COPIES),
+        tostring(Priced()), prices and prices.seen or 0, prices and prices.scans or 0, tostring(prices and prices.useAuctionator),
+        tostring(Compat.Faction()), Professions.PickKey(line), Hand(line), how.profit and Hand("sell" .. line) or "",
+        tostring(Professions.Plan) }, ";")
+end
 -- The one road, as the Professions page, the profession panel and the fishing guide show it: the cheapest way
 -- (Cheapest) up to a fork; past the fork, the way you picked there, and until you pick one, nothing: the road
 -- stops and waits. { steps, totals, stuck, sale (Tally's: what its materials and patterns cost and what its
@@ -2152,6 +2184,24 @@ local OneRoad
 -- they don't reach the same skill.
 function Professions.OneRoad(line, skill, cap, known, rankAt, how)
     how = type(how) == "table" and how or {}
+    local slot = tostring(line) .. (how.profit and ":profit" or ":cheapest") .. (how.keep == false and ":asked" or "")
+    local kept = solved[slot]
+    if kept and kept.key == SolvedKey(line, skill, cap, known, rankAt, how) then
+        local same = true
+        for item, n in pairs(kept.bags) do
+            if (Compat.ItemCount(item, true) or 0) ~= n then same = false break end
+        end
+        if same then return kept.road end
+    end
+    bagReads = {}
+    local road = Solve(line, skill, cap, known, rankAt, how)
+    -- (Its key is taken once it's worked out: that sets the step in hand, and drops a pick for another fork.)
+    solved[slot] = { key = SolvedKey(line, skill, cap, known, rankAt, how), bags = bagReads, road = road }
+    bagReads = nil
+    return road
+end
+
+function Solve(line, skill, cap, known, rankAt, how)
     local out = OneRoad(line, skill, cap, known, rankAt, how)
     if not how.profit then return out end
     local cheap = OneRoad(line, skill, cap, known, rankAt, { copies = how.copies, keep = how.keep })
