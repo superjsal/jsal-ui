@@ -349,7 +349,8 @@ Window.Page("professions", function(page)
         forkWide = n * w + (n - 1) * WAY_GAP
         forkRow:SetSize(forkWide, WAY_H)
         forkAt = signX
-        forkLabel:SetText(("Ways to go from %d to %d: pick one"):format(fork.from, fork.to))
+        -- (the gold edge marks the way taken; before one is, only the first sentence)
+        forkLabel:SetText(taken and "Pick a way. The gold one is the one you're on." or "Pick a way.")
         forkWords:SetText(("\194\183  %s ways from %d to %d"):format(COUNT[n] or tostring(n), fork.from, fork.to))
         local sources = ns.RecipeSourceText
         for i, way in ipairs(ways) do
