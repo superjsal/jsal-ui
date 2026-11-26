@@ -118,10 +118,13 @@ function Goal.MadeOnly(id)
     return info
 end
 
--- Whether you can get a piece, as far as who makes it goes: anything but a craft that binds when
--- made, which only its maker can wear, so only a character with a profession that makes it (by its
--- skill line ID, never its name) can get it. One that also drops, or comes another way, is anyone's.
+-- Whether you can get a piece: not one that asks a standing or a PvP rank you don't have now
+-- (Gear.OutOfReach), so At 60 never makes it a goal and a set's piece of it is stood in for; and, as
+-- far as who makes it goes, anything but a craft that binds when made, which only its maker can wear,
+-- so only a character with a profession that makes it (by its skill line ID, never its name) can get
+-- it. One that also drops, or comes another way, is anyone's.
 function Goal.CanGet(e)
+    if Gear.OutOfReach and Gear.OutOfReach(e) then return false end
     local lines = MadeLines(e.id)
     if not lines or Goal.From(e).kind ~= "crafted" then return true end
     local P = ns.Professions
@@ -883,7 +886,8 @@ function Goal.HasOthers(read, row)
     for _, invType in ipairs(Types(row.slot, ctx)) do
         for _, e in ipairs(Pool(ctx, invType)) do
             if not skip[e.id] and Goal.Stage(e, ctx.ceiling) == Goal.BEFORE and Goal.From(e).kind ~= "unknown"
-                and not Gear.GivenUp(e.id) and not (e.kind == "Quest" and Gear.RewardTaken(e.id)) then
+                and not Gear.GivenUp(e.id) and not (e.kind == "Quest" and Gear.RewardTaken(e.id))
+                and not (Gear.OutOfReach and Gear.OutOfReach(e)) then
                 return true
             end
         end
@@ -1052,7 +1056,8 @@ end
 -- second table returned (place: true). `Estimate(i, ids)` picks it; IDs alone are scored by one
 -- slot (LightEstimate). With nothing to pick, the place is empty (0).
 -- So is a craft that binds when made, of a profession you don't have (Goal.CanGet): marked "made"
--- in the second table, its own ID kept in the third (place: ID), the way back to it (WayBack).
+-- in the second table, its own ID kept in the third (place: ID), the way back to it (WayBack); and a
+-- piece that asks a standing or a PvP rank you don't have, the same way, marked "need".
 local function IdsOf(build, cheap, side, Estimate)
     local ids, estimated, made = {}, {}, {}
     for n in ((cheap and build.cheap) or build.full or ""):gmatch("%d+") do ids[#ids + 1] = Twin(tonumber(n), side) end
@@ -1061,7 +1066,7 @@ local function IdsOf(build, cheap, side, Estimate)
             estimated[i] = true
             ids[i] = (Estimate or LightEstimate)(i, ids) or 0
         elseif id > 0 and not Goal.CanGet(Gear.Lookup(id) or { id = id, kind = "", place = "" }) then
-            estimated[i], made[i] = "made", id
+            estimated[i], made[i] = (Gear.OutOfReach and Gear.OutOfReach(id)) and "need" or "made", id
             ids[i] = (Estimate or LightEstimate)(i, ids) or 0
         end
     end

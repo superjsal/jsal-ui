@@ -687,8 +687,11 @@ local function SlotList(view, rowH, onPick, bare)
                             r.gain:SetTextColor(Style.Color("muted"))
                         end
                         local only = row.estimate == "made" and row.base and Goal.MadeOnly and Goal.MadeOnly(row.base.id)
+                        -- Or it asks a standing or a PvP rank you don't have yet: said in the game's words.
+                        local need = row.estimate == "need" and row.base and Gear.NeedText and Gear.NeedText(row.base.id)
                         r.lines[#r.lines + 1] = only
                             and ("An estimate by your weights: WoWSims' piece for this slot binds when made, for %s only."):format(only.name)
+                            or need and ("An estimate by your weights: WoWSims' piece for this slot needs %s, which you don't have yet."):format(need)
                             or "An estimate by your weights: WoWSims' piece for this slot is the other faction's."
                     elseif row.share and row.share <= 0 and row.base and row.base.id == row.goal.id then
                         r.gain:SetText("sims' pick")

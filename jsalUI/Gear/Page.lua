@@ -18,6 +18,9 @@ local LEVEL_W = 36             -- an upgrade's level column
 local FILTER_H = 34            -- the row of chips over the upgrades, and the room under it
 local EMPTY_ALPHA = 0.6         -- the game's picture of an empty place, dimmed to read as empty
 local RED = Style.Tint("red")
+local GREEN = Style.Tint("green")
+-- The game's check, before a standing or a rank a piece asks that you have (tinted green).
+local CHECK = "Interface\\Buttons\\UI-CheckBox-Check"
 
 local function ItemInfo(id)
     local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
@@ -773,8 +776,17 @@ Window.Page("gear", function(page)
         r.where:SetPoint("LEFT", r.dot, "RIGHT", 4, 0)
         r.where:SetJustifyH("LEFT")
         r.where:SetWordWrap(false)
+        r.tick = r:CreateTexture(nil, "OVERLAY")
+        r.tick:SetTexture(CHECK)
+        r.tick:SetSize(14, 14)
+        r.tick:SetDesaturated(true)
+        r.tick:SetVertexColor(Style.Color("green"))
+        r.tick:SetPoint("LEFT", r.dot, "RIGHT", 3, 0)
+        r.tick:Hide()
         -- `tagged`: "best", "wear" or nil. The name as wide as it's written, up to its room
-        -- beside the tag; the place after how it's got has what's left, and gives way whole.
+        -- beside the tag; the place after how it's got has what's left, and gives way whole. What a
+        -- piece asks (`must`) is said whatever the room, cut if it has to be; one you have (`ticked`)
+        -- has the check before it.
         function r:Named(tagged)
             self.best:SetShown(tagged == "best")
             self.wear:SetShown(tagged == "wear")
@@ -783,11 +795,14 @@ Window.Page("gear", function(page)
             self.name:SetWidth(math.min(Style.Wide(self.name, 200), textW - (tag and ((tag.wide or 80) + 8) or 0)))
             self.how:SetWidth(0)
             self.how:SetWidth(math.min(Style.Wide(self.how, 80), textW))
-            local room = textW - self.how:GetWidth() - 16
+            local room = textW - self.how:GetWidth() - 16 - (self.ticked and 17 or 0)
             local place = self.where:GetText() or ""
-            self.dot:SetShown(place ~= "" and Style.Wide(self.where, #place * 6.5) <= room)
+            self.dot:SetShown(place ~= "" and (self.must or Style.Wide(self.where, #place * 6.5) <= room))
             self.where:SetShown(self.dot:IsShown())
             self.where:SetWidth(math.max(1, room))
+            self.tick:SetShown(self.ticked and self.dot:IsShown() or false)
+            self.where:ClearAllPoints()
+            self.where:SetPoint("LEFT", self.dot, "RIGHT", self.tick:IsShown() and 21 or 4, 0)
         end
         -- The piece's tooltip on its picture and name only; the star has its own.
         r.hot = Style.HotArea(r, PieceTip)
@@ -809,8 +824,16 @@ Window.Page("gear", function(page)
         r.item = o.id
         local name, _, quality, texture = ItemInfo(o.id)
         r.icon:SetTexture(texture or Compat.ItemIcon(o.id) or "Interface\\Icons\\INV_Misc_QuestionMark")
-        r.name:SetText(Colored(name, quality or o.quality))
+        -- One that asks a standing or a PvP rank you don't have is greyed: its picture, its name, its gain.
+        r.icon:SetDesaturated(o.unmet and true or false)
+        r.box:SetAlpha(o.unmet and 0.5 or 1)
+        r.name:SetText(o.unmet and (MUTED .. (name or "...") .. "|r") or Colored(name, quality or o.quality))
+        r.gain:SetTextColor(Style.Color(o.unmet and "secondary" or "green"))
         local how, place, needs = Where(o)
+        -- What it asks, where where it's from would be: green with a check when you have it ("Honored
+        -- with Silverwing Sentinels"), red when you don't ("Needs PvP rank Master Sergeant").
+        if o.need then place = o.needMet and (GREEN .. o.need .. "|r") or (RED .. "Needs " .. o.need .. "|r") end
+        r.must, r.ticked = o.need ~= nil, (o.need ~= nil and o.needMet) and true or false
         r.how:SetText(how)
         r.where:SetText(place)
         r.level:SetText(needs)
