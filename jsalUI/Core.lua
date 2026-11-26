@@ -181,11 +181,15 @@ function ns.StartFreshIfRemade(char, db)
     local name = Compat.MyName()
     if name then
         if type(db.characters) == "table" then db.characters[name] = nil end
-        -- Its recipes go from its realm's list and from the one once kept under a blank
-        -- realm name, so they aren't moved back from there.
+        -- Its recipes go from its realm's list, from one kept under the realm's name written
+        -- another way ("Some Realm") and from the one kept while no realm was known (""), so
+        -- they aren't moved back from there.
         local all = type(db.craftKnown) == "table" and db.craftKnown or {}
-        for _, realm in ipairs({ Compat.Realm() or "", "" }) do
-            if type(all[realm]) == "table" then all[realm][name] = nil end
+        local realm = Compat.Realm()
+        for key, list in pairs(all) do
+            if type(list) == "table" and (key == "" or key == realm or (Compat.RealmKey and Compat.RealmKey(key) == realm)) then
+                list[name] = nil
+            end
         end
     end
     return true
