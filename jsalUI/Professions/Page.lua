@@ -31,6 +31,7 @@ local TILE_W, TILE_GAP = 242, 16    -- a profession's tile, at its widest
 -- Materials listed in the card, two across: room for all of a rank's, so none of a long road's
 -- last few is left "not listed".
 local MAX_NEEDS = 16
+local MIN_NEED_ROWS = 3             -- rows of materials a fork's box always keeps
 -- The road: a stop every PITCH, the first FIRST_X along, each STOP_W wide
 -- for what's under its sign; the band is the road itself, and you stand
 -- YOU_X along it.
@@ -507,6 +508,9 @@ Window.Page("professions", function(page)
     end))
     sell.box:SetScript("OnEditFocusLost", Guard(function(self) TakeCopies(self:GetText()) end))
     sell:Hide()
+    -- Whether the drawing in hand has laid the line out: one left in place while its box is being typed in,
+    -- and hidden at the end of the drawing if the road no longer has it.
+    local sellLaid = false
     local unpriced = Style.Text(page, 11, "muted")
     unpriced:SetWidth(footW)
     unpriced:SetJustifyH("LEFT")
@@ -737,6 +741,7 @@ Window.Page("professions", function(page)
             sell:ClearAllPoints()
             sell:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -at)
             sell:Show()
+            sellLaid = true
             at = at + 38
         end
         -- What has no price isn't in the numbers (never a guess): said by name where there's one.
@@ -797,9 +802,12 @@ Window.Page("professions", function(page)
         for _, r in ipairs(needs) do r:Hide() end
         for _, m in ipairs(card.mats) do m:Hide() end
         for _, region in ipairs({ nowHead, card, rankNow, message, needHead, needBox, where, pin, roadHead, scroll, rankStop, endSign,
-                                  thumb, legend, forkRow, forkWords, noPrices, receipt, priceLine, sell, unpriced }) do
+                                  thumb, legend, forkRow, forkWords, noPrices, receipt, priceLine, unpriced }) do
             region:Hide()
         end
+        -- Hiding a box that has the cursor takes the cursor from it: the page is drawn again several times a
+        -- second as item names load, so a click into the number's box was often undone before the release.
+        if not sell.box:HasFocus() then sell:Hide() end
         if bar then
             points:Hide()
         end
@@ -843,7 +851,9 @@ Window.Page("professions", function(page)
     end
     local function TimedPaint()
         local started = debugprofilestop and debugprofilestop()
+        sellLaid = false
         xpcall(Paint, ns.Report)
+        if not sellLaid then sell:Hide() end
         if started and ns.Timed then ns.Timed("Professions page, drawn", started) end
     end
 
@@ -1063,7 +1073,17 @@ Window.Page("professions", function(page)
             needHead.title:SetText(waits and ("EVERYTHING TO THE FORK AT %d"):format(fork.from) or ("EVERYTHING TO %d"):format(cap))
             PlaceRight(needHead, ry)
             ry = ry + 28
-            local shown = math.min(#all, MAX_NEEDS)
+            -- At a fork the road lies lower (the ways' pill is over it), so the box keeps to the rows that leave
+            -- the receipt's compact form (and the Sell line at its left) inside the page: the materials past
+            -- them are counted in "more not listed". The roomiest road has the stops' quiet line.
+            local fits = MAX_NEEDS
+            local noPricesLine = one.sale and not one.sale.seen and next(one.sale.missing or {}) ~= nil
+            if fork then
+                local below = bodyY + 28 + 7 + 7 + 34 + (trainer and 28 or 0) + (noPricesLine and 26 or 0) + 22 + 30 + FORK_ROW
+                    + Road.ACROSS_H + Road.WHERE_H + 4 + RECEIPT_AIR + (RECEIPT_H - STRIP_H)
+                fits = math.max(MIN_NEED_ROWS * 2, math.floor((height - below) / NEED_H) * 2)
+            end
+            local shown = math.min(#all, MAX_NEEDS, fits)
             for i = 1, shown do
                 local entry, r = all[i], Need(i)
                 r:Show()
@@ -1079,13 +1099,13 @@ Window.Page("professions", function(page)
                 ns.Shopping.TopUp(crafting)
             end))
             if shop then ns.Shopping.Track(addRoad, crafting) end
-            local tall = 7 + math.max(math.ceil(shown / 2), kept.rows or 0) * NEED_H + 7 + 34
+            local tall = 7 + math.max(math.ceil(shown / 2), math.min(kept.rows or 0, fits / 2)) * NEED_H + 7 + 34
             needBox:SetHeight(tall)
             PlaceRight(needBox, ry)
             ry = ry + tall
             -- With no auction price for any of it (no Auctionator, no searches yet), the road is the cheapest by
             -- what a vendor sells and how many of the rest it takes: say how to price it.
-            if one.sale and not one.sale.seen and next(one.sale.missing or {}) ~= nil then
+            if noPricesLine then
                 noPrices:SetText("No auction prices yet: search the auction house to price this road")
                 PlaceRight(noPrices, ry + 6)
                 ry = ry + 6 + noPrices:GetStringHeight()

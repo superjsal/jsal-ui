@@ -22,7 +22,11 @@ local GREEN = Style.Tint("green")
 -- The game's check, before a standing or a rank a piece asks that you have (tinted green).
 local CHECK = "Interface\\Buttons\\UI-CheckBox-Check"
 
+-- Through the plan's own (Gear.ItemInfo), which keeps a name once the game has given it: a name the
+-- game let go read "..." till it was sent again. The game's own where the plan's isn't there.
 local function ItemInfo(id)
+    local G = ns.Gear
+    if G and G.ItemInfo then return G.ItemInfo(id) end
     local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
     local name, link, quality, _, _, _, _, _, _, texture = get(id)
     if not name and C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
@@ -875,7 +879,10 @@ Window.Page("gear", function(page)
         r:Named((o == listedTop and "best") or ((o.held and o.better and not o.starred) and "wear") or nil)
         r.hot.item, r.hot.equip = o.id, nil
         Reach(r.hot, r.hotFrom, r.name)
-        if o.better == false then
+        if o.unloaded then
+            -- Not in from the game yet: nothing to weigh it by.
+            r:Adds(nil, MUTED .. "checking...|r")
+        elseif o.better == false then
             -- Not better (one you added or carry): said, with what you'd gain and lose.
             local changes = {}
             if o.gains and o.gains ~= "" then changes[#changes + 1] = o.gains end
@@ -974,7 +981,14 @@ Window.Page("gear", function(page)
     local paintedSlot
     local function PaintList(plans)
         local row, plan = byKey[chosen], plans[chosen]
-        local options = filter:Show(plan.options)
+        -- The pieces it can weigh, then those not in from the game yet (each "..." till it is).
+        local every = plan.options
+        if plan.unloaded and plan.unloaded[1] then
+            every = {}
+            for _, o in ipairs(plan.options) do every[#every + 1] = o end
+            for _, o in ipairs(plan.unloaded) do every[#every + 1] = o end
+        end
+        local options = filter:Show(every)
         -- Chips on a second row push the list down by it, and its view is that much shorter.
         local extra = ((filter.lines or 1) - 1) * (FILTER_H - 4)
         card:ClearAllPoints()
@@ -1010,8 +1024,8 @@ Window.Page("gear", function(page)
         scroll:Place()
         if shown == 0 then
             empty:SetText(plan.twoHand and "Your two-hander takes both hands, so nothing goes in the off hand. Wear a one-handed weapon to see what could."
-                or #plan.options > 1 and ("Your filter hides all %d upgrades here. Click All to see them."):format(#plan.options)
-                or #plan.options > 0 and "Your filter hides the upgrade here. Click All to see it."
+                or #every > 1 and ("Your filter hides all %d upgrades here. Click All to see them."):format(#every)
+                or #every > 0 and "Your filter hides the upgrade here. Click All to see it."
                 or plan.waiting > 0 and "Checking the items near your level..."
                 or "No upgrade known for this slot near your level yet.")
             empty:Show()
@@ -1101,6 +1115,7 @@ Window.Page("gear", function(page)
         seen, seenArrived = {}, G.arrived
         for _, plan in pairs(plans) do
             for _, o in ipairs(plan.options or {}) do seen[o.id] = true end
+            for _, o in ipairs(plan.unloaded or {}) do seen[o.id] = true end
             local worn = plan.worn and plan.worn.link and tonumber(plan.worn.link:match("item:(%d+)"))
             if worn then seen[worn] = true end
         end
@@ -1148,7 +1163,7 @@ Window.Page("gear", function(page)
     page:RegisterEvent("GET_ITEM_INFO_RECEIVED")
     pcall(page.RegisterEvent, page, "ITEM_DATA_LOAD_RESULT")
     page:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
-    page:SetScript("OnEvent", ns.Safe(G, function(_, event, id)
+    page:SetScript("OnEvent", ns.Safe(G, function(_, event, id, ok)
         id = Compat.Plain(id)
         if pending and page:IsVisible() then
             local text = pending
@@ -1157,7 +1172,14 @@ Window.Page("gear", function(page)
             Add()
         end
         if not page:IsVisible() then return end
-        if event == "GET_ITEM_INFO_RECEIVED" or event == "ITEM_DATA_LOAD_RESULT" then came[#came + 1] = id else other = true end
+        if event == "GET_ITEM_INFO_RECEIVED" or event == "ITEM_DATA_LOAD_RESULT" then
+            -- The game saying it has no such item brings nothing to draw: drawn again for it, a name
+            -- still "..." was asked for again, refused again, and so on twice a second.
+            if Compat.Plain(ok) == false then return end
+            came[#came + 1] = id
+        else
+            other = true
+        end
         if waiting then return end
         waiting = true
         Compat.After(0.3, ns.Safe(G, function()

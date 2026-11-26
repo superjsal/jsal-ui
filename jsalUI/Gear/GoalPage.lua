@@ -37,10 +37,17 @@ local function GoldTick(owner, words)
 end
 local MUTED, DIM = "|cff9a9688", "|cff5d5b55"
 
-local function ItemInfo(id)
+-- The game's own, asking for an item it hasn't sent: where the gear plan's own isn't there.
+local function GameItemInfo(id)
     local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
-    local name, _, quality, _, _, _, _, _, _, texture = get(id)
+    local name, link, quality, _, _, _, _, _, _, texture = get(id)
     if not name and C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
+    return name, link, quality, texture
+end
+-- Through the gear plan's own (Gear.ItemInfo), which keeps a name once the game has given it: a name
+-- the game let go read "..." till it was sent again.
+local function ItemInfo(id)
+    local name, _, quality, texture = (Gear.ItemInfo or GameItemInfo)(id)
     return name, quality, texture or Compat.ItemIcon(id)
 end
 
@@ -1343,14 +1350,20 @@ function Gear.GoalView(page, width, height)
         if before and asked and last[Goal.RAIDS] and (last.waiting or 0) > 0 and Goal.Settled(last, false) then
             Goal.Read(asked.spec, asked.build, asked.cheap, asked.draft, Quietly, true, true)
         end
+        -- A piece it gave up on that the game has sent after all: worked out again, with it.
+        if Goal.Revived and Goal.Revived(last, before) then return true end
+        -- A piece shown whose name is drawn already has nothing new to show: the game sends an item
+        -- again for a tooltip, and a page drawn for each read "..." for the names it had let go.
         local coming = (before and last.comingBefore or last.coming) or {}
         for _, id in ipairs(came or {}) do
-            if shownIds[id] and not coming[id] then return true end
+            if shownIds[id] and not coming[id] and not (Gear.Named and Gear.Named(id)) then return true end
         end
         return false
     end
     -- While the stage shown waits on the game: every few seconds what hasn't come is asked for again, and
-    -- once everything has come (or been given up on) the page is drawn, once.
+    -- once everything has come (or been given up on) the page is drawn, once. What it gave up on is asked
+    -- for again too, a few at a time (Goal.AskGivenUp), till each has had its few asks: one that comes
+    -- has the goal worked out again (page.GoalWants).
     local LookAgain
     LookAgain = function()
         if retrying then return end
@@ -1363,8 +1376,12 @@ function Gear.GoalView(page, width, height)
                 if (stage == owing or Owed(last) > 0) and page.Refresh then page.Refresh() end
                 return
             end
-            if Owed(last) == 0 then return end
             local before = stage == Goal.BEFORE
+            local again = Goal.AskGivenUp and Goal.AskGivenUp(last, before)
+            if Owed(last) == 0 then
+                if again then LookAgain() end
+                return
+            end
             Goal.AskAgain(last, before)
             if Goal.Settled(last, before) then
                 if page.Refresh then page.Refresh() end
@@ -1476,8 +1493,10 @@ function Gear.GoalView(page, width, height)
                 end
             end
             for _, o in ipairs(choice and choice.others or {}) do shownIds[o.piece.id] = true end
-            -- Still waiting on items for the stage shown: look again by itself, once at a time.
-            if Owed(read) > 0 then LookAgain() end
+            -- Still waiting on items for the stage shown, or some given up on: look again by itself, once at
+            -- a time.
+            local gaveUp = stage == Goal.BEFORE and read.gaveUpBefore or read.gaveUp
+            if Owed(read) > 0 or (gaveUp and gaveUp[1]) then LookAgain() end
         end
         return tabs:GetWidth() + 18, true
     end

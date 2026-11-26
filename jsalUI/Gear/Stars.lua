@@ -327,8 +327,8 @@ function Gear.Entered()
     end
 end
 
-local function OnEvent(_, event, a)
-    a = ns.Compat.Plain(a)
+local function OnEvent(_, event, a, b)
+    a, b = ns.Compat.Plain(a), ns.Compat.Plain(b)
     if event == "PLAYER_EQUIPMENT_CHANGED" then
         Gear.Tidy(a)
     elseif event == "LOOT_OPENED" then
@@ -338,7 +338,8 @@ local function OnEvent(_, event, a)
     elseif event == "START_LOOT_ROLL" then
         Gear.Dropped(GetLootRollItemLink and GetLootRollItemLink(a))
     elseif event == "GET_ITEM_INFO_RECEIVED" or event == "ITEM_DATA_LOAD_RESULT" then
-        Gear.Arrived(a)
+        -- `b`: whether the game has the item (false when it has none such).
+        Gear.Arrived(a, b)
     elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
         -- A moment later, so the items' names have loaded.
         ns.Compat.After(3, function() xpcall(Gear.Entered, ns.Report) end)
