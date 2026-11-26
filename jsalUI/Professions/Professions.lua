@@ -1443,8 +1443,6 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
                 local pattern = Pattern(recipe)
                 if pattern then
                     coin = coin + pattern / math.max(1, math.floor((recipe.yellow + recipe.grey) / 2) - at)
-                else
-                    coin, count = coin * 1.5, count * 1.5
                 end
             end
             return { coin, count, 1 / chance, recipe = recipe, mine = mine }
@@ -1589,6 +1587,18 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
             s = s + 1
         end
         FoldShort(line, steps, Open, known, breakAt, pricing, held, (every or opening) and Blind or nil)
+        -- On the one road and a fork's ways, a recipe you don't know is learned or bought at its first step and
+        -- only there. A short step that carried the mark could fold into its neighbour, and the recipe's later
+        -- step, which the road already counted as learned, said nothing of a trainer or a pattern.
+        if every or opening then
+            local learned = {}
+            for _, step in ipairs(steps) do
+                local recipe = step.recipe
+                local learn = not (recipe.vein or known(recipe.spell) or learned[recipe])
+                learned[recipe] = true
+                step.learn, step.buy = learn, learn and Fetched(recipe)
+            end
+        end
         return steps, s, used
     end
     -- What a road comes to, counting what you have once, in the order the road uses it: the
