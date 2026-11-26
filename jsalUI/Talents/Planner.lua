@@ -170,7 +170,7 @@ Window.Page("build", function(page)
                 if (treePoints[i] or 0) > most then best, most = i, treePoints[i] or 0 end
             end
             local named = short or (b.name and b.name:lower():find(data.trees[best].name:lower(), 1, true))
-            text = named and ("%d points"):format(#order) or ("%s, %d points"):format(data.trees[best].name, #order)
+            text = named and ("%d %s"):format(#order, (#order == 1 and "point" or "points")) or ("%s, %d %s"):format(data.trees[best].name, #order, (#order == 1 and "point" or "points"))
         end
         return text
     end
@@ -423,13 +423,13 @@ Window.Page("build", function(page)
         -- Where the build stands, in a line: what's taken, and what's next
         -- (in gold when there are points to spend now).
         if not data.own then
-            Note(viewHead, ("%d points planned"):format(#kept))
+            Note(viewHead, ("%d %s planned"):format(#kept, (#kept == 1 and "point" or "points")))
         elseif not nextIndex then
-            Note(viewHead, #kept > 0 and ("all %d points learned"):format(#kept) or "")
+            Note(viewHead, #kept > 0 and ("all %d %s learned"):format(#kept, (#kept == 1 and "point" or "points")) or "")
         elseif waiting > 0 then
-            Note(viewHead, ("%d of %d points learned"):format(taken, #kept), "gold")
+            Note(viewHead, ("%d of %d %s learned"):format(taken, #kept, (#kept == 1 and "point" or "points")), "gold")
         else
-            Note(viewHead, ("%d of %d points learned  ·  next at level %d"):format(taken, #kept, Tree.Level(nextIndex)))
+            Note(viewHead, ("%d of %d %s learned  ·  next at level %d"):format(taken, #kept, (#kept == 1 and "point" or "points"), Tree.Level(nextIndex)))
         end
 
         local renaming = nameBox:IsShown()
@@ -564,10 +564,10 @@ Window.Page("build", function(page)
                     t:SetShown(tree ~= nil)
                 end
                 local className = UnitClass("player") or ""
-                local how = following and ("%d of your points aren't in this build. Reset your talents at a %s trainer, then press Learn %d.")
-                        :format(off, className:lower(), #kept)
-                    or spent > 0 and ("Your %d points are in other talents. Follow this build, reset at a %s trainer, then press Learn %d.")
-                        :format(spent, className:lower(), #kept)
+                local how = following and ("%d of your %s in this build. Reset your talents at a %s trainer, then press Learn %d.")
+                        :format(off, off == 1 and "points isn't" or "points aren't", className:lower(), #kept)
+                    or spent > 0 and ("Your %d %s in other talents. Follow this build, reset at a %s trainer, then press Learn %d.")
+                        :format(spent, spent == 1 and "point is" or "points are", className:lower(), #kept)
                     or ("Follow this build, then Learn spends your points for you.")
                 nextCard.text:SetText(how)
                 nextCard.text:ClearAllPoints()

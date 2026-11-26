@@ -220,7 +220,7 @@ function Sources.Tooltip(tooltip, spell, faction)
         added = true
     end
     for i, v in ipairs(mine) do
-        if i > 6 then Add(("and %d more vendors"):format(#mine - 6), 0.6, 0.59, 0.53); break end
+        if i > 6 then Add(("and %d more %s"):format(#mine - 6, (#mine - 6 == 1 and "vendor" or "vendors")), 0.6, 0.59, 0.53); break end
         local line = "Sold by " .. With(v.name, v.area)
         if v.copper > 0 then line = line .. " · " .. Compat.Money(v.copper) end
         if v.stock > 0 then line = line .. (" · only %d in stock"):format(v.stock) end
