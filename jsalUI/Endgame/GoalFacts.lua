@@ -12,11 +12,33 @@ Facts.CAP = 60
 Facts.STACK = 6           -- pictures a column on the road, before a level's pieces take another column
 Facts.ICON = 22           -- a picture on the road, and the room between one and the next is 3
 
+-- Where a piece Wowhead names no vendor for is sold (Gear.Entry's `sold`, by zone ID): the city of your side's
+-- where both sides' vendors sell it (Ironforge for the Alliance, Orgrimmar for the Horde), else the first, the
+-- one with the most vendors (a city of one side only is still where it's sold). Its name is the game's, else
+-- the data's; nil when nothing says.
+function Facts.SoldCity(e)
+    local zones = e and e.sold
+    if not zones or #zones == 0 then return nil end
+    local side = Compat and Compat.Faction and Compat.Faction()
+    local mine = (side == "Alliance" and 1) or (side == "Horde" and 2) or nil
+    local pick = zones[1]
+    for i = #zones, 1, -1 do
+        if mine and zones[i].side == mine then pick = zones[i] end
+    end
+    local name = C_Map and C_Map.GetAreaInfo and C_Map.GetAreaInfo(pick.zone)
+    if Compat and Compat.Plain then name = Compat.Plain(name) end
+    if type(name) ~= "string" or name == "" then name = pick.name end
+    return name
+end
+
 -- A vendor's name, from its place ("Creeg Bothunk · The Barrens"). Wowhead names no vendor for some
--- pieces: said so, never a bare "A vendor".
+-- pieces: the city it's sold in ("A vendor in Ironforge"), else said so, never a bare "A vendor".
 Facts.NO_VENDOR = "A vendor, where isn't known"
-local function VendorOf(place)
-    return (place or ""):match("^(.-) · ") or (place ~= "" and place) or Facts.NO_VENDOR
+local function VendorOf(place, e)
+    local named = (place or ""):match("^(.-) · ") or (place ~= "" and place)
+    if named then return named end
+    local city = Facts.SoldCity(e)
+    return city and ("A vendor in " .. city) or Facts.NO_VENDOR
 end
 
 -- A piece's level as the card's lists show it: the level, "any" for one that needs none, "not known"
@@ -76,7 +98,7 @@ function Facts.Read(s)
                 p.how = place ~= "" and place or "a quest"
                 out.quests[#out.quests + 1] = p
             elseif from.kind == "vendor" then
-                local name = VendorOf(place)
+                local name = VendorOf(place, e)
                 local v = vendors[name]
                 if not v then
                     v = { name = name, place = place, level = 0, pieces = {} }

@@ -715,14 +715,35 @@ function Gear.NoLevel(data, id)
     return noLevel.ids[id] == true
 end
 
+-- Where a bought piece Wowhead names no vendor for is sold (GearData's `sold`), read once: a list of
+-- { zone = zone ID, side = 1 Alliance, 2 Horde, 0 both, name = the data's name for the zone }, most vendors
+-- first; nil for none.
+local sold
+function Gear.SoldIn(data, id)
+    if not sold or sold.data ~= data then
+        sold = { data = data, ids = {} }
+        local names = (data and data.soldzones) or {}
+        for item, zones in ((data and data.sold) or ""):gmatch("(%d+):([%d/,]+)") do
+            local list = {}
+            for zone, side in zones:gmatch("(%d+)/(%d)") do
+                list[#list + 1] = { zone = tonumber(zone), side = tonumber(side), name = names[tonumber(zone)] }
+            end
+            sold.ids[tonumber(item)] = list
+        end
+    end
+    return sold.ids[id]
+end
+
 -- One of GearData's items as the plan uses it. A drop with no one place
 -- to get it is a world drop. One whose level isn't known says so (`noLevel`).
+-- A vendor's with no vendor named has the zones it's sold in (`sold`).
 function Gear.Entry(data, id, req, ilvl, invType, q, kind, place)
     local e = { id = tonumber(id), req = tonumber(req), ilvl = tonumber(ilvl), slotType = invType,
                 quality = tonumber(q), kind = data.kinds[tonumber(kind)] or "",
                 place = data.places[tonumber(place)] or "" }
     if e.kind == "Drop" and e.place == "" then e.kind = "World drop" end
     if e.req == 0 and Gear.NoLevel(data, e.id) then e.noLevel = true end
+    if e.kind == "Vendor" and e.place == "" then e.sold = Gear.SoldIn(data, e.id) end
     return e
 end
 
