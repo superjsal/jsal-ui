@@ -1876,6 +1876,15 @@ function Gear.Plan(slot, spec, only)
             candidates[#candidates + 1] = Gear.Lookup(id) or { id = id, req = 0, kind = "", place = "" }
         end
     end
+    -- A piece you starred shows in its slot whatever its level, so its star can be taken off there:
+    -- the plan's near-level lists leave out one you've outgrown or one far above you. One the gear
+    -- data doesn't have isn't one to show (Gear.StarSlotType); its star stays saved.
+    for id in pairs(stars) do
+        local kind = Gear.StarSlotType(id)
+        if kind and Fits(slot, kind, classFile, level) and not added[id] then
+            candidates[#candidates + 1] = Gear.Lookup(id)
+        end
+    end
     t = Spent("your bags and added items", t)
     local asking = 0
     local changesFrom = { worn = worn.stats, weights = weights, dps = slot.dps }
@@ -1907,18 +1916,21 @@ function Gear.Plan(slot, spec, only)
                     c.unloaded = true
                     c.soon = (c.req or 0) > level
                     c.starred = stars[c.id] == true
+                    c.outgrown = c.starred and Gear.LevelOf(c.req, c.ilvl) < level - Gear.BELOW or nil
                     if c.added and c.kind == "" then c.kind = "Added by you" end
                     unloaded[#unloaded + 1] = c
                 end
             else
                 local score = Gear.Score(stats, weights, slot.dps) or 0
-                if c.added or score > worn.score + 0.01 then
+                if c.added or stars[c.id] or score > worn.score + 0.01 then
                     c.score, c.stats = score, stats
                     c.better = score > worn.score + 0.01
                     c.changesFrom = changesFrom
                     setmetatable(c, LAZY_CHANGES)
                     c.soon = (c.req or 0) > level
                     c.starred = stars[c.id] == true
+                    -- A star on a piece well below your level, or worse than what you wear, reads outgrown.
+                    c.outgrown = c.starred and (not c.better or Gear.LevelOf(c.req, c.ilvl) < level - Gear.BELOW) or nil
                     if c.added and c.kind == "" then c.kind = "Added by you" end
                     options[#options + 1] = c
                 end
@@ -2051,6 +2063,27 @@ function Gear.Starred()
     if not ns.char then return {} end
     ns.char.gearStars = type(ns.char.gearStars) == "table" and ns.char.gearStars or {}
     return ns.char.gearStars
+end
+
+-- The inventory type of a starred item the plan can show: the one you added it as, else GearData's;
+-- nil for a star on an item neither knows (it stays saved, but there's nothing to list or count).
+function Gear.StarSlotType(id)
+    local added = Gear.Added()[id]
+    local kind = added and added.t
+    if not kind then
+        local known = Gear.Lookup(id)
+        kind = known and known.slotType
+    end
+    return kind and Gear.SlotOf(kind) and kind or nil
+end
+
+-- How many stars the Gear plan shows in its slots, as Home's card counts them.
+function Gear.StarsShown()
+    local n = 0
+    for id in pairs(Gear.Starred()) do
+        if Gear.StarSlotType(id) then n = n + 1 end
+    end
+    return n
 end
 
 function Gear.Added()

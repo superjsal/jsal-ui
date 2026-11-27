@@ -511,10 +511,35 @@ local function CheckRanks()
     end
 end
 
+-- The last enemy that hit you. Forever keeps the combat log from addons, so
+-- as you take a blow (the game's UNIT_COMBAT on you) the enemy hitting you is
+-- looked for among those you can see whose target is you: your target, your
+-- focus, the one under the mouse, the nameplates. At most twice a second, and
+-- kept as one name and when, never a list.
+local hitBy, hitAt, lookedAt
+local FOES = { "target", "focus", "mouseover" }
+local function Foe(unit)
+    if not (Compat.Plain(UnitExists(unit)) and Compat.Plain(UnitCanAttack("player", unit))) then return nil end
+    if Compat.Plain(UnitIsDead(unit)) or not Compat.Plain(UnitIsUnit(unit .. "target", "player")) then return nil end
+    return Compat.Name(unit)
+end
+local function Hit()
+    local now = GetTime()
+    if lookedAt and now - lookedAt < 0.5 then return end
+    lookedAt = now
+    local name
+    for _, unit in ipairs(FOES) do name = name or Foe(unit) end
+    for i = 1, 40 do
+        if name then break end
+        name = Foe("nameplate" .. i)
+    end
+    if name then hitBy, hitAt = name, now end
+end
+
 -- A death. What dealt the blow isn't known, since that came from the combat
 -- log; what you were fighting is: your target as you died, when it's
--- something alive that you can attack. That's counted by name, for the
--- Summary's nemesis.
+-- something alive that you can attack, else the last enemy that hit you in
+-- the ten seconds before. That's counted by name, for the Summary's nemesis.
 local diedAt
 local function Dead()
     -- The game can say it twice for one death, in the same moment.
@@ -525,13 +550,16 @@ local function Dead()
     local Nights = Journal.Nights
     local boss = Nights and Nights.Fighting()
     if Nights then Nights.Died() end
+    local name
     if UnitExists and UnitExists("target") and UnitCanAttack and UnitCanAttack("player", "target")
         and not (UnitIsDead and UnitIsDead("target")) then
-        local name = Compat.Name("target")
-        if name then
-            local killers = Book().killers
-            killers[name] = (killers[name] or 0) + 1
-        end
+        name = Compat.Name("target")
+    end
+    if not name and hitBy and now - hitAt <= 10 then name = hitBy end
+    hitBy = nil
+    if name then
+        local killers = Book().killers
+        killers[name] = (killers[name] or 0) + 1
     end
     Journal.Note("death", "Died", { vs = boss })
 end
@@ -650,6 +678,8 @@ function Journal:OnEnable()
     -- A one-off reading of the Statistics window, no longer needed.
     ns.db.statsRead = nil
     Journal.Convert(Book())
+    -- Old boss notes given their IDs: a fault there is reported, and the Journal carries on.
+    xpcall(function() Journal.Nights.PlaceOld(Book()) end, ns.Report)
     -- A "Joined" noted in the first minutes of a journal came from the
     -- guild's name loading late, not from joining: it's taken out once.
     local j = Book()
@@ -701,6 +731,8 @@ function Journal:OnEnable()
                              "ENCOUNTER_START", "PLAYER_ENTERING_WORLD", "ENCOUNTER_LOOT_RECEIVED", "UPDATE_FACTION" }) do
         pcall(f.RegisterEvent, f, event)
     end
+    -- Blows you take, for the last enemy that hit you (only yours, so it's quiet).
+    if f.RegisterUnitEvent then pcall(f.RegisterUnitEvent, f, "UNIT_COMBAT", "player") end
     local windows = { MERCHANT_SHOW = "vendor", MAIL_SHOW = "mail", AUCTION_HOUSE_SHOW = "auction", TRADE_SHOW = "trade" }
     local closes = { MERCHANT_CLOSED = true, MAIL_CLOSED = true, AUCTION_HOUSE_CLOSED = true, TRADE_CLOSED = true }
     f:SetScript("OnEvent", ns.Safe(self, function(_, event, a, b, c, _, e)
@@ -728,6 +760,9 @@ function Journal:OnEnable()
             Journal.SaveCharacter()
         elseif event == "PLAYER_DEAD" then
             Dead()
+        elseif event == "UNIT_COMBAT" then
+            -- unit, what happened (WOUND: a blow that hurt), ...
+            if a == "player" and b == "WOUND" then Hit() end
         elseif event == "QUEST_TURNED_IN" then
             Add("quests")
             questAt = GetTime()
