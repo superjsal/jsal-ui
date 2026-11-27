@@ -448,7 +448,7 @@ local function WayRow(i)
         if not self.tip then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:AddLine(self.wayName or "", Style.Color("text"))
-        GameTooltip:AddLine(self.tip, Style.Color("muted"))
+        Road.AddWayLines(self.lines)
         GameTooltip:Show()
     end))
     r:SetScript("OnLeave", Guard(function(self)
@@ -471,7 +471,7 @@ local function PaintWays(line, fork, taken, y)
     for i, way in ipairs(fork.ways) do
         local r = WayRow(i)
         local words = Road.WayWords(way)
-        r.wayName, r.tip, r.taken = words.name, words.tip, i == taken
+        r.wayName, r.tip, r.lines, r.taken = words.name, words.tip, words.lines, i == taken
         r.name:SetText(words.name)
         r.name:SetTextColor(Style.Color(r.taken and "gold" or "text"))
         r.price:SetText(words.price)
