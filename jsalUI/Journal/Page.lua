@@ -2607,6 +2607,7 @@ Window.Page("journal", function(page)
                 if e.k == "guild" then text = text:gsub("^Joined (.+)$", function(g)
                     return g:find("^the guild ") and "Joined " .. g or "Joined the guild " .. g
                 end) end
+                if e.k == "start" then text = text:gsub("^This journal begins, at level", "This Journal begins at level") end
                 if e.k == "pet" then
                     local first, rest = text:match("^(.-[%.!]) (.+)$")
                     if first then text, more = first, rest end

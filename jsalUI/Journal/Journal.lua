@@ -700,7 +700,7 @@ function Journal:OnEnable()
     end
     j = Book()
     if #j.events == 0 then
-        Journal.Note("start", ("This journal begins, at level %d"):format(UnitLevel("player")))
+        Journal.Note("start", ("This Journal begins at level %d"):format(UnitLevel("player")))
     end
     DuelPatterns()
     moneyWas = GetMoney and GetMoney() or 0
