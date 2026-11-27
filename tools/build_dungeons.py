@@ -270,6 +270,14 @@ HOLIDAY_QUESTS = {
     8727: 327,  # Farwhisper the Elder, Stratholme
 }
 
+# Forever's own copies of a quest Wowhead lists with its original, the original on both sides and the copy on one,
+# so the one-of-each-name-per-side rule below keeps both. The copy has no start of its own (its book is the
+# original's), so it would sit apart under the same name. Not a rule on side alone: The Platinum Discs and The Last
+# Element are side-1 and side-3 quests of one name that are each real.
+FOREVER_COPIES = {
+    84555,  # Nostro's Compendium, Dire Maul (7507 is the one that starts from Zevrim Thornhoof's book)
+}
+
 
 def build_starts(renamed=None):
     """Where each dungeon quest starts, and the quest before it in its chain, from
@@ -446,7 +454,7 @@ def build_loot(rows):
             # A zone read with tools/wowhead/dungeons.js since 14 Nov 2026
             # carries reqclass as a sixth value of its own.
             classes = QUEST_CLASSES.get(str(q[0]), 0) or (q[5] if len(q) > 5 and q[5] else 0)
-            if q[1].startswith("<") or (q[1], side, classes) in seen or q[2] > level + 20:
+            if q[1].startswith("<") or (q[1], side, classes) in seen or q[2] > level + 20 or q[0] in FOREVER_COPIES:
                 continue
             seen.add((q[1], side, classes))
             qs.append([q[0], q[1], q[2], q[3], side, classes])
