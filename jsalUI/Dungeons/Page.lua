@@ -179,6 +179,24 @@ function Starts.ForClass(q, classID)
     return math.floor(classes / 2 ^ (classID - 1)) % 2 == 1
 end
 
+-- A quest offered only during a holiday (the Lunar Festival's Elders: ns.DungeonQuestHolidays): the holiday's name,
+-- the game's own from its calendar where it has one (RecipeSourceText.EventName); nil for a quest offered all year.
+function Starts.Holiday(id)
+    local event = ns.DungeonQuestHolidays and ns.DungeonQuestHolidays[id]
+    local sources = ns.RecipeSourceText
+    if not (event and sources and sources.EventName) then return nil end
+    return sources.EventName(event)
+end
+
+-- Whether a quest is offered now: all year, or its holiday is on today by the game's calendar. One out of season is
+-- no quest for you, so it's neither counted nor listed.
+function Starts.InSeason(id)
+    local event = ns.DungeonQuestHolidays and ns.DungeonQuestHolidays[id]
+    if not event then return true end
+    local sources = ns.RecipeSourceText
+    return (sources and sources.HolidayOn and sources.HolidayOn(event)) == true
+end
+
 -- The spot to pin for a quest: its own start, or the start of the quest
 -- before it while that one isn't done. Nil when neither has a spot.
 function Starts.Spot(id, done)
@@ -251,12 +269,12 @@ local function SideText(d)
 end
 
 -- The levels a dungeon is right for, as Fits has them: from the level it's tuned to, up to five above, and
--- never past the top level (a level 60 dungeon is "Level 60"). A raid says so first.
+-- never past the top level ("Levels 42 to 47"; a level 60 dungeon is "Level 60"). A raid says so first.
 local TOP_LEVEL = 60
 local function LevelRange(d)
     local top = math.min(d.level + 5, TOP_LEVEL)
-    local span = top > d.level and ("%d-%d"):format(d.level, top) or tostring(d.level)
-    return (d.raid and "Raid \194\183 level " or "Level ") .. span
+    if top > d.level then return (d.raid and "Raid \194\183 levels %d to %d" or "Levels %d to %d"):format(d.level, top) end
+    return (d.raid and "Raid \194\183 level " or "Level ") .. d.level
 end
 
 -- What a dungeon is: its levels, where its entrance is, and the side it's on. The page's line under the name
@@ -1076,7 +1094,8 @@ Window.Page("dungeons", function(page)
         local mySide = (faction == "Alliance" and 1) or (faction == "Horde" and 2) or nil
         for _, q in ipairs(ns.DungeonQuests and ns.DungeonQuests[d.id] or {}) do
             local side = QUEST_SIDE[q[5]]
-            if (not side or side == faction) and Starts.ForClass(q, classID) and not Starts.Theirs(q[1], mySide) then
+            if (not side or side == faction) and Starts.ForClass(q, classID) and not Starts.Theirs(q[1], mySide)
+                and Starts.InSeason(q[1]) then
                 quests[#quests + 1] = q
             end
         end

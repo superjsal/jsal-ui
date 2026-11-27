@@ -271,14 +271,19 @@ function ns.DungeonGuide.Quests(guide, Kit)
 
     -- The level column: the quest's own level. The level you can take it at
     -- is said only while you're under it, in red; once you can take it, it
-    -- has nothing more to tell you.
-    function Q.Level(q, mine)
+    -- has nothing more to tell you. A holiday's quest names its holiday
+    -- first ("Lunar Festival · level 60"): it is listed only while that's on.
+    local function Level(q, mine)
         local take = q[4] or q[3]
         if take > mine then
             if take >= q[3] then return ("%sneeds level %d|r"):format(RED, take) end
             return ("level %d · %sneeds level %d|r"):format(q[3], RED, take)
         end
         return ("level %d"):format(q[3])
+    end
+    function Q.Level(q, mine)
+        local holiday = Starts.Holiday and Starts.Holiday(q[1])
+        return holiday and (holiday .. " · " .. Level(q, mine)) or Level(q, mine)
     end
 
     local WORDS = { "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten" }

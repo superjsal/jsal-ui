@@ -22,14 +22,35 @@ local TAGS = {
     prof = { "your profession" },
 }
 
--- The slot words jsal.ui says itself, in sentence case like the Gear plan's; any slot not here says the game's word.
+-- A piece's second row reads as players write it: "MH · 1H sword", "OH · dagger", "MH · 2H mace", "Ranged · bow",
+-- "Head · plate". The hands and the ranged slot in short, by the game's slot token; any other slot says the game's
+-- word. A one-hand weapon goes in either hand, "MH/OH"; a two-hander in the main hand.
 local SLOT_WORDS = {
-    INVTYPE_WEAPON = "One-hand",
-    INVTYPE_2HWEAPON = "Two-hand",
-    INVTYPE_WEAPONMAINHAND = "Main hand",
-    INVTYPE_WEAPONOFFHAND = "Off hand",
-    INVTYPE_HOLDABLE = "Held in off hand",
+    INVTYPE_WEAPON = "MH/OH",
+    INVTYPE_2HWEAPON = "MH",
+    INVTYPE_WEAPONMAINHAND = "MH",
+    INVTYPE_WEAPONOFFHAND = "OH",
+    INVTYPE_HOLDABLE = "OH",
+    INVTYPE_SHIELD = "OH",
+    INVTYPE_RANGED = "Ranged",
+    INVTYPE_RANGEDRIGHT = "Ranged",
+    INVTYPE_THROWN = "Ranged",
 }
+-- And the kind after it, by the game's class and subclass IDs (every client language shares them): lower case, one of
+-- it, with 1H or 2H where the game says one-handed or two-handed. A kind not here says the game's word in lower case.
+local KIND_WORDS = {
+    [2] = { [0] = "1H axe", [1] = "2H axe", [2] = "bow", [3] = "gun", [4] = "1H mace", [5] = "2H mace", [6] = "polearm",
+            [7] = "1H sword", [8] = "2H sword", [10] = "staff", [13] = "fist weapon", [15] = "dagger", [16] = "thrown",
+            [18] = "crossbow", [19] = "wand", [20] = "fishing pole" },
+    [4] = { [1] = "cloth", [2] = "leather", [3] = "mail", [4] = "plate", [6] = "shield", [7] = "libram", [8] = "idol",
+            [9] = "totem" },
+}
+-- What's held in the off hand is armour's Miscellaneous, which says nothing of itself: it reads "held".
+local HELD = "held"
+local function KindWord(classID, subclassID, subclass)
+    local words = KIND_WORDS[classID]
+    return words and words[subclassID] or (subclass and subclass:lower()) or nil
+end
 
 ns.DungeonGuide = ns.DungeonGuide or {}
 
@@ -585,9 +606,16 @@ function ns.DungeonGuide.Cards(guide, Kit)
             -- Recipes and other things you don't wear have a blank slot name.
             if slot and slot ~= "" then parts[#parts + 1] = SLOT_WORDS[equipLoc] or slot end
             -- Armour's Miscellaneous (a ring, a neck, a trinket) says nothing the slot doesn't: by its IDs, which every
-            -- client language shares, and by the English word.
+            -- client language shares, and by the English word. Held in the off hand, it's "held".
             local misc = (classID == 4 and subclassID == 0) or subclass == "Miscellaneous"
-            if subclass and subclass ~= "" and subclass ~= slot and not misc then parts[#parts + 1] = subclass end
+            -- With no slot to follow (a recipe), the game's word as it is.
+            local sort = parts[1] and KindWord(classID, subclassID, subclass) or subclass
+            local said = parts[1] and parts[1]:lower() or ""
+            if equipLoc == "INVTYPE_HOLDABLE" then
+                parts[#parts + 1] = HELD
+            elseif sort and sort ~= "" and sort ~= said and not misc then
+                parts[#parts + 1] = sort
+            end
             -- On the Trash card, the creature it drops from.
             if entry.creature then parts[#parts + 1] = entry.creature end
             -- Too high for you yet: its level, in red.

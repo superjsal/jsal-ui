@@ -651,7 +651,7 @@ Window.Page("build", function(page)
                 V.fold.sign:SetText(step.open and "–" or "+")
                 V.fold.text:SetText(("%d point%s learned, level%s %s"):format(step.points, step.points == 1 and "" or "s",
                     step.points == 1 and "" or "s",
-                    step.points == 1 and tostring(Tree.Level(1)) or (Tree.Level(1) .. "–" .. Tree.Level(step.points))))
+                    step.points == 1 and tostring(Tree.Level(1)) or (Tree.Level(1) .. " to " .. Tree.Level(step.points))))
                 V.fold:SetScript("OnClick", Guard(function()
                     V.open = not V.open
                     Paint()
@@ -664,7 +664,7 @@ Window.Page("build", function(page)
                 h:ClearAllPoints()
                 h:SetPoint("TOPLEFT", 0, -y)
                 h.title:SetText((data.trees[step.head] and data.trees[step.head].name or "Talents"):upper())
-                h.note:SetText(("%d point%s  ·  levels %d–%d"):format(step.points, step.points == 1 and "" or "s",
+                h.note:SetText(("%d point%s  ·  levels %d to %d"):format(step.points, step.points == 1 and "" or "s",
                     Tree.Level(step.first), Tree.Level(step.last)))
                 h:Show()
                 y = y + V.HEAD_H
@@ -677,7 +677,7 @@ Window.Page("build", function(page)
                 local node = data.nodes[step.id]
                 row.id = step.id
                 local a, b = Tree.Level(step.first), Tree.Level(step.last)
-                row.levels:SetText(a == b and tostring(a) or ("%d–%d"):format(a, b))
+                row.levels:SetText(a == b and tostring(a) or ("%d to %d"):format(a, b))
                 row.icon:SetTexture(node.icon)
                 row.name:SetText(node.name)
                 row.pips:SetShown(node.max > 1)

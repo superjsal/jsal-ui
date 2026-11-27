@@ -1067,6 +1067,16 @@ ns.DungeonQuests = {
     },
 }
 
+-- By quest ID: the holiday a quest is offered during alone, by the game's ID for it (327 the Lunar Festival).
+ns.DungeonQuestHolidays = {
+    [8619] = 327, -- Morndeep the Elder
+    [8635] = 327, -- Splitrock the Elder
+    [8644] = 327, -- Stonefort the Elder
+    [8676] = 327, -- Wildmane the Elder
+    [8713] = 327, -- Starsong the Elder
+    [8727] = 327, -- Farwhisper the Elder
+}
+
 -- By quest ID: { name, who or what starts it, kind (1 NPC, 2 object, 3 item), the area it's in,
 -- the map for a pin (0 inside a dungeon), x, y (0 to 100), the quest before it in its chain,
 -- and for an item, who drops it (in that area), and true when that's an object it's found in }.
