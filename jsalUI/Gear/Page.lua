@@ -1065,29 +1065,42 @@ Window.Page("gear", function(page)
     -- A place whose plan isn't made yet (the first open after logging in, or after something it's
     -- worked out from changed) shows what you wear and "Checking..." at once, and the places are
     -- worked out a few a frame after: the picked slot first, then down the lines, at most FILL_MOST
-    -- a frame and no more once FILL_MS have gone. Each frame paints what's made; it stops when
-    -- every place is.
+    -- a frame and no more once FILL_MS have gone. A plan that takes longer than is left of them is
+    -- put down part made and gone on with next frame (Gear.SlotPlan's `ms`), so no frame gives
+    -- the plans more than FILL_MS and the one piece of work that was under way. Each frame paints
+    -- what's made; it stops when every place is.
     local FILL_MOST, FILL_MS = 3, 6
     local filling = false
     local function Due(row)
         local plan, due = G.KeptPlan(row.slot, row.equip)
         return plan == nil or due, plan
     end
-    local function Fill()
+    local Fill
+    local function FillSoon()
+        if filling then return end
+        filling = true
+        Compat.After(0, Fill)
+    end
+    Fill = ns.Safe(G, function()
         filling = false
         if not page:IsVisible() then return end
         local started = debugprofilestop()
         G.spent = {}
-        local made = 0
+        local made, more = 0, false
         local order = {}
         if chosen and byKey[chosen] then order[1] = byKey[chosen] end
         for _, row in ipairs(slotRows) do
             if row.key ~= chosen then order[#order + 1] = row end
         end
         for _, row in ipairs(order) do
-            if made >= FILL_MOST or (made > 0 and debugprofilestop() - started >= FILL_MS) then break end
+            local left = FILL_MS - (debugprofilestop() - started)
+            if made >= FILL_MOST or (made > 0 and left <= 0) then break end
             if Due(row) then
-                G.SlotPlan(row.slot, false, row.equip)
+                local _, unmade = G.SlotPlan(row.slot, false, row.equip, math.max(left, 0))
+                if unmade then
+                    more = true
+                    break
+                end
                 made = made + 1
             end
         end
@@ -1095,8 +1108,10 @@ Window.Page("gear", function(page)
         if debugprofilestop() - started >= 10 then
             for part, ms in pairs(G.spent) do ns.NoteTime("Gear plan, upgrades: " .. part, ms) end
         end
-        if made > 0 then Paint() end
-    end
+        -- What's made is painted (and that paint sets the next frame's filling); with nothing
+        -- new made, only the filling goes on.
+        if made > 0 then Paint() elseif more then FillSoon() end
+    end)
     Paint = function()
         local level = Level()
         local spec = G.Spec()
@@ -1131,10 +1146,7 @@ Window.Page("gear", function(page)
             showing[row.key] = starring and readings[row.key] or plans[row.key]
         end
         starring = starring and todo
-        if todo and not filling then
-            filling = true
-            Compat.After(0, ns.Safe(G, Fill))
-        end
+        if todo then FillSoon() end
         seen, seenArrived = {}, G.arrived
         for _, plan in pairs(plans) do
             for _, o in ipairs(plan.options or {}) do seen[o.id] = true end

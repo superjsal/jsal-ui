@@ -638,6 +638,20 @@ function ns.DungeonGuide.Cards(guide, Kit)
         end
     end
 
+    -- A boss card's kills: the tick once it's been killed, and how often. Its own piece of the
+    -- heading, as the game's count of kills can come a frame after the card is drawn.
+    function B.Head(card, m)
+        card.box:SetShown(m.n > 0)
+        -- Without a tick the name comes right after the number.
+        card.name:ClearAllPoints()
+        if m.n > 0 then
+            card.name:SetPoint("LEFT", card.box, "RIGHT", 8, 0)
+        else
+            card.name:SetPoint("LEFT", card.head, "LEFT", 36, 0)
+        end
+        card.kills:SetText(m.kills)
+    end
+
     -- A card on its frame: its heading, its loot, its place in the list.
     function B.Draw(card, m)
         local b = m.b
@@ -647,15 +661,7 @@ function ns.DungeonGuide.Cards(guide, Kit)
             card.boss = b[2]
             card.number:SetText(m.k)
             card.name:SetText(b[3] or b[2])
-            card.box:SetShown(m.n > 0)
-            -- Without a tick the name comes right after the number.
-            card.name:ClearAllPoints()
-            if m.n > 0 then
-                card.name:SetPoint("LEFT", card.box, "RIGHT", 8, 0)
-            else
-                card.name:SetPoint("LEFT", card.head, "LEFT", 36, 0)
-            end
-            card.kills:SetText(m.kills)
+            B.Head(card, m)
         else
             B.TrashHead(card)
         end

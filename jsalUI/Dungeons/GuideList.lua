@@ -139,7 +139,7 @@ function ns.DungeonGuide.List(guide, Kit)
         GameTooltip:SetPoint("TOPLEFT", self, "TOPRIGHT", 6, 2)
         GameTooltip:SetText(d.name, 1, 1, 1)
         GameTooltip:AddLine(table.concat(Facts(d), " \194\183 "), 0.6, 0.59, 0.53)
-        local game, killed = D.GameKills(), 0
+        local game, killed = guide.Kills and guide.Kills() or D.GameKills(), 0
         for _, b in ipairs(d.bosses) do
             if D.KillCount(b[2], game, b[3]) > 0 then killed = killed + 1 end
         end
@@ -174,6 +174,36 @@ function ns.DungeonGuide.List(guide, Kit)
         if own <= 0 or left * scale < (wide + TIP_GAP) * own then return end
         tip:ClearAllPoints()
         tip:SetPoint("TOPRIGHT", row, "TOPLEFT", -((at * rowScale - left * scale) / own) - TIP_GAP, 2)
+    end
+
+    -- A row's marks: how many pieces you starred drop in its dungeon, and a sign where a quest in
+    -- your log is for it. What each dungeon's row last said is kept (`List.marks`), for a list
+    -- drawn before its marks are read again.
+    List.marks = {}
+    function List.Mark(r, stars, quests)
+        local d = r.dungeon
+        local kept = List.marks[d] or {}
+        List.marks[d] = kept
+        kept[1], kept[2] = stars, quests
+        r.stars, r.quests = stars, quests
+        local said = (stars > 0 and (ns.Gear.STAR .. " " .. stars) or "")
+            .. (stars > 0 and quests > 0 and "  " or "") .. (quests > 0 and QUEST_SIGN or "")
+        r.marks:SetText(said)
+        -- The name gives way to the marks; its tooltip has it whole.
+        local clear = d.level >= TOP_LEVEL and MARKS_R_WIDE or MARKS_R
+        local marks = said ~= "" and r.marks:GetStringWidth()
+        marks = type(marks) == "number" and marks + 6 or 0
+        r.name:SetWidth(SIDE_ROW_W - 12 - clear - marks)
+    end
+    local function Stars(d) return ns.Gear and ns.Gear.StarsIn and #ns.Gear.StarsIn(d) or 0 end
+    -- The marks of the rows on show, read now: for a list drawn with the marks it had kept
+    -- (`List.later`, as the guide opens), a frame after it.
+    function List.Marks()
+        List.later = nil
+        local held = List.Quests()
+        for _, r in ipairs(List.rows) do
+            if r.dungeon and r:IsShown() then List.Mark(r, Stars(r.dungeon), held[r.dungeon.id] or 0) end
+        end
     end
 
     -- How many quests in your log are for each dungeon: { [dungeon id] = n }.
@@ -240,7 +270,10 @@ function ns.DungeonGuide.List(guide, Kit)
         local reveal = List.reveal and chosen
         if reveal then List.open[GroupOf(chosen)] = true end
         List.reveal = nil
-        local held = List.Quests()
+        -- As the guide opens the rows say the marks they had, and the log and the stars are read a
+        -- frame later (List.Marks); any other time they're read here.
+        local later = List.later and Compat.After ~= nil
+        local held = not later and List.Quests() or nil
         local y, i, chosenY = 0, 0, nil
         for g, group in ipairs(GROUPS) do
             local inGroup = members[g]
@@ -271,15 +304,12 @@ function ns.DungeonGuide.List(guide, Kit)
                     r.level:SetText((Fits(d, level) and GREEN or "") .. d.level .. "+" .. (Fits(d, level) and "|r" or ""))
                     local clear = d.level >= TOP_LEVEL and MARKS_R_WIDE or MARKS_R
                     r.marks:SetPoint("RIGHT", -clear, 0)
-                    r.stars = ns.Gear and ns.Gear.StarsIn and #ns.Gear.StarsIn(d) or 0
-                    r.quests = held[d.id] or 0
-                    local said = (r.stars > 0 and (ns.Gear.STAR .. " " .. r.stars) or "")
-                        .. (r.stars > 0 and r.quests > 0 and "  " or "") .. (r.quests > 0 and QUEST_SIGN or "")
-                    r.marks:SetText(said)
-                    -- The name gives way to the marks; its tooltip has it whole.
-                    local marks = said ~= "" and r.marks:GetStringWidth()
-                    marks = type(marks) == "number" and marks + 6 or 0
-                    r.name:SetWidth(SIDE_ROW_W - 12 - clear - marks)
+                    local kept = List.marks[d]
+                    if held then
+                        List.Mark(r, Stars(d), held[d.id] or 0)
+                    else
+                        List.Mark(r, kept and kept[1] or 0, kept and kept[2] or 0)
+                    end
                     -- Well above your level, dimmed, as in the guide's other lists.
                     r:SetAlpha(TooHigh(d, level) and not on and 0.5 or 1)
                     r:Show()

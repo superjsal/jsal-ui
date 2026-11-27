@@ -31,14 +31,60 @@ local function Answer(day)
     return table.concat(letters)
 end
 
-local words
-local function IsWord(word)
-    if not words then
-        words = {}
-        for w in Data.guesses:gmatch("%a%a%a%a%a") do words[w] = true end
-        for i = 1, #Data.answers / LENGTH do words[Answer(i)] = true end
+-- The five-letter words a guess may be, as a set: the guesses' list and every answer, a few
+-- thousand words. Nothing reads the lists as the game loads. The set is made as the window opens
+-- (WordsSoon), not in the first guess: WORDS_MS of a frame at most, a frame after the window is
+-- drawn, and on over the next frames if the lists are long. A word asked about before it's made (the
+-- window never opened, as when an officer sets a Guild Word) has the rest made in the asking. (The
+-- longer Guild Word lists are never made into a set: IsLongWord.)
+local words, making
+local WORDS_MS = 6
+-- Goes on making the set for `ms` milliseconds at most (to its end with none), and says whether
+-- it's made. The time is looked at every 256 words.
+local function MakeWords(ms)
+    if words then return true end
+    making = making or { set = {}, next = (Data.guesses or ""):gmatch("%a%a%a%a%a"), at = 0 }
+    local m = making
+    local count = #(Data.answers or "") / LENGTH
+    local started, n = ms and debugprofilestop(), 0
+    while m.next or m.at < count do
+        local word = m.next and m.next()
+        if word then
+            m.set[word] = true
+        elseif m.next then
+            m.next = nil
+        else
+            m.at = m.at + 1
+            m.set[Answer(m.at)] = true
+        end
+        n = n + 1
+        if ms and n % 256 == 0 and debugprofilestop() - started >= ms then return false end
     end
+    words, making = m.set, nil
+    return true
+end
+local function IsWord(word)
+    if not words then MakeWords() end
     return words[word] == true
+end
+-- Set as the window opens: the set made over the frames after, one timer at a time.
+local wordsDue = false
+local WordsStep
+WordsStep = Guard(function()
+    wordsDue = false
+    if words then return end
+    local started = debugprofilestop()
+    local made = MakeWords(WORDS_MS)
+    if ns.Timed then ns.Timed("Daily Word, its word list made ready", started) end
+    if not made and Compat.After then
+        wordsDue = true
+        Compat.After(0, WordsStep)
+    end
+end)
+local function WordsSoon()
+    if words or wordsDue or not Compat.After then return end
+    wordsDue = true
+    Compat.After(0, WordsStep)
 end
 
 -- A longer Guild Word's guesses: each length's words are sorted and run
@@ -544,6 +590,7 @@ local function Show(word)
     shareButton:SetEnabled(true)
     Paint()
     frame:Show()
+    WordsSoon()
 end
 
 function DailyWord.Open() Show(nil) end

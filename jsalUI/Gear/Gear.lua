@@ -1857,7 +1857,31 @@ function Gear.Places()
     return places
 end
 
-function Gear.SlotPlan(slot, lazy, only)
+-- A plan can be put down part made and gone on with in a later frame: one in one go is a dozen
+-- milliseconds, and a first open or the filling ahead makes thirty. The plans part made are kept by
+-- place for as long as the kept plans they'll join are (`from`): a change to anything a plan is
+-- worked out from drops them with those, so none goes on from what it read before the change.
+local planJobs = {}
+-- How many milliseconds of a frame the filling ahead gives a plan, the page's own measure.
+local PLAN_MS = 6
+Gear.PLAN_MS = PLAN_MS
+-- When the plan being gone on with is to be put down (a debugprofilestop() reading).
+local restUntil = math.huge
+-- Handed to Gear.Plan, which calls it between pieces of its work: once the time given is up the
+-- plan is put down here, and picks up from here when it's gone on with. Gives how long it was
+-- away, so the plan's own timings leave that out.
+local function Rest()
+    local now = debugprofilestop()
+    if now < restUntil then return 0 end
+    coroutine.yield()
+    return debugprofilestop() - now
+end
+
+-- With `ms`, at most about that many milliseconds go on the plan now: one that isn't made within
+-- them is put down, and the plan as kept (an older one still waiting on items, or nil) comes back
+-- with true beside it; the next ask goes on with it. Asked with no `ms`, a plan is made in the
+-- asking, one part made finished there.
+function Gear.SlotPlan(slot, lazy, only, ms)
     local kept, now = KeptNow()
     local key
     key, only = PlaceKey(slot, only)
@@ -1873,15 +1897,39 @@ function Gear.SlotPlan(slot, lazy, only)
         -- is a slot's first plan since the game loaded, "changed" one after something it's worked
         -- out from changed, "waiting" one made again for items still to come.
         local started = debugprofilestop()
-        plan = Gear.Plan(slot, nil, only)
-        plan.madeAt, plan.arrived = now, Gear.arrived
+        Gear.everMade = Gear.everMade or {}
+        Gear.made = Gear.made or {}
+        why = why or (Gear.everMade[key] and "changed" or "first")
+        if planJobs.from ~= kept then planJobs = { from = kept } end
+        local job = planJobs[key]
+        if ms and not job then
+            -- What had arrived when it was begun: an item that comes while it's part made may
+            -- have been passed over already, so the plan counts as made before it came.
+            job = { run = coroutine.create(Gear.Plan), arrived = Gear.arrived, why = why }
+            planJobs[key] = job
+        end
+        local arrived = Gear.arrived
+        if job then
+            restUntil = ms and (started + ms) or math.huge
+            local ok, made = coroutine.resume(job.run, slot, nil, only, Rest)
+            restUntil = math.huge
+            why = job.why
+            Gear.made[why] = (Gear.made[why] or 0) + debugprofilestop() - started
+            if not ok then
+                planJobs[key] = nil
+                error(made, 0)
+            end
+            if coroutine.status(job.run) ~= "dead" then return kept[key], true end
+            planJobs[key] = nil
+            plan, arrived = made, job.arrived
+        else
+            plan = Gear.Plan(slot, nil, only)
+            Gear.made[why] = (Gear.made[why] or 0) + debugprofilestop() - started
+        end
+        plan.madeAt, plan.arrived = now, arrived
         plan.slot, plan.only = slot, only
         kept[key] = plan
-        Gear.everMade = Gear.everMade or {}
-        why = why or (Gear.everMade[key] and "changed" or "first")
         Gear.everMade[key] = true
-        Gear.made = Gear.made or {}
-        Gear.made[why] = (Gear.made[why] or 0) + debugprofilestop() - started
     end
     return plan
 end
@@ -2029,7 +2077,11 @@ local function Spent(part, started)
     return now
 end
 
-function Gear.Plan(slot, spec, only)
+-- `rest`, where given, is called between pieces of the work (after the items near your level are
+-- listed, before each one is read and scored, before each upgrade's source is looked up): it may
+-- put the plan down there until a later frame (Gear.SlotPlan's `ms`), and gives the milliseconds
+-- it was away. The plan comes out the same either way.
+function Gear.Plan(slot, spec, only, rest)
     -- With a two-hander in the main hand, nothing can go in the off hand,
     -- so nothing is better for it: the plan read the hand as empty and
     -- offered every off-hand piece as an upgrade. `twoHand` is the
@@ -2067,6 +2119,7 @@ function Gear.Plan(slot, spec, only)
     local options, waiting, seen, gaveUp, unloaded = {}, 0, {}, {}, {}
     local candidates = Gear.Candidates(slot, level, classFile, classID, SideNumber())
     t = Spent("the items near your level", t)
+    if rest then t = t + rest() end
     -- Items you added by hand come in wherever they fit, at any level, even
     -- when they aren't better for this spec.
     for id, a in pairs(added) do
@@ -2095,6 +2148,7 @@ function Gear.Plan(slot, spec, only)
         end
     end
     t = Spent("your bags and added items", t)
+    if rest then t = t + rest() end
     -- Any piece that scores more than what you wear is an upgrade, however little; its gain says
     -- how much ("+24% for you"), so a hair-thin one reads as one. Still left out, once anything
     -- adds what your spec wants most: a piece that only wins on Stamina or on what your spec barely
@@ -2133,6 +2187,7 @@ function Gear.Plan(slot, spec, only)
     local asking = 0
     local changesFrom = { worn = worn.stats, weights = weights, dps = slot.dps }
     for _, c in ipairs(candidates) do
+        if rest then t = t + rest() end
         if c.id ~= wornID and not (otherID and Gear.Clash(c.id, otherID)) and not seen[c.id] then
             seen[c.id] = true
             c.held = held[c.id] or nil
@@ -2195,6 +2250,7 @@ function Gear.Plan(slot, spec, only)
     -- counts.
     local total = Gear.WornTotal(weights)
     for _, o in ipairs(options) do
+        if rest then t = t + rest() end
         o.unknown = Gear.Source(o) == ""
         -- One in your bags is had already, wherever it drops.
         o.raid = not o.held and Gear.InRaids(o) or nil
@@ -2379,24 +2435,28 @@ Gear.CharacterButton = Button
 -- a fight: each slot's (the dungeon guide and tooltips ask for those) and each ring's and
 -- trinket's place (the Gear plan's lines). Then the ones still waiting on items the game is
 -- sending are made again as the items come (Gear.Refill), so a first open finds them made.
--- The page works out anything still missing, a few places a frame.
+-- The page works out anything still missing, a few places a frame. No plan takes more than
+-- PLAN_MS of a frame here: one that needs longer is gone on with frame after frame.
 local WARM_AFTER, WARM_STEP = 8, 0.25
 local warmRun = 0
 function Gear.Warm(after)
     warmRun = warmRun + 1
-    local run, i, Compat = warmRun, 0, ns.Compat
+    local run, i, Compat = warmRun, 1, ns.Compat
     local function Step()
         if run ~= warmRun or not Gear.running then return end
         if Compat.InCombat() then return Compat.After(5, Step) end
-        i = i + 1
         local place = Gear.Places()[i]
         if not place then
             Gear.Refill()
             return
         end
+        -- A plan gets PLAN_MS of a frame: one not made within them goes on in the next frame, and the
+        -- next place waits its turn after it.
         local started = debugprofilestop()
-        xpcall(Gear.SlotPlan, ns.Report, place.slot, false, place.only)
+        local _, _, more = xpcall(Gear.SlotPlan, ns.Report, place.slot, false, place.only, PLAN_MS)
         ns.Timed("Gear plan, filled ahead: " .. place.slot.label .. (place.only and (" " .. place.only) or ""), started)
+        if more then return Compat.After(0, Step) end
+        i = i + 1
         Compat.After(WARM_STEP, Step)
     end
     Compat.After(after or WARM_AFTER, Step)
@@ -2419,19 +2479,26 @@ function Gear.Refill()
         if Compat.InCombat and Compat.InCombat() then return Compat.After(5, Step) end
         local kept = Gear.slotPlans or {}
         local now = GetTime and GetTime()
-        local any
+        local any, more
         for _, place in ipairs(Gear.Places()) do
             local plan = kept[(PlaceKey(place.slot, place.only))]
             local due = plan and Due(plan, now)
             if plan and ((plan.waiting or 0) > 0 or due) then
                 any = true
                 if due then
+                    -- PLAN_MS of a frame at most: one not made within them is this place's again
+                    -- next frame, and isn't counted as a step until it's made.
                     local started = debugprofilestop()
-                    xpcall(Gear.SlotPlan, ns.Report, place.slot, false, place.only)
+                    local _, _, unmade = xpcall(Gear.SlotPlan, ns.Report, place.slot, false, place.only, PLAN_MS)
+                    more = unmade
                     ns.Timed("Gear plan, made again for items still to come: " .. place.slot.label, started)
                     break
                 end
             end
+        end
+        if more and Gear.running then
+            steps = steps - 1
+            return Compat.After(0, Step)
         end
         if not any or not Gear.running or steps >= REFILL_MOST then
             Gear.refilling = nil
@@ -2440,6 +2507,24 @@ function Gear.Refill()
         Compat.After(REFILL_STEP, Step)
     end
     Compat.After(REFILL_STEP, Step)
+    return true
+end
+
+-- For a page that asks about many pieces at once (the dungeon guide's cards, through Gear.Better):
+-- makes the slots' plans that aren't kept, `ms` milliseconds at most now, and says whether every
+-- slot's is made. A plan needing longer is put down part made, and the next call goes on with
+-- it. With 0 it makes nothing and only says. One kept but waiting on items counts as made: it's
+-- made again behind (Gear.Refill).
+function Gear.FillSlots(ms)
+    local started = debugprofilestop()
+    for _, slot in ipairs(Gear.SLOTS) do
+        if not Gear.KeptPlan(slot) then
+            local left = ms - (debugprofilestop() - started)
+            if left <= 0 then return false end
+            local _, more = Gear.SlotPlan(slot, false, nil, left)
+            if more then return false end
+        end
+    end
     return true
 end
 
