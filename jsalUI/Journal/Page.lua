@@ -2963,6 +2963,12 @@ Window.Page("journal", function(page)
         cells[key]:SetText(small)
     end
 
+    -- An amount as L.Money shows it: whole silver from a silver up, else copper.
+    function L.Shown(copper)
+        copper = math.floor(copper or 0)
+        return math.abs(copper) >= 100 and math.floor(copper / 100) * 100 or copper
+    end
+
     function L.Fill(cells, label, row, color)
         cells.level:SetText(label)
         cells.time:SetText(Hours(row.seconds))
@@ -2973,7 +2979,8 @@ Window.Page("journal", function(page)
         cells.rate:SetTextColor(Style.Color("text"))
         L.Money(cells, "earned", row.earned, "", color)
         L.Money(cells, "spent", row.spent, "", color)
-        local net = (row.earned or 0) - (row.spent or 0)
+        -- The net is worked from the earned and spent as they read, so the row adds up.
+        local net = L.Shown(row.earned) - L.Shown(row.spent)
         L.Money(cells, "net", net, net < 0 and "–" or "+", net < 0 and "red" or "green")
         cells.foes:SetText(Count(row.foes))
         cells.quests:SetText(Count(row.quests))
