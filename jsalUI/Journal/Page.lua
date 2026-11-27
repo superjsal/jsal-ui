@@ -2326,7 +2326,7 @@ Window.Page("journal", function(page)
             M.fill:SetWidth(math.max(1, 340 * part))
             M.toNext:SetText(("%d%% of the way to %d"):format(math.floor(part * 100), level + 1))
             local rate = M.Pace(levels, level)
-            M.pace:SetText(rate and ("  ·  about %s to go at your pace"):format(Hours((max - xp) / rate)) or "")
+            M.pace:SetText(rate and ("  ·  about %s to go at your recent pace"):format(Hours((max - xp) / rate)) or "")
         else
             M.toNext:SetText("")
             M.pace:SetText("")

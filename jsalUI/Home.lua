@@ -382,7 +382,7 @@ end
 -- a guild.
 function Today.Guildmates()
     if not (IsInGuild and IsInGuild()) then return nil end
-    local me, out = UnitName("player"), {}
+    local me, out = Compat.MyName(), {}
     for i = 1, (GetNumGuildMembers and GetNumGuildMembers() or 0) do
         local full, _, _, _, _, _, _, _, online, _, class = GetGuildRosterInfo(i)
         local name = full and Ambiguate(full, "none")
