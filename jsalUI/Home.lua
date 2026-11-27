@@ -526,6 +526,7 @@ end
 local GAP, PAD = 16, 16
 local HERO_H, READY_H, IDLE_H, PLAN_H, LOW_H = 148, 100, 44, 208, 140
 local WHO_W, PAL_W = 252, 242
+local REST_MIN = 2   -- the least width, in pixels, a rested bar has to be to get its key
 local MEDIA = "Interface\\AddOns\\jsalUI\\Media\\"
 local UNKNOWN = "Interface\\Icons\\INV_Misc_QuestionMark"
 
@@ -1078,10 +1079,12 @@ local function Hero(page, width)
         local known = (most or 0) > 0
         for _, region in ipairs({ now.track, now.xp, now.pace }) do region:SetShown(known) end
         local rested = known and GetXPExhaustion and GetXPExhaustion() or 0
-        now.rested:SetShown(known and (rested or 0) > 0)
-        now.restSign:SetShown(known and (rested or 0) > 0)
+        local part = known and math.max(0, math.min(1, (xp or 0) / most)) or 0
+        -- The key names a bar you can see: under REST_MIN pixels the bar is a speck.
+        local seen = known and room * math.min(1 - part, (rested or 0) / most) >= REST_MIN
+        now.rested:SetShown(seen)
+        now.restSign:SetShown(seen)
         if not known then return end
-        local part = math.max(0, math.min(1, (xp or 0) / most))
         now.fill:SetWidth(math.max(1, room * part))
         now.rest:SetWidth(math.max(0.001, room * math.min(1 - part, (rested or 0) / most)))
         now.rest:SetShown((rested or 0) > 0 and part < 1)
