@@ -1448,6 +1448,169 @@ function Style.Panel(name, width, height, title)
     return f
 end
 
+-- THE SIDE SHEET: one panel, shared by every page, over the right side of the jsal.ui window a
+-- page sits in (the dashboard, or a page's own window), from under its title bar to its foot. It
+-- has the window's fill, a card line down its left edge and a soft shadow on the page beside it;
+-- the page under it isn't dimmed and doesn't move. At its top a title with a count ("Skipped
+-- spells · 14") and a cross; under that an optional line (`sheet.line`, a sentence in
+-- `sheet.note` at its left and room at its right for a button of the caller's); then the body,
+-- which scrolls under the fixed title when it's long; then an optional foot (`sheet.foot`). One
+-- is open at a time. It closes on its cross, on Escape (which closes it first and leaves the
+-- window open; a second Escape closes the window, as ever), when its page is hidden (another page
+-- chosen, the window closed) and when another sheet opens. Nothing here is a protected call, so
+-- it is safe in a fight. Its frame and parts are made the first time one opens, then reused; what
+-- a caller puts in its body is the caller's to make once and reuse.
+--
+--   Style.Sheet.Open(owner, width, fill, key)  opens it, `width` wide, over the window that
+--       `owner` (the page it belongs to) is in. fill(sheet) lays out the body in sheet.body,
+--       sheet.bodyWidth wide, and returns the body's height, or nil when there is nothing left to
+--       show (the sheet then closes). It names the sheet with sheet:Title(words, count) and may
+--       call sheet:Note(words) (nil: no line) and sheet:Foot(height) (0: no foot).
+--   Style.Sheet.Close()        closes it.
+--   Style.Sheet.IsOpen(key)    whether it's open; for `key`, when given.
+--   Style.Sheet.Refresh()      runs the open sheet's fill again, once what it shows has changed.
+local Sheet = {}
+Style.Sheet = Sheet
+local SHEET_NAME = "jsalUISheet"
+local SHEET_PAD, SHEET_HEAD, SHEET_LINE, SHEET_SHADE = 24, 54, 34, 18
+local sheet, sheetOpen   -- the frame, and what's open in it: { owner, host, fill, key, swapped }
+local hookedOwners = setmetatable({}, { __mode = "k" })
+
+-- The game closes every shown window named in UISpecialFrames on one Escape. While the sheet is
+-- open it stands in its window's place in that list, and the window's name goes back into the same
+-- place as the sheet closes: a place already in the list, so the game's walk through it, under way
+-- as the sheet closes on Escape, doesn't reach the window on the same press. True when it swapped.
+local function SwapEscape(from, to)
+    if not (UISpecialFrames and from and to) then return false end
+    for i, name in ipairs(UISpecialFrames) do
+        if name == from then
+            UISpecialFrames[i] = to
+            return true
+        end
+    end
+    return false
+end
+
+function Sheet.Close()
+    local was = sheetOpen
+    if not was then return end
+    sheetOpen = nil
+    if was.swapped then SwapEscape(SHEET_NAME, was.host:GetName()) end
+    sheet:Hide()
+end
+
+function Sheet.IsOpen(key)
+    return sheetOpen ~= nil and (key == nil or sheetOpen.key == key)
+end
+
+local function BuildSheet(owner)
+    local f = CreateFrame("Frame", SHEET_NAME, owner)
+    f:EnableMouse(true)
+    f:Hide()
+    -- Inside the window's line, round only at the window's own bottom right corner.
+    Style.Cap(f, 5, "window", "BOTTOMRIGHT")
+    Style.Rule(f, "LEFT", "cardLine")
+    -- The shadow falls on the page at its left only: the window's own edges have theirs.
+    local shade = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+    shade:SetTexture(SHADOW)
+    shade:SetTexCoord(0, 0.25, 0.49, 0.51)
+    shade:SetVertexColor(0, 0, 0, SHADOW_ALPHA)
+    shade:SetWidth(SHEET_SHADE)
+    shade:SetPoint("TOPRIGHT", f, "TOPLEFT")
+    shade:SetPoint("BOTTOMRIGHT", f, "BOTTOMLEFT")
+    f.title = Style.Text(f, 17, "text", nil, true)
+    f.title:SetPoint("TOPLEFT", SHEET_PAD, -20)
+    f.title:SetWordWrap(false)
+    f.count = Style.Text(f, 17, "muted")
+    f.count:SetPoint("LEFT", f.title, "RIGHT", 0, 0)
+    f.count:SetWordWrap(false)
+    f.close = Style.CloseButton(f, 32, function() Sheet.Close() end)
+    f.close:SetPoint("TOPRIGHT", -12, -12)
+    f.line = CreateFrame("Frame", nil, f)
+    f.line:SetPoint("TOPLEFT", SHEET_PAD, -SHEET_HEAD)
+    f.line:SetPoint("TOPRIGHT", -SHEET_PAD, -SHEET_HEAD)
+    f.line:SetHeight(SHEET_LINE - 8)
+    -- A sentence too long for one line beside the caller's button takes two, and the line grows.
+    f.note = Style.Text(f.line, 13, "muted")
+    f.note:SetPoint("LEFT")
+    f.note:SetWordWrap(true)
+    f.scroll, f.body = Style.Scroller(f, 400, 400, nil, 12)
+    f.foot = CreateFrame("Frame", nil, f)
+    f.foot:SetPoint("BOTTOMLEFT", 1, 1)
+    f.foot:SetPoint("BOTTOMRIGHT", -1, 1)
+    Style.Rule(f.foot, "TOP", "line")
+    f.foot:Hide()
+    function f:Title(words, count)
+        self.title:SetText(words or "")
+        self.count:SetText(count and ("  ·  " .. count) or "")
+    end
+    function f:Note(words)
+        self.note:SetText(words or "")
+        self.line:SetShown(words ~= nil)
+    end
+    function f:Foot(height)
+        self.footHigh = height or 0
+        self.foot:SetHeight(math.max(1, self.footHigh))
+        self.foot:SetShown(self.footHigh > 0)
+    end
+    -- Escape, or anything else that hides it: the same as its cross.
+    f:SetScript("OnHide", Guard(function() Sheet.Close() end))
+    sheet = f
+end
+
+function Sheet.Refresh()
+    local open = sheetOpen
+    if not open then return end
+    sheet:Foot(0)
+    local high = open.fill(sheet)
+    if not high then return Sheet.Close() end
+    local tall = sheet.note.GetStringHeight and sheet.note:GetStringHeight()
+    local lineH = math.max(SHEET_LINE - 8, (type(tall) == "number" and tall or 0) + 4)
+    sheet.line:SetHeight(lineH)
+    local top = SHEET_HEAD + (sheet.line:IsShown() and (lineH + 8) or 0)
+    sheet.scroll:ClearAllPoints()
+    sheet.scroll:SetPoint("TOPLEFT", SHEET_PAD, -top)
+    -- Its height said outright, from the window's: a list sized by its anchors alone can be
+    -- measured before they settle.
+    sheet.scroll:SetSize(sheet.bodyWidth, math.max(40, sheet.high - top - (sheet.footHigh or 0) - 12))
+    sheet.body:SetWidth(sheet.bodyWidth)
+    sheet.body:SetHeight(math.max(1, high))
+    sheet.scroll:UpdateScrollChildRect()
+    sheet.scroll:Place()
+end
+
+function Sheet.Open(owner, width, fill, key)
+    Sheet.Close()
+    -- The window it covers: the first frame up from the page with a title bar jsal.ui knows.
+    local host = owner
+    while host and not host.jsalBar do host = host.GetParent and host:GetParent() or nil end
+    if not host then return end
+    if not sheet then BuildSheet(owner) end
+    sheet:SetParent(owner)
+    sheet:SetFrameLevel((host:GetFrameLevel() or 0) + 60)
+    local px = Compat.OnePixel(host)
+    sheet:ClearAllPoints()
+    sheet:SetPoint("TOPRIGHT", host, "TOPRIGHT", -px, -host.jsalBar)
+    sheet:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -px, px)
+    sheet:SetWidth(width)
+    sheet.high = (host:GetHeight() or 0) - host.jsalBar - px * 2
+    sheet.width, sheet.bodyWidth = width, width - SHEET_PAD * 2
+    sheet.line:SetWidth(sheet.bodyWidth)
+    sheet.note:SetWidth(sheet.bodyWidth)
+    sheetOpen = { owner = owner, host = host, fill = fill, key = key }
+    sheetOpen.swapped = SwapEscape(host:GetName(), SHEET_NAME)
+    -- Its page hidden (another page chosen, the window closed) closes it.
+    if not hookedOwners[owner] then
+        hookedOwners[owner] = true
+        owner:HookScript("OnHide", Guard(function(self)
+            if sheetOpen and sheetOpen.owner == self then Sheet.Close() end
+        end))
+    end
+    sheet.scroll:SetVerticalScroll(0)
+    sheet:Show()
+    Sheet.Refresh()
+end
+
 -- A card: a well with a line around it, its corners a little round, and a
 -- small heading in its corner.
 function Style.Card(parent, heading)

@@ -327,6 +327,9 @@ local function ReadNow()
         if name then beastByName[RankKey(name, Rank(entry[1]))] = entry[1] end
     end
     local prices = Trainers(classID, classSpells, classNames, weaponIDs, weaponNames, petToBeast, beastByName)
+    -- Whether a class trainer's list of this class has been saved, before the shipped prices count
+    -- as one: until then a price is the full one that ships, and what you pay may differ.
+    local visited = prices.haveTrainer
     Shipped(prices, source)
 
     -- Race-only spells show only for that race. Races past the first 31 have
@@ -338,7 +341,8 @@ local function ReadNow()
     end
 
     local skips = type(ns.char.trainingSkips) == "table" and ns.char.trainingSkips or {}
-    local data = { classID = classID, schools = source.schools, spells = {}, weapons = {}, haveTrainer = prices.haveTrainer }
+    local data = { classID = classID, schools = source.schools, spells = {}, weapons = {}, haveTrainer = prices.haveTrainer,
+                   visited = visited }
     -- Known: by the spell's ID, by its name at this rank or higher in your
     -- spellbook, or a trainer having marked it learned. Forever can give a
     -- spell you know a different ID from the one the trainer sells.
