@@ -2088,8 +2088,10 @@ function Gear.Plan(slot, spec, only)
             -- unknown, not weighed as nothing and dropped.
             local unknown = stats ~= nil and next(stats) == nil and not c.added
             c.noStats = unknown or nil
-            -- One the game never sent, given up on, isn't waited for, but kept (`gaveUp`): should it
-            -- come after all, the plan is made again (Due). Its row says the game hasn't sent it.
+            -- One the game never sent, given up on, isn't waited for, and isn't listed: there's no
+            -- getting what the game won't send. It's still kept (`gaveUp`), so should it come after
+            -- all, the plan is made again (Due) and it's listed then. One you starred, added or carry
+            -- stays, its row saying the game hasn't sent it, so its star can still be taken off.
             c.gaveUp = (not stats and Gear.GivenUp(c.id)) or nil
             if not stats or unknown then
                 if not unknown then
@@ -2101,7 +2103,8 @@ function Gear.Plan(slot, spec, only)
                 -- One the game says it has none of isn't one to get, nor one with no stats held in the
                 -- off hand for a spec that doesn't cast (see `casts`).
                 local offered = not unknown or casts or c.slotType ~= 23 or stars[c.id] or held[c.id]
-                if offered and (unknown or not Gear.Refused(c.id)) then
+                local lost = c.gaveUp and not (stars[c.id] or held[c.id] or c.added)
+                if offered and not lost and (unknown or not Gear.Refused(c.id)) then
                     c.unloaded = true
                     c.soon = (c.req or 0) > level
                     c.starred = stars[c.id] == true
