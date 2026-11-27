@@ -535,8 +535,13 @@ function CraftProfit:OnEnable()
     if not (ns.Shopping and ns.Shopping.running) then
         for _, event in ipairs(ns.ItemPrices.EVENTS) do pcall(events.RegisterEvent, events, event) end
     end
-    pcall(events.RegisterEvent, events, "GET_ITEM_INFO_RECEIVED")
-    pcall(events.RegisterEvent, events, "ITEM_DATA_LOAD_RESULT")
+    -- Items arriving are heard here only where there's no door for many at once: with it
+    -- (Compat.ItemsReady) the page asks for a list's names in one go and hears of them there, so
+    -- nothing of this runs for every item the game loads while you play.
+    if not Compat.ItemsReady then
+        pcall(events.RegisterEvent, events, "GET_ITEM_INFO_RECEIVED")
+        pcall(events.RegisterEvent, events, "ITEM_DATA_LOAD_RESULT")
+    end
     events:RegisterEvent("AUCTION_HOUSE_SHOW")
     events:RegisterEvent("AUCTION_HOUSE_CLOSED")
     local naming = false

@@ -291,17 +291,19 @@ end
 -- card). All of them, as the line over the cards counts the pieces for you on every card: a dungeon
 -- drawn with one still to come would draw that line again with another number when it came. Nothing
 -- where the game can't be asked: there's then nothing to wait for. Only the items' numbers are looked
--- at, no tooltip.
-local function Unloaded(d, ask)
+-- at, no tooltip. With the one door for many items (Compat.ItemsReady) they're asked for there, in
+-- one go, and `heard` is called once when the last has come.
+local function Unloaded(d, ask, heard)
     local request = C_Item and C_Item.RequestLoadItemDataByID
     if not request then return 0 end
     local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
     local D, GL = ns.Dungeons, ns.GuildLoot
     local n = 0
+    local missing = ask and Compat.ItemsReady and {} or nil
     local function Look(id)
         if not get(id) then
             n = n + 1
-            if ask then request(id) end
+            if missing then missing[#missing + 1] = id elseif ask then request(id) end
         end
     end
     local looted = D and D.Loot and D.Loot() or {}
@@ -316,6 +318,7 @@ local function Unloaded(d, ask)
         end
     end
     for _, e in ipairs(D and D.Trash and D.Trash(d) or {}) do Look(e[1]) end
+    if missing and n > 0 then Compat.ItemsReady(missing, heard or function() end) end
     return n
 end
 
@@ -549,10 +552,15 @@ Window.Page("dungeons", function(page)
     -- last drawing missed. In one table: the paint has little room left for names of its own.
     local HOLD = 0.5
     local wait = { late = {}, lacking = 0, asked = {} }
+    -- With the door for many items, each count asks through it (an item already asked for there
+    -- isn't asked for twice), and the dungeon waited for is drawn when the door says its last
+    -- item is in: once, not looked over again for every item that comes.
     function wait.Count(d)
         local first = not wait.asked[d]
         wait.asked[d] = true
-        return Unloaded(d, first)
+        return Unloaded(d, first or Compat.ItemsReady ~= nil, function()
+            if wait.holding == d and page:IsVisible() then Paint() end
+        end)
     end
     -- Each part of a paint, timed, so /jsal perf can say which is slow ("Page: Dungeons,
     -- redraw" was 32 ms, with no word of why). A part is noted only when the paint was slow.
@@ -1198,9 +1206,10 @@ Window.Page("dungeons", function(page)
             end))
             return
         end
-        -- A dungeon waited for is drawn the moment its last item is in.
+        -- A dungeon waited for is drawn the moment its last item is in: the door for many items says
+        -- so where there is one (wait.Count), else its drops are looked over as each item comes.
         if wait.holding then
-            if page:IsVisible() and Unloaded(wait.holding) == 0 then Paint() end
+            if not Compat.ItemsReady and page:IsVisible() and Unloaded(wait.holding) == 0 then Paint() end
             return
         end
         -- Nothing missing from the page: an item that arrived is another dungeon's.

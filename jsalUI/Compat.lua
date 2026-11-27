@@ -618,6 +618,124 @@ function Compat.ItemIcon(item)
     return GetItemIcon and GetItemIcon(item)
 end
 
+---------------------------------------------------------------------------
+-- Many items asked for at once: the one door for a page whose list wants a few dozen or a few
+-- hundred items the game hasn't sent. Compat.ItemsReady(ids, done) asks for each item of `ids`
+-- that isn't in, once however many lists want it and ITEMS_A_FRAME a frame at most, and calls
+-- `done` once: when the last of them has come (the game says so of each, GET_ITEM_INFO_RECEIVED
+-- or ITEM_DATA_LOAD_RESULT; "no such item" is an answer too), or after `limit` seconds
+-- (ITEMS_WAIT with none given) whatever is still out. So a page draws once for the lot, where
+-- each page had its own ear on both events and drew again for every few that came. It gives
+-- true, and never calls `done`, when every item is in already. One frame hears the two events,
+-- and only while something is waited for.
+---------------------------------------------------------------------------
+local ITEMS_WAIT, ITEMS_A_FRAME = 3, 40
+-- waits.by[id]: the lists waiting on an item; waits.count: how many items are waited on;
+-- waits.ask: the items still to ask the game for, and waits.asking while a timer is set for them;
+-- waits.frame: the ear, and waits.listening while it's on.
+local waits = { by = {}, count = 0, ask = {} }
+local ITEM_EVENTS = { "GET_ITEM_INFO_RECEIVED", "ITEM_DATA_LOAD_RESULT" }
+
+-- jsal.ui's guard on a script (ns.Guard, Core.lua), looked up as the script is set: this file is
+-- read before the guard is made.
+local function GuardNow(fn) return ns.Guard and ns.Guard(fn) or fn end
+
+local function ItemIsIn(id)
+    local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    return get ~= nil and get(id) ~= nil
+end
+-- An item is waited on no more: the ear comes off with the last of them.
+local function ItemLetGo(id)
+    waits.by[id] = nil
+    waits.count = waits.count - 1
+    if waits.count == 0 and waits.listening then
+        waits.listening = nil
+        for _, event in ipairs(ITEM_EVENTS) do pcall(waits.frame.UnregisterEvent, waits.frame, event) end
+    end
+end
+local function ItemsDone(batch)
+    if batch.done then
+        local done = batch.done
+        batch.done = nil
+        done()
+    end
+end
+-- The game has answered for an item: each list waiting on it has one fewer to come.
+local function ItemHeard(id)
+    local lists = id and waits.by[id]
+    if not lists then return end
+    ItemLetGo(id)
+    for _, batch in ipairs(lists) do
+        batch.left = batch.left - 1
+        if batch.left == 0 then ItemsDone(batch) end
+    end
+end
+-- The items still to ask for, ITEMS_A_FRAME of them now and the rest a frame on.
+local function ItemsAsk()
+    waits.asking = nil
+    local request = C_Item and C_Item.RequestLoadItemDataByID
+    local later = C_Timer and C_Timer.After and Compat.After
+    local asked = 0
+    while waits.ask[1] and (asked < ITEMS_A_FRAME or not later) do
+        local id = table.remove(waits.ask)
+        -- (Not one that came, or was let go, while it waited its turn.)
+        if request and waits.by[id] then
+            request(id)
+            asked = asked + 1
+        end
+    end
+    if waits.ask[1] then
+        waits.asking = true
+        later(0, ItemsAsk)
+    end
+end
+
+function Compat.ItemsReady(ids, done, limit)
+    local batch = { left = 0, done = done }
+    local mine = {}
+    for _, id in ipairs(ids) do
+        if not mine[id] and not ItemIsIn(id) then
+            mine[id] = true
+            batch.left = batch.left + 1
+            local lists = waits.by[id]
+            if not lists then
+                lists = {}
+                waits.by[id] = lists
+                waits.count = waits.count + 1
+                waits.ask[#waits.ask + 1] = id
+            end
+            lists[#lists + 1] = batch
+        end
+    end
+    if batch.left == 0 then return true end
+    if not waits.frame then
+        waits.frame = CreateFrame("Frame")
+        waits.frame:SetScript("OnEvent", GuardNow(function(_, _, id) ItemHeard(Compat.Plain(id)) end))
+    end
+    if not waits.listening then
+        waits.listening = true
+        for _, event in ipairs(ITEM_EVENTS) do pcall(waits.frame.RegisterEvent, waits.frame, event) end
+    end
+    if not waits.asking then ItemsAsk() end
+    -- The wait's end: the list is told whatever is still out, and an item only it was waiting on
+    -- is let go.
+    if C_Timer and C_Timer.After then
+        Compat.After(limit or ITEMS_WAIT, function()
+            if not batch.done then return end
+            for id in pairs(mine) do
+                local lists = waits.by[id]
+                local others = false
+                for _, other in ipairs(lists or {}) do
+                    if other ~= batch and other.done then others = true end
+                end
+                if lists and not others then ItemLetGo(id) end
+            end
+            ItemsDone(batch)
+        end)
+    end
+    return false
+end
+
 -- A profession window's skill line (197 for Tailoring). The window shows the
 -- profession's tier (Forever's Tailoring tier is skill line 2948), whose
 -- parent is the profession's own line; with no parent, the line is its own.

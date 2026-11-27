@@ -62,10 +62,12 @@ local function Money(c)
     return Compat.Money(c)
 end
 
+-- An item not in yet is asked for here only where there's no door for many at once: with it
+-- (Compat.ItemsReady), a list's names are asked for in one go as it's sorted (P.Names).
 local function ItemInfo(item)
     local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
     local name, _, quality = get(item)
-    if not name and C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(item) end
+    if not name and not Compat.ItemsReady and C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(item) end
     return name, quality
 end
 
@@ -129,8 +131,15 @@ end
 -- Each row's name is looked up once a sort, not at each comparison: a few thousand rows whose
 -- items are still loading would otherwise ask the game for them some forty thousand times.
 local function SortRows(rows, s)
-    local names = {}
-    for _, row in ipairs(rows) do names[row] = (Name(row)):lower() end
+    local names, missing = {}, nil
+    for _, row in ipairs(rows) do
+        names[row] = (Name(row)):lower()
+        if row.item and not row.name and Compat.ItemsReady then
+            missing = missing or {}
+            missing[#missing + 1] = row.item
+        end
+    end
+    if missing then P.Names(missing) end
     table.sort(rows, function(a, b)
         local x, y
         if s.key == "name" then x, y = names[a], names[b] else x, y = Value(a, s.key), Value(b, s.key) end
@@ -590,6 +599,18 @@ local function PaintFoot(v, all, names, losing, count, working)
     P.tabs:Pick(v.all and "all" or "known")
     P.hide.label:SetText(working and "Hide what loses money" or ("Hide what loses money (%d)"):format(losing))
     P.hide.switch:SetOn(v.hide and true or false)
+end
+
+-- The names a list is still waiting for, asked of the game in one go through the one door for
+-- items, and the rows on screen drawn again once, when the last has come (or the door's wait is
+-- up): not once for every few that come. A newer list's ask takes over from an older one's.
+function P.Names(items)
+    P.naming = (P.naming or 0) + 1
+    local mine = P.naming
+    Compat.ItemsReady(items, function()
+        if mine ~= P.naming then return end
+        if Window.IsOpen and Window.IsOpen("craftprofit") and P.entries then P.PaintList() end
+    end)
 end
 
 -- Works the rows out ahead, for the list the page will open on, so that open only draws
