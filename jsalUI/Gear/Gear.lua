@@ -37,6 +37,17 @@ end
 function Gear.Named(id)
     return id ~= nil and named[id] ~= nil
 end
+-- An item's link as the game gives it (kept by Gear.ItemInfo, else read now), nil while it hasn't
+-- sent it; asks for nothing. Forever's stats for a bare "item:12952" can come back empty where the
+-- game's own link gives them all (Gyth's Skull: 509 armor, 20 Stamina, 9 Defense).
+local function LinkOf(id)
+    local had = named[id]
+    if had and had[2] then return had[2] end
+    local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    if not get then return nil end
+    local _, link = get(id)
+    return link
+end
 
 ---------------------------------------------------------------------------
 -- What each class wears and wields, shared with the dungeon guide. Weapons
@@ -468,15 +479,23 @@ local function Stats(item, quiet)
     if not get then return nil end
     local link = type(item) == "string" and item or ("item:" .. item)
     local ok, stats = pcall(get, link)
-    -- A piece the game has whose stats come back empty (a trinket whose only line is "Use:", one whose
-    -- only stat is a percent) has no more to give: that is its answer, kept as any other, and it isn't
-    -- asked for again. Asked again, it was answered each time, and Trinket 2, Main hand and Ranged said
-    -- "Checking..." for good (see Gear.Arrived and Mark). Where the game can't say what it has, a piece
+    -- A bare "item:ID" that comes back empty is read again by the game's own link (see LinkOf): that
+    -- link's answer is the piece's.
+    local full = type(item) == "string" and item or nil
+    if not full and ok and stats and next(stats) == nil then
+        full = LinkOf(item)
+        if full then ok, stats = pcall(get, full) end
+    end
+    -- A piece the game has whose stats, read by its own link, come back empty (a trinket whose only
+    -- line is "Use:", one whose only stat is a percent) has no more to give: that is its answer, kept
+    -- (Gear.NoStats), and it isn't asked for again. Asked again, it was answered each time, and
+    -- Trinket 2, Main hand and Ranged said "Checking..." for good (see Gear.Arrived and Mark). An empty
+    -- bare "item:ID" with no link yet isn't an answer. Where the game can't say what it has, a piece
     -- with a percent is taken as in.
     local id = type(item) == "number" and item or tonumber(link:match("item:(%d+)"))
     local extra = Pct(id)
     local loaded
-    if C_Item and C_Item.IsItemDataCachedByID then loaded = GameHas(id) else loaded = extra ~= nil end
+    if C_Item and C_Item.IsItemDataCachedByID then loaded = full ~= nil and GameHas(id) else loaded = extra ~= nil end
     if ok and stats and (next(stats) or loaded) then
         local out = {}
         for key, value in pairs(stats) do
@@ -495,6 +514,12 @@ local function Stats(item, quiet)
     return nil
 end
 Gear.Stats = Stats
+-- Whether the game has answered for an item that it lists no stats for (none by its own link): its
+-- slot's list shows it, "stats unknown", rather than weighing it as nothing.
+function Gear.NoStats(id)
+    local stats = id and statsOf[id]
+    return stats ~= nil and next(stats) == nil
+end
 
 -- What one of a stat is worth to a spec: its weight; weapon damage per second for where it goes;
 -- a percent crit or hit (Pct) at the weight of its kind's rating, but only for the kind the spec
@@ -1864,15 +1889,21 @@ function Gear.Plan(slot, spec, only)
             local s0 = debugprofilestop()
             local stats = Stats(c.id)
             asking = asking + debugprofilestop() - s0
-            if not stats then
+            -- One the game lists no stats for (Gear.NoStats) can't be weighed: listed as not in, its stats
+            -- unknown, not weighed as nothing and dropped.
+            local unknown = stats ~= nil and next(stats) == nil and not c.added
+            c.noStats = unknown or nil
+            if not stats or unknown then
                 -- One the game never sent, given up on, isn't waited for, but kept (`gaveUp`): should it
                 -- come after all, the plan is made again (Due).
-                if Gear.GivenUp(c.id) then gaveUp[#gaveUp + 1] = c.id else waiting = waiting + 1 end
+                if not unknown then
+                    if Gear.GivenUp(c.id) then gaveUp[#gaveUp + 1] = c.id else waiting = waiting + 1 end
+                end
                 -- Still a piece for the slot, by GearData (its level and where it's from): listed, with no
                 -- gain, its name "..." till it's in. Left out, a piece whose stats the game was slow to
                 -- send was missing from the slot's list with nothing to say it was there.
                 -- One the game says it has none of isn't one to get.
-                if not Gear.Refused(c.id) then
+                if unknown or not Gear.Refused(c.id) then
                     c.unloaded = true
                     c.soon = (c.req or 0) > level
                     c.starred = stars[c.id] == true
