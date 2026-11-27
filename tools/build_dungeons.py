@@ -278,6 +278,14 @@ FOREVER_COPIES = {
     84555,  # Nostro's Compendium, Dire Maul (7507 is the one that starts from Zevrim Thornhoof's book)
 }
 
+# The side of a quest Wowhead's zone list marks for both (side 3) that only one side can take, by quest ID: 1 for
+# the Alliance, 2 for the Horde, from the races the quest allows (EG Link's race mask, or pfQuest's where EG Link
+# lacks the quest). Left at 3, the other side is shown a quest it can't take.
+QUEST_SIDES = {
+    8953: 1,  # Anthion's Parting Words, the mage's (pfQuest: Alliance races only)
+    9019: 2,  # Anthion's Parting Words, the priest's (EG Link: Horde races only)
+}
+
 
 def build_starts(renamed=None):
     """Where each dungeon quest starts, and the quest before it in its chain, from
@@ -448,7 +456,7 @@ def build_loot(rows):
         # that only share its category (the Darkmoon Faire's level 60 fortune card).
         seen, qs = set(), []
         for q in sorted(z["quests"], key=lambda q: (q[2], q[1], q[0])):
-            side = q[4] or 3
+            side = QUEST_SIDES.get(q[0], q[4] or 3)
             # The classes it's for (Wowhead's reqclass: a bit for each of the
             # game's class numbers), 0 for a quest anyone can take.
             # A zone read with tools/wowhead/dungeons.js since 14 Nov 2026
