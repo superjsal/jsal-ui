@@ -52,7 +52,9 @@ local function MakeLine(parent, width)
     return r
 end
 
--- One order in the small window. `button` = { label, fn, main }.
+-- One order in the small window. `button` = { label, fn, main }. `second` is
+-- the line under the name, or a list of ways to say it, longest first: the
+-- first that fits whole is shown, the last if none does.
 local function Line(list, order, state, second, button)
     local r = Take(list, "line", MakeLine, LINE + LINE_GAP)
     r.order = order
@@ -62,7 +64,14 @@ local function Line(list, order, state, second, button)
     r.l1:SetText(ItemTint(recipe and recipe.item) .. (ns.Orders.Name(order) or "...") .. "|r"
         .. ((recipe and recipe.item) and ("  " .. Style.Tint("secondary") .. "×" .. (order.n or 1) .. "|r") or ""))
     HotTo(r, 42, r.l1)
-    r.l2:SetText(second)
+    if type(second) == "table" then
+        for i, words in ipairs(second) do
+            r.l2:SetText(words)
+            if i == #second or TextWidth(r.l2, 0) <= r.l2:GetWidth() then break end
+        end
+    else
+        r.l2:SetText(second)
+    end
     r.main:SetShown(button ~= nil and button[3] == true)
     r.lesser:SetShown(button ~= nil and button[3] ~= true)
     if button then
@@ -128,8 +137,12 @@ local function Mats(order, mine)
 end
 
 local SMALL_DOT = "  ·  "
--- The note on an order sent over a week ago that nobody marked received.
-local OVER_A_WEEK = "over a week, never marked received"
+-- The line for an order sent over a week ago that nobody marked received: who it went to or came
+-- from, then the note, shorter as the room asks ("to" or "from" before the name, `who`).
+local function OverAWeek(who)
+    return { who .. SMALL_DOT .. "over a week, never marked received", who .. SMALL_DOT .. "over a week, not received",
+             who .. SMALL_DOT .. "over a week" }
+end
 
 local function SmallForYou(list)
     local O = ns.Orders
@@ -165,7 +178,7 @@ local function SmallForYou(list)
     if #me.sent + #me.unconfirmed > 0 then
         SmallHead(list, "sent", "SENT", #me.sent + #me.unconfirmed)
         for _, o in ipairs(me.sent) do Line(list, o, "sent", "to " .. Who(o.by, roster) .. SMALL_DOT .. SentWhen(o)) end
-        for _, o in ipairs(me.unconfirmed) do Line(list, o, "unconfirmed", "to " .. Who(o.by, roster) .. SMALL_DOT .. OVER_A_WEEK) end
+        for _, o in ipairs(me.unconfirmed) do Line(list, o, "unconfirmed", OverAWeek("to " .. Who(o.by, roster))) end
     end
     if #me.todo + #me.waiting + #me.sent + #me.unconfirmed == 0 then
         Take(list, "note", MakeSmallNote, 54).text:SetText("No orders for you right now. When a guildmate orders something you can make, it shows here.")
@@ -202,7 +215,7 @@ local function SmallYours(list)
         end
         for _, o in ipairs(mine.unconfirmed) do
             local id = o.id
-            Line(list, o, "unconfirmed", "from " .. Who(o.c, roster) .. SMALL_DOT .. OVER_A_WEEK, { "Mark received", function() Do(O.GotIt, id) end })
+            Line(list, o, "unconfirmed", OverAWeek("from " .. Who(o.c or "a guildmate", roster)), { "Mark received", function() Do(O.GotIt, id) end })
         end
     end
     if #mine.waiting + #mine.making + #mine.sent + #mine.unconfirmed == 0 then

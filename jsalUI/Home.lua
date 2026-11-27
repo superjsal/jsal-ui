@@ -392,7 +392,7 @@ function Today.Guildmates()
 end
 
 -- The guild's orders that touch you, counted by where they stand: waiting on
--- you, waiting for a crafter, being made. Nil with none, or the part off.
+-- you, asked (waiting for a crafter), being made. Nil with none, or the part off.
 function Today.Orders()
     local O = ns.Orders
     if not (O and O.running) then return nil end
@@ -1475,7 +1475,8 @@ end
 ---------------------------------------------------------------------------
 local ORDER_SIGNS = {
     { key = "you", color = "gold", shape = "full", words = "%d for you" },
-    { key = "waiting", color = "amber", shape = "outline", words = "%d waiting" },
+    -- Guild Crafts' own step names: asked, being made.
+    { key = "waiting", color = "amber", shape = "outline", words = "%d asked" },
     { key = "making", color = "sky", shape = "half", words = "%d being made" },
 }
 

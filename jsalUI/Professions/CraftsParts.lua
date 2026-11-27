@@ -498,13 +498,15 @@ local function Do(action, id)
     C.Repaint()
 end
 
--- The crafter's button on an order they accepted: Mark done for an enchant
--- (given in a trade). None for an item: a letter or a trade with whoever
--- asked marks it sent by itself (OrderMail.lua), and the row says so.
+-- The crafter's button on an order they accepted: Mark received for an
+-- enchant, named for the step it moves the order to (an enchant is put on in
+-- a trade, so whoever asked has it then). None for an item: a letter or a
+-- trade with whoever asked marks it sent by itself (OrderMail.lua), and the
+-- row says so.
 local function Finish(order)
     local id, O = order.id, ns.Orders
     if O.MakesItem(order) then return nil end
-    return { "Mark done", function() Do(O.Done, id) end }
+    return { "Mark received", function() Do(O.Done, id) end }
 end
 
 -- What a row you accepted says about sending it, for an item.
