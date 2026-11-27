@@ -2289,15 +2289,108 @@ local function Hand(slot)
     if type(hand) ~= "table" then return "-" end
     return tostring(hand.spell) .. "-" .. tostring(hand.to)
 end
-local function SolvedKey(line, skill, cap, known, rankAt, how)
+-- What every road of a profession is worked out from, past your pick and the step in hand, in a few letters.
+local function FromKey(line, skill, cap, known, rankAt, how)
     local marks = {}
     for i, recipe in ipairs(Professions.Recipes(line) or {}) do marks[i] = known(recipe.spell) and "1" or "0" end
     local prices = ns.ItemPrices
     return table.concat({ skill, cap, tostring(rankAt), table.concat(marks), math.floor(tonumber(how.copies) or Professions.AUCTION_COPIES),
         tostring(Priced()), prices and prices.seen or 0, prices and prices.scans or 0, tostring(prices and prices.useAuctionator),
-        tostring(Compat.Faction()), Professions.PickKey(line), Hand(line), how.profit and Hand("sell" .. line) or "",
-        tostring(Professions.Plan), Professions.CRAFT }, ";")
+        tostring(Compat.Faction()), tostring(Professions.Plan), tostring(Professions.Fork), Professions.CRAFT }, ";")
 end
+local function SolvedKey(line, skill, cap, known, rankAt, how)
+    return FromKey(line, skill, cap, known, rankAt, how) .. ";" .. Professions.PickKey(line) .. ";" .. Hand(line) .. ";"
+        .. (how.profit and Hand("sell" .. line) or "")
+end
+-- Whether the bags and bank still hold what a road read of them.
+local function Unmoved(bags)
+    for item, n in pairs(bags) do
+        if (Compat.ItemCount(item, true) or 0) ~= n then return false end
+    end
+    return true
+end
+-- What the planner made of a road, before your pick at its fork is put in: the road (Plan's results) and its fork,
+-- kept for each profession and way apart from the pick, so picking a way, or going back to one, only joins that
+-- way onto the road and adds it up again; and the cheapest road Most profit is weighed against is the one Cheapest
+-- shows. Its key is the one road's without the pick, with the step in hand its own planner starts from (Most
+-- profit keeps one of its own). `halves` holds a road whose fork isn't worked out yet (Prepare). One of each a
+-- profession and way, so they stay few.
+local planned, halves = {}, {}
+-- While a road is asked with `peek` (OneRoad): nothing is worked out, only what's kept is used.
+local peeking = false
+local function Slot(line, how)
+    return tostring(line) .. (how.profit and ":profit" or ":cheapest") .. (how.keep == false and ":asked" or "")
+end
+local function PlanKey(line, skill, cap, known, rankAt, how)
+    return FromKey(line, skill, cap, known, rankAt, how) .. ";" .. Hand(how.profit and ("sell" .. line) or line)
+end
+local function Fresh(kept, key) return kept ~= nil and kept.key == key and Unmoved(kept.bags) end
+-- The planner's road for `how`, the first half of what's kept: { key, bags, plan (Plan's results), memo }.
+local function Half(line, skill, cap, known, rankAt, how)
+    local reads = bagReads
+    bagReads = {}
+    -- What materials and recipes come to, worked out once for the road and every way at its fork.
+    local memo = {}
+    local plan
+    if how.profit then
+        plan = { Professions.Plan(line, skill, cap, known, rankAt, true,
+            { priced = true, copies = how.copies, every = true, keep = how.keep, memo = memo }) }
+    else
+        plan = { Professions.Cheapest(line, skill, cap, known, rankAt, how.copies, how.keep, memo) }
+    end
+    -- (Its key is taken once it's worked out: that sets the step in hand.)
+    local half = { key = PlanKey(line, skill, cap, known, rankAt, how), bags = bagReads, plan = plan, memo = memo }
+    bagReads = reads
+    return half
+end
+-- And its fork, worked out from the half: { key, bags, plan, fork }.
+local function Whole(line, skill, cap, known, rankAt, half)
+    local reads = bagReads
+    bagReads = half.bags
+    local plan = half.plan
+    local fork = Professions.Fork and Professions.Fork(line, skill, cap, known, rankAt, plan[1], plan[3], half.memo) or nil
+    bagReads = reads
+    return { key = half.key, bags = half.bags, plan = plan, fork = fork }
+end
+local function Planned(line, skill, cap, known, rankAt, how)
+    local slot = Slot(line, how)
+    local kept = planned[slot]
+    if not Fresh(kept, PlanKey(line, skill, cap, known, rankAt, how)) then
+        if peeking then return nil end
+        local half = halves[slot]
+        if not Fresh(half, PlanKey(line, skill, cap, known, rankAt, how)) then half = Half(line, skill, cap, known, rankAt, how) end
+        halves[slot] = nil
+        kept = Whole(line, skill, cap, known, rankAt, half)
+        planned[slot] = kept
+    end
+    -- What it read of the bags counts for the road it goes into.
+    if bagReads then
+        for item, n in pairs(kept.bags) do bagReads[item] = n end
+    end
+    return kept
+end
+-- A piece of the planner's work on a road not shown yet, so showing it later costs no solve: its road one call,
+-- its fork the next (each about half of it), and for Most profit the cheapest road it's weighed against too. True
+-- once it's all kept. The Professions page asks it a frame at a time for the way its switch isn't on.
+function Professions.Prepare(line, skill, cap, known, rankAt, how)
+    how = type(how) == "table" and how or {}
+    local list = how.profit and { how, { copies = how.copies, keep = how.keep } } or { how }
+    for _, one in ipairs(list) do
+        local slot = Slot(line, one)
+        local key = PlanKey(line, skill, cap, known, rankAt, one)
+        if not Fresh(planned[slot], key) then
+            local half = halves[slot]
+            if Fresh(half, key) then
+                planned[slot], halves[slot] = Whole(line, skill, cap, known, rankAt, half), nil
+            else
+                halves[slot] = Half(line, skill, cap, known, rankAt, one)
+            end
+            return false
+        end
+    end
+    return true
+end
+
 -- The one road, as the Professions page, the profession panel and the fishing guide show it: the cheapest way
 -- (Cheapest) up to a fork; past the fork, the way you picked there, and until you pick one, nothing: the road
 -- stops and waits. { steps, totals, stuck, sale (Tally's: what its materials and patterns cost and what its
@@ -2321,28 +2414,24 @@ function Professions.OneRoad(line, skill, cap, known, rankAt, how)
     how = type(how) == "table" and how or {}
     local slot = tostring(line) .. (how.profit and ":profit" or ":cheapest") .. (how.keep == false and ":asked" or "")
     local kept = solved[slot]
-    if kept and kept.key == SolvedKey(line, skill, cap, known, rankAt, how) then
-        local same = true
-        for item, n in pairs(kept.bags) do
-            if (Compat.ItemCount(item, true) or 0) ~= n then same = false break end
-        end
-        if same then return kept.road end
-    end
-    -- `peek`: only what is already worked out, nil where it isn't (the page sizes a box by the other way's road
-    -- without working that out for it).
-    if how.peek then return nil end
+    if kept and kept.key == SolvedKey(line, skill, cap, known, rankAt, how) and Unmoved(kept.bags) then return kept.road end
+    -- `peek`: only what the planner has already made of it, nil where it hasn't (the page sizes a box by the other
+    -- way's road without working that out for it).
     bagReads = {}
+    peeking = how.peek == true
     local road = Solve(line, skill, cap, known, rankAt, how)
+    peeking = false
     -- (Its key is taken once it's worked out: that sets the step in hand, and drops a pick for another fork.)
-    solved[slot] = { key = SolvedKey(line, skill, cap, known, rankAt, how), bags = bagReads, road = road }
+    if road then solved[slot] = { key = SolvedKey(line, skill, cap, known, rankAt, how), bags = bagReads, road = road } end
     bagReads = nil
     return road
 end
 
 function Solve(line, skill, cap, known, rankAt, how)
     local out = OneRoad(line, skill, cap, known, rankAt, how)
-    if not how.profit then return out end
+    if not (out and how.profit) then return out end
     local cheap = OneRoad(line, skill, cap, known, rankAt, { copies = how.copies, keep = how.keep })
+    if not cheap then return nil end
     local a, b = cheap.sale, out.sale
     if not (out.waits or cheap.waits) and a and b and a.unpriced == 0 and b.unpriced == 0 and b.spent - b.back > a.spent - a.back then
         cheap.same = true
@@ -2352,20 +2441,22 @@ function Solve(line, skill, cap, known, rankAt, how)
     return out
 end
 
+-- The road for `how`'s way with your pick put in: a table of its own each time, with the fork and its ways copied
+-- (a pick marks one taken), over the planner's steps.
 function OneRoad(line, skill, cap, known, rankAt, how)
-    local copiesWanted = how.copies
-    -- What materials and recipes come to, worked out once for the road and every way at its fork.
-    local memo = {}
-    local plan
-    if how.profit then
-        plan = { Professions.Plan(line, skill, cap, known, rankAt, true,
-            { priced = true, copies = copiesWanted, every = true, keep = how.keep, memo = memo }) }
-    else
-        plan = { Professions.Cheapest(line, skill, cap, known, rankAt, copiesWanted, how.keep, memo) }
-    end
+    local made = Planned(line, skill, cap, known, rankAt, how)
+    if not made then return nil end
+    local plan = made.plan
     local out = { steps = plan[1], totals = plan[2], stuck = plan[3], made = plan[4], sale = plan[5], waits = false, at = cap, whole = plan }
-    local fork = Professions.Fork and Professions.Fork(line, skill, cap, known, rankAt, plan[1], plan[3], memo) or nil
-    if not fork then return out end
+    if not made.fork then return out end
+    local fork, ways = {}, {}
+    for k, v in pairs(made.fork) do fork[k] = v end
+    for i, way in ipairs(made.fork.ways) do
+        local copy = {}
+        for k, v in pairs(way) do copy[k] = v end
+        ways[i] = copy
+    end
+    fork.ways = ways
     local picks = Professions.Picks()
     local pick = picks and picks[line]
     local taken, same = Professions.ForkPick(fork, pick)
@@ -2375,6 +2466,7 @@ function OneRoad(line, skill, cap, known, rankAt, how)
     out.made = select(2, Totals(line, out.steps))
     if out.waits then out.at = fork.from end
     -- Added up again: the road is now the steps up to the fork, or those and the way taken.
+    local copiesWanted = how.copies
     copies = math.max(0, math.floor(tonumber(copiesWanted) or Professions.AUCTION_COPIES))
     sales, inside = {}, nil
     out.sale = Tally(out.steps, true)
