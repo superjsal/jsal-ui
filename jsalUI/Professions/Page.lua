@@ -467,7 +467,7 @@ Window.Page("professions", function(page)
     -- (the rest to a vendor), and what isn't in the numbers for want of a price.
     local footW = width / 2 - 24
     local priceLine = Style.Text(page, 11, "muted")
-    priceLine:SetWidth(footW)
+    priceLine:SetWidth(width - 24)
     priceLine:SetJustifyH("LEFT")
     priceLine:SetWordWrap(false)
     local sell = CreateFrame("Frame", nil, page)
@@ -694,7 +694,7 @@ Window.Page("professions", function(page)
         local sale, o = r.sale, r.o
         local to = o.waits and ("to %d, the fork"):format(o.at) or ("to %d"):format(o.at)
         local top = (o.way == "profit" and "Most profit, " or "Cheapest way, ") .. to
-        if o.way == "profit" and o.same then top = top .. ": the same road as Cheapest here" end
+        if o.way == "profit" and o.same then top = top .. ", same as Cheapest" end
         receipt.top:SetText(top)
         receipt.matsLabel:SetText("Cost")
         receipt.mats:SetText(Sum(sale.spent))
@@ -720,8 +720,10 @@ Window.Page("professions", function(page)
             sellLaid = true
         end
         at = at + LINE_H + 8
-        if r.prices then
-            priceLine:SetText(r.prices)
+        -- The return is what's left after the auction house's cut: said under the receipt, where it's read.
+        local cut = r.auction and ("Return is after the auction house's %d%% cut"):format(math.floor(((ns.ItemPrices and ns.ItemPrices.CUT) or 0) * 100 + 0.5))
+        if r.prices or cut then
+            priceLine:SetText(r.prices and cut and (r.prices .. ". " .. cut) or r.prices or cut)
             priceLine:ClearAllPoints()
             priceLine:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -at)
             priceLine:Show()
