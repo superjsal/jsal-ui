@@ -951,7 +951,8 @@ local function Hero(page, width)
             for _, edge in ipairs(face.edges) do edge:SetColorTexture(colour.r, colour.g, colour.b) end
         end
         if SetPortraitTexture then SetPortraitTexture(face.picture, "player") end
-        name:SetText(UnitName("player") or "")
+        -- The whole name, as the Journal and the guild pages give it, not the first name alone.
+        name:SetText(Compat.MyName and Compat.MyName() or UnitName("player") or "")
         who:SetText(("Level %d %s"):format(ns.Pretend and ns.Pretend.Level() or UnitLevel("player") or 0, UnitClass("player") or ""))
         money:SetText(Compat.Money(GetMoney and GetMoney() or 0))
         day:SetText(DateText())
