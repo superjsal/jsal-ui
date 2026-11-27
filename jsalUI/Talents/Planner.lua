@@ -23,6 +23,27 @@ local NEXT_W = 340                    -- the card of your next point, beside the
 local SOURCE_H = 22                 -- a suggested build's source line
 local ROW_H = 46                    -- one build in the builds list
 
+-- What a talent does at a rank, in the game's words. Forever's talents are one spell whose numbers
+-- grow with the rank, so the spell's own text reads 0% where a rank reads 50% or 100%. The
+-- talent's entry, asked at a rank, has the number. Only your own class's talents carry an entry;
+-- another class's say their spell's text.
+local function Describe(node, rank)
+    if node.entryID and C_Traits and C_Traits.GetTraitDescription then
+        local ok, says = pcall(C_Traits.GetTraitDescription, node.entryID, math.max(1, rank or 1))
+        if ok and type(says) == "string" and says ~= "" then return says end
+    end
+    local describe = (C_Spell and C_Spell.GetSpellDescription) or GetSpellDescription
+    return node.spellID and describe and describe(node.spellID) or ""
+end
+
+-- The same in the tooltip: the talent at a rank where the game can show it, else its spell.
+local function Tip(node, rank)
+    if node.entryID and GameTooltip.SetTraitEntry
+        and pcall(GameTooltip.SetTraitEntry, GameTooltip, node.entryID, math.max(1, rank or 1))
+        and GameTooltip:NumLines() > 0 then return end
+    if node.spellID then GameTooltip:SetSpellByID(node.spellID) else GameTooltip:SetText(node.name) end
+end
+
 local function Small(parent, label, kind, width)
     local b = Style.Button(parent, label, kind or "plain", width)
     b:SetHeight(24)
@@ -427,7 +448,7 @@ Window.Page("build", function(page)
             local node = data and data.nodes[self.id]
             if not (node and node.spellID) then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetSpellByID(node.spellID)
+            Tip(node, node.learned)
             GameTooltip:Show()
         end))
         row:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
@@ -553,8 +574,7 @@ Window.Page("build", function(page)
             local tree = data.trees[node.tree]
             nextCard.sub:SetText((tree and tree.name or "") .. "  ·  "
                 .. (node.max == 1 and "1 rank" or ("rank %d of %d"):format(rank, node.max)))
-            local describe = (C_Spell and C_Spell.GetSpellDescription) or GetSpellDescription
-            local says = node.spellID and describe and describe(node.spellID) or ""
+            local says = Describe(node, rank)
             if says == "" and node.spellID and not askedAgain[node.spellID] then
                 askedAgain[node.spellID] = true
                 if C_Spell and C_Spell.RequestLoadSpellData then C_Spell.RequestLoadSpellData(node.spellID) end
@@ -752,7 +772,7 @@ Window.Page("build", function(page)
             local node = data and data.nodes[self.nodeID]
             if not node then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            if node.spellID then GameTooltip:SetSpellByID(node.spellID) else GameTooltip:SetText(node.name) end
+            Tip(node, ranks[node.id] or node.learned)
             GameTooltip:AddLine(" ")
             local text = ("Planned %d of %d"):format(ranks[node.id] or 0, node.max)
             if data.own then text = text .. (" · learned %d"):format(node.learned) end

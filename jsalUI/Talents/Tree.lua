@@ -49,13 +49,14 @@ local function ReadNow(classID)
         for _, talent in ipairs(t.talents) do
             local id, row, col, max, spellID, need, needRanks = unpack(talent)
             local name, icon = Compat.SpellInfo(spellID)
-            local learned = 0
+            local learned, entryID = 0, nil
             if configID then
                 local info = C_Traits.GetNodeInfo(configID, id)
                 learned = info and (info.ranksPurchased or info.currentRank) or 0
+                entryID = info and info.entryIDs and info.entryIDs[1] or nil
             end
             data.nodes[id] = {
-                id = id, tree = i, row = row, col = col, max = max, spellID = spellID,
+                id = id, tree = i, row = row, col = col, max = max, spellID = spellID, entryID = entryID,
                 name = name or "?", icon = icon, learned = learned,
                 need = need ~= 0 and need or nil, needRanks = needRanks,
             }
