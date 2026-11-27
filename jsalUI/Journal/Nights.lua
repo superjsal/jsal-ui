@@ -80,9 +80,10 @@ end
 -- instance the Journal kept for the place's name, else the dungeon whose map the game names so (in the
 -- player's language), else the dungeon data's English name. Its boss is one of that dungeon's whose first
 -- kill the Journal marked ("boss:<id>") and no other note holds: the one whose English name the note
--- has, else the only one left. A note that can't be placed is marked, so it isn't tried at every login;
--- one with an ID, or marked, is passed over, so running this again changes nothing. Returns how many
--- notes were given an ID and how many were marked.
+-- has, else the only one left. A note whose dungeon was found but no boss of it fits is marked, so it
+-- isn't tried at every login; one whose dungeon wasn't found (the game not naming its map yet) is tried
+-- again next time. One with an ID, or marked, is passed over, so running this again changes nothing.
+-- Returns how many notes were given an ID and how many were marked.
 ---------------------------------------------------------------------------
 local function Places(j)
     local named = {}
@@ -167,8 +168,14 @@ function Nights.PlaceOld(j)
             end
         end
     end
-    for _, e in ipairs(old) do if not e.id then e.unplaced = true end end
-    return placed, #old - placed
+    local marked = 0
+    for _, t in ipairs(todo) do
+        if not t.done then
+            t.e.unplaced = true
+            marked = marked + 1
+        end
+    end
+    return placed, marked
 end
 
 ---------------------------------------------------------------------------

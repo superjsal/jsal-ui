@@ -530,8 +530,8 @@ end
 Road.RUN_GAP = 3600
 
 -- A run of a dungeon's bosses that went over a level-up stands at one level, so its block sits in the
--- dungeon's own stretch: the first of its levels the road puts in that place (by the run's words, or the
--- zone its kills were noted in), else the level its first boss fell on. `run`: { place, zone, list }.
+-- dungeon's own stretch: the first of its levels the road puts in that place (the same instance by its map ID,
+-- or the game's same name for it), else the level its first boss fell on. `run`: { place, zone, list }.
 function Road.OneRun(byLevel, run, book)
     local at, lvs = nil, {}
     for _, h in ipairs(run.list) do
@@ -539,9 +539,11 @@ function Road.OneRun(byLevel, run, book)
     end
     if #lvs < 2 then return end
     local levels = type(book.levels) == "table" and book.levels or {}
+    local map = Road.InstanceOf(run.place, book) or Road.InstanceOf(run.zone, book)
     for _, lv in ipairs(lvs) do
         local zone = Road.LevelZone(levels[lv], book, lv)
-        if not at and zone and (zone == run.place or zone == run.zone) then at = lv end
+        local same = zone and (zone == run.place or zone == run.zone or (map and Road.InstanceOf(zone, book) == map))
+        if not at and same then at = lv end
     end
     at = at or lvs[1]
     for _, h in ipairs(run.list) do
