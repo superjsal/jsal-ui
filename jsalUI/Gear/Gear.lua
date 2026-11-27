@@ -448,7 +448,7 @@ end
 Gear.Pct = Pct
 
 -- Rings and trinkets that can be worn only once (Unique, or Unique-Equipped): from GearData's
--- `unique` (Wowhead's lists), read once.
+-- `unique` (Wowhead's lists, and the game's limit categories that allow one), read once.
 local uniqueOf
 function Gear.Unique(id)
     if not uniqueOf then
@@ -456,6 +456,23 @@ function Gear.Unique(id)
         for n in ((ns.GearData and ns.GearData.unique) or ""):gmatch("%d+") do uniqueOf[tonumber(n)] = true end
     end
     return id ~= nil and uniqueOf[id] == true
+end
+
+-- Whether two rings or trinkets can't be worn together, one in each place of the pair: the same
+-- piece that can be worn only once, or two of one of the game's limit categories that allows one
+-- (GearData's `limit`, read once: Adaptive Combat Assistant and Weakness Analyzer are both
+-- "Unique-Equipped: Undermine Trinkets (1)").
+local limitOf
+function Gear.Clash(a, b)
+    if not (a and b) then return false end
+    if a == b then return Gear.Unique(a) and true or false end
+    if not limitOf then
+        limitOf = {}
+        for item, category in ((ns.GearData and ns.GearData.limit) or ""):gmatch("(%d+):(%d+)") do
+            limitOf[tonumber(item)] = tonumber(category)
+        end
+    end
+    return limitOf[a] ~= nil and limitOf[a] == limitOf[b]
 end
 
 -- A shield's own block ("3 Block" on its tooltip), which the game's item stats leave out: from
@@ -712,7 +729,7 @@ end }
 -- so this is the one to see to first, for the slot's line.
 function Gear.Best(plan, skip)
     for _, o in ipairs(plan and plan.options or {}) do
-        if o.better and o.id ~= skip then return o end
+        if o.better and not (skip and (o.id == skip or (Gear.Clash and Gear.Clash(o.id, skip)))) then return o end
     end
 end
 
@@ -729,7 +746,8 @@ end
 function Gear.Top(plan, skip)
     local top
     for _, o in ipairs(plan and plan.options or {}) do
-        if o.better and not o.unknown and not o.raid and not o.cant and not o.unmet and o.id ~= skip
+        if o.better and not o.unknown and not o.raid and not o.cant and not o.unmet
+            and not (skip and (o.id == skip or (Gear.Clash and Gear.Clash(o.id, skip))))
             and (not top or (o.share or 0) > (top.share or 0)) then top = o end
     end
     return top
@@ -775,8 +793,9 @@ end
 
 -- Each place's upgrade for its line (`pick`: Gear.Top, the default, or Gear.Best), by its row's
 -- key; `rows` are the page's places ({ key, slot }), `plans` their plans by key. Where both places
--- of a pair would take the same ring or trinket that can be worn only once, it's the upgrade of
--- the place where it adds most (the weaker piece worn there), and the other takes its next.
+-- of a pair would take the same ring or trinket that can be worn only once, or two that can't be
+-- worn together (Gear.Clash), the one that adds most there keeps its place, and the other place
+-- takes its next that doesn't clash with it.
 function Gear.Tops(rows, plans, pick)
     pick = pick or Gear.Top
     local tops, pairsOf = {}, {}
@@ -790,9 +809,11 @@ function Gear.Tops(rows, plans, pick)
     for _, pair in pairs(pairsOf) do
         local a, b = pair[1], pair[2]
         local ta, tb = a and tops[a.key], b and tops[b.key]
-        if ta and tb and ta.id == tb.id and Gear.Unique(ta.id) then
-            local other = (tb.share or 0) > (ta.share or 0) and a or b
-            tops[other.key] = pick(plans[other.key], ta.id)
+        -- (Gear.Clash; where it isn't there, as when this is read on its own, the same piece alone.)
+        if ta and tb and ((Gear.Clash and Gear.Clash(ta.id, tb.id)) or (ta.id == tb.id and Gear.Unique(ta.id))) then
+            local keep, other = ta, b
+            if (tb.share or 0) > (ta.share or 0) then keep, other = tb, a end
+            tops[other.key] = pick(plans[other.key], keep.id)
         end
     end
     return tops
@@ -2010,14 +2031,13 @@ function Gear.Plan(slot, spec, only)
     end
     local wornID = worn.link and tonumber(worn.link:match("item:(%d+)"))
     -- A ring or trinket that can be worn only once, worn in the pair's other place, isn't an
-    -- upgrade for this one.
+    -- upgrade for this one, nor one that can't be worn beside it (Gear.Clash).
     local otherID
     if only and #slot.equip > 1 then
         for _, equip in ipairs(slot.equip) do
             local link = equip ~= only and GetInventoryItemLink and GetInventoryItemLink("player", equip)
             if link then otherID = tonumber(link:match("item:(%d+)")) end
         end
-        if otherID and not Gear.Unique(otherID) then otherID = nil end
     end
     t = Spent("weights and what you wear", t)
     local stars, added = Gear.Starred(), Gear.Added()
@@ -2090,7 +2110,7 @@ function Gear.Plan(slot, spec, only)
     local asking = 0
     local changesFrom = { worn = worn.stats, weights = weights, dps = slot.dps }
     for _, c in ipairs(candidates) do
-        if c.id ~= wornID and c.id ~= otherID and not seen[c.id] then
+        if c.id ~= wornID and not (otherID and Gear.Clash(c.id, otherID)) and not seen[c.id] then
             seen[c.id] = true
             c.held = held[c.id] or nil
             -- One you added counts as added wherever it comes first: the plan's own copy, no

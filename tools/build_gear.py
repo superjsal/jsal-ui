@@ -114,6 +114,12 @@ Engineering tier, 2941) is written as its profession's own line (202), its paren
 (data/spells/SkillLine.csv), which is the line the game's list of your professions gives. `skillnames` has each
 line's name, the table's own. The plan offers such a piece only to a character with that profession.
 
+A ring or trinket that can be worn only once is in `unique`: Wowhead's lists' "unique", and one of a limit category
+of the game's (ItemSparse's LimitCategory; data/gear/ItemLimitCategory.csv, from wago.tools, names each and how many
+of it can be had) that allows one. Wowhead's lists leave those out: Adaptive Combat Assistant is "Unique-Equipped:
+Undermine Trinkets (1)" and was offered for both trinket places. `limit` keeps each such piece's category, as one of a
+category rules out the others too (Weakness Analyzer beside Adaptive Combat Assistant).
+
 What a piece does past its stats, for a piece the game lists no stats for (a trinket whose only line is "Use:"),
 from the game's own tables (data/professions: ItemXItemEffect, ItemEffect's TriggerType, SpellEffect's aura): in
 `onuse`, a piece whose every effect is a "Use:" one; in `proc`, one whose every effect is a "Chance on hit:" one or
@@ -483,6 +489,25 @@ def effect_kinds():
         if len(seen) == 1 and seen != {"other"}:
             kinds[item] = seen.pop()
     return kinds
+
+
+LIMITS = ROOT / "data" / "gear" / "ItemLimitCategory.csv"
+
+
+def limit_groups():
+    """By item ID, the limit category of a piece of which the game allows only one (ItemSparse's LimitCategory, whose
+    Quantity in ItemLimitCategory is 1)."""
+    if not (LIMITS.exists() and SPARSE.exists()):
+        return {}
+    with open(LIMITS, newline="", encoding="utf-8") as f:
+        one = {int(r["ID"]) for r in csv.DictReader(f) if r["Quantity"] == "1"}
+    out = {}
+    with open(SPARSE, newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            category = int(r["LimitCategory"] or 0)
+            if category in one:
+                out[int(r["ID"])] = category
+    return out
 
 
 SKILL_LINES = ROOT / "data" / "spells" / "SkillLine.csv"
@@ -1489,6 +1514,7 @@ def main():
     skills, skill_names = required_skills()
     skilled = {}
     kinds_of = effect_kinds()
+    limits, limited = limit_groups(), {}
     for item in sorted(data["items"], key=lambda i: i[0]):
         item_id, _name, quality, req, ilvl, slot, cls, sub, side, reqclass = item[:10]
         gone = item_id in seasonal
@@ -1497,7 +1523,10 @@ def main():
         short = percents(item[12] if len(item) > 12 else None)
         if short and not gone:
             pct[item_id] = short
-        if len(item) > 13 and item[13] and not gone:
+        # A ring or trinket of one of the game's limit categories that allows one (see the top).
+        if slot in (11, 12) and item_id in limits and not gone:
+            limited[item_id] = limits[item_id]
+        if ((len(item) > 13 and item[13]) or item_id in limited) and not gone:
             unique.append(item_id)
         kind, place = where(item, zones, None if gone else lost)
         # "Not known yet", as it was before the PvP sweep and as it is now.
@@ -1628,6 +1657,9 @@ def main():
         "    -- Rings and trinkets that can be worn only once (Unique, or Unique-Equipped), by item ID,",
         "    -- separated by \";\": one is the upgrade of only one place of the pair.",
         "    unique = " + lua_string(";".join(str(i) for i in unique)) + ",",
+        "    -- Those of a limit category of the game's that allows one of it (\"Unique-Equipped: Undermine Trinkets",
+        "    -- (1)\"), \"item ID:category\" separated by \";\": one of a category rules out the others as well.",
+        "    limit = " + lua_string(";".join(f"{i}:{c}" for i, c in sorted(limited.items()))) + ",",
         "    -- Each shield's own block (\"3 Block\" on its tooltip), which the game's item stats leave out,",
         "    -- \"item ID:block\" separated by \";\": every shield the game has, white ones too, from Wowhead.",
         "    block = " + lua_string(";".join(f"{i}:{v}" for i, v in sorted(block.items()))) + ",",
@@ -1670,6 +1702,7 @@ def main():
           + "; ".join(f"{name} {len(v)} ({', '.join(f'{n} {k}' for k, n in sorted(Counter(k for _, k in v).items()))})"
                       for name, v in sorted(moved.items())))
     print(f"{len(class_of)} set pieces locked to their set's classes")
+    print(f"{len(limited)} rings and trinkets of a limit category that allows one, in {len(set(limited.values()))} categories")
     print(f"{len([i for i in kinds_of if i in kept and kinds_of[i] == 'use'])} pieces only \"Use:\", "
           f"{len([i for i in kinds_of if i in kept and kinds_of[i] == 'proc'])} only procs (onuse, proc)")
     print(f"{len(skilled)} pieces need a profession to be worn: "
