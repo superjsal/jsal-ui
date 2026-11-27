@@ -654,12 +654,9 @@ Window.Page("professions", function(page)
         local long = places >= ACROSS and math.max(width, FIRST_X + (places - 1) * PITCH + STOP_W + 2) or width
         lane:SetWidth(long)
         band:SetWidth(long)
-        -- As tall as its stops, with a quiet line under one whose pattern is got past a trainer and a coin vendor.
-        local quiet = false
-        for _, step in ipairs(plan) do
-            if Road.Where(step) then quiet = true end
-        end
-        local tall = Road.ACROSS_H + (quiet and Road.WHERE_H or 0) + 4
+        -- As tall as its stops with the room for the quiet line under one whose pattern is got past a trainer and a
+        -- coin vendor, always, so the road (and what's under it) doesn't move when a way without one is picked.
+        local tall = Road.ACROSS_H + Road.WHERE_H + 4
         scroll:SetHeight(tall)
         lane:SetHeight(tall)
         -- The fork's pill, over the road.
