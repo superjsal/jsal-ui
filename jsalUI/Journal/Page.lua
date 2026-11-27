@@ -2496,7 +2496,9 @@ Window.Page("journal", function(page)
         b.count:SetPoint("RIGHT", -10, 0)
         b.count:SetJustifyH("RIGHT")
         b:SetScript("OnEnter", Guard(function(self) self.label:SetTextColor(Style.Color("text")) end))
-        b:SetScript("OnLeave", Guard(function(self) self.label:SetTextColor(Style.Color(self.selected and "text" or "secondary")) end))
+        b:SetScript("OnLeave", Guard(function(self)
+            self.label:SetTextColor(Style.Color(self.selected and "text" or (self.empty and "muted" or "secondary")))
+        end))
         return b
     end
 
@@ -2670,12 +2672,23 @@ Window.Page("journal", function(page)
             local b, chosen = f.button, f.key == S.filter
             b.selected = chosen
             b.fill:SetShown(chosen)
-            b.label:SetTextColor(Style.Color(chosen and "text" or "secondary"))
-            if not chosen then b.count:SetText(tostring(#J.Story(f.key))) end
+            if not chosen then
+                f.n = #J.Story(f.key)
+                b.count:SetText(tostring(f.n))
+            end
         end
         local list = J.Story(S.filter)
         for _, f in ipairs(S.filters) do
-            if f.key == S.filter then f.button.count:SetText(tostring(#list)) end
+            local b = f.button
+            if f.key == S.filter then
+                f.n = #list
+                b.count:SetText(tostring(f.n))
+            end
+            -- A kind with nothing yet is dimmed, not hidden, so the column keeps its shape from one
+            -- character to the next.
+            b.empty = f.n == 0
+            b.label:SetTextColor(Style.Color(b.selected and "text" or (b.empty and "muted" or "secondary")))
+            b.mark:SetAlpha(b.empty and 0.35 or 1)
         end
         local items = S.Items(list)
         -- Its days: a row for each of the first few, then one for the rest.
@@ -2778,7 +2791,9 @@ Window.Page("journal", function(page)
         for i = heads + 1, #S.heads do S.heads[i]:Hide() end
         for i = rows + 1, #S.rows do S.rows[i]:Hide() end
         storyFoot:SetText(#list == 0 and "Nothing here yet. It fills in as you play."
-            or ((items[at] or S.offset > 0) and "Scroll for older and newer days." or ""))
+            or (items[at] and S.offset > 0 and "Scroll for older and newer days."
+                or items[at] and "Scroll for older days."
+                or S.offset > 0 and "Scroll for newer days." or ""))
     end
 
     -----------------------------------------------------------------
@@ -2798,7 +2813,7 @@ Window.Page("journal", function(page)
     -----------------------------------------------------------------
     local levels = View("levels")
     local L = { rows = {}, records = {}, open = {}, offset = 0, ROW_H = 30, GROUP_H = 36, GROUP_GAP = 12, TOP = 104, BAR_W = 66, TIME_W = 66,
-                GOLD = 34, RECORD_H = 64 }
+                GAP = 4, RECORD_H = 64 }
     -- Where each column ends; the level's, and each bar's, is where it starts.
     L.X = { level = 12, time = 166, timeBar = 176, xp = 338, bar = 348, rate = 500, earned = 604, spent = 708,
             net = 812, foes = 882, quests = 952, deaths = width - 8 }
@@ -2819,8 +2834,12 @@ Window.Page("journal", function(page)
         cells.level:SetPoint("LEFT", L.X.level, 0)
         cells.time, cells.xp, cells.rate = Right(L.X.time), Right(L.X.xp), Right(L.X.rate)
         for _, key in ipairs({ "earned", "spent", "net" }) do
-            cells[key .. "Gold"] = Right(L.X[key] - L.GOLD)
             cells[key] = Right(L.X[key])
+            -- The gold ends a space's width before the silver's first digit, so "7g 61s" reads as one
+            -- amount; the silver is two digits whenever there's gold, so the gold still lines up.
+            cells[key .. "Gold"] = Right(L.X[key])
+            cells[key .. "Gold"]:ClearAllPoints()
+            cells[key .. "Gold"]:SetPoint("RIGHT", cells[key], "LEFT", -L.GAP, 0)
         end
         cells.foes, cells.quests, cells.deaths = Right(L.X.foes), Right(L.X.quests), Right(L.X.deaths)
         return cells
@@ -3087,6 +3106,10 @@ Window.Page("journal", function(page)
         local more = L.offset > 0 or L.offset + used < #items
         totalRow:ClearAllPoints()
         totalRow:SetPoint("TOPLEFT", 0, -(L.TOP + y + 10))
+        -- The Total's kills are the Summary's number: the game's own count of every kill, which
+        -- includes any before the Journal began or in the last second before a log out, that no
+        -- level's row has.
+        total.foes = J.Total("foes") or total.foes or 0
         L.Fill(L.total, "Total", total, "text")
         local notes = {}
         if all[now] then notes[#notes + 1] = "The level you're on is still in progress." end
