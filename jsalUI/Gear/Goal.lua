@@ -421,6 +421,8 @@ local function Piece(e, slot, ctx, upTo)
         if Gear.GivenUp(e.id) then Dropped(ctx, e.id, stage) else Owe(ctx, e.id, stage) end
         return nil
     end
+    -- One the game lists no stats for (Gear.NoStats) is left out, not ranked as worth 0.
+    if Gear.NoStats(e.id) then return nil end
     return { e = e, id = e.id, stats = stats, score = Gear.Score(stats, ctx.weights, slot.dps) or 0,
              stage = stage, unknown = Goal.From(e).kind == "unknown" }
 end
@@ -781,7 +783,8 @@ local function SetPiece(id, slot, ctx)
         if Gear.GivenUp(id) then Dropped(ctx, id, Goal.BEFORE) else Owe(ctx, id, Goal.BEFORE) end
     end
     stats = stats or {}
-    return { e = e, id = id, stats = stats, score = Gear.Score(stats, ctx.weights, slot.dps) or 0, stage = Goal.BEFORE }
+    return { e = e, id = id, stats = stats, score = Gear.Score(stats, ctx.weights, slot.dps) or 0, stage = Goal.BEFORE,
+             noStats = Gear.NoStats(id) or nil }
 end
 
 -- The rows of a stage whose goal is a set (`ids`, 17 in the sets' order): each place has the
@@ -824,7 +827,8 @@ local function SetRows(ctx, ids, own, base, estimated, baseEstimated)
             else
                 row.goal = piece
                 row.gains = Gear.Gains(piece.stats, row.worn.stats, ctx.weights, slot.dps)
-                row.share = ctx.total > 0 and (piece.score - row.worn.score) / ctx.total or nil
+                -- (a set's piece with no stats has no share: it isn't worth 0)
+                row.share = ctx.total > 0 and not piece.noStats and (piece.score - row.worn.score) / ctx.total or nil
             end
         end
         local baseId = base and base[i] or 0
