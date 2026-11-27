@@ -116,7 +116,7 @@ end
 function Today.Gear()
     local G = ns.Gear
     if not (G and G.running) then return nil end
-    local empty, starred = 0, 0
+    local empty = 0
     local twoHand = G.TwoHander and G.TwoHander() ~= nil
     for _, slot in ipairs(G.SLOTS) do
         if Counts(slot, twoHand) then
@@ -125,6 +125,9 @@ function Today.Gear()
             end
         end
     end
+    -- Only the stars the Gear plan can show in a slot: one on an item its data doesn't have isn't counted.
+    if G.StarsShown then return empty, G.StarsShown() end
+    local starred = 0
     for _ in pairs(G.Starred()) do starred = starred + 1 end
     return empty, starred
 end
