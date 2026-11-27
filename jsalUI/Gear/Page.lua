@@ -887,7 +887,7 @@ Window.Page("gear", function(page)
             local changes = {}
             if o.gains and o.gains ~= "" then changes[#changes + 1] = o.gains end
             if o.losses and o.losses ~= "" then changes[#changes + 1] = o.losses end
-            r:Adds("|cff9a9688" .. (o.outgrown and "outgrown" or "worse than yours") .. "|r", table.concat(changes, ", "))
+            r:Adds((o.outgrown and (RED .. "outgrown") or "|cff9a9688worse than yours") .. "|r", table.concat(changes, ", "))
         else
             r:Adds(G.ShareText(o.share), o.gains or "")
         end
