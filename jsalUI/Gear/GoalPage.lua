@@ -747,6 +747,14 @@ local function SlotList(view, rowH, onPick, bare)
                     r.where:ClearAllPoints()
                     r.where:SetPoint("RIGHT", -whereR, 0)
                     Gear.ShortSource(r.where, row.goal.e, LEFT_W - whereR - (NAME_X + (r.name:GetWidth() or 0) + 12), wide)
+                    -- A piece of a set of yours that needs a profession, or a profession's skill, you don't have
+                    -- stays in the set, and its line says so plainly where its source was: "needs Engineering 300".
+                    local need, met, kind
+                    if Gear.NeedText then need, met, kind = Gear.NeedText(row.goal.id) end
+                    if need and not met and kind == "skill" then
+                        r.where:SetText("|cff" .. ((Style.hex and Style.hex.red) or "ef7a66") .. "needs " .. need .. "|r")
+                        if r.lines then r.lines[#r.lines + 1] = "Needs " .. need .. ", which you don't have yet." end
+                    end
                 end
                 r:Fit()
             end

@@ -742,7 +742,12 @@ function Gear.OnlyOutOfReachBetter(plan)
         if o.better and not o.unknown then
             if not o.unmet then return nil end
             local what = o.lacks or "both"
-            lacks = (lacks == nil or lacks == what) and what or "both"
+            if lacks ~= nil and lacks ~= what then
+                -- A profession's skill and a standing or a rank between them: more than either says.
+                local skilled = lacks == "skill" or lacks == "more" or what == "skill" or what == "more"
+                what = skilled and "more" or "both"
+            end
+            lacks = what
         end
     end
     return lacks
@@ -782,7 +787,9 @@ end
 -- game's own tooltip ("Requires Engineering (210)"), read once per item and
 -- only for crafted pieces whose required level is far below their item level.
 -- It belongs to the level you can first train that skill at, not its
--- required level, and shows to everyone, marked for that profession only.
+-- required level, and is marked for that profession only. A piece GearData
+-- says needs a profession (Gear.SkillOf, from the game's ItemSparse) is
+-- offered only to a character who has it (Gear.HasSkillFor).
 ---------------------------------------------------------------------------
 local needs = {}
 local skillPattern
@@ -797,8 +804,11 @@ end
 
 -- { name = "Engineering", skill = 210 }, false when it needs none, nil
 -- while the game hasn't loaded the item, or once it's given up on (Gear.GivenUp): an item the
--- game never sends isn't asked for again.
+-- game never sends isn't asked for again. A piece GearData says needs a profession (Gear.SkillOf)
+-- is that, with its skill line (`line`), and its tooltip isn't read.
 function Gear.SkillNeed(id)
+    local own = Gear.SkillOf(id)
+    if own then return own end
     if needs[id] ~= nil then return needs[id] end
     if Gear.GivenUp(id) then return nil end
     local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
@@ -844,6 +854,10 @@ end
 -- Whether you have a profession at a skill. The tooltip names the profession in the client's
 -- language: it's matched against the game's own name as well as the data's English one.
 function Gear.HasSkill(need)
+    if need and need.line then
+        local mine = Gear.MySkills()
+        return (mine and (mine[need.line] or -1) >= (need.skill or 0)) and true or false
+    end
     local P = ns.Professions
     if not (need and P and P.Mine) then return false end
     local ok, mine = pcall(P.Mine)
@@ -853,6 +867,76 @@ function Gear.HasSkill(need)
         if named and (p.skill or 0) >= need.skill then return true end
     end
     return false
+end
+
+-- What a piece needs of a profession to be worn, from GearData's `skill` (the game's ItemSparse): Bloodvine
+-- Goggles need Engineering 300. { line (the skill line: 202 Engineering), skill, name (`skillnames`, the game's
+-- table's) }, nil for a piece that needs none. Read once. Told by the skill line, never a profession's name.
+local skillOf
+function Gear.SkillOf(id)
+    local data = ns.GearData
+    if not (skillOf and skillOf.data == data) then
+        skillOf = { data = data, by = {}, steps = {} }
+        local names = (data and data.skillnames) or {}
+        for item, line, skill in ((data and data.skill) or ""):gmatch("(%d+):(%d+):(%d+)") do
+            line, skill = tonumber(line), tonumber(skill)
+            local name = names[line] or (ns.Professions and ns.Professions.Name and ns.Professions.Name(line)) or tostring(line)
+            skillOf.by[tonumber(item)] = { line = line, skill = skill, name = name }
+            local steps = skillOf.steps[line] or {}
+            skillOf.steps[line] = steps
+            steps[skill] = true
+        end
+    end
+    return id and skillOf.by[id] or nil
+end
+
+-- How many of the skills GearData's pieces ask of a profession (`line`) a skill reaches: what a skill-up
+-- can change in a plan. 0 for a line no piece asks.
+function Gear.SkillSteps(line, skill)
+    Gear.SkillOf()
+    local n = 0
+    for need in pairs(skillOf.steps[line] or {}) do
+        if (skill or 0) >= need then n = n + 1 end
+    end
+    return n
+end
+
+-- Your professions by skill line, each with your skill ({ [202] = 300 }): the crafts (Professions.Mine), the
+-- gathering ones and Fishing (Professions.Gathering). While a beta pretends a profession, that one stands in, as
+-- everywhere (Pretend.Professions, Pretend.Fishing). Nil when there's no way to ask.
+function Gear.MySkills()
+    local P = ns.Professions
+    if not (P and P.Mine) then return nil end
+    local ok, mine = pcall(P.Mine)
+    if not ok then return nil end
+    local out = {}
+    for _, p in ipairs(mine or {}) do
+        if p.line then out[p.line] = p.skill or 0 end
+    end
+    if P.Gathering then
+        local fine, gathering = pcall(P.Gathering)
+        for _, p in ipairs(fine and gathering or {}) do
+            if p.line and not out[p.line] then out[p.line] = p.skill or 0 end
+        end
+    end
+    local fishing = ns.Pretend and ns.Pretend.Fishing and ns.Pretend.Fishing()
+    if fishing and fishing.line then out[fishing.line] = fishing.skill or 0 end
+    return out
+end
+
+-- Whether you have what a piece asks of a profession (Gear.SkillOf): true; false with "none" where you don't
+-- have the profession, "short" where your skill is under the piece's; nil where it asks none or the game
+-- can't say. A piece whose profession you don't have is never offered; one your skill is short of is
+-- listed, marked, and never named best or made a goal.
+function Gear.HasSkillFor(id)
+    local need = Gear.SkillOf(id)
+    if not need then return nil end
+    local mine = Gear.MySkills()
+    if not mine then return nil end
+    local skill = mine[need.line]
+    if not skill then return false, "none" end
+    if skill < need.skill then return false, "short" end
+    return true
 end
 
 -- The pieces whose level no source gives (GearData's `nolevel`), read once. Their line says 0,
@@ -1027,7 +1111,12 @@ function Gear.PlainSource(o)
     OtherSources()
     local parts = {}
     local crafted = o.kind == "Crafted" or madeBy[o.id] ~= nil
-    if crafted then parts[#parts + 1] = (madeBy[o.id] and (madeBy[o.id] .. " · ") or "") .. "Crafted" end
+    if crafted then
+        -- A craft of what only a raid drops (GearData's kind Raid, its place the raid) says whose drops it
+        -- needs: "Engineering · Crafted · needs Zul'Gurub drops".
+        local raid = o.kind == "Raid" and (o.place or "") ~= "" and (" · needs " .. o.place .. " drops") or ""
+        parts[#parts + 1] = (madeBy[o.id] and (madeBy[o.id] .. " · ") or "") .. "Crafted" .. raid
+    end
     local boss = droppedBy[o.id]
     if boss then
         parts[#parts + 1] = boss
@@ -1399,7 +1488,10 @@ end
 -- Whether a piece (an entry, or its ID) asks a standing or a PvP rank the game says you don't have:
 -- one you can't get now. False for one that asks nothing, or what the game hasn't answered for yet.
 function Gear.OutOfReach(e)
-    local need = Gear.Requires(type(e) == "table" and e.id or e)
+    local id = type(e) == "table" and e.id or e
+    -- Or a profession, or a profession's skill, you don't have (Gear.HasSkillFor).
+    if Gear.HasSkillFor(id) == false then return true end
+    local need = Gear.Requires(id)
     if not need then return false end
     local hasStanding, hasRank = Has(need)
     return hasStanding == false or hasRank == false
@@ -1407,10 +1499,16 @@ end
 
 -- What a piece out of your reach lacks: "standing", "rank", or "both" where it asks both and you have
 -- neither. Nil for one that asks nothing, one you have, or one the game hasn't answered for.
+-- "skill" where it's a profession's skill alone, "more" where that and a standing or a rank.
 function Gear.Lacks(e)
-    local need = Gear.Requires(type(e) == "table" and e.id or e)
+    local id = type(e) == "table" and e.id or e
+    local need = Gear.Requires(id)
+    local hasStanding, hasRank
+    if need then hasStanding, hasRank = Has(need) end
+    if Gear.HasSkillFor(id) == false then
+        return (hasStanding == false or hasRank == false) and "more" or "skill"
+    end
     if not need then return nil end
-    local hasStanding, hasRank = Has(need)
     if hasStanding == false and hasRank == false then return "both" end
     if hasStanding == false then return "standing" end
     if hasRank == false then return "rank" end
@@ -1422,7 +1520,13 @@ end
 -- it); "PvP rank Master Sergeant". The part you don't have, where there's one; a faction the game
 -- gives no name for, its standing alone. Nil for a piece that asks nothing, and for one the game
 -- hasn't answered for: then its line reads as before, with nothing said either way.
+-- A profession's skill you don't have: "Engineering 300", false, and "skill" third (its line says "needs
+-- Engineering 300"); one you have says nothing here, its line saying the profession already.
 function Gear.NeedText(id)
+    if Gear.HasSkillFor(id) == false then
+        local skill = Gear.SkillOf(id)
+        return skill.name .. " " .. skill.skill, false, "skill"
+    end
     local need = Gear.Requires(id)
     if not need then return nil end
     local hasStanding, hasRank = Has(need)
@@ -1442,7 +1546,14 @@ end
 -- Where you stand against what a piece asks, for its tooltip, when you don't have it: "Not yet:
 -- you're Friendly with Stormpike Guard", "Not yet: your highest PvP rank is Sergeant", "Not yet: you
 -- have no PvP rank". Nil when you have it, it asks nothing, or the game can't say.
+-- "Not yet: your Engineering is 250", "Not yet: you don't have Engineering", for a profession's skill.
 function Gear.StandText(id)
+    local has, why = Gear.HasSkillFor(id)
+    if has == false then
+        local skill = Gear.SkillOf(id)
+        if why == "none" then return "Not yet: you don't have " .. skill.name end
+        return "Not yet: your " .. skill.name .. " is " .. ((Gear.MySkills() or {})[skill.line] or 0)
+    end
     local need = Gear.Requires(id)
     if not need then return nil end
     local hasStanding, hasRank = Has(need)
@@ -1474,7 +1585,9 @@ function Gear.Candidates(slot, level, classFile, classID, side)
                 need = Gear.SkillNeed(tonumber(id))
                 if need then at = math.max(tonumber(req), Gear.SkillLevel(need.skill)) end
             end
-            if at >= level - Gear.BELOW and at <= level + Gear.ABOVE
+            -- One that needs a profession you don't have (Bloodvine Goggles: Engineering) isn't offered at all.
+            local _, why = Gear.HasSkillFor(tonumber(id))
+            if why ~= "none" and at >= level - Gear.BELOW and at <= level + Gear.ABOVE
                 and (kind ~= "2" or not Gear.RewardTaken(tonumber(id))) then
                 local e = Gear.Entry(data, id, req, ilvl, invType, q, kind, place)
                 e.needs = need or nil
@@ -1715,6 +1828,8 @@ local function Placed(id, equipLoc, classID, subclassID, quiet)
     local classFile, level = ClassFile(), Gear.Level()
     if Gear.ForClass(classFile, level, classID, subclassID, invType) == false
         and not Gear.CanWear(classFile, level, classID, subclassID) then return false end
+    -- Nor is a piece that needs a profession, or a profession's skill, you don't have.
+    if Gear.HasSkillFor(id) == false then return false end
     -- Nothing goes in the off hand under a two-hander.
     if slot.key == "off" and Gear.TwoHander() then return false end
     local weights = Gear.Weights()
@@ -1977,7 +2092,7 @@ function Gear.Plan(slot, spec, only)
         o.cant = not o.held and Gear.CantGet(o) or nil
         -- What it asks (a standing, a PvP rank), in the words its line says, and whether that's out of
         -- your reach now: such a piece stays in the list, marked, after all you can get (`unmet`).
-        o.need, o.needMet = Gear.NeedText(o.id)
+        o.need, o.needMet, o.needKind = Gear.NeedText(o.id)
         o.unmet = not o.held and Gear.OutOfReach(o) or nil
         o.lacks = o.unmet and Gear.Lacks(o) or nil
         anyMain = anyMain or Main(o.stats)
@@ -2272,6 +2387,12 @@ local function Skills()
     local P = ns.Professions
     local ok, mine = pcall(function() return P and P.Mine and P.Mine() end)
     for _, p in ipairs(ok and mine or {}) do parts[#parts + 1] = tostring(p.name) end
+    -- And how many of the skills the gear asks each of your professions reaches (Gear.SkillSteps): a skill-up
+    -- that reaches a piece's (Engineering 300 for Bloodvine Goggles) offers it; any other changes nothing.
+    for line, skill in pairs(Gear.MySkills() or {}) do
+        local steps = Gear.SkillSteps(line, skill)
+        if steps > 0 then parts[#parts + 1] = line .. ":" .. steps end
+    end
     table.sort(parts)
     return table.concat(parts, ",")
 end
