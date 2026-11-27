@@ -1,6 +1,6 @@
 -- The dungeon guide, in a window of its own: every dungeon and raid down its
 -- left in level groups, the ones right for your level in green; the chosen
--- one fills the rest of the window in two tabs. Bosses and loot: a card
+-- one fills the rest of the window in three tabs. Bosses and loot: a card
 -- a boss, two across, numbered in the game's order and ticked once you've
 -- killed it. A card has four lines at most for what you can equip (Wowhead's
 -- list with drop chances, and what you and the guild have seen it drop):
@@ -9,11 +9,9 @@
 -- along its foot, small and grey, everything else it drops. A card
 -- with something for you has a gold edge. After the last boss, a Trash card
 -- for what the dungeon's ordinary creatures drop, where anything is known.
--- Map: the dungeon's own map where there is one. Under the tabs, a line says
--- how many quests the dungeon has for your faction, and a click on it opens
--- them in the side sheet over the guide's right side (GuideQuests.lua): ticked
--- once done, each with where it starts and the quest to do first; a click pins
--- the start on the map. The list marks each
+-- Quests: the dungeon's quests for your faction, ticked once done, each with
+-- where it starts and the quest to do first; a click pins the start on the map.
+-- Map: the dungeon's own map where there is one. The list marks each
 -- dungeon's starred loot and the quests in your log for it. The window is as
 -- tall as the dungeon needs, and never shorter than the list.
 local _, ns = ...
@@ -97,17 +95,24 @@ end
 
 -- "Gerrig Bonegrip, Ironforge (50, 6)", "Argent Guard Thaelrid, inside
 -- Blackfathom Deeps", "from Head of Balnazzar, dropped by Balnazzar in
--- Stratholme"; nil when nothing is known.
-function Starts.Where(s)
+-- Stratholme"; nil when nothing is known. `named`: said beside the quest's
+-- own name, so an item that bears that name isn't named again ("Dropped by
+-- Zevrim Thornhoof in Dire Maul", for most of Dire Maul's books). `short`:
+-- an item that drops from someone named leaves out where they are, for a
+-- line with no room for it.
+function Starts.Where(s, named, short)
     if not (s and s[2]) then return nil end
     local who = "|cffc4bfb0" .. s[2] .. "|r"
     local zone = Starts.Area(s[4])
     if s[3] == 3 then
         local by = s[10] and "found in" or "dropped by"
-        if s[9] and zone then return ("from %s, %s %s in %s"):format(who, by, s[9], zone) end
-        if s[9] then return ("from %s, %s %s"):format(who, by, s[9]) end
-        if zone then return ("from %s, %s %s"):format(who, s[10] and "found in" or "dropped in", zone) end
-        return ("from %s, a dropped item"):format(who)
+        local how
+        if s[9] and zone and not short then how = ("%s %s in %s"):format(by, s[9], zone)
+        elseif s[9] then how = ("%s %s"):format(by, s[9])
+        elseif zone then how = ("%s %s"):format(s[10] and "found in" or "dropped in", zone)
+        else how = "a dropped item" end
+        if named and s[1] == s[2] then return how:sub(1, 1):upper() .. how:sub(2) end
+        return ("from %s, %s"):format(who, how)
     end
     if not zone then return who end
     if s[5] == 0 then return ("%s, inside %s"):format(who, zone) end
@@ -643,16 +648,17 @@ Window.Page("dungeons", function(page)
     meta:SetJustifyH("LEFT")
     meta:SetWordWrap(false)
     -- The tabs, at the right of the name's line: the bosses with their
-    -- loot, and the dungeon's map where there is one. The quests are no tab:
-    -- they open in the side sheet, from the line under the tabs.
+    -- loot, the dungeon's quests, and its map where there is one.
     -- `tab` is the one shown, and `List.pick` the one you chose: a dungeon with
     -- no map shows its bosses, and the next with one shows its map again.
     local tab = "bosses"
-    local tabs = Style.Tabs(right, { { "bosses", "Bosses and loot" }, { "map", "Map" } }, function(name)
+    local tabs = Style.Tabs(right, { { "bosses", "Bosses and loot" }, { "quests", "Quests" }, { "map", "Map" } }, function(name)
         tab, List.pick = name, name
         Paint()
     end)
     tabs:SetPoint("RIGHT", top, "RIGHT", 0, 0)
+    local hint = Style.Text(right, 12, "muted")
+    hint:SetJustifyH("RIGHT")
     local bossScroll, bossList = Style.Scroller(right, rightW + 8, height - PICKER_H - 16 - TOP_H - FOOT_H, rightW)
     bossScroll:SetPoint("TOPLEFT", 0, -TOP_H)
     local bossRows = {}
@@ -664,11 +670,14 @@ Window.Page("dungeons", function(page)
     local NOTE = {
         bosses = "Loot and drop chances come from Wowhead Forever and what you and your guild have seen drop. They're incomplete, especially past level 30, and will change as more people play.\n"
             .. "\"For you\" uses your Gear plan's stat weights, a rough guide. When you roll, trust what you know of your spec.",
+        quests = "Quests and where they start come from Wowhead Forever. Some may be missing, and they'll change as more people play.",
     }
     -- The Map tab's words are the shown dungeon's map's own (DungeonMap.About), set as it's drawn.
     local about
     about = Style.About(right, function() return tab == "map" and about.mapNote or NOTE[tab] end)
     about:SetPoint("BOTTOMRIGHT", 0, 0)
+    -- The Quests tab's hint is at the foot beside it: the line under the name is the quests' own.
+    hint:SetPoint("RIGHT", about, "LEFT", -20, 0)
 
     -- The window is as tall as what's in the list, between a least and the
     -- size it was made at; a longer list scrolls. Nor is it shorter than the
@@ -682,14 +691,11 @@ Window.Page("dungeons", function(page)
         local window = page.contentHeight and page:GetParent()
         if type(window) ~= "table" or not window.SetHeight then return listH end
         local left, top = window:GetLeft(), window:GetTop()
-        local was = window:GetHeight()
         window:SetHeight(OWN_H - (room - listH))
         if left and top then
             window:ClearAllPoints()
             window:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
         end
-        -- The quests' sheet runs to the window's foot: its list follows the window's new height.
-        if was ~= window:GetHeight() and Style.Sheet.IsOpen("dungeons") then Style.Sheet.Refresh() end
         return listH
     end
     List.Fit = Fit
@@ -882,39 +888,14 @@ Window.Page("dungeons", function(page)
     guide.B, guide.right, guide.bossList, guide.bossRows, guide.cardW = B, right, bossList, bossRows, cardW
     ns.DungeonGuide.Cards(guide, Kit)
 
-    -- The dungeon's quests for you: your side's, your class's, and a holiday's only while it's on.
-    function guide.QuestsFor(d)
-        local faction = Compat.Faction()
-        local quests = {}
-        local classID
-        if UnitClass then classID = select(3, UnitClass("player")) end
-        local mySide = (faction == "Alliance" and 1) or (faction == "Horde" and 2) or nil
-        for _, q in ipairs(ns.DungeonQuests and ns.DungeonQuests[d.id] or {}) do
-            local side = QUEST_SIDE[q[5]]
-            if (not side or side == faction) and Starts.ForClass(q, classID) and not Starts.Theirs(q[1], mySide)
-                and Starts.InSeason(q[1]) then
-                quests[#quests + 1] = q
-            end
-        end
-        return quests
-    end
-    -- The quests (GuideQuests.lua): the line under the tabs, and the side sheet it opens.
-    guide.rightW = rightW
-    local Q = ns.DungeonGuide.Quests(guide, Kit)
-    -- The sheet over the guide's right side, from under the title bar to the window's foot: 500 wide, so its left
-    -- edge falls in the gap between the two columns of boss cards and the left column stays whole. It's the shown
-    -- dungeon's (`Q.sheetFor`), and closes on its cross, on Escape (before the window), with the guide, and when
-    -- another dungeon is shown.
-    local SHEET_W = 500
-    -- How much of the guide's width, from its right edge, the sheet covers: the window's edge is as far past the
-    -- guide's as the guide is in from its left.
-    guide.lineMax = SHEET_W + 1 - (OWN_W - width) / 2
+    -- The quests tab (GuideQuests.lua), drawn in the same scrolled list as the boss cards.
+    guide.rightW, guide.hint = rightW, hint
+    -- A click on the heading's quest line opens the Quests tab, as the tab itself does.
     function guide.OpenQuests()
-        local d = guide.chosen
-        if not d then return end
-        Q.sheetFor = d
-        Style.Sheet.Open(page, SHEET_W, function(sheet) return Q.Fill(sheet, d, guide.QuestsFor(d)) end, "dungeons")
+        tab, List.pick = "quests", "quests"
+        Paint()
     end
+    local Q = ns.DungeonGuide.Quests(guide, Kit)
     -- The quests' count is read again once the guide has been closed.
     page:HookScript("OnHide", Guard(function() Q.Forget() end))
 
@@ -1055,13 +1036,7 @@ Window.Page("dungeons", function(page)
             B.why, B.whyNext = nil, nil
         end
         if D.want then guide.chosen, D.want, List.reveal = D.want, nil, true end
-        if D.wantTab then
-            -- The quests are asked for as a tab ("quests", Endgame's quest piece): they open in the sheet, over
-            -- Bosses and loot.
-            local want = D.wantTab
-            if want == "quests" then guide.sheetWanted, want = true, "bosses" end
-            tab, List.pick, D.wantTab = want, want, nil
-        end
+        if D.wantTab then tab, List.pick, D.wantTab = D.wantTab, D.wantTab, nil end
         if D.wantBoss then B.jump, B.jumpItem, D.wantBoss, D.wantItem = D.wantBoss, D.wantItem, nil, nil end
         if not guide.chosen then
             local first
@@ -1070,11 +1045,6 @@ Window.Page("dungeons", function(page)
                 if Fits(d, level) then guide.chosen = d break end
             end
             guide.chosen = guide.chosen or first
-        end
-        -- The quests' sheet is the shown dungeon's: another dungeon closes it.
-        if Q.sheetFor and Q.sheetFor ~= guide.chosen then
-            Q.sheetFor = nil
-            if Style.Sheet.IsOpen("dungeons") then Style.Sheet.Close() end
         end
         -- The tab you chose, where this dungeon has it.
         if List.pick == "map" and guide.chosen then tab = (mapPane and ns.DungeonMap.Has(guide.chosen)) and "map" or "bosses" end
@@ -1087,7 +1057,7 @@ Window.Page("dungeons", function(page)
         if not wait.drawn then List.Title(d, level) end
         -- The gear plans the cards and the map's marks ask for, worked out ahead while any wait for
         -- the dungeon's items goes on.
-        local planning = guide.Planning()
+        local planning = tab ~= "quests" and guide.Planning()
         local fresh = tab == "bosses" and d ~= wait.drawn and not wait.late[d]
         if (fresh or not wait.asked[d]) and wait.Count(d) > 0 and fresh and Compat.After then
             if wait.holding ~= d then
@@ -1115,6 +1085,10 @@ Window.Page("dungeons", function(page)
         List.Title(d, level)
         guide.Meta(d, game)
 
+        for _, pool in ipairs({ Q.lines, Q.heads, Q.priors, Q.cards, Q.steps }) do
+            for _, region in ipairs(pool) do region:Hide() end
+        end
+        if Q.cols then Q.cols:Hide() end
         for _, row in ipairs(bossRows) do
             row:Hide()
             row.drawn = nil
@@ -1124,14 +1098,19 @@ Window.Page("dungeons", function(page)
         meta:ClearAllPoints()
         meta:SetPoint("TOPLEFT", 0, -3)
         none:Hide()
-        local quests = guide.QuestsFor(d)
-        Q.Heading(d, quests, meta)
-        Spent("the dungeon's quests, found", t)
-        -- Asked for from elsewhere, the quests open in their sheet once the dungeon is drawn.
-        if guide.sheetWanted then
-            guide.sheetWanted = nil
-            if #quests > 0 then guide.OpenQuests() end
+        local quests = {}
+        local classID
+        if UnitClass then classID = select(3, UnitClass("player")) end
+        local mySide = (faction == "Alliance" and 1) or (faction == "Horde" and 2) or nil
+        for _, q in ipairs(ns.DungeonQuests and ns.DungeonQuests[d.id] or {}) do
+            local side = QUEST_SIDE[q[5]]
+            if (not side or side == faction) and Starts.ForClass(q, classID) and not Starts.Theirs(q[1], mySide)
+                and Starts.InSeason(q[1]) then
+                quests[#quests + 1] = q
+            end
         end
+        tabs:Set("quests", nil, #quests > 0 and #quests or nil)
+        Q.Heading(d, quests, meta)
         local hasMap = mapPane ~= nil and ns.DungeonMap.Has(d)
         tabs:Shown("map", hasMap)
         if tab == "map" and not hasMap then tab = "bosses" end
@@ -1154,6 +1133,7 @@ Window.Page("dungeons", function(page)
         bossScroll:SetShown(tab ~= "map")
         if mapPane then mapPane:SetShown(tab == "map") end
         if tab == "map" then
+            hint:SetText("")
             B.about.mapNote = ns.DungeonMap.About(d)
             -- The map marks the bosses with gear for you. An item of theirs the game
             -- hasn't loaded yet is counted, so the map is drawn again when it comes.
@@ -1169,7 +1149,27 @@ Window.Page("dungeons", function(page)
             NoteParts(started)
             return
         end
+        local by = 0
+        t = Spent("the dungeon's quests, found", t)
+        if tab == "quests" then
+            by = Q.Paint(quests, by, d)
+            Spent("the quests tab", t)
+            if #quests == 0 then
+                none:ClearAllPoints()
+                none:SetPoint("TOPLEFT", 0, -8)
+                none:SetText("No quests for this one on Wowhead yet.")
+                none:Show()
+                by = 40
+            end
+            bossList:SetHeight(math.max(1, by))
+            Fit(by)
+            B.whyNext = nil
+            B.Scroll(d, tab)
+            NoteParts(started)
+            return
+        end
         -- The bosses as cards, two across, in the game's order.
+        hint:SetText("")
         local models = {}
         missed = 0
         if ns.Gear then ns.Gear.made = {} end
@@ -1185,7 +1185,7 @@ Window.Page("dungeons", function(page)
         end
         -- Why no boss was brought to the top, when that's so: a line above the cards.
         local asked = B.whyNext or B.why
-        local by = B.Say(asked and asked.dungeon == d and asked or nil)
+        by = B.Say(asked and asked.dungeon == d and asked or nil)
         -- Two across: each pair starts level, the next pair under the
         -- taller of the two.
         for k = 1, #models, 2 do
@@ -1228,8 +1228,6 @@ Window.Page("dungeons", function(page)
         -- Whatever changed may be a boss killed: the game's count is read again.
         guide.gameAt = nil
         Paint()
-        -- A quest done or picked up: the sheet, open, is drawn again.
-        if Style.Sheet.IsOpen("dungeons") then Style.Sheet.Refresh() end
     end
     -- Item names and icons the game hadn't loaded yet arrive a moment later.
     -- They come one by one, so the page repaints once for a batch.
@@ -1245,9 +1243,7 @@ Window.Page("dungeons", function(page)
             List.soon = true
             Compat.After(0.2, ns.Safe(D, function()
                 List.soon = nil
-                if not page:IsVisible() then return end
-                List.Paint()
-                if Style.Sheet.IsOpen("dungeons") then Style.Sheet.Refresh() end
+                if page:IsVisible() then List.Paint() end
             end))
             return
         end
@@ -1258,7 +1254,7 @@ Window.Page("dungeons", function(page)
             return
         end
         -- Nothing missing from the page: an item that arrived is another dungeon's.
-        if waiting or wait.lacking == 0 or not page:IsVisible() then return end
+        if waiting or wait.lacking == 0 or not page:IsVisible() or tab == "quests" then return end
         waiting = true
         Compat.After(0.2, ns.Safe(D, function()
             waiting = nil

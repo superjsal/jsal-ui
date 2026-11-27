@@ -1,6 +1,4 @@
--- The Dungeon guide's quests, in the side sheet over the guide (Style.Sheet): the dungeon's quests by where they
--- start, a quest a two-line row, a chain as a card of its steps. The line under the dungeon's name says how many
--- there are, and a click on it opens the sheet.
+-- The Dungeon guide's Quests tab: the dungeon's quests by where they start, a chain as a card of its steps.
 local _, ns = ...
 -- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
 local Guard = ns.Guard or function(fn) return fn end
@@ -11,46 +9,46 @@ local function QuestDone(id)
     return IsQuestFlaggedCompleted and IsQuestFlaggedCompleted(id) and true or false
 end
 
--- Words that start a line in a capital, past a colour code at their start ("You can pick up all 3 now").
-local function Capital(words)
-    local lead, rest = words:match("^(|c%x%x%x%x%x%x%x%x)(.*)$")
-    if not lead then lead, rest = "", words end
-    return lead .. rest:sub(1, 1):upper() .. rest:sub(2)
-end
-
 ns.DungeonGuide = ns.DungeonGuide or {}
 
--- Made once, as the guide is built: returns the quests' table (Q). The heading's line goes on `guide.right`; the
--- rows go on the sheet's body the first time it's filled, and are reused.
+-- Made once, as the guide is built: returns the tab's table (Q), whose frames go on `guide.bossList`.
 function ns.DungeonGuide.Quests(guide, Kit)
     local Starts, QuestHeld, QuestMark, GREEN, RED = Kit.Starts, Kit.QuestHeld, Kit.QuestMark, Kit.GREEN, Kit.RED
-    local rightW = guide.rightW
+    local bossList, rightW, hint = guide.bossList, guide.rightW, guide.hint
 
-    -- The quests, made to be read at a glance by anyone: a bar for each place quests start in, a row of two lines
-    -- for a quest that stands alone, and a card of numbered steps for a chain, with the step to start at marked.
-    -- What there is in all is said in the page's heading, on every tab (Q.Heading), and on the sheet's line.
+    -- The quests tab, made to be read at a glance by anyone. Column headings,
+    -- a bar for each place quests start in, a line for a quest that stands
+    -- alone, and a card of numbered steps for a chain, with the step to start
+    -- at marked. What there is in all is said in the page's heading, on every
+    -- tab (Q.Heading).
     local Q = { lines = {}, heads = {}, priors = {}, cards = {}, steps = {} }
-    -- The sheet's body the rows are on, and its width: set as it's filled (Q.Fill).
-    local body, bodyW
-    -- A quest's row: its name and level, then who gives it and where; a row whose giver the row above has
-    -- said is one line. A chain's step likewise.
-    local LINE_H, LINE_ONE, STEP_H, STEP_ONE = 44, 30, 40, 24
-    local FOOT_H = 40
+    -- Where the "who gives it" column starts, across the list.
+    local WHO_X = math.floor(rightW * 0.42)
+    -- Room left over beside a line's words: the game can draw them a little wider than they measure.
     local SPARE = 12
 
-    -- Where the quests come from and that they're incomplete: said when the link at the sheet's foot is pointed at.
-    local NOTE = "Quests and where they start come from Wowhead Forever. Some may be missing, and they'll change as more people play."
+    -- The top of the list: the column headings. The level column is the
+    -- quest's own level; what you need to take it is said in red beside it.
+    function Q.Top()
+        if Q.cols then return end
+        Q.cols = CreateFrame("Frame", nil, bossList)
+        Q.cols:SetSize(rightW, 20)
+        local quest = Style.Text(Q.cols, 10, "muted", nil, true)
+        quest:SetPoint("LEFT", 10, 0)
+        quest:SetText("QUEST")
+        local who = Style.Text(Q.cols, 10, "muted", nil, true)
+        who:SetPoint("LEFT", WHO_X, 0)
+        who:SetText("WHO GIVES IT, AND WHERE")
+        local level = Style.Text(Q.cols, 10, "muted", nil, true)
+        level:SetPoint("RIGHT", -10, 0)
+        level:SetText("QUEST LEVEL")
+        Style.Rule(Q.cols, "BOTTOM", "lineStrong")
+    end
 
     -- How wide a line of text is drawn, or a guess where that isn't known.
     function Q.Wide(text, guess)
         local w = text.GetStringWidth and text:GetStringWidth()
         return (type(w) == "number" and w > 0) and w or guess
-    end
-    -- A line of words no wider than `room`: as wide as it is, where that fits. Measured with no width set, so a
-    -- width an earlier paint gave it doesn't cut what it measures.
-    local function Fit(text, room)
-        text:SetWidth(0)
-        text:SetWidth(math.max(1, math.min(Q.Wide(text, room) + 2, room)))
     end
 
     local function QuestTip(frame)
@@ -86,25 +84,23 @@ function ns.DungeonGuide.Quests(guide, Kit)
         return m
     end
 
-    -- A quest that stands alone: the game's mark, its name and level; under them who gives it, and where.
+    -- A quest that stands alone: its name, who gives it, the level.
     function Q.Line(i)
         if Q.lines[i] then return Q.lines[i] end
-        local q = CreateFrame("Frame", nil, body)
-        q:SetSize(bodyW, LINE_H)
+        local q = CreateFrame("Frame", nil, bossList)
+        q:SetSize(rightW, 26)
         q.level = Style.Text(q, 12, "muted")
-        q.level:SetPoint("TOPRIGHT", -10, -9)
+        q.level:SetPoint("RIGHT", -10, 0)
         q.level:SetJustifyH("RIGHT")
         q.mark = q:CreateTexture(nil, "ARTWORK")
         q.mark:SetSize(16, 16)
-        q.mark:SetPoint("TOPLEFT", 8, -7)
+        q.mark:SetPoint("LEFT", 8, 0)
         q.name = Style.Text(q, 13, "text")
-        q.name:SetPoint("TOPRIGHT", q.level, "TOPLEFT", -12, 1)
-        q.name:SetPoint("TOPLEFT", 30, -8)
-        q.name:SetJustifyH("LEFT")
+        q.name:SetPoint("LEFT", 30, 0)
         q.name:SetWordWrap(false)
         q.who = Style.Text(q, 12, "muted")
-        q.who:SetPoint("TOPRIGHT", -10, -26)
-        q.who:SetPoint("TOPLEFT", 30, -26)
+        q.who:SetPoint("LEFT", WHO_X, 0)
+        q.who:SetPoint("RIGHT", q.level, "LEFT", -12, 0)
         q.who:SetJustifyH("LEFT")
         q.who:SetWordWrap(false)
         Style.Rule(q, "BOTTOM", "line")
@@ -116,17 +112,15 @@ function ns.DungeonGuide.Quests(guide, Kit)
     -- A place quests start in: its name, how many, and its stops on the map.
     function Q.Head(i)
         if Q.heads[i] then return Q.heads[i] end
-        local h = CreateFrame("Button", nil, body)
-        h:SetSize(bodyW, 30)
+        local h = CreateFrame("Button", nil, bossList)
+        h:SetSize(rightW, 30)
         Style.Fill(h, "well")
         -- The place is what the list is sorted by, so it's the largest
         -- thing in it.
         h.name = Style.Text(h, 14, "text", nil, true)
         h.name:SetPoint("LEFT", 10, 0)
-        h.name:SetWordWrap(false)
         h.count = Style.Text(h, 12, "muted")
         h.count:SetPoint("LEFT", h.name, "RIGHT", 8, 0)
-        h.count:SetWordWrap(false)
         h.link = Style.Text(h, 11, "gold")
         h.link:SetPoint("RIGHT", -10, 0)
         h.link:SetText("show on map")
@@ -140,20 +134,12 @@ function ns.DungeonGuide.Quests(guide, Kit)
         Q.heads[i] = h
         return h
     end
-    -- A bar's words in the sheet's width: the place whole where it can be, its count only where that fits whole
-    -- beside it and "show on map".
-    function Q.HeadFit(h)
-        local room = bodyW - 20 - (h.link:IsShown() and Q.Wide(h.link, 80) + SPARE or 0)
-        Fit(h.name, room)
-        local left = room - math.min(Q.Wide(h.name, room), room) - 8
-        h.count:SetShown(Q.Wide(h.count, 0) <= left)
-    end
 
     -- A finished quest, at the foot of the list: ticked, greyed, "done".
     function Q.Prior(i)
         if Q.priors[i] then return Q.priors[i] end
-        local l = CreateFrame("Frame", nil, body)
-        l:SetSize(bodyW, 21)
+        local l = CreateFrame("Frame", nil, bossList)
+        l:SetSize(rightW, 21)
         l.box = CreateFrame("Frame", nil, l)
         l.box:SetSize(12, 12)
         l.box:SetPoint("LEFT", 10, 0)
@@ -178,8 +164,8 @@ function ns.DungeonGuide.Quests(guide, Kit)
     -- A chain: a card headed by the dungeon's quest, with how many steps.
     function Q.Card(i)
         if Q.cards[i] then return Q.cards[i] end
-        local c = CreateFrame("Frame", nil, body)
-        c:SetWidth(bodyW - 8)
+        local c = CreateFrame("Frame", nil, bossList)
+        c:SetWidth(rightW - 8)
         Style.Fill(c, "well"):SetAlpha(0.5)
         c.edge = c:CreateTexture(nil, "ARTWORK")
         c.edge:SetColorTexture(Style.Color("gold"))
@@ -188,7 +174,6 @@ function ns.DungeonGuide.Quests(guide, Kit)
         c.edge:SetWidth(3)
         c.title = Style.Text(c, 13, "text", nil, true)
         c.title:SetPoint("TOPLEFT", 14, -9)
-        c.title:SetWordWrap(false)
         c.count = Style.Tag(c, "", nil, true)
         c.count:SetPoint("LEFT", c.title, "RIGHT", 8, 0)
         -- Where every step is this dungeon's own, the mark is here once,
@@ -215,28 +200,26 @@ function ns.DungeonGuide.Quests(guide, Kit)
         return c
     end
 
-    -- A step of a chain: its number on the line that joins them, its name and what it is; under them who gives
-    -- it, where that's said.
+    -- A step of a chain: its number on the line that joins them, its name,
+    -- what it is, and who gives it.
     function Q.Step(i)
         if Q.steps[i] then return Q.steps[i] end
-        local st = CreateFrame("Frame", nil, body)
-        st:SetSize(bodyW - 8, STEP_ONE)
-        -- Above its card: both are the body's children, and at one level the
+        local st = CreateFrame("Frame", nil, bossList)
+        st:SetSize(rightW - 8, 24)
+        -- Above its card: both are the list's children, and at one level the
         -- game may draw the card's fill over the step.
-        st:SetFrameLevel(body:GetFrameLevel() + 3)
-        -- The line that joins a chain's steps, plain enough to read as one: down the whole step, so a step of
-        -- two lines joins the next as one of one line does.
+        st:SetFrameLevel(bossList:GetFrameLevel() + 3)
+        -- The line that joins a chain's steps, plain enough to read as one.
         st.rail = st:CreateTexture(nil, "BACKGROUND")
         do
             local r, g, b = Style.Color("muted")
             st.rail:SetColorTexture(r, g, b, 0.6)
         end
-        st.rail:SetPoint("BOTTOMLEFT", 25, 0)
         st.rail:SetPoint("TOPLEFT", 25, 0)
-        st.rail:SetWidth(2)
+        st.rail:SetSize(2, 24)
         st.badge = CreateFrame("Frame", nil, st)
         st.badge:SetHeight(18)
-        st.badge:SetPoint("CENTER", st, "TOPLEFT", 26, -STEP_ONE / 2)
+        st.badge:SetPoint("CENTER", st, "LEFT", 26, 0)
         -- A circle, the picture a stop's sign on a road is drawn with. A
         -- run of numbers ("2-8") is wider than it's tall, and a circle
         -- pulled wide is an egg: that one is a box with round corners.
@@ -251,7 +234,7 @@ function ns.DungeonGuide.Quests(guide, Kit)
         st.tick:SetDesaturated(true)
         st.tick:SetVertexColor(1, 1, 1)
         st.name = Style.Text(st, 13, "muted")
-        st.name:SetPoint("LEFT", st, "TOPLEFT", 48, -STEP_ONE / 2)
+        st.name:SetPoint("LEFT", 48, 0)
         st.name:SetWordWrap(false)
         -- The step to do now has the quest's mark after its name.
         st.mark = st:CreateTexture(nil, "ARTWORK")
@@ -261,13 +244,12 @@ function ns.DungeonGuide.Quests(guide, Kit)
         st.start:SetPoint("LEFT", st.mark, "RIGHT", 4, 0)
         st.own = OwnMark(st)
         st.who = Style.Text(st, 12, "muted")
-        st.who:SetPoint("TOPRIGHT", -8, -STEP_ONE + 2)
-        st.who:SetPoint("TOPLEFT", 48, -STEP_ONE + 2)
+        st.who:SetPoint("RIGHT", -8, 0)
         st.who:SetJustifyH("LEFT")
         st.who:SetWordWrap(false)
         -- Its own level, where a card ends in quests of different levels.
         st.level = Style.Text(st, 12, "muted")
-        st.level:SetPoint("RIGHT", st, "TOPRIGHT", -6, -STEP_ONE / 2)
+        st.level:SetPoint("RIGHT", -6, 0)
         st.level:SetJustifyH("RIGHT")
         QuestTip(st)
         Q.steps[i] = st
@@ -275,10 +257,12 @@ function ns.DungeonGuide.Quests(guide, Kit)
     end
 
     -- Who gives a quest: on a quest's own line the place is its heading, so
-    -- it's the giver and the spot; on a step, the place is said too.
+    -- it's the giver and the spot; on a step, the place is said too. An item
+    -- that starts one gives a shorter way to say it second, for a line with
+    -- no room for the first (Q.Fit).
     function Q.Giver(s, place, here)
         if not (s and s[2]) then return "" end
-        if s[3] == 3 then return Starts.Where(s) or "" end
+        if s[3] == 3 then return Starts.Where(s, true) or "", Starts.Where(s, true, true) end
         local zone, kind = Starts.Place(s)
         local spot = (s[5] ~= 0 and s[6] and s[6] > 0) and ("%.0f, %.0f"):format(s[6], s[7] or 0) or nil
         if not place then return spot and (s[2] .. "  ·  " .. spot) or s[2] end
@@ -287,6 +271,16 @@ function ns.DungeonGuide.Quests(guide, Kit)
         if kind == 2 then return s[2] .. "  ·  " .. (zone:gsub("^Inside ", "inside ")) end
         if kind ~= 1 then return s[2] end
         return s[2] .. "  ·  " .. zone .. (spot and (" " .. spot) or "")
+    end
+
+    -- A line's words where they fit in `room`, with room to spare; else the shorter way to say them, where there is
+    -- one. Measured whole, past any width the line's box has.
+    function Q.Fit(text, words, short, room)
+        text:SetText(words)
+        if not short or short == words then return end
+        local w = text.GetUnboundedStringWidth and text:GetUnboundedStringWidth()
+        if type(w) ~= "number" or w <= 0 then w = Q.Wide(text, 0) end
+        if w + SPARE > room then text:SetText(short) end
     end
 
     -- The level column: the quest's own level. The level you can take it at
@@ -308,7 +302,7 @@ function ns.DungeonGuide.Quests(guide, Kit)
 
     local WORDS = { "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten" }
 
-    -- Hides what the sheet has made past what a paint used: `lines` of its lines, `heads` of its places, and so on.
+    -- Hides what the tab has made past what a paint used: `lines` of its lines, `heads` of its places, and so on.
     function Q.HideFrom(lines, heads, priors, cards, steps)
         for k = lines + 1, #Q.lines do Q.lines[k]:Hide() end
         for k = heads + 1, #Q.heads do Q.heads[k]:Hide() end
@@ -317,11 +311,12 @@ function ns.DungeonGuide.Quests(guide, Kit)
         for k = steps + 1, #Q.steps do Q.steps[k]:Hide() end
     end
 
-    -- A dungeon's quests for you, sorted and counted once: the heading on every tab and the sheet read this one
-    -- count. Kept until your level changes, the page is drawn afresh, the quest log changes or the guide closes
-    -- (Q.Forget), so a repaint for items arriving doesn't ask the game again. `todo` and `finished` split the
-    -- quests. A later part (its first part is on the list and still to do) goes `under` that one; the rest are
-    -- `tops`, what there is to pick up, of which `tooLow` need more than your level, the lowest of those `least`.
+    -- A dungeon's quests for you, sorted and counted once: the heading on every tab and the Quests tab read
+    -- this one count. Kept until your level changes, the page is drawn afresh, the quest log changes or the
+    -- guide closes (Q.Forget), so a repaint for items arriving doesn't ask the game again. `todo` and
+    -- `finished` split the quests. A later part (its first part is on the list and still to do) goes `under`
+    -- that one; the rest are `tops`, what there is to pick up, of which `tooLow` need more than your level,
+    -- the lowest of those `least`.
     function Q.Count(d, quests)
         local mine = UnitLevel("player") or 1
         local c = Q.counted
@@ -370,14 +365,13 @@ function ns.DungeonGuide.Quests(guide, Kit)
     end
     function Q.Forget() Q.counted = nil end
 
-    -- The quests in plain words, as two returns: how many there are ("3 quests"), then the rest. What's later in
-    -- a chain and what's done come first; then what you can pick up now, and in red how many need a higher level
-    -- and the lowest they need. `drop` leaves parts out for room: 1 how many are done, 2 that and how many later
-    -- parts follow.
+    -- The heading's quest line in plain words, as two returns: an empty count (the Quests tab shows its own,
+    -- beside it), then the rest. What's later in a chain and what's done come first; then what you can pick
+    -- up now, and in red how many need a higher level and the lowest they need. `drop` leaves parts out for room: 1 how many are done,
+    -- 2 that and how many later parts follow.
     function Q.Words(c, drop)
         drop = drop or 0
-        local count = ("%d quest%s"):format(c.n, c.n == 1 and "" or "s")
-        if #c.todo == 0 then return count, #c.finished == 1 and "done" or ("all %d done"):format(#c.finished) end
+        if #c.todo == 0 then return "", ("All %d done"):format(#c.finished) end
         local now, low = #c.tops, c.tooLow
         local parts = {}
         if c.later > 0 and drop < 2 then parts[#parts + 1] = ("%d more come%s after %s"):format(c.later, c.later == 1 and "s" or "", c.later == 1 and "this" or "these") end
@@ -390,94 +384,62 @@ function ns.DungeonGuide.Quests(guide, Kit)
             parts[#parts + 1] = ("%d you can pick up now"):format(now - low)
             parts[#parts + 1] = RED .. ("%d need%s level %d or more"):format(low, low == 1 and "s" or "", c.least) .. "|r"
         end
-        return count, table.concat(parts, " \194\183 ")
+        -- (The count is the Quests tab's own, beside it.)
+        return "", table.concat(parts, " \194\183 ")
     end
 
-    -- The heading's second line, at its right under the tabs, on every tab: how many quests in gold, the rest in
-    -- plain words, and a gold ›; the whole line opens the quests' sheet, and lights under the pointer. With no
-    -- quests it says so and opens nothing. Kept beside the facts at its left (`meta`), with room to spare: too
-    -- long for the room, the parts Q.Words can leave out go.
-    local ARROW = "\226\128\186"
+    -- The heading's second line, at its right under the tabs, on every tab: the dungeon's quests in plain
+    -- words, and a click opens the Quests tab. None for a dungeon with no quests. Kept beside the facts at its
+    -- left (`meta`) with room to spare, as a line's width in the game can run past what it measures: too long for
+    -- the room, the parts Q.Words can leave out go.
     function Q.Heading(d, quests, meta)
         local line = Q.line
         if not line then
             line = CreateFrame("Button", nil, guide.right)
             line:SetHeight(20)
             line:SetPoint("TOPRIGHT", 0, -1)
-            line.arrow = Style.Text(line, 13, "gold", nil, true)
-            line.arrow:SetPoint("RIGHT", 0, 0)
             line.rest = Style.Text(line, 13, "muted")
-            line.count = Style.Text(line, 13, "gold", nil, true)
+            line.rest:SetPoint("RIGHT", 0, 0)
+            line.rest:SetJustifyH("RIGHT")
+            line.rest:SetWordWrap(false)
+            line.count = Style.Text(line, 13, "text", nil, true)
             line.count:SetPoint("RIGHT", line.rest, "LEFT", 0, 0)
-            line:SetScript("OnClick", Guard(function(self) if self.opens then guide.OpenQuests() end end))
+            line:SetScript("OnClick", Guard(function() guide.OpenQuests() end))
             Style.Hover(line, 6)
-            -- Under the pointer its gold words light, as gold words that do something do.
-            line:HookScript("OnEnter", Guard(function(self)
-                self.count:SetTextColor(Style.Color("goldHover"))
-                self.arrow:SetTextColor(Style.Color("goldHover"))
-            end))
-            line:HookScript("OnLeave", Guard(function(self)
-                self.count:SetTextColor(Style.Color("gold"))
-                self.arrow:SetTextColor(Style.Color("gold"))
-            end))
             Q.line = line
         end
-        local opens = #quests > 0
-        line.opens = opens
-        line:EnableMouse(opens)
-        line.arrow:SetText(opens and ARROW or "")
-        line.rest:SetPoint("RIGHT", line.arrow, "LEFT", opens and -6 or 0, 0)
-        local wide
-        if not opens then
-            line.count:SetText("")
-            line.rest:SetText(d.raid and "No quests for this raid" or "No quests for this dungeon")
-            wide = Q.Wide(line.rest, 0)
-        else
-            local c = Q.Count(d, quests)
-            -- Beside the facts, and no wider than the open sheet covers, so none of it shows past the sheet's edge.
-            local room = math.min(rightW - Q.Wide(meta, 0) - 24, guide.lineMax or rightW) - SPARE
-            for drop = 0, 2 do
-                local count, rest = Q.Words(c, drop)
-                line.count:SetText(count)
-                line.rest:SetText(" \194\183 " .. rest)
-                wide = Q.Wide(line.count, 0) + Q.Wide(line.rest, 0) + 6 + Q.Wide(line.arrow, 0)
-                if wide <= room then break end
-            end
+        if #quests == 0 then return line:Hide() end
+        local c = Q.Count(d, quests)
+        local room, wide = rightW - Q.Wide(meta, 0) - 24, 0
+        -- Measured with no width set, so the width an earlier paint gave it doesn't cut what it measures.
+        line.rest:SetWidth(0)
+        for drop = 0, 2 do
+            local count, rest = Q.Words(c, drop)
+            line.count:SetText(count)
+            line.rest:SetText(rest)
+            wide = Q.Wide(line.count, 0) + Q.Wide(line.rest, 0) + SPARE
+            if wide <= room then break end
         end
+        -- The words' box has the spare room too, at their left.
+        line.rest:SetWidth(math.max(1, Q.Wide(line.rest, 0) + SPARE))
         line:SetWidth(math.max(1, wide))
         line:Show()
     end
 
-    -- The sheet's foot: the map-pin hint at its left, and where the quests come from at its right.
-    function Q.Foot(sheet)
-        if not Q.about then
-            Q.hint = Style.Text(sheet.foot, 12, "muted")
-            Q.hint:SetPoint("LEFT", 24, 0)
-            Q.about = Style.About(sheet.foot, NOTE)
-            Q.about:SetPoint("RIGHT", -24, 0)
-            Q.about:Say("About these quests")
-        end
-        Q.hint:SetText(ns.DungeonQuestStarts and "Click a quest or a place for a map pin" or "")
-        sheet:Foot(FOOT_H)
-    end
-
-    -- Fills the sheet with a dungeon's quests for you: "Quests · N" and the cross, the quests in plain words on
-    -- the line under it, then the list. Returns the list's height, or nil with no quests (the sheet then closes).
-    function Q.Fill(sheet, d, quests)
-        if #quests == 0 then return nil end
-        body, bodyW = sheet.body, sheet.bodyWidth
-        sheet:Title("Quests", #quests)
-        local _, words = Q.Words(Q.Count(d, quests), 0)
-        sheet:Note(Capital(words))
-        Q.Foot(sheet)
-        return Q.Paint(quests, 0, d)
-    end
-
-    -- Paints the quests from `by` down the sheet's body, and returns where it ended.
+    -- Paints the quests tab from `by` down the list, and returns where it
+    -- ended.
     function Q.Paint(quests, by, d)
+        Q.Top()
         local mine = UnitLevel("player") or 1
         local c = Q.Count(d, quests)
         local byId, finished, entries, opens, under, tops = c.byId, c.finished, c.entries, c.opens, c.under, c.tops
+        Q.cols:SetShown(#quests > 0)
+        hint:SetText((#quests > 0 and ns.DungeonQuestStarts) and "click a quest, a step or a place for a map pin" or "")
+        if #quests > 0 then
+            Q.cols:ClearAllPoints()
+            Q.cols:SetPoint("TOPLEFT", 0, -by)
+            by = by + 28
+        end
 
         local lines, heads, priors, cards, steps = 0, 0, 0, 0, 0
         local function Named(quest)
@@ -547,7 +509,8 @@ function ns.DungeonGuide.Quests(guide, Kit)
                         done = done == count, first = chain[i + done] or chain[i] }
                 else
                     j = i
-                    shown[#shown + 1] = { number = tostring(i + offset), name = chain[i].name, who = Q.Giver(chain[i].s, true, here), done = chain[i].done,
+                    local who, short = Q.Giver(chain[i].s, true, here)
+                    shown[#shown + 1] = { number = tostring(i + offset), name = chain[i].name, who = who, short = short, done = chain[i].done,
                         own = chain[i].own, first = chain[i] }
                 end
                 i = j + 1
@@ -583,7 +546,8 @@ function ns.DungeonGuide.Quests(guide, Kit)
             for _, step in ipairs(block.chain) do
                 if not step.own then every = false end
             end
-
+            c.own:SetShown(every)
+            c.every:SetShown(every)
             -- The level, once for the card when its quests share one; else
             -- each quest's on its own step.
             local level, same = Q.Level(e.q, mine), true
@@ -591,15 +555,8 @@ function ns.DungeonGuide.Quests(guide, Kit)
                 if Q.Level(entry.q, mine) ~= level then same = false end
             end
             c.level:SetText(same and level or "")
-            -- The title is said whole: what's after it on its line (the count, what it opens or the mark, the
-            -- level) gives way first, "every step" before the mark (whose tooltip says it).
-            c.title:SetWidth(0)
-            local room = bodyW - 8 - 14 - 6 - (c.count.wide or 0) - 8 - (#block.list > 1 and (c.opens.wide or 0) + 6 or 0)
-                - (every and 18 + 10 or 0) - (same and Q.Wide(c.level, 60) + SPARE or 0)
-            local words = every and Q.Wide(c.title, 0) + Q.Wide(c.every, 60) + 6 <= room
-            c.own:SetShown(every)
-            c.every:SetShown(words == true)
-            Fit(c.title, math.max(40, room))
+            local tall = 34 + #shown * 24 + 8
+            c:SetHeight(tall)
             c:ClearAllPoints()
             c:SetPoint("TOPLEFT", 4, -by)
             c:Show()
@@ -639,12 +596,11 @@ function ns.DungeonGuide.Quests(guide, Kit)
                 st.own:SetShown(step.own == true and not every)
                 st.own:ClearAllPoints()
                 st.own:SetPoint("LEFT", tagged and st.start or (start and st.mark or st.name), "RIGHT", start and 6 or 8, 0)
-                local own = not same and step.own and step.first.q or nil
-                st.level:SetText(own and Q.Level(own, mine) or "")
-                -- The name gives way to its marks and its level, on its line.
-                local marks = (start and 22 or 0) + (tagged and (st.start.wide or 0) + 4 or 0)
-                    + ((step.own and not every) and st.own.wide + 8 or 0) + (own and Q.Wide(st.level, 60) + SPARE or 0)
-                Fit(st.name, math.max(40, bodyW - 8 - 48 - 8 - marks))
+                -- The giver starts at its column, or past a long name's tags.
+                local ends = 48 + Q.Wide(st.name, 0) + (start and 22 or 0) + (tagged and st.start.wide + 4 or 0)
+                    + ((step.own and not every) and st.own.wide + 8 or 0)
+                local whoAt = math.max(WHO_X - 4, ends + 14)
+                st.who:SetPoint("LEFT", whoAt, 0)
                 local who = step.who
                 if step.done then
                     who = ""
@@ -653,20 +609,20 @@ function ns.DungeonGuide.Quests(guide, Kit)
                 else
                     lastWho = who
                 end
-                st.who:SetText(who)
-                local tall = who ~= "" and STEP_H or STEP_ONE
-                st:SetHeight(tall)
+                local own = not same and step.own and step.first.q or nil
+                st.level:SetText(own and Q.Level(own, mine) or "")
+                Q.Fit(st.who, who, who ~= "" and step.short or nil,
+                    rightW - 8 - 8 - whoAt - (own and Q.Wide(st.level, 60) + 12 or 0))
                 st:SetAlpha(step.done and 0.6 or 1)
                 st:ClearAllPoints()
                 st:SetPoint("TOPLEFT", 4, -y)
                 st:Show()
-                y = y + tall
+                y = y + 24
             end
-            c:SetHeight(y - by + 8)
-            by = y + 8 + 8
+            by = by + tall + 8
         end
-        -- A quest alone, on a row. Who gives it is said on the first of a
-        -- run of rows that share them.
+        -- A quest alone, on a line. Who gives it is said on the first of a
+        -- run of lines that share them.
         local lineWho
         local function PaintLine(e)
             lines = lines + 1
@@ -675,17 +631,18 @@ function ns.DungeonGuide.Quests(guide, Kit)
             row.spot = Starts.Spot(e.q[1], QuestDone)
             row.name:SetText(e.q[2])
             QuestMark(row.mark, e.q[1], e.q[4] or e.q[3], mine)
-            local who = Q.Giver(e.s, false)
-            local said = who == lineWho and "" or who
-            row.who:SetText(said)
-            lineWho = who
+            local who, short = Q.Giver(e.s, false)
             row.level:SetText(Q.Level(e.q, mine))
-            local tall = said ~= "" and LINE_H or LINE_ONE
-            row:SetHeight(tall)
+            if who == lineWho then
+                row.who:SetText("")
+            else
+                Q.Fit(row.who, who, short, rightW - 10 - Q.Wide(row.level, 60) - 12 - WHO_X)
+            end
+            lineWho = who
             row:ClearAllPoints()
             row:SetPoint("TOPLEFT", 0, -by)
             row:Show()
-            by = by + tall
+            by = by + 26
         end
 
         -- What there is to pick up, as blocks. A chain's lead is its steps
@@ -781,7 +738,6 @@ function ns.DungeonGuide.Quests(guide, Kit)
             if h.place ~= place.name then h.place, h.at = place.name, nil end
             h.link:SetShown(#h.stops > 0)
             h.link:SetText(#h.stops > 1 and ("show on map · %d stops"):format(#h.stops) or "show on map")
-            Q.HeadFit(h)
             h:ClearAllPoints()
             h:SetPoint("TOPLEFT", 0, -by)
             h:Show()
@@ -809,7 +765,6 @@ function ns.DungeonGuide.Quests(guide, Kit)
             h.count:SetText(("%d quest%s, with nothing after %s"):format(#closed, #closed == 1 and "" or "s", #closed == 1 and "it" or "them"))
             h.stops, h.place, h.at = nil, nil, nil
             h.link:Hide()
-            Q.HeadFit(h)
             h:ClearAllPoints()
             h:SetPoint("TOPLEFT", 0, -by)
             h:Show()
@@ -826,7 +781,7 @@ function ns.DungeonGuide.Quests(guide, Kit)
             by = by + 8
         end
         Q.HideFrom(lines, heads, priors, cards, steps)
-        return math.max(1, by - 8)
+        return by
     end
     return Q
 end
