@@ -554,7 +554,7 @@ local function PaintYours()
     view.body:SetShown(on)
     if not on then
         C.title:SetText("Guild orders are off")
-        C.sub:SetText("Ask the guild for a craft or an enchant here.")
+        C.sub:SetText("")   -- the page under it says what they are and where to turn them on
         C.right:SetText("")
         C.foot:SetText("")
         return
@@ -563,7 +563,7 @@ local function PaintYours()
     local mine, roster, list = O.Mine(), Roster(), view.list
     local open = #mine.waiting + #mine.making + #mine.sent
     C.title:SetText(open > 0 and ("%d %s of yours %s open"):format(open, Plural(open, "order", "orders"), Plural(open, "is", "are")) or "Ask the guild for something")
-    C.sub:SetText("Ask the guild for a craft or an enchant.")
+    C.sub:SetText("A craft or an enchant a guildmate can make for you.")
     C.right:SetText("")
     PaintAsk()
     Reset(list)
