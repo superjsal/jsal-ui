@@ -291,8 +291,11 @@ local function CityNames()
     return cityNames
 end
 
--- The game's maps asked again (a test changes the game's language).
-function Road.ForgetMaps() mapIndex, cityNames, instanceNames = nil, nil, nil end
+-- The game's maps asked again (a test changes the game's language), and how many times they have been, so a road
+-- worked out with the old answers is worked out again.
+local asked = 0
+function Road.ForgetMaps() mapIndex, cityNames, instanceNames, asked = nil, nil, nil, asked + 1 end
+function Road.Asked() return asked end
 
 -- A stretch's picture, by the name of the place it was in: the zone's or dungeon's by its map, else a
 -- dungeon's by its instance (`bosses` tell a wing). Nil for a place with none.
@@ -603,13 +606,25 @@ function Road.Highlights(book, level, records)
                 end
                 if h and e.k == "boss" and h.place then
                     local t = tonumber(e.t)
-                    local on = run and run.place == h.place and t and run.t and t - run.t <= Road.RUN_GAP and h.lv - run.lv <= 1
+                    local mine = { place = h.place, zone = e.z, map = Road.RunMap(e, book) }
+                    local on = run and Road.SamePlace(run, mine) and t and run.t
+                        and ((run.till and t <= run.till + 60) or (t - run.t <= Road.RUN_GAP and h.lv - run.lv <= 1))
                     if not on then
-                        run = { place = h.place, zone = e.z, list = {} }
+                        run = { place = h.place, zone = e.z, map = mine.map, list = {}, first = t, lvs = {} }
                         runs[#runs + 1] = run
                     end
                     run.t, run.lv = t, h.lv
+                    run.last = math.max(run.last or t or 0, t or 0)
+                    if run.lvs[#run.lvs] ~= h.lv then run.lvs[#run.lvs + 1] = h.lv end
                     table.insert(run.list, h)
+                elseif e.k == "night" then
+                    -- A night in a dungeon (noted at its first fight): a run from going in to leaving, with or
+                    -- without a first kill in it.
+                    local t = tonumber(e.night) or tonumber(e.t)
+                    run = { place = e.s, zone = e.z, map = Road.RunMap(e, book), list = {}, first = t, t = tonumber(e.t) or t, lv = lv, lvs = { lv },
+                            till = tonumber(e.till), night = true, secs = (tonumber(e.m) or 0) * 60 }
+                    run.last = math.max(run.till or 0, run.t or 0, t or 0)
+                    runs[#runs + 1] = run
                 elseif e.k == "boss" then
                     run = nil
                 end
@@ -617,7 +632,222 @@ function Road.Highlights(book, level, records)
         end
     end
     for _, r in ipairs(runs) do Road.OneRun(byLevel, r, book) end
-    return Road.Group(byLevel), diedIn
+    return Road.Group(byLevel), diedIn, runs
+end
+
+-- A run's dungeon, by its instance's map ID: a boss's by its encounter ID (the dungeon data's), a night's as the
+-- Journal kept it, else the instance the game (or the Journal) names so. Nil when none is known.
+local bossMaps
+function Road.RunMap(e, book)
+    if not bossMaps then
+        bossMaps = {}
+        for _, d in ipairs(ns.DungeonData or {}) do
+            for _, b in ipairs(d.map and d.bosses or {}) do bossMaps[b[1]] = d.map end
+        end
+    end
+    local map = tonumber(e.id) and bossMaps[tonumber(e.id)]
+    if map then return map end
+    if e.k == "night" then
+        for _, n in ipairs(type(book) == "table" and type(book.nights) == "table" and book.nights or {}) do
+            if type(n) == "table" and n.at == e.night and tonumber(n.map) then return tonumber(n.map) end
+        end
+    end
+    return Road.InstanceOf(e.z, book) or Road.InstanceOf(e.k == "night" and e.s or nil, book)
+end
+
+-- Whether two places are one dungeon: by the instance's map ID when both know it, else by the same words (the
+-- game's name for where you were, or the place the Journal wrote). `a`, `b`: { place, zone, map }.
+function Road.SamePlace(a, b)
+    if a.map and b.map then return a.map == b.map end
+    return (a.place ~= nil and a.place == b.place) or (a.zone ~= nil and a.zone == b.zone)
+end
+
+-- When each level ended, by level: the time of the note of the level after it ("Reached level N+1"). Nil for a
+-- level whose note was trimmed, or from before the Journal.
+function Road.LevelEnds(book)
+    local ends = {}
+    for _, e in ipairs(type(book.events) == "table" and book.events or {}) do
+        local lv = type(e) == "table" and e.k == "level" and tonumber(e.lv)
+        if lv and tonumber(e.t) and not ends[lv - 1] then ends[lv - 1] = tonumber(e.t) end
+    end
+    return ends
+end
+
+-- The road's stretches in the order you went: Road.Stretches' zones, cut by your dungeon runs. Each level
+-- stands where it ended; a dungeon run is a stretch of its own where it happened, with its bosses (one block, the
+-- order they fell). A level that ended during a run stands in the run's stretch, and so does one spent in that
+-- dungeon beside it or on the run's level. Two runs of one dungeon with nothing between them share a stretch,
+-- and a zone's stretch with a run in it is two, before and after. A run stretch has `run` (its runs' bosses,
+-- places, first and last times, `secs` from its nights) and `lights` (its highlights); its time is its nights'
+-- and its deaths those noted during it. `runs`: Road.Highlights' third answer; their bosses leave `byLevel`.
+-- `current`: the level you're on below 60, which stands at the end (you).
+function Road.Journey(book, top, runs, current, byLevel)
+    local stretches = Road.Stretches(book, top)
+    if type(runs) ~= "table" or #runs == 0 then return stretches end
+    local levels, ends, items = type(book.levels) == "table" and book.levels or {}, Road.LevelEnds(book), {}
+    for _, s in ipairs(stretches) do
+        for _, lv in ipairs(s.levels) do
+            items[#items + 1] = { lv = lv, t = (lv ~= current and ends[lv]) or math.huge, s = s, n = #items }
+        end
+    end
+    local taken = {}
+    for _, r in ipairs(runs) do
+        if r.lvs and r.lvs[1] and r.first then
+            items[#items + 1] = { lv = r.lvs[1], t = r.first, run = r, n = #items }
+            for _, h in ipairs(r.list) do taken[h] = true end
+        end
+    end
+    table.sort(items, function(a, b)
+        if a.lv ~= b.lv then return a.lv < b.lv end
+        if a.t ~= b.t then return a.t < b.t end
+        if (a.run ~= nil) ~= (b.run ~= nil) then return a.run ~= nil end
+        return a.n < b.n
+    end)
+    local out = {}
+    local function Place(zone) return { zone = zone, place = zone, map = Road.InstanceOf(zone, book) } end
+    local function Named(s) return not s.before and not s.plain and type(s.zone) == "string" end
+    local function Level(p, lv)
+        p.levels[#p.levels + 1] = lv
+        local row = levels[lv]
+        if type(row) == "table" and not p.run then p.seconds, p.deaths = p.seconds + (row.seconds or 0), p.deaths + (row.deaths or 0) end
+        p.from, p.to = math.min(p.from or lv, lv), math.max(p.to or lv, lv)
+    end
+    -- A run joins a stretch: the stretch becomes the dungeon's, its time and deaths the runs'.
+    local function Join(p, r)
+        if not p.run then
+            p.run = { place = r.place, zone = r.zone, map = r.map, list = {}, lvs = {}, secs = 0 }
+            p.key, p.guess, p.seconds, p.deaths = "run:" .. (#out), nil, 0, 0
+            p.zone = r.zone or p.zone or r.place
+        end
+        local m = p.run
+        m.map = m.map or r.map
+        m.first, m.last = math.min(m.first or r.first, r.first), math.max(m.last or r.last or r.first, r.last or r.first)
+        m.secs = m.secs + (r.secs or 0)
+        for _, h in ipairs(r.list) do m.list[#m.list + 1] = h end
+        for _, lv in ipairs(r.lvs) do
+            m.lvs[#m.lvs + 1] = lv
+            p.from, p.to = math.min(p.from or lv, lv), math.max(p.to or lv, lv)
+        end
+    end
+    for _, it in ipairs(items) do
+        local cur = out[#out]
+        if it.run then
+            local here = cur and (cur.run or (Named(cur) and Place(cur.zone)))
+            if not (here and Road.SamePlace(here, it.run)) then
+                cur = { levels = {}, seconds = 0, deaths = 0 }
+                out[#out + 1] = cur
+            end
+            Join(cur, it.run)
+        else
+            local s = it.s
+            local there = Named(s) and Place(s.zone)
+            local p
+            if cur and cur.run and (it.t >= cur.run.first and it.t <= cur.run.last or (there and Road.SamePlace(cur.run, there))) then
+                p = cur
+            elseif cur and not cur.run and cur.of == s then
+                p = cur
+            elseif there and it.lv ~= current then
+                -- A level spent in a dungeon that was run on that level stands in that run's stretch.
+                for i = #out, 1, -1 do
+                    local o = out[i]
+                    if o.run and Road.SamePlace(o.run, there) then
+                        for _, lv in ipairs(o.run.lvs) do if lv == it.lv then p = o end end
+                    end
+                    if p then break end
+                end
+            end
+            if not p then
+                p = { key = s.key, zone = s.zone, plain = s.plain, before = s.before, guess = s.guess, levels = {}, seconds = 0, deaths = 0, of = s }
+                out[#out + 1] = p
+            end
+            -- (A run's stretch named only by the Journal's words takes the game's name for it.)
+            if p.run and there and not p.run.zone and p.zone == p.run.place and Road.SamePlace(p.run, there) then p.zone = s.zone end
+            Level(p, it.lv)
+        end
+    end
+    local events = type(book.events) == "table" and book.events or {}
+    for _, p in ipairs(out) do
+        p.of = nil
+        table.sort(p.levels)
+        local m = p.run
+        if m then
+            p.seconds = m.secs
+            for _, e in ipairs(events) do
+                local t = type(e) == "table" and e.k == "death" and tonumber(e.t)
+                if t and t >= m.first and t <= m.last then p.deaths = p.deaths + 1 end
+            end
+            local list, h = m.list, m.list[1]
+            if #list > 1 then
+                p.lights = { { rank = h.rank, label = h.label, name = h.place or p.zone, place = h.place, pic = true, icon = h.icon, bosses = list,
+                               lv = h.lv, order = h.order, t = h.t, where = h.where } }
+            else
+                p.lights = list
+            end
+        end
+    end
+    -- The bosses stand in their runs' stretches now, not on their levels.
+    for lv, list in pairs(type(byLevel) == "table" and byLevel or {}) do
+        local keep = {}
+        for _, h in ipairs(list) do
+            local mine = taken[h]
+            for _, b in ipairs(h.bosses or {}) do mine = mine or taken[b] end
+            if not mine then keep[#keep + 1] = h end
+        end
+        byLevel[lv] = #keep > 0 and keep or nil
+    end
+    return out
+end
+
+-- The nights since 60 as the road's stretches: each night (one stay in a dungeon or raid) a stop, oldest first,
+-- and the nights in one place one after another one stretch. A stop: { t, key, secs, kills, wipes, deaths, places,
+-- nights, map, place, left }, the one with the most bosses `best`; a stretch: { place, map, list (its stops), nights }.
+function Road.NightRuns(since)
+    local stops = {}
+    for _, d in ipairs(type(since) == "table" and type(since.nights) == "table" and since.nights or {}) do
+        for _, n in ipairs(type(d.nights) == "table" and d.nights or {}) do
+            local t = tonumber(n.at) or d.t
+            stops[#stops + 1] = { t = t, key = "night:" .. tostring(t) .. ":" .. #stops, secs = n.secs or 0, kills = n.kills or 0, wipes = n.wipes or 0,
+                                  deaths = n.deaths or 0, places = { n.place }, nights = { n }, map = tonumber(n.map), place = n.place, left = tonumber(n.left) }
+        end
+    end
+    table.sort(stops, function(a, b)
+        if a.t ~= b.t then return a.t < b.t end
+        return a.key < b.key
+    end)
+    local best
+    for _, s in ipairs(stops) do
+        if s.kills > 0 and (not best or s.kills >= best.kills) then best = s end
+    end
+    if best then best.best = true end
+    local out = {}
+    for _, s in ipairs(stops) do
+        local g = out[#out]
+        if not (g and Road.SamePlace(g, s)) then
+            g = { place = s.place, map = s.map, list = {}, nights = {} }
+            out[#out + 1] = g
+        end
+        g.map = g.map or s.map
+        g.list[#g.list + 1] = s
+        g.nights[#g.nights + 1] = s.nights[1]
+    end
+    return out, stops
+end
+
+-- The night since 60 a moment at `t` belongs to: the one it happened in (or ten minutes either side), else the
+-- last one begun before it that day, else the first one after it that day. Nil for a day with none.
+function Road.NightOf(stops, t)
+    t = tonumber(t)
+    if not t then return nil end
+    local day = date("%Y%m%d", t)
+    local before, after
+    for _, s in ipairs(stops or {}) do
+        local till = math.max(s.left or 0, s.t + (s.secs or 0))
+        if t >= s.t - 600 and t <= till + 600 then return s end
+        if date("%Y%m%d", s.t) == day then
+            if s.t <= t then before = s elseif not after then after = s end
+        end
+    end
+    return before or after
 end
 
 -- How wide a highlight stands before its words are measured: a picture PIC_W, a block of faces its own width
@@ -651,9 +881,12 @@ end
 function Road.Fit(u, fit)
     if type(fit) ~= "table" then return end
     local lights = (u.kind == "nights" and fit.byDay or fit.byLevel) or {}
+    local lists = {}
+    -- (A run's stretch has its bosses' place of its own, first.)
+    if u.lights then lists[1] = u.lights end
+    for _, stop in ipairs(u.stops) do lists[#lists + 1] = lights[u.kind == "nights" and stop.key or stop] or {} end
     local need, crowded = 0, false
-    for _, stop in ipairs(u.stops) do
-        local list = lights[u.kind == "nights" and stop.key or stop] or {}
+    for _, list in ipairs(lists) do
         crowded = crowded or #list > 2
         for _, c in ipairs(Road.Columns(list)) do need = need + c.w + Road.LIGHT_GAP end
     end
@@ -721,9 +954,13 @@ end
 -- and its own time and deaths.
 function Road.Units(book, level, since, real, fit)
     local levels, units = type(book.levels) == "table" and book.levels or {}, {}
-    for _, s in ipairs(Road.Stretches(book, since and math.min(59, real or 59) or level)) do
+    local top = since and math.min(59, real or 59) or level
+    -- With the runs (`fit.runs`), in the order you went (Road.Journey); else by level alone.
+    local stretches = type(fit) == "table" and fit.runs and Road.Journey(book, top, fit.runs, not since and level or nil, fit.byLevel)
+        or Road.Stretches(book, top)
+    for _, s in ipairs(stretches) do
         local per = s.before and Road.MAX_BEFORE or Road.MAX_LEVELS
-        local parts = math.ceil(#s.levels / per)
+        local parts = math.max(s.run and 1 or 0, math.ceil(#s.levels / per))
         for p = 1, parts do
             local u = { kind = "levels", stretch = s, stops = {}, seconds = 0, deaths = 0, part = parts > 1 and p or nil }
             for i = (p - 1) * per + 1, math.min(#s.levels, p * per) do
@@ -732,26 +969,36 @@ function Road.Units(book, level, since, real, fit)
                 u.stops[#u.stops + 1] = lv
                 if type(row) == "table" then u.seconds, u.deaths = u.seconds + (row.seconds or 0), u.deaths + (row.deaths or 0) end
             end
-            u.natural = math.max(Road.MIN_W, #u.stops * (s.before and Road.BEFORE_W or Road.LEVEL_W))
+            -- A run's stretch: its own time and deaths, its levels, and its bosses' place before its dots.
+            if s.run and p == 1 then u.seconds, u.deaths, u.lights, u.from, u.to = s.seconds, s.deaths, s.lights, s.from, s.to end
+            u.natural = math.max(Road.MIN_W, (#u.stops + (u.lights and 1 or 0)) * (s.before and Road.BEFORE_W or Road.LEVEL_W))
             Road.Fit(u, fit)
             units[#units + 1] = u
         end
     end
     if since then
-        local nights, cuts, to = since.nights, {}, #since.nights
-        repeat
-            local from = math.max(1, to - Road.MAX_NIGHTS + 1)
-            table.insert(cuts, 1, { from, to })
-            to = from - 1
-        until to < 1
+        -- Since 60: a stretch for each place's nights one after another, cut into parts of MAX_NIGHTS; none yet
+        -- is one empty stretch.
+        local runs = type(fit) == "table" and fit.nightRuns or Road.NightRuns(since)
+        local cuts = {}
+        for _, g in ipairs(runs) do
+            local to, mine = #g.list, {}
+            repeat
+                local from = math.max(1, to - Road.MAX_NIGHTS + 1)
+                table.insert(mine, 1, { from, to, g })
+                to = from - 1
+            until to < 1
+            for _, c in ipairs(mine) do cuts[#cuts + 1] = c end
+        end
+        if #cuts == 0 then cuts[1] = { 1, 0 } end
         for i, c in ipairs(cuts) do
-            local u = { kind = "nights", since = since, stops = {}, seconds = 0, kills = 0, deaths = 0, newest = i == #cuts, first = i == 1 }
+            local u = { kind = "nights", since = since, run = c[3], stops = {}, seconds = 0, kills = 0, deaths = 0, newest = i == #cuts, first = i == 1 }
             for k = c[1], c[2] do
-                local d = nights[k]
+                local d = c[3].list[k]
                 u.stops[#u.stops + 1] = d
                 u.seconds, u.kills, u.deaths = u.seconds + d.secs, u.kills + d.kills, u.deaths + d.deaths
             end
-            u.natural = math.max(220, (#u.stops + 1) * Road.NIGHT_W + 24)
+            u.natural = math.max(u.run and Road.MIN_W or 220, (#u.stops + 1) * Road.NIGHT_W + 24)
             Road.Fit(u, fit)
             units[#units + 1] = u
         end
@@ -1021,6 +1268,8 @@ Window.Page("journal", function(page)
     M.road:SetPoint("TOPLEFT", 0, -M.PANEL_Y)
     M.road:SetSize(width, M.PANEL_H)
     M.road:EnableMouseWheel(true)
+    -- Opening the Journal works the road out again.
+    page:HookScript("OnShow", Guard(function() M.roadKey = nil end))
     M.layer = CreateFrame("Frame", nil, M.road)
     M.layer:SetAllPoints()
     M.layer:SetFrameLevel((M.road:GetFrameLevel() or 1) + 6)
@@ -1446,7 +1695,7 @@ Window.Page("journal", function(page)
     end
     -- A unit's name, on its first line.
     function M.Title(u)
-        if u.kind == "nights" then return "SINCE 60" end
+        if u.kind == "nights" then return u.run and M.Upper(u.run.place or "A dungeon") or "SINCE 60" end
         local s, from, to = u.stretch, u.stops[1], u.stops[#u.stops]
         if s.before then return "BEFORE THE JOURNAL" end
         if s.plain then return M.Upper(from == to and ("level " .. from) or ("levels %d to %d"):format(from, to)) end
@@ -1462,15 +1711,17 @@ Window.Page("journal", function(page)
         M.measureTitle:SetText("")
         return math.ceil(wide) + 28 + M.GAP
     end
-    -- The bosses killed on these levels, by encounter ID (a wing is told by them).
-    function M.BossesOf(stops)
+    -- The bosses killed on these levels (and a run's, `lights`), by encounter ID (a wing is told by them).
+    function M.BossesOf(stops, lights)
         local out = {}
-        for _, lv in ipairs(stops) do
-            for _, h in ipairs(M.byLevel[lv] or {}) do
+        local function Of(list)
+            for _, h in ipairs(list or {}) do
                 if h.id then out[#out + 1] = h.id end
                 for _, b in ipairs(h.bosses or {}) do if b.id then out[#out + 1] = b.id end end
             end
         end
+        Of(lights)
+        for _, lv in ipairs(stops) do Of(M.byLevel[lv]) end
         return out
     end
     function M.FillPanel(p, u, mine)
@@ -1478,6 +1729,20 @@ Window.Page("journal", function(page)
         p.name:SetWidth(w)
         p.sub:SetWidth(w)
         p.time:SetTextColor(Style.Color("text"))
+        if u.kind == "nights" and u.run then
+            -- A place's nights since 60, one after another: its name, their time, bosses and deaths, its picture.
+            p.name:SetText(M.Title(u))
+            p.time:SetText(Hours(u.seconds))
+            p.soFar:SetText("")
+            p.sub:SetText(M.Join(Counted(#u.stops, "night"), S60 and S60.Bosses(u.kills) or "", M.Deaths(u.deaths)))
+            local file = Road.NightsPicture({ nights = { { nights = u.run.nights } } })
+            local key = "run:" .. (file or "") .. ":" .. p:GetWidth()
+            if p.artKey ~= key then
+                M.ZoneArt(p, nil, M.DUNGEON, file or false)
+                p.artKey = key
+            end
+            return
+        end
         if u.kind == "nights" then
             local since = u.since
             p.name:SetText("SINCE 60")
@@ -1499,7 +1764,7 @@ Window.Page("journal", function(page)
             return
         end
         local s = u.stretch
-        local from, to = u.stops[1], u.stops[#u.stops]
+        local from, to = u.from or u.stops[1], u.to or u.stops[#u.stops]
         local range = from == to and ("level " .. from) or ("levels %d to %d"):format(from, to)
         if s.before then
             p.name:SetText("BEFORE THE JOURNAL")
@@ -1509,7 +1774,8 @@ Window.Page("journal", function(page)
             p.sub:SetText(range)
         else
             p.name:SetText(M.Title(u))
-            p.time:SetText(Hours(u.seconds))
+            -- (A run known only by its bosses has no time of its own: it says how many.)
+            p.time:SetText((s.run and u.seconds <= 0) and (S60 and S60.Bosses(#s.run.list) or tostring(#s.run.list)) or Hours(u.seconds))
             p.soFar:SetText(mine and "so far" or "")
             local words = M.Join(s.plain and "where isn't known" or range, s.guess and "began here" or "", M.Deaths(u.deaths))
             p.sub:SetText(words)
@@ -1520,7 +1786,8 @@ Window.Page("journal", function(page)
         end
         local zone = (not s.plain and not s.before) and s.zone or nil
         -- A zone's picture by its map; a dungeon's by its map or its instance.
-        local file = zone and Road.PlacePicture(zone, M.book, M.BossesOf(u.stops)) or nil
+        local ids = M.BossesOf(u.stops, u.lights)
+        local file = (s.run and Road.InstancePicture(s.run.map, ids)) or (zone and Road.PlacePicture(zone, M.book, ids)) or nil
         local key = "levels:" .. (zone or "") .. ":" .. (file or "") .. ":" .. p:GetWidth()
         if p.artKey ~= key then
             local id = zone and Road.MapOf(zone, M.book) or nil
@@ -1544,7 +1811,9 @@ Window.Page("journal", function(page)
         -- Each unit's highlights by stop, to spread a crowded one's out (Road.Spread).
         local groups = {}
         local mostNight = 1
-        for _, d in ipairs(M.since and M.since.nights or {}) do mostNight = math.max(mostNight, d.secs) end
+        for _, u in ipairs(units) do
+            if u.kind == "nights" then for _, d in ipairs(u.stops) do mostNight = math.max(mostNight, d.secs) end end
+        end
         for i = v.first, v.last do
             local u, w = units[i], v.widths[i]
             local mine = i == n
@@ -1557,13 +1826,21 @@ Window.Page("journal", function(page)
             M.FillPanel(p, u, mine and below60)
             groups[i] = { lo = x + 2, hi = x + p:GetWidth() - 2 }
             local nights = u.kind == "nights"
-            local slots = #u.stops + ((nights and u.newest) and 1 or 0)
+            -- A run's stretch has its bosses' place first, then the levels that ended in it.
+            local lead = u.lights and 1 or 0
+            local slots = #u.stops + lead + ((nights and u.newest) and 1 or 0)
             local inner = nights and (w - 24) or w
             local spacing = inner / math.max(1, slots)
             local start = x + (nights and 12 or 0)
             if nights and u.first then sixtyX = (i > v.first) and x - M.GAP / 2 or x + 18 end
+            if u.lights then
+                local ax = math.floor(start + spacing * 0.5 + 0.5)
+                firstX = firstX or ax
+                for _, h in ipairs(u.lights) do h.x = ax; candidates[#candidates + 1] = h end
+                Road.Join(groups[i], ax, u.lights)
+            end
             for k, stop in ipairs(u.stops) do
-                local sx = math.floor(start + spacing * (k - 0.5) + 0.5)
+                local sx = math.floor(start + spacing * (k + lead - 0.5) + 0.5)
                 firstX = firstX or sx
                 local isHead = below60 and mine and k == #u.stops
                 if isHead then
@@ -1850,7 +2127,7 @@ Window.Page("journal", function(page)
         end
         for i = #placed + 1, #M.lights do M.lights[i]:Hide() end
         -- With nothing to stand on the road yet, it says what will.
-        local empty = #candidates == 0 and next(M.byLevel) == nil and (not M.since or next(M.byDay) == nil)
+        local empty = #candidates == 0 and next(M.byLevel) == nil and (not M.since or next(M.byDay) == nil) and not M.runBosses
         M.hint:SetShown(empty)
         if empty then
             M.hint:ClearAllPoints()
@@ -1880,8 +2157,8 @@ Window.Page("journal", function(page)
         for i = from, to do
             local u = units[i]
             if u and u.kind == "levels" then
-                lo = lo or u.stops[1]
-                hi = u.stops[#u.stops]
+                lo = lo or u.from or u.stops[1]
+                hi = u.to or u.stops[#u.stops] or hi
             elseif u then
                 nights = nights + #u.stops
             end
@@ -2029,40 +2306,66 @@ Window.Page("journal", function(page)
         -- What you were fighting when you died, most often; deaths from before that was counted have none.
         M.Say(M.nums[4], Count(deaths), "Deaths", killer and ("mostly by " .. killer.key) or (deaths > 0 and "killer not known yet" or "you haven't died"))
 
-        -- The road: its stretches, the nights since 60, and what stands under them.
-        M.since = at60 and S60.Road(life) or nil
-        M.records = Road.Records(levels, level)
-        M.byLevel, M.diedIn = Road.Highlights(book, level, M.records)
-        M.byDay = {}
-        if M.since then
-            local worst
-            for _, d in ipairs(M.since.nights) do
-                if d.deaths >= 2 and (not worst or d.deaths > worst.deaths) then worst = d end
-            end
-            local function OnDay(key, h)
-                M.byDay[key] = M.byDay[key] or {}
-                table.insert(M.byDay[key], h)
-            end
-            for _, f in ipairs(M.since.firsts) do
-                OnDay(f.key, { rank = 1, label = f.raid and "Raid boss" or "First kill", name = f.name, id = f.id, pic = true, icon = M.ICONS .. "INV_Misc_Head_Dragon_01", t = f.t, where = "First kill at 60",
-                               place = f.place })
-            end
-            for _, e in ipairs(type(book.events) == "table" and book.events or {}) do
-                if e.k == "loot" and (tonumber(e.q) or 0) >= 4 and life.since60 and (e.t or 0) >= life.since60 then
-                    local h = Road.Moment(e)
-                    if h then h.t = e.t; h.where = "At 60"; OnDay(S60.DayKey(e.t), h) end
-                end
-            end
-            if worst then
-                OnDay(worst.key, { rank = 2, label = "Worst night", name = Counted(worst.deaths, "death"), icon = M.ICONS .. "INV_Misc_Bone_HumanSkull_01", t = worst.t,
-                                 where = table.concat(worst.places, ", ") })
-            end
-            Road.Group(M.byDay)
+        -- The road: its stretches in the order you went, the nights since 60, and what stands under them. Worked
+        -- out once while the journal stays as it is (and again when the game's names are asked again).
+        local events = type(book.events) == "table" and book.events or {}
+        local lastEvent, nights = events[#events], type(life.nights) == "table" and life.nights or {}
+        local lastNight = nights[#nights]
+        local said = { tostring(book), tostring(events), #events, tostring(lastEvent and lastEvent.t), tostring(lastEvent and lastEvent.k),
+            level, tostring(at60), UnitLevel("player") or 0, tostring(nights), #nights, tostring(lastNight and lastNight.kills), tostring(life.bosses),
+            tostring(life.since60), Road.Asked() }
+        -- (Each level's place as it was kept, which a converter can change at login.)
+        for lv = 1, 60 do
+            local row = levels[lv]
+            if type(row) == "table" then said[#said + 1] = lv .. "=" .. tostring(row.left) .. "/" .. tostring(row.seen) .. "/" .. tostring(row.deaths) end
         end
-        local units = Road.Units(book, level, M.since, UnitLevel("player"), { byLevel = M.byLevel, byDay = M.byDay, name = M.TitleWide })
+        local roadKey = table.concat(said, ":")
+        if roadKey ~= M.roadKey then
+            M.since = at60 and S60.Road(life) or nil
+            M.records = Road.Records(levels, level)
+            local runs
+            M.byLevel, M.diedIn, runs = Road.Highlights(book, level, M.records)
+            M.byDay = {}
+            M.nightRuns = nil
+            if M.since then
+                local stops
+                M.nightRuns, stops = Road.NightRuns(M.since)
+                local worst
+                for _, d in ipairs(stops) do
+                    if d.deaths >= 2 and (not worst or d.deaths > worst.deaths) then worst = d end
+                end
+                -- A moment at 60 stands on the night it happened in.
+                local function OnNight(t, h)
+                    local night = Road.NightOf(stops, t)
+                    if not night then return end
+                    M.byDay[night.key] = M.byDay[night.key] or {}
+                    table.insert(M.byDay[night.key], h)
+                end
+                for _, f in ipairs(M.since.firsts) do
+                    OnNight(f.t, { rank = 1, label = f.raid and "Raid boss" or "First kill", name = f.name, id = f.id, pic = true, icon = M.ICONS .. "INV_Misc_Head_Dragon_01", t = f.t, where = "First kill at 60",
+                                   place = f.place })
+                end
+                for _, e in ipairs(events) do
+                    if e.k == "loot" and (tonumber(e.q) or 0) >= 4 and life.since60 and (e.t or 0) >= life.since60 then
+                        local h = Road.Moment(e)
+                        if h then h.t = e.t; h.where = "At 60"; OnNight(e.t, h) end
+                    end
+                end
+                if worst then
+                    M.byDay[worst.key] = M.byDay[worst.key] or {}
+                    table.insert(M.byDay[worst.key], { rank = 2, label = "Worst night", name = Counted(worst.deaths, "death"), icon = M.ICONS .. "INV_Misc_Bone_HumanSkull_01",
+                                                       t = worst.t, where = table.concat(worst.places, ", ") })
+                end
+                Road.Group(M.byDay)
+            end
+            M.runBosses = nil
+            for _, r in ipairs(runs or {}) do if #r.list > 0 then M.runBosses = true end end
+            M.units = Road.Units(book, level, M.since, UnitLevel("player"), { byLevel = M.byLevel, byDay = M.byDay, name = M.TitleWide, runs = runs, nightRuns = M.nightRuns })
+            M.roadKey = roadKey
+        end
+        local units = M.units
         -- It opens at you; a scroll back stays while the road is the same length.
         if #units ~= M.unitCount then M.last, M.unitCount = nil, #units end
-        M.units = units
         M.roadHead:SetText(at60 and "YOUR ROAD" or "YOUR ROAD TO 60")
         M.legend:SetText(at60 and "a dot for each level, then each night since 60; a bigger night took longer"
             or "a dot for each level")
