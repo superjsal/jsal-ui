@@ -100,8 +100,10 @@ local function RecipeOf(line, spell)
     end
 end
 
--- How wide words are, on a hidden text of their size.
+-- How wide words are, on a hidden text of their size. The game's GetText() gives nil for an empty text, so
+-- words may be nil: that's no width.
 local function Measure(ruler, words)
+    words = words or ""
     ruler:SetText(words)
     return Style.Wide(ruler, #words * 7)
 end
@@ -139,6 +141,7 @@ end
 -- tall, never cut, the height said outright so what's under starts below the last line. Returns the height and
 -- the width they take.
 local function Wrap(text, words, room, lineH)
+    words = words or ""
     text:SetWidth(0)
     text:SetHeight(0)
     text:SetWordWrap(false)
@@ -788,7 +791,7 @@ local function PaintMat(card, i, reagent, crafts, line, shopOn, y)
         m.add:ClearAllPoints()
         m.add:SetPoint("TOPRIGHT", 0, -3)
     elseif short > 0 then
-        m.count:SetText(m.count:GetText() .. ("  \194\183  %d short"):format(short))
+        m.count:SetText((m.count:GetText() or "") .. ("  \194\183  %d short"):format(short))
     end
     m.count:ClearAllPoints()
     m.count:SetPoint("TOPRIGHT", -addW, -5)
@@ -1379,7 +1382,7 @@ local function BuildRoad(page, width)
         end
         -- How many, its chip and the +, in a row; "you are here" or "done" after them, or on a row of its own under
         -- them where the column is too narrow for both (s.chips with it, s.short without).
-        local chips = (s.count:GetText() ~= "" and Measure(ruler, s.count:GetText()) or 0)
+        local chips = ((s.count:GetText() or "") ~= "" and Measure(ruler, s.count:GetText()) or 0)
         if s.tag:IsShown() then chips = chips + (chips > 0 and 6 or 0) + s.tag.wide end
         if s.add:IsShown() then chips = chips + (chips > 0 and 6 or 0) + PLUS end
         s.short = chips
@@ -1415,7 +1418,7 @@ local function BuildRoad(page, width)
         local at = (col - (apart and s.short or s.chips)) / 2
         s.count:ClearAllPoints()
         s.count:SetPoint("TOPLEFT", at, -(y + 3))
-        if s.count:GetText() ~= "" then at = at + Measure(ruler, s.count:GetText()) + 6 end
+        if (s.count:GetText() or "") ~= "" then at = at + Measure(ruler, s.count:GetText()) + 6 end
         if s.tag:IsShown() then
             s.tag:ClearAllPoints()
             s.tag:SetPoint("TOPLEFT", at, -(y + 2))
