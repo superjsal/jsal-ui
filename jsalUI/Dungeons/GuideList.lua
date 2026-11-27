@@ -143,7 +143,7 @@ function ns.DungeonGuide.List(guide, Kit)
         for _, b in ipairs(d.bosses) do
             if D.KillCount(b[2], game, b[3]) > 0 then killed = killed + 1 end
         end
-        GameTooltip:AddLine(("%d of %d bosses killed"):format(killed, #d.bosses), 0.6, 0.59, 0.53)
+        GameTooltip:AddLine(("You've killed %d of %d bosses"):format(killed, #d.bosses), 0.6, 0.59, 0.53)
         local stars, quests = self.stars or 0, self.quests or 0
         if stars > 0 then
             GameTooltip:AddLine(stars == 1 and "1 piece you starred drops here" or ("%d pieces you starred drop here"):format(stars), 0.89, 0.69, 0.29)
