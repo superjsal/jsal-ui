@@ -19,7 +19,7 @@ ns.DungeonData = {
     { id = 7, map = 33, name = "Shadowfang Keep", level = 18, zone = "Silverpine Forest", side = "Horde",
       bosses = { { 2748, "Rethilgore" }, { 2749, "Razorclaw the Butcher" }, { 2750, "Baron Silverlaine" }, { 2751, "Commander Springvale" }, { 2752, "Odo the Blindwatcher" }, { 2753, "Fenrus the Devourer" }, { 2754, "Wolf Master Nandos" }, { 2755, "Archmage Arugal" } } },
     { id = 9, map = 48, name = "Blackfathom Deeps", level = 22, zone = "Ashenvale",
-      bosses = { { 2916, "Ghamoo-ra" }, { 2915, "Lady Sarevess" }, { 2914, "Geilhast" }, { 2913, "Lorgus Jett" }, { 2912, "Old Serra'kis" }, { 2911, "Twilight Lord Kelris" }, { 2910, "Aku'mai" } } },
+      bosses = { { 2916, "Ghamoo-ra" }, { 2915, "Lady Sarevess" }, { 2914, "Geilhast", "Gelihast" }, { 2913, "Lorgus Jett" }, { 2912, "Old Serra'kis" }, { 2911, "Twilight Lord Kelris" }, { 2910, "Aku'mai" } } },
     { id = 11, map = 34, name = "The Stockade", level = 23, zone = "Stormwind City", side = "Alliance", faction = "Alliance",
       bosses = { { 2756, "Targorr the Dread" }, { 2757, "Kam Deepfury" }, { 2758, "Hamhock" }, { 2759, "Dextren Ward" }, { 2760, "Bazil Thredd" } } },
     { id = 15, map = 47, name = "Razorfen Kraul", level = 24, zone = "The Barrens", side = "Horde",
