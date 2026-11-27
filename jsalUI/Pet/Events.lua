@@ -129,7 +129,6 @@ function Pet:OnEnable()
             Pet.Found("quest")
             Pet.React("quest")
             Pet.Along()
-            Pet.Gift()
         elseif event == "PLAYER_LEVEL_UP" then
             Pet.Earn("treat", 2)
             Pet.Earn("soap", 1)

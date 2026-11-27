@@ -1,17 +1,14 @@
--- Play with the companion: stroking it, hide and seek in its pen, the
--- little things it finds while you quest (kept on a shelf in its window),
--- and noticing your mail and your whispers. All of it is part of Jsal's
--- Pals, with no switch of its own. What it's in the middle of is kept in
+-- Play with the companion: stroking it, hide and seek in its pen, and
+-- noticing your mail and your whispers. All of it is part of Jsal's Pals,
+-- with no switch of its own. What it's in the middle of is kept in
 -- `ui.play`.
 local _, ns = ...
--- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
-local Guard = ns.Guard or function(fn) return fn end
-local Style, Compat, Rules, Pet = ns.Style, ns.Compat, ns.PetRules, ns.Pet
+local Compat, Rules, Pet = ns.Compat, ns.PetRules, ns.Pet
 local inner = Pet.inner
 local ui = inner.ui
-local Art, PEN_H, PEN_W, BUBBLES, SCENES = inner.Art, inner.PEN_H, inner.PEN_W, inner.BUBBLES, inner.SCENES
+local Art, PEN_H, BUBBLES, SCENES = inner.Art, inner.PEN_H, inner.BUBBLES, inner.SCENES
 local Now, Sheet, Refresh, IsOpen = inner.Now, inner.Sheet, inner.Refresh, inner.IsOpen
-local ZoneName, Asleep = inner.ZoneName, inner.Asleep
+local Asleep = inner.Asleep
 
 -- `stroke`: how far the pointer goes one way before turning back, in
 -- pixels, for that to be a stroke; `strokes`, how many make a proper fuss
@@ -21,7 +18,7 @@ local ZoneName, Asleep = inner.ZoneName, inner.Asleep
 -- since you last did anything with it before it will hide; `every`, how
 -- long it waits between hides (seconds its pen is showing and it's free),
 -- and `wished`, the same when hide and seek is today's wish. `flash`:
--- seconds a bubble about mail, a whisper or a find stays up; `gaps`, the
+-- seconds a bubble about mail or a whisper stays up; `gaps`, the
 -- least seconds between two of each, so a busy inbox or chat doesn't keep
 -- it at it.
 Pet.PLAY = { stroke = 8, strokes = 3, rest = 1.2, hide = 30, quiet = 20, every = { 150, 330 }, wished = { 15, 35 },
@@ -53,8 +50,8 @@ function Pet.HideSpot(scene)
     return { x = H.at.x + math.floor((H.cell - size[1]) / 2) * 2, y = top, w = size[1] * 2, h = PEN_H - top, cell = cell }
 end
 
--- A bubble over it about something it's telling you: mail, a whisper, a
--- find. It's up at once, whatever it's doing, for a few seconds.
+-- A bubble over it about something it's telling you: mail or a whisper.
+-- It's up at once, whatever it's doing, for a few seconds.
 function Pet.Flash(cell)
     ui.play.flash = { cell = cell, left = Pet.PLAY.flash }
 end
@@ -326,29 +323,6 @@ function Pet.ChatSide()
     return cx < bx and "left" or "right"
 end
 
--- A quest handed in while it's with you: now and then it has found a
--- little something in this zone, and brings it to you (Rules.Gift says
--- what, and keeps it on the shelf). `roll` is the luck of it, 0 up to 1;
--- left out, it's rolled here. The key of what it found, or nil.
-function Pet.Gift(roll)
-    if not (Pet.running and IsOpen() and ui.walk) then return nil end
-    local s = Pet.State()
-    if s.unchosen then return nil end
-    local zone = ZoneName()
-    local shelf = Rules.Shelf(ns.db.petShelf)
-    ns.db.petShelf = shelf
-    local key = Rules.Gift(shelf, zone, Now(), roll or Pet.Luck())
-    if not key then return nil end
-    local name, cell = Rules.Trinket(key)
-    Pet.Flash(BUBBLES.gift + cell)
-    ns.Print(("%s found %s in %s and brings it to you. It's on the shelf on its page."):format(s.name, name, zone))
-    local J = ns.Journal
-    if J and J.running then J.Note("pet", ("%s found %s in %s"):format(s.name, name, zone)) end
-    ui.said = ("%s brings you %s!"):format(s.name, name)
-    Refresh()
-    return key
-end
-
 -- A tossed treat sparkles while it can be caught: `t`, how far through its
 -- toss it is (nil: no treat in the air). The sparkle is the last three
 -- frames of a bath's (effects.png), round and round, over the treat.
@@ -367,8 +341,7 @@ function Pet.Glint(t)
     glint:Show()
 end
 
--- The hiding place in the pen, and the shelf under the care buttons.
-Pet.SHELF = { y = 306, slots = 13, side = 32 }
+-- The sparkle on a treat, and the hiding place in the pen.
 function Pet.BuildPlay()
     -- The sparkle on a treat that can be caught, over the creature (Pet.Glint).
     local over = CreateFrame("Frame", nil, ui.pen)
@@ -391,101 +364,10 @@ function Pet.BuildPlay()
     Compat.Crisp(spot.picture)
     spot:Hide()
     ui.hideSpot = spot
-    -- The shelf: a line saying how many, then this zone's three things (the
-    -- ones not found yet in shadow), a gap, and others found elsewhere,
-    -- standing on a plank.
-    local S, shelf = Pet.SHELF, { slots = {} }
-    ui.shelf = shelf
-    local head = Style.Text(ui.parts, 11, "muted", nil, true)
-    head:SetPoint("TOPLEFT", 0, -S.y)
-    head:SetText("SHELF")
-    shelf.line = Style.Text(ui.parts, 12, "secondary")
-    shelf.line:SetPoint("TOPLEFT", 50, -(S.y - 1))
-    shelf.line:SetWidth(PEN_W - 50)
-    shelf.line:SetWordWrap(false)
-    for i, part in ipairs({ { 0.42, 0.29, 0.17, 4 }, { 0.23, 0.16, 0.09, 2 } }) do
-        local plank = ui.parts:CreateTexture(nil, "ARTWORK")
-        plank:SetColorTexture(part[1], part[2], part[3])
-        plank:SetPoint("TOPLEFT", 0, -(S.y + 18 + S.side + (i - 1) * 4))
-        plank:SetSize(PEN_W, part[4])
-    end
-    local here = Rules.SHELF.here
-    for i = 1, S.slots do
-        local slot = CreateFrame("Button", nil, ui.parts)
-        slot:SetSize(S.side, S.side)
-        slot:SetPoint("TOPLEFT", (i - 1) * (S.side + 1) + (i > here and 10 or 0), -(S.y + 18))
-        slot.picture = slot:CreateTexture(nil, "ARTWORK")
-        slot.picture:SetAllPoints()
-        slot.picture:SetTexture(Art("trinkets"), "CLAMP", "CLAMP", "NEAREST")
-        Compat.Crisp(slot.picture)
-        slot:SetScript("OnEnter", Guard(function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:SetText(self.name or "")
-            GameTooltip:AddLine(self.where or "", 1, 1, 1, true)
-            GameTooltip:Show()
-        end))
-        slot:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
-        slot:Hide()
-        shelf.slots[i] = slot
-    end
-    local gap = ui.parts:CreateTexture(nil, "ARTWORK")
-    gap:SetColorTexture(Style.Color("line"))
-    gap:SetPoint("TOPLEFT", here * (S.side + 1) + 4, -(S.y + 20))
-    gap:SetSize(1, S.side - 4)
-end
-
--- One place on the shelf: the thing, or its shadow if it isn't found yet.
-function Pet.DressSlot(slot, key, where)
-    local name, cell = Rules.Trinket(key)
-    slot.picture:SetTexCoord(cell * 16 / 256, (cell + 1) * 16 / 256, 0, 1)
-    if where then
-        slot.picture:SetVertexColor(1, 1, 1)
-        slot.name, slot.where = name:gsub("^%l", string.upper), "Found in " .. where
-    else
-        slot.picture:SetVertexColor(0.12, 0.12, 0.14)
-        slot.name, slot.where = "Something to find here", "It turns things up as you hand in quests with it along."
-    end
-    slot:Show()
-end
-
-function Pet.PaintShelf()
-    local shelf = ui.shelf
-    if not shelf then return end
-    local kept = Rules.Shelf(ns.db.petShelf)
-    ns.db.petShelf = kept
-    local zone = Pet.where
-    local all = Rules.ShelfCount(kept)
-    local slots, here = shelf.slots, Rules.SHELF.here
-    local got = {}
-    for _, key in ipairs(zone and kept.found[zone] or {}) do got[key] = true end
-    local found = 0
-    for i = 1, here do
-        local key = zone and Rules.ZoneTrinkets(zone)[i]
-        if key then
-            Pet.DressSlot(slots[i], key, got[key] and zone or nil)
-            if got[key] then found = found + 1 end
-        else
-            slots[i]:Hide()
-        end
-    end
-    -- Then what it found elsewhere, by zone.
-    local others = {}
-    for where, keys in pairs(kept.found) do
-        if where ~= zone then
-            for _, key in ipairs(keys) do others[#others + 1] = { where, key } end
-        end
-    end
-    table.sort(others, function(a, b) return a[1] < b[1] or (a[1] == b[1] and a[2] < b[2]) end)
-    for i = here + 1, #slots do
-        local other = others[i - here]
-        if other then Pet.DressSlot(slots[i], other[2], other[1]) else slots[i]:Hide() end
-    end
-    shelf.line:SetText(zone and ("%s  ·  %d of %d found here  ·  %d in all"):format(zone, found, here, all)
-        or ("%d found in all"):format(all))
 end
 
 -- Everything of play that's drawn on its page: the hiding place (in its
--- pen only), the headline while it hides, and the shelf.
+-- pen only), and the headline while it hides.
 function Pet.PaintPlay(s)
     local spot = ui.hideSpot
     if spot then
@@ -508,5 +390,4 @@ function Pet.PaintPlay(s)
         ui.headline:SetText(("Where's %s?"):format(s.name))
         ui.sub:SetText("Hiding somewhere in the pen. Click where it is.")
     end
-    Pet.PaintShelf()
 end

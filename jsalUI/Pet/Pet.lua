@@ -69,7 +69,7 @@ local BOOK_PAGE = 4
 local SIZES = { 64, 96, 128 }
 -- How far down the pen the grass starts: its feet stay below this.
 local GRASS = 110
-local WIN_W, WIN_H = PEN_W + PAD * 2, 666
+local WIN_W, WIN_H = PEN_W + PAD * 2, 606
 local HEAP_W = 32       -- a dropping, and the bowl, treat and ball: 32-pixel pictures
 local SPEED = 40          -- pixels a second
 local STEP_TIME = 0.28    -- seconds each walking frame shows
@@ -199,11 +199,10 @@ function Pet.Tossed(t)
 end
 -- What can be on its mind, as a small bubble over its head: the cell of
 -- bubble.png (tools/make_pet_bubble.py) for each, eight to a row. And what
--- it's telling you about (Pet.Flash): someone whispered you, mail has come,
--- and from `gift` on, each thing it can find (Rules.TRINKETS, in order). A bubble comes up for
+-- it's telling you about (Pet.Flash): someone whispered you, or mail has come. A bubble comes up for
 -- BUBBLE_FOR seconds in every BUBBLE_EVERY; a wish, which is there all day
 -- until it's granted, only one time in three, so it doesn't nag.
-local BUBBLES = { hungry = 0, scoop = 1, dirty = 2, bored = 3, poorly = 4, wish = 5, bags = 6, whisper = 7, letter = 8, gift = 9 }
+local BUBBLES = { hungry = 0, scoop = 1, dirty = 2, bored = 3, poorly = 4, wish = 5, bags = 6, whisper = 7, letter = 8 }
 Pet.BUBBLES = BUBBLES
 local BUBBLE_EVERY, BUBBLE_FOR, BAGS_FULL = 24, 6, 4
 -- Its pen is in the kind of country you're in: a scene for each kind (each

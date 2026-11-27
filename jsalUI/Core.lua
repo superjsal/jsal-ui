@@ -498,6 +498,9 @@ events:SetScript("OnEvent", function(self, event, arg1)
             end
             ns.db.renumbered = true
         end
+        -- Saved data of parts that are gone, let go: nothing reads it, so it would only sit in
+        -- the saved file. Clearing what's already clear changes nothing, so this runs every load.
+        for _, key in ipairs({ "petShelf" }) do ns.db[key] = nil end
         if mem then mem.files = collectgarbage("count") end
         RunAll(onLoad)
         ns.timings.setup = debugprofilestop() - started
