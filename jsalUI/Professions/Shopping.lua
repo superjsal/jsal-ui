@@ -101,6 +101,11 @@ function Shopping.Track(button, steps)
     button:SetListed(Shopping.Listed(steps))
 end
 
+-- How many of an item the list holds as an item of its own (not as a craft's material).
+function Shopping.ItemListed(item)
+    return List().items[item] or 0
+end
+
 function Shopping.AddItem(item, count)
     count = math.max(1, math.floor(tonumber(count) or 1))
     local items = List().items

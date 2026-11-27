@@ -25,7 +25,7 @@ local PAD, GAP = 16, 14
 -- Down the top: the skill's bar under the name, the professions' buttons, and where the two cards start.
 local BAR_Y, TABS_Y, TAB_H = 34, 48, 32
 local BODY_Y = TABS_Y + TAB_H + GAP
--- The two cards: the left one's share of the width (the designer's 1.15 to 1), and the room between them.
+-- The two cards: the left one's share of the width (1.15 to 1), and the room between them.
 local NOW_SHARE, CARDS_GAP = 0.535, 16
 -- Fishing's cards keep their own width.
 local FISH_CARD_W = 496
@@ -168,11 +168,6 @@ local function Link(parent, size, words)
     b:SetScript("OnClick", Guard(function(self) if self.go then self.go() end end))
     b:Say(words or "")
     return b
-end
-
--- Money in a line: the "~" muted, then the sum in `tone`.
-local function Sum(c, tone)
-    return ("|cff%s%s|r"):format(Style.hex.muted, "~") .. ("|cff%s%s|r"):format(Style.hex[tone or "text"] or Style.hex.text, Road.About(c):sub(2))
 end
 
 -- The number sold at auction, typed: "Sell [10] of each at auction, the rest to a vendor". It becomes the number if
@@ -771,8 +766,24 @@ local function PaintMat(card, i, reagent, crafts, line, shopOn, y)
     local addW = 0
     m.add:SetShown(short > 0 and shopOn)
     if short > 0 and shopOn then
-        m.add:Say(("%d short, add to list"):format(short))
-        m.add.go = function() ns.Shopping.AddItem(reagent.item, short) end
+        -- What the list already holds of it: as an item, or as this step's crafts.
+        local listed = ns.Shopping.ItemListed and ns.Shopping.ItemListed(reagent.item) or 0
+        local onList = listed >= short or (ns.Shopping.Listed and card.step and ns.Shopping.Listed({ card.step }))
+        local function Listed()
+            m.add:Say("on your list")
+            m.add.text:SetTextColor(Style.Color("muted"))
+            m.add.go = nil
+        end
+        if onList then
+            Listed()
+        else
+            m.add:Say(("%d short, add to list"):format(short))
+            m.add.text:SetTextColor(Style.Color("gold"))
+            m.add.go = function()
+                ns.Shopping.AddItem(reagent.item, short - listed)
+                Listed()
+            end
+        end
         addW = m.add.wide + 10
         m.add:ClearAllPoints()
         m.add:SetPoint("TOPRIGHT", 0, -3)
@@ -825,7 +836,7 @@ local function PaintNow(card, o)
         local words = Road.NowWords(first, o.skill, o.trainer)
         card.pin, card.hint, card.facts = words.pin, words.hint, words.facts
         card.item, card.spell = recipe.item, recipe.spell
-        card.needs, card.crafts = not recipe.vein and recipe.reagents or nil, first.crafts
+        card.needs, card.crafts, card.step = not recipe.vein and recipe.reagents or nil, first.crafts, first
         card.count:SetText(("×%d"):format(first.crafts))
         card.count:ClearAllPoints()
         card.count:SetPoint("TOPRIGHT", -PAD, -y)
@@ -944,8 +955,14 @@ end
 -- saying why), whether anything sells at auction and could, what's held in words, the small line. Its height.
 local function PaintMoney(card, m)
     local inner = card.width - PAD * 2
-    -- How far its sums run: to the cap, or to the fork the road waits at.
-    card.head:SetText(m.fork and ("YOUR LEVELING PATH TO THE FORK AT %d"):format(m.fork) or ("YOUR LEVELING PATH TO %d"):format(m.cap))
+    -- How far its sums run: to the cap, or to the fork the road waits at; shorter words where the whole would come
+    -- within SPARE of the switch.
+    local tries = m.fork and { ("YOUR PATH TO THE FORK AT %d"):format(m.fork), ("TO THE FORK AT %d"):format(m.fork) }
+        or { ("YOUR LEVELING PATH TO %d"):format(m.cap), ("YOUR PATH TO %d"):format(m.cap) }
+    local headRoom = inner - (m.way and (card.switch:GetWidth() + SPARE) or 0)
+    for _, words in ipairs(tries) do
+        if Measure(card.head, words) <= headRoom then break end
+    end
     card.switch:SetShown(m.way ~= nil)
     if m.way then card.switch:Pick(m.way) end
     local y = PAD + HEAD_LINE + 12
@@ -966,12 +983,13 @@ local function PaintMoney(card, m)
     end
     local net = bill.back - bill.spent
     local tone = net > 0 and "green" or (net < 0 and "red" or "text")
-    card.cost:SetText(Sum(bill.spent))
-    card.back:SetText(Sum(bill.back))
+    card.cost:SetText(Road.About(bill.spent))
+    card.back:SetText(Road.About(bill.back))
     card.backLabel:SetText(m.auction and "Return" or "Return from a vendor")
     card.netLabel:SetText(net < 0 and "Loss" or "Profit")
     card.netLabel:SetTextColor(Style.Color(tone))
-    card.net:SetText(Sum(net, tone))
+    card.net:SetText(Road.About(net))
+    card.net:SetTextColor(Style.Color(tone))
     y = y + 16 + 28
     if m.heldWords then
         local h = Wrap(card.held, m.heldWords, inner, LINE12 + 1)
@@ -1576,9 +1594,24 @@ end
 -- have / need, and a thin bar of the share you have. A source with more than its column holds takes a free column
 -- beside it; past that, how many more, all in the breakdown.
 ---------------------------------------------------------------------------
-local MINING, SKINNING = 186, 393
--- The ores a vein gives, by item: what Mining gets.
+local MINING, SKINNING, HERBALISM = 186, 393, 182
+-- The ores a vein gives, by item: what Mining gets where the game hasn't said what an item is.
 local ORES = { [2770] = true, [2771] = true, [2772] = true, [3858] = true, [10620] = true }
+-- Which gathering skill gets a Trade Goods item (class 7), by its subclass: herbs, metal and stone, leather and hides.
+local SUB = Enum and Enum.ItemTradeGoodsSubclass
+local GATHERS = { [(SUB and SUB.Herb) or 9] = HERBALISM, [(SUB and SUB.MetalAndStone) or 7] = MINING, [(SUB and SUB.Leather) or 6] = SKINNING }
+local TRADE_GOODS = (Enum and Enum.ItemClass and Enum.ItemClass.Tradegoods) or 7
+-- The gathering skill that gets an item, by what the game says it is; else by the shipped data.
+local function GatheredBy(item, gathered)
+    local info = C_Item and C_Item.GetItemInfoInstant
+    if info then
+        local classID, subID = select(6, info(item))
+        if classID == TRADE_GOODS and GATHERS[subID] then return GATHERS[subID] end
+        if classID then return nil end
+    end
+    if ORES[item] then return MINING end
+    if gathered[item] then return SKINNING end
+end
 
 local function BuildSources(page, width)
     local v = {}
@@ -1660,18 +1693,19 @@ local function BuildSources(page, width)
         local MadeBy = Professions.MadeBy
         local gathered = ns.ProfessionData and ns.ProfessionData.gathered or {}
         for _, e in ipairs(o.all) do
-            local mine = lines[MINING] and (ORES[e.item] or (MadeBy and MadeBy(MINING, e.item) ~= nil))
-            local skin = lines[SKINNING] and gathered[e.item]
+            -- A bar Mining smelts is Mining's as its ore is; a cured hide or a bolt is made, not gathered.
             local vendor = Professions.IsVendor and Professions.IsVendor(e.item)
             local maker
-            if not (mine or skin or vendor) and MadeBy then
+            if not vendor and MadeBy then
                 for line in pairs(lines) do
                     local recipe = line ~= MINING and MadeBy(line, e.item)
-                    if recipe and (not Professions.HasTools or Professions.HasTools(recipe)) then maker = recipe break end
+                    if recipe and (not Professions.HasTools or Professions.HasTools(recipe)) and not gathered[e.item] then maker = recipe break end
                 end
             end
-            if mine or skin then
-                local p = lines[mine and MINING or SKINNING]
+            local by = not vendor and not maker and (GatheredBy(e.item, gathered) or (MadeBy and MadeBy(MINING, e.item) and MINING))
+            local gatherer = by and lines[by]
+            if gatherer then
+                local p = gatherer
                 skills[p.line] = ("%s %d"):format(p.name, p.skill)
                 groups.gather[#groups.gather + 1] = e
             elseif maker then
