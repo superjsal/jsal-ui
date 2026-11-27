@@ -270,6 +270,22 @@ HOLIDAY_QUESTS = {
     8727: 327,  # Farwhisper the Elder, Stratholme
 }
 
+# Forever's own copies of a quest Wowhead lists with its original, the original on both sides and the copy on one,
+# so the one-of-each-name-per-side rule below keeps both. The copy has no start of its own (its book is the
+# original's), so it would sit apart under the same name. Not a rule on side alone: The Platinum Discs and The Last
+# Element are side-1 and side-3 quests of one name that are each real.
+FOREVER_COPIES = {
+    84555,  # Nostro's Compendium, Dire Maul (7507 is the one that starts from Zevrim Thornhoof's book)
+}
+
+# The side of a quest Wowhead's zone list marks for both (side 3) that only one side can take, by quest ID: 1 for
+# the Alliance, 2 for the Horde, from the races the quest allows (EG Link's race mask, or pfQuest's where EG Link
+# lacks the quest). Left at 3, the other side is shown a quest it can't take.
+QUEST_SIDES = {
+    8953: 1,  # Anthion's Parting Words, the mage's (pfQuest: Alliance races only)
+    9019: 2,  # Anthion's Parting Words, the priest's (EG Link: Horde races only)
+}
+
 
 def build_starts(renamed=None):
     """Where each dungeon quest starts, and the quest before it in its chain, from
@@ -440,13 +456,13 @@ def build_loot(rows):
         # that only share its category (the Darkmoon Faire's level 60 fortune card).
         seen, qs = set(), []
         for q in sorted(z["quests"], key=lambda q: (q[2], q[1], q[0])):
-            side = q[4] or 3
+            side = QUEST_SIDES.get(q[0], q[4] or 3)
             # The classes it's for (Wowhead's reqclass: a bit for each of the
             # game's class numbers), 0 for a quest anyone can take.
             # A zone read with tools/wowhead/dungeons.js since 14 Nov 2026
             # carries reqclass as a sixth value of its own.
             classes = QUEST_CLASSES.get(str(q[0]), 0) or (q[5] if len(q) > 5 and q[5] else 0)
-            if q[1].startswith("<") or (q[1], side, classes) in seen or q[2] > level + 20:
+            if q[1].startswith("<") or (q[1], side, classes) in seen or q[2] > level + 20 or q[0] in FOREVER_COPIES:
                 continue
             seen.add((q[1], side, classes))
             qs.append([q[0], q[1], q[2], q[3], side, classes])

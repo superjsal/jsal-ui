@@ -621,9 +621,8 @@ function ns.DungeonGuide.Quests(guide, Kit)
             end
             by = by + tall + 8
         end
-        -- A quest alone, on a line. Who gives it is said on the first of a
-        -- run of lines that share them.
-        local lineWho
+        -- A quest alone, on a line, with who gives it and where on every
+        -- line, so no row reads blank under one that shares its giver.
         local function PaintLine(e)
             lines = lines + 1
             local row = Q.Line(lines)
@@ -633,12 +632,7 @@ function ns.DungeonGuide.Quests(guide, Kit)
             QuestMark(row.mark, e.q[1], e.q[4] or e.q[3], mine)
             local who, short = Q.Giver(e.s, false)
             row.level:SetText(Q.Level(e.q, mine))
-            if who == lineWho then
-                row.who:SetText("")
-            else
-                Q.Fit(row.who, who, short, rightW - 10 - Q.Wide(row.level, 60) - 12 - WHO_X)
-            end
-            lineWho = who
+            Q.Fit(row.who, who, short, rightW - 10 - Q.Wide(row.level, 60) - 12 - WHO_X)
             row:ClearAllPoints()
             row:SetPoint("TOPLEFT", 0, -by)
             row:Show()
@@ -742,11 +736,9 @@ function ns.DungeonGuide.Quests(guide, Kit)
             h:SetPoint("TOPLEFT", 0, -by)
             h:Show()
             by = by + 36
-            lineWho = nil
             for _, block in ipairs(place.blocks) do
                 if block.chain then
                     PaintCard(block, place.name)
-                    lineWho = nil
                 else
                     PaintLine(block.list[1])
                 end
