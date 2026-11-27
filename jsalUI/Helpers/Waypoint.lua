@@ -200,7 +200,14 @@ local function Paint()
         end
     else
         arrivedAt = nil
-        distance:SetText(yards and ("%d yd"):format(math.floor(yards)) or "")
+        -- A spot the game can't measure (another continent says 0 yards) names its zone instead.
+        local info = not (yards and yards > 0) and here ~= ours.map and C_Map and C_Map.GetMapInfo
+            and C_Map.GetMapInfo(ours.map)
+        if yards and yards > 0 then
+            distance:SetText(("%d yd"):format(math.floor(yards)))
+        else
+            distance:SetText(info and info.name and ("in " .. info.name) or "")
+        end
     end
     box:SetWidth(math.max(110, title:GetStringWidth() + 24))
     pointer:ClearAllPoints()
