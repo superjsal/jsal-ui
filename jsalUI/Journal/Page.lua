@@ -3087,6 +3087,10 @@ Window.Page("journal", function(page)
         local more = L.offset > 0 or L.offset + used < #items
         totalRow:ClearAllPoints()
         totalRow:SetPoint("TOPLEFT", 0, -(L.TOP + y + 10))
+        -- The Total's kills are the Summary's number: the game's own count of every kill, which
+        -- includes any before the Journal began or in the last second before a log out, that no
+        -- level's row has.
+        total.foes = J.Total("foes") or total.foes or 0
         L.Fill(L.total, "Total", total, "text")
         local notes = {}
         if all[now] then notes[#notes + 1] = "The level you're on is still in progress." end
