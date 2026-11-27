@@ -650,6 +650,7 @@ function Journal:OnEnable()
     -- A one-off reading of the Statistics window, no longer needed.
     ns.db.statsRead = nil
     Journal.Convert(Book())
+    Journal.Nights.PlaceOld(Book())
     -- A "Joined" noted in the first minutes of a journal came from the
     -- guild's name loading late, not from joining: it's taken out once.
     local j = Book()

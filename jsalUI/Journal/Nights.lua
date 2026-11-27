@@ -75,6 +75,103 @@ function Nights.Place(map, name)
 end
 
 ---------------------------------------------------------------------------
+-- A first kill noted before kills kept their encounter ID ("Defeated X in Y" and nothing more) is given
+-- it, once, at login, so the Summary's road can show the boss's face. Its dungeon is found by ID: the
+-- instance the Journal kept for the place's name, else the dungeon whose map the game names so (in the
+-- player's language), else the dungeon data's English name. Its boss is one of that dungeon's whose first
+-- kill the Journal marked ("boss:<id>") and no other note holds: the one whose English name the note
+-- has, else the only one left. A note that can't be placed is marked, so it isn't tried at every login;
+-- one with an ID, or marked, is passed over, so running this again changes nothing. Returns how many
+-- notes were given an ID and how many were marked.
+---------------------------------------------------------------------------
+local function Places(j)
+    local named = {}
+    local function Name(name, d)
+        if type(name) ~= "string" or name == "" then return end
+        named[name] = named[name] or {}
+        for _, have in ipairs(named[name]) do if have == d then return end end
+        table.insert(named[name], d)
+    end
+    for _, d in ipairs(ns.DungeonData or {}) do
+        if d.map and GetRealZoneText then
+            local ok, n = pcall(GetRealZoneText, d.map)
+            if ok then Name(Compat.Plain(n), d) end
+        end
+        Name(d.name, d)
+    end
+    for name, map in pairs(type(j.instances) == "table" and j.instances or {}) do
+        for _, d in ipairs(byMap[map] or {}) do Name(name, d) end
+    end
+    return named
+end
+
+-- The dungeons a note's words name and the boss's name in them: "Defeated X in Y", Y the longest name known.
+local function Read(e, named)
+    local s = tostring(e.s or "")
+    local lead = "Defeated "
+    if s:sub(1, #lead) ~= lead then return nil end
+    local best
+    for name in pairs(named) do
+        local tail = " in " .. name
+        if #s > #lead + #tail and s:sub(-#tail) == tail and (not best or #name > #best) then best = name end
+    end
+    if not best then return nil end
+    return named[best], s:sub(#lead + 1, #s - #best - 4)
+end
+
+function Nights.PlaceOld(j)
+    if type(j) ~= "table" or type(j.events) ~= "table" then return 0, 0 end
+    local old, held = {}, {}
+    for _, e in ipairs(j.events) do
+        if type(e) == "table" and e.k == "boss" then
+            if tonumber(e.id) then held[tonumber(e.id)] = true elseif not e.unplaced then old[#old + 1] = e end
+        end
+    end
+    if #old == 0 then return 0, 0 end
+    Index()
+    local named, seen = Places(j), type(j.seen) == "table" and j.seen or {}
+    local todo = {}
+    for _, e in ipairs(old) do
+        local places, boss = Read(e, named)
+        if places then todo[#todo + 1] = { e = e, places = places, boss = boss:lower() } end
+    end
+    -- The bosses a note could be: its dungeon's, first killed, not held by another note.
+    local function Left(t)
+        local out = {}
+        for _, d in ipairs(t.places) do
+            for _, b in ipairs(d.bosses or {}) do
+                if seen["boss:" .. tostring(b[1])] and not held[b[1]] then out[#out + 1] = b end
+            end
+        end
+        return out
+    end
+    local placed = 0
+    local function Give(t, b)
+        t.e.id, t.done = b[1], true
+        held[b[1]] = true
+        placed = placed + 1
+    end
+    for _, t in ipairs(todo) do
+        for _, b in ipairs(Left(t)) do
+            if not t.done and (b[2]:lower() == t.boss or (b[3] and b[3]:lower() == t.boss)) then Give(t, b) end
+        end
+    end
+    local more = true
+    while more do
+        more = false
+        for _, t in ipairs(todo) do
+            local left = not t.done and Left(t)
+            if left and #left == 1 then
+                Give(t, left[1])
+                more = true
+            end
+        end
+    end
+    for _, e in ipairs(old) do if not e.id then e.unplaced = true end end
+    return placed, #old - placed
+end
+
+---------------------------------------------------------------------------
 -- Who you're with: up to four names in a dungeon, two counts in a raid. A name the game keeps back
 -- is left out and counted.
 ---------------------------------------------------------------------------
