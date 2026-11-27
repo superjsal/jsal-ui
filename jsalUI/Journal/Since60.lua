@@ -1,4 +1,4 @@
--- The Journal's Summary at level 60: its road goes on past 60 as one more stretch, SINCE 60, a dot a
+-- The Journal's Summary at level 60: its road goes on past 60, a stretch for each place's nights, a dot a
 -- night (a day with time in a dungeon or raid) as big as that time, the night with the most bosses green,
 -- a red mark for each death; pointing at one says where, the bosses, the time and the wipes. Its time is
 -- the time in dungeons each night, over the days kept. The nights come from Journal\Nights.lua (or,
@@ -87,7 +87,7 @@ function S60.FirstKills(data)
     return n
 end
 
--- The road's SINCE 60 stretch: the nights (each a day of the chart that had one, oldest first, with its
+-- The road past 60: the nights (each a day of the chart that had one, oldest first, with its
 -- time, bosses, wipes, deaths and places, the one with the most bosses marked `best`), and over all of
 -- them the time, bosses and deaths, the place with the most time ("mostly"), and the bosses first killed
 -- at 60 (their names from the dungeon data, a raid's marked).
