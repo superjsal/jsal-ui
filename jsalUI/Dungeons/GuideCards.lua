@@ -22,6 +22,15 @@ local TAGS = {
     prof = { "your profession" },
 }
 
+-- The slot words jsal.ui says itself, in sentence case like the Gear plan's; any slot not here says the game's word.
+local SLOT_WORDS = {
+    INVTYPE_WEAPON = "One-hand",
+    INVTYPE_2HWEAPON = "Two-hand",
+    INVTYPE_WEAPONMAINHAND = "Main hand",
+    INVTYPE_WEAPONOFFHAND = "Off hand",
+    INVTYPE_HOLDABLE = "Held in off hand",
+}
+
 ns.DungeonGuide = ns.DungeonGuide or {}
 
 -- Made once, as the guide is built: puts the cards' own parts on `guide.B` (B.Row, B.TrashHead, B.Model,
@@ -574,7 +583,7 @@ function ns.DungeonGuide.Cards(guide, Kit)
             local slot = equipLoc and equipLoc ~= "" and _G[equipLoc] or nil
             local parts = {}
             -- Recipes and other things you don't wear have a blank slot name.
-            if slot and slot ~= "" then parts[#parts + 1] = slot end
+            if slot and slot ~= "" then parts[#parts + 1] = SLOT_WORDS[equipLoc] or slot end
             -- Armour's Miscellaneous (a ring, a neck, a trinket) says nothing the slot doesn't: by its IDs, which every
             -- client language shares, and by the English word.
             local misc = (classID == 4 and subclassID == 0) or subclass == "Miscellaneous"
