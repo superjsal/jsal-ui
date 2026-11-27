@@ -118,6 +118,7 @@ end
 -- after the auction house closes. Not at the auction house, where they aren't kept, and not in a
 -- fight. A newer wait replaces an older one. Not after Changed: that comes with every skill
 -- point while you craft, and working them out there was a 32 ms stutter a few seconds after each.
+-- The page starts them here and goes on with them a few milliseconds a frame (ProfitPage's Warm).
 local warmRun = 0
 function CraftProfit.WarmSoon(after)
     warmRun = warmRun + 1
@@ -413,38 +414,114 @@ function CraftProfit.KnownBy(spell)
     return who
 end
 
--- Every recipe your characters know, one row each.
-function CraftProfit.ProfitRows()
+-- The page's rows as a piece of work that can stop and go on: costing every recipe in one go was
+-- the longest frame the page had. What's to cost is listed here, in the order the rows come out
+-- in, and nothing is costed yet: `lines` are the professions whose recipes are still to be made
+-- into tables, `spells` the known recipes (Recipes you know), and `rows` fills as
+-- CraftProfit.Work goes.
+local function Job(all)
     local known, names = CraftProfit.Known()
-    local makers = Makers(known)
-    local rows = {}
-    for spell, k in pairs(known) do
-        local recipe = RecipeBySpell(spell, k.line)
-        if recipe then rows[#rows + 1] = Row(spell, recipe, makers) end
+    local job = { all = all, known = known, names = names, rows = {}, lines = {}, stage = 1, at = 0 }
+    if all then
+        local has = {}
+        for _, k in pairs(known) do has[k.line] = true end
+        for line, source in pairs(Data) do
+            if has[line] and type(source) == "table" and type(source.recipes) == "table" then
+                job.lines[#job.lines + 1] = line
+            end
+        end
+    else
+        local spells, seen = {}, {}
+        for spell, k in pairs(known) do
+            spells[#spells + 1] = spell
+            local line = k.line
+            if not seen[line] then
+                seen[line] = true
+                if type(Data[line]) == "table" and type(Data[line].recipes) == "table" then
+                    job.lines[#job.lines + 1] = line
+                end
+            end
+        end
+        job.spells = spells
     end
-    return rows, names
+    return job
+end
+
+-- Goes on with a job for `ms` milliseconds at most (to its end with none), and says whether it's
+-- done. It can stop after any one profession made into tables and after any one row, so a call
+-- runs over by one of those at most. The rows are the same however the work is cut: each is
+-- costed from the same recipes and prices, in the same order.
+function CraftProfit.Work(job, ms)
+    if job.stage == 4 then return true end
+    local clock = debugprofilestop
+    local started = ms and clock()
+    -- Each profession's recipes made into tables, one profession a step.
+    while job.stage == 1 do
+        job.at = job.at + 1
+        local line = job.lines[job.at]
+        if not line then
+            job.stage, job.at = 2, 0
+        elseif not indexed[line] then
+            Index(line)
+            if ms and clock() - started >= ms then return false end
+        end
+    end
+    -- Who makes what: one pass over what's known, with every recipe already a table.
+    if job.stage == 2 then
+        job.makers = Makers(job.known)
+        job.stage, job.at, job.within = 3, 1, 1
+        if ms and clock() - started >= ms then return false end
+    end
+    local rows, known, makers = job.rows, job.known, job.makers
+    if job.all then
+        -- Every recipe of each profession, a row each.
+        while job.lines[job.at] do
+            local line = job.lines[job.at]
+            local recipe = (Professions.Recipes(line) or {})[job.within]
+            if recipe then
+                job.within = job.within + 1
+                local spell = recipe.spell
+                local row = Row(spell, RecipeBySpell(spell, line) or recipe, makers)
+                if not known[spell] then row.known = false end
+                rows[#rows + 1] = row
+                if ms and clock() - started >= ms then return false end
+            else
+                job.at, job.within = job.at + 1, 1
+            end
+        end
+    else
+        local spells = job.spells
+        while spells[job.at] do
+            local spell = spells[job.at]
+            job.at = job.at + 1
+            local recipe = RecipeBySpell(spell, known[spell].line)
+            if recipe then
+                rows[#rows + 1] = Row(spell, recipe, makers)
+                if ms and clock() - started >= ms then return false end
+            end
+        end
+    end
+    -- Done: only the rows and the names are kept.
+    job.stage, job.known, job.makers, job.spells, job.lines = 4, nil, nil, nil, nil
+    return true
+end
+
+-- Every recipe your characters know, one row each. With `spread`, nothing is costed yet: the rows
+-- given are empty and fill as the job, the third value, is handed to CraftProfit.Work.
+function CraftProfit.ProfitRows(spread)
+    local job = Job(false)
+    if not spread then CraftProfit.Work(job) end
+    return job.rows, job.names, job
 end
 
 -- Every recipe of the professions your characters have, known or not, so the
 -- most profitable one to learn can be found. Each player sees their own
 -- professions'. A row's `known` is false for one none of your characters has.
-function CraftProfit.AllRows()
-    local known, names = CraftProfit.Known()
-    local makers = Makers(known)
-    local lines = {}
-    for _, k in pairs(known) do lines[k.line] = true end
-    local rows = {}
-    for line, source in pairs(Data) do
-        if lines[line] and type(source) == "table" and type(source.recipes) == "table" then
-            for _, recipe in ipairs(Professions.Recipes(line) or {}) do
-                local spell = recipe.spell
-                local row = Row(spell, RecipeBySpell(spell, line) or recipe, makers)
-                if not known[spell] then row.known = false end
-                rows[#rows + 1] = row
-            end
-        end
-    end
-    return rows, names
+-- `spread` as for ProfitRows.
+function CraftProfit.AllRows(spread)
+    local job = Job(true)
+    if not spread then CraftProfit.Work(job) end
+    return job.rows, job.names, job
 end
 
 ---------------------------------------------------------------------------

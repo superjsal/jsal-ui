@@ -287,6 +287,23 @@ end
 -- you're at the auction house (ns.CraftProfit.Holds), or an hour has gone by,
 -- as the SEEN column counts in days. Sorting and the list keep each paint.
 local KEEP_FOR = 3600
+-- Working them out is spread over frames, this many milliseconds of each at most (the Gear plan's
+-- own measure): every recipe costed in the one call was the page's longest frame by far. The
+-- first stretch is done in the asking, so a short list is in at once; the rest goes on a frame
+-- later (Step). Until they're all in, the list kept before is given as it stands, or, with none
+-- kept for this tab, no rows at all (the page then says it's working the prices out): rows are
+-- never shown half costed or unsorted, so nothing moves under whoever is reading.
+local WORK_MS = 6
+
+-- A job's rows, all in: they're the kept ones from here on.
+local function Finish(w)
+    P.cache = { key = w.key, rows = w.job.rows, names = w.names, count = w.count, stamp = w.stamp, at = w.at }
+    P.work = nil
+    return P.cache
+end
+
+-- The rows, the names of the characters that know any and where the prices come from. No rows
+-- (nil) while they're being worked out with none kept.
 local function Rows(v, keep)
     local key = v.all and "all" or "known"
     local c = P.cache
@@ -295,16 +312,59 @@ local function Rows(v, keep)
         return c.rows, c.names, c.count
     end
     local stamp = CP.Stamp()
-    local count = ns.ItemPrices.Counting()
-    local rows, names
-    if v.all then rows, names = CP.AllRows() else rows, names = CP.ProfitRows() end
-    P.cache = { key = key, rows = rows, names = names, count = count, stamp = stamp, at = now }
-    return rows, names, count
+    local w = P.work
+    -- One being worked out for this tab and these prices goes on; anything else starts again. At the
+    -- auction house the prices can change at any moment, so one asked for there starts again too
+    -- (not for `keep`, which takes the rows as they are).
+    if not (w and w.key == key and w.stamp == stamp and (keep or not CP.atAuction)) then
+        local count = ns.ItemPrices.Counting()
+        local _, names, job
+        if v.all then _, names, job = CP.AllRows(true) else _, names, job = CP.ProfitRows(true) end
+        w = { key = key, job = job, names = names, count = count, stamp = stamp, at = now }
+        P.work = w
+        if CP.Work(job, WORK_MS) then
+            c = Finish(w)
+            return c.rows, c.names, c.count
+        end
+    end
+    if c and c.key == key then return c.rows, c.names, c.count end
+    return nil, w.names, w.count
 end
 
--- The rows for the profession chosen and the search.
+-- The work left goes on a frame later, and a frame after that, until the rows are all in; then
+-- the page, if it's open, is drawn once with them, the list where it was. With the window shut
+-- (worked out ahead, or shut meanwhile) it waits out a fight, and stops at the auction house or
+-- with the part switched off, as working them out ahead does. One timer at a time, whichever
+-- list is being worked out.
+local Step
+local function Later(after)
+    if not P.work or P.stepping then return end
+    P.stepping = true
+    Compat.After(after or 0, Step)
+end
+Step = Guard(function()
+    P.stepping = false
+    local w = P.work
+    if not w then return end
+    local CP = ns.CraftProfit
+    local open = Window.IsOpen and Window.IsOpen("craftprofit") or false
+    if not open then
+        if not CP.running or CP.atAuction then P.work = nil return end
+        if Compat.InCombat() then return Later(2) end
+    end
+    local started = debugprofilestop()
+    local done = CP.Work(w.job, WORK_MS)
+    if ns.Timed then ns.Timed(open and "Crafting profit, working out prices" or "Crafting profit, worked out ahead", started) end
+    if not done then return Later() end
+    Finish(w)
+    if open then P.Paint(true, true) end
+end)
+
+-- The rows for the profession chosen and the search. The last value is true while there are no
+-- rows to show because they're still being worked out.
 local function Pick(v, keep)
     local all, names, count = Rows(v, keep)
+    if not all then return {}, {}, names or {}, {}, 0, count, true end
     local counts = {}
     for _, row in ipairs(all) do counts[row.line] = (counts[row.line] or 0) + 1 end
     if v.line and not counts[v.line] then v.line = nil end
@@ -420,7 +480,8 @@ end
 
 -- `counts`: each profession's rows on the list tab shown, and `total` all of them.
 -- As many lines as they need: what's under them moves down to make room.
-local function PaintChips(v, counts, total)
+-- `working`: the rows aren't in yet, so each button reads its profession alone, switched on.
+local function PaintChips(v, counts, total, working)
     local lines, mine = ChipLines()
     local most = 0
     for _, line in ipairs(lines) do most = most + #ns.ProfessionData[line].recipes end
@@ -436,7 +497,9 @@ local function PaintChips(v, counts, total)
             local name = line and (ns.Professions.Name(line) or "?") or "All"
             local p = line and mine[line]
             local n, why
-            if line and not counts[line] then
+            if working then
+                why = nil
+            elseif line and not counts[line] then
                 why = WHY_UNOPENED:format(name)
             else
                 n = line and counts[line] or total
@@ -505,7 +568,8 @@ local function PricesFrom(count)
     return "Prices from your own auction house searches. With Auctionator installed, its prices are used."
 end
 
-local function PaintFoot(v, all, names, losing, count)
+-- `working`: the rows aren't in yet, so the heading says what the page is, with no counts.
+local function PaintFoot(v, all, names, losing, count, working)
     local nameList = #names > 0 and (#names == 1 and names[1] or (table.concat(names, ", ", 1, #names - 1) .. " and " .. names[#names])) or nil
     local who = nameList and ("Known by " .. nameList .. ". Each character's recipes count once it logs in with this on.")
         or "Open each of your professions once and its recipes show here."
@@ -514,34 +578,42 @@ local function PaintFoot(v, all, names, losing, count)
     local cut = math.floor(ns.ItemPrices.CUT * 100 + 0.5)
     local making = 0
     for _, row in ipairs(all) do if row.profit and row.profit > 0 then making = making + 1 end end
-    P.title:SetText(making == 1 and "1 recipe makes a profit" or (making .. " recipes make a profit"))
-    P.sub:SetText((v.all and "Of the %d recipes in your professions, known or not, after the auction house takes %d%%."
-        or "Of the %d your characters know, after the auction house takes %d%%."):format(#all, cut))
+    if working then
+        P.title:SetText("Crafting profit")
+        P.sub:SetText((v.all and "Of the recipes in your professions, known or not, after the auction house takes %d%%."
+            or "Of the recipes your characters know, after the auction house takes %d%%."):format(cut))
+    else
+        P.title:SetText(making == 1 and "1 recipe makes a profit" or (making .. " recipes make a profit"))
+        P.sub:SetText((v.all and "Of the %d recipes in your professions, known or not, after the auction house takes %d%%."
+            or "Of the %d your characters know, after the auction house takes %d%%."):format(#all, cut))
+    end
     P.tabs:Pick(v.all and "all" or "known")
-    P.hide.label:SetText(("Hide what loses money (%d)"):format(losing))
+    P.hide.label:SetText(working and "Hide what loses money" or ("Hide what loses money (%d)"):format(losing))
     P.hide.switch:SetOn(v.hide and true or false)
 end
 
 -- Works the rows out ahead, for the list the page will open on, so that open only draws
 -- them. Nothing is drawn, and nothing is worked out while the kept rows still hold. With the
 -- window shut, the list it last drew is let go, or it would hold a second set of rows beside the
--- new ones until the next open.
+-- new ones until the next open. The first stretch of the work is done here and the rest a few
+-- milliseconds a frame after it.
 function P.Warm()
     local v = View()
     if not (ns.Window.IsOpen and ns.Window.IsOpen("craftprofit")) then P.entries = nil end
     Rows(v, false)
+    Later()
 end
 
 -- `stay`: the list keeps its place, for a repaint nobody asked for (a recipe learned, a bag
 -- changed). It went back to the top each time, under whoever was reading it.
 function P.Paint(keep, stay)
     local v = View()
-    local shown, all, names, counts, losing, count = Pick(v, keep)
+    local shown, all, names, counts, losing, count, working = Pick(v, keep)
     local s = Sort(v)
     SortRows(shown, s)
-    PaintChips(v, counts, #all)
+    PaintChips(v, counts, #all, working)
     PaintHeads(v)
-    PaintFoot(v, all, names, losing, count)
+    PaintFoot(v, all, names, losing, count, working)
     -- With the list sorted by its main number, what has no price waits
     -- under a heading of its own.
     local split = s.key == "profit"
@@ -558,8 +630,11 @@ function P.Paint(keep, stay)
     P.PaintList()
     P.empty:SetShown(#shown == 0)
     if #shown == 0 then
-        P.empty:SetText(#all == 0 and "Open each of your professions once and its recipes show here." or "Nothing matches.")
+        P.empty:SetText(working and "Working out prices."
+            or (#all == 0 and "Open each of your professions once and its recipes show here." or "Nothing matches."))
     end
+    -- Last, as the rows coming in draw the page again.
+    Later()
 end
 
 -- The rows on screen: only as many as fit are drawn, filled from where the
