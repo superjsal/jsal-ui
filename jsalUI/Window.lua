@@ -829,6 +829,22 @@ local function Snapshot(label)
     for k, v in pairs(ns.timings or {}) do
         if type(v) == "number" then snap.timings[k] = Tenth(v) end
     end
+    -- What /jsal perf says, rounded like the rest (an addon's average to a thousandth: it is under 1 ms).
+    -- A failure reading it leaves the rest of the snapshot.
+    local function Round(v, key)
+        if type(v) == "number" then
+            if key == "average" and v < 1 then return math.floor(v * 1000 + 0.5) / 1000 end
+            return Tenth(v)
+        end
+        if type(v) ~= "table" then return v end
+        local out = {}
+        for k, x in pairs(v) do out[k] = Round(x, k) end
+        return out
+    end
+    if ns.PerfReadings then
+        local ok, perf = pcall(ns.PerfReadings)
+        if ok and type(perf) == "table" then snap.perf = Round(perf) end
+    end
     return snap
 end
 
