@@ -12,6 +12,7 @@ local STATE, View, OrdersOn, CraftersOn, CurrentTab = P.STATE, P.View, P.OrdersO
 local Roster, Who, Whisper, ItemTint, Icon, TextWidth = P.Roster, P.Who, P.Whisper, P.ItemTint, P.Icon, P.TextWidth
 local Mark, Quiet, List, Reset, Take, Close, MakeHead = P.Mark, P.Quiet, P.List, P.Reset, P.Take, P.Close, P.MakeHead
 local HeadState, OrderHot, HotTo, Do, Finish, SentWhen = P.HeadState, P.OrderHot, P.HotTo, P.Do, P.Finish, P.SentWhen
+local Ago = P.Ago
 local TABS, PaintBar, ModeSwitch = P.TABS, P.PaintBar, P.ModeSwitch
 
 ---------------------------------------------------------------------------
@@ -144,6 +145,14 @@ local function OverAWeek(who)
              who .. SMALL_DOT .. "over a week" }
 end
 
+-- The line for an order on its way: who it went to or came from, then how and when it was sent,
+-- shorter as the room asks: "handed over in a trade 8 days ago", "traded 8 days ago", "8 days ago".
+local function SentLine(who, order)
+    local when = Ago(order.e)
+    return { who .. SMALL_DOT .. SentWhen(order), who .. SMALL_DOT .. (order.s == "m" and "mailed " or "traded ") .. when,
+             who .. SMALL_DOT .. when }
+end
+
 local function SmallForYou(list)
     local O = ns.Orders
     local me, roster = O.ForMe(), Roster()
@@ -177,7 +186,7 @@ local function SmallForYou(list)
     -- One sent over a week ago and never marked received is under SENT too, saying so.
     if #me.sent + #me.unconfirmed > 0 then
         SmallHead(list, "sent", "SENT", #me.sent + #me.unconfirmed)
-        for _, o in ipairs(me.sent) do Line(list, o, "sent", "to " .. Who(o.by, roster) .. SMALL_DOT .. SentWhen(o)) end
+        for _, o in ipairs(me.sent) do Line(list, o, "sent", SentLine("to " .. Who(o.by, roster), o)) end
         for _, o in ipairs(me.unconfirmed) do Line(list, o, "unconfirmed", OverAWeek("to " .. Who(o.by, roster))) end
     end
     if #me.todo + #me.waiting + #me.sent + #me.unconfirmed == 0 then
@@ -211,7 +220,7 @@ local function SmallYours(list)
         SmallHead(list, "got", "SENT", #mine.sent + #mine.unconfirmed)
         for _, o in ipairs(mine.sent) do
             local id = o.id
-            Line(list, o, "got", "from " .. Who(o.c, roster) .. SMALL_DOT .. SentWhen(o), { "Mark received", function() Do(O.GotIt, id) end, true })
+            Line(list, o, "got", SentLine("from " .. Who(o.c, roster), o), { "Mark received", function() Do(O.GotIt, id) end, true })
         end
         for _, o in ipairs(mine.unconfirmed) do
             local id = o.id
