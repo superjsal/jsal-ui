@@ -2510,6 +2510,24 @@ function Gear.Refill()
     return true
 end
 
+-- For a page that asks about many pieces at once (the dungeon guide's cards, through Gear.Better):
+-- makes the slots' plans that aren't kept, `ms` milliseconds at most now, and says whether every
+-- slot's is made. A plan needing longer is put down part made, and the next call goes on with
+-- it. With 0 it makes nothing and only says. One kept but waiting on items counts as made: it's
+-- made again behind (Gear.Refill).
+function Gear.FillSlots(ms)
+    local started = debugprofilestop()
+    for _, slot in ipairs(Gear.SLOTS) do
+        if not Gear.KeptPlan(slot) then
+            local left = ms - (debugprofilestop() - started)
+            if left <= 0 then return false end
+            local _, more = Gear.SlotPlan(slot, false, nil, left)
+            if more then return false end
+        end
+    end
+    return true
+end
+
 local levels
 function Gear:OnEnable()
     local b = Button()

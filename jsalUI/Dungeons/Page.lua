@@ -594,6 +594,8 @@ Window.Page("dungeons", function(page)
     page:HookScript("OnHide", Guard(function()
         page:UnregisterEvent("QUEST_LOG_UPDATE")
         List.held = nil
+        -- The next paint is an open's (see guide.Fill).
+        guide.opening = true
     end))
 
     -----------------------------------------------------------------
@@ -861,12 +863,132 @@ Window.Page("dungeons", function(page)
     -- The quests' count is read again once the guide has been closed.
     page:HookScript("OnHide", Guard(function() Q.Forget() end))
 
+    -- The guide's open is drawn in steps, so no one frame does it all. The first paint after it's
+    -- shown draws the chosen dungeon with what's kept (`guide.opening`); the game's count of boss
+    -- kills is read the frame after and put on what's drawn (guide.Fill), and the list's marks
+    -- the frame after that (List.Marks). Where there are no timers, all of it is in the paint.
+    guide.opening = true
+    -- The game's Boss Kills statistics are a read of every one of them, so a read is kept for the
+    -- paints that come close together (a click, a tab, a dungeon's items arriving): KILLS_KEEP
+    -- seconds, and until the page is told something changed (page.Refresh). `kept`: as it's kept,
+    -- however old, nil where never read, for an open's first paint.
+    local KILLS_KEEP = 10
+    function guide.Kills(kept)
+        local now = GetTime and GetTime()
+        local fresh = guide.game and now and guide.gameAt and now - guide.gameAt < KILLS_KEEP
+        if kept or fresh then return guide.game end
+        guide.game, guide.gameAt = D.GameKills(), now
+        return guide.game
+    end
+    -- The line under the dungeon's name: where it is, its side, and how many of its bosses you've killed.
+    function guide.Meta(d, game)
+        local killed = 0
+        for _, b in ipairs(d.bosses) do
+            if D.KillCount(b[2], game, b[3]) > 0 then killed = killed + 1 end
+        end
+        local bits = Facts(d, true)
+        bits[#bits + 1] = ("You've killed %d of %d bosses"):format(killed, #d.bosses)
+        meta:SetText(table.concat(bits, " · "))
+        guide.metaFor = d
+    end
+    -- A boss card's kills, yours and the guild's: said on its heading once, where it was on
+    -- every item ("dropped 1× in 1 guild kill").
+    function guide.KillWords(m, game)
+        local b = m.b
+        m.n = D.KillCount(b[2], game, b[3])
+        local words = {}
+        if m.n > 0 then words[#words + 1] = ("killed %d×"):format(m.n) end
+        if m.guildKills > 0 then words[#words + 1] = ("%d guild kill%s"):format(m.guildKills, m.guildKills == 1 and "" or "s") end
+        m.kills = table.concat(words, "  ·  ")
+    end
+    -- The frame after an open's first paint: the game's kills read, and put on what that paint
+    -- drew (the line under the name, each card's heading; the map's marks by drawing it again).
+    -- Nothing else is worked out again. A dungeon still waited for has drawn nothing: its own
+    -- paint finds the kills kept. Where a timer runs at once, inside the paint that set it
+    -- (`guide.early`), the kills are read here and that paint draws with them, marks and all.
+    guide.Fill = Guard(function()
+        local now = GetTime and GetTime()
+        if guide.early then
+            guide.game, guide.gameAt, List.later = D.GameKills(), now, nil
+            return
+        end
+        if not page:IsVisible() then
+            List.later = nil
+            return
+        end
+        local started = debugprofilestop()
+        guide.game, guide.gameAt = D.GameKills(), now
+        local d, game = guide.metaFor, guide.game
+        if d and d == guide.chosen and not wait.holding then
+            if tab == "map" then
+                Paint()
+            else
+                guide.Meta(d, game)
+                for _, m in ipairs(B.models or {}) do
+                    if m.b then guide.KillWords(m, game) end
+                end
+                for _, card in ipairs(bossRows) do
+                    if card.drawn and card.drawn.b and card:IsShown() then B.Head(card, card.drawn) end
+                end
+            end
+        end
+        if ns.Timed then ns.Timed("Dungeons, boss kills read after opening", started) end
+        if List.later then Compat.After(0, guide.Marks) end
+    end)
+    guide.Marks = Guard(function()
+        local started = debugprofilestop()
+        if page:IsVisible() then List.Marks() else List.later = nil end
+        if ns.Timed then ns.Timed("Dungeons, the list's marks read after opening", started) end
+    end)
+
+    -- The cards ask the gear plan about every drop (Gear.Better), and a slot's plan not kept was
+    -- made in that asking: a dozen milliseconds a slot, all in the one paint after logging in, a
+    -- level or a change of gear. They're made ahead of the cards instead, a few milliseconds a
+    -- frame (Gear.FillSlots), and the page keeps what it last drew until they're in, as it does
+    -- for a dungeon's items. True while that's going on. Given up after PLAN_FRAMES frames or an
+    -- error: the cards are then drawn with the plans made in the asking.
+    local PLAN_FRAMES = 240
+    function guide.Planning()
+        local G = ns.Gear
+        if not (G and G.FillSlots and Compat.After) or wait.unplanned then return false end
+        if wait.planning then return true end
+        if G.FillSlots(0) then return false end
+        wait.planning = 0
+        Compat.After(0, guide.PlanStep)
+        -- (Not where the timer ran at once and ended it: the paint then goes on as it would have.)
+        return wait.planning ~= nil
+    end
+    guide.PlanStep = Guard(function()
+        local G = ns.Gear
+        if not page:IsVisible() then
+            wait.planning = nil
+            return
+        end
+        local started = debugprofilestop()
+        local ok, done = pcall(G.FillSlots, G.PLAN_MS or 6)
+        if not ok and ns.Report then ns.Report(done) end
+        if ns.Timed then ns.Timed("Dungeons, gear plans made ahead of the cards", started) end
+        wait.planning = wait.planning + 1
+        if ok and not done and wait.planning < PLAN_FRAMES then return Compat.After(0, guide.PlanStep) end
+        wait.planning = nil
+        wait.unplanned = not (ok and done) or nil
+        Paint()
+        wait.unplanned = nil
+    end)
+
     Paint = function()
         local started = debugprofilestop()
         spent = {}
         local level = UnitLevel("player") or 1
         local faction = Compat.Faction()
-        local game = D.GameKills()
+        local opening = guide.opening and Compat.After ~= nil
+        guide.opening = nil
+        if opening then
+            List.later, guide.early = true, true
+            Compat.After(0, guide.Fill)
+            guide.early = nil
+        end
+        local game = guide.Kills(opening)
         local t = Spent("boss kills from the game", started)
         -- A dungeon asked for from elsewhere (the Gear plan's "Open guide", a piece on Endgame's goal card) is
         -- the one shown, on the tab asked for and with the boss asked for brought to the top, as from the map.
@@ -895,6 +1017,9 @@ Window.Page("dungeons", function(page)
         local d = guide.chosen
         if not d then return end
         if not wait.drawn then List.Title(d, level) end
+        -- The gear plans the cards and the map's marks ask for, worked out ahead while any wait for
+        -- the dungeon's items goes on.
+        local planning = tab ~= "quests" and guide.Planning()
         local fresh = tab == "bosses" and d ~= wait.drawn and not wait.late[d]
         if (fresh or not wait.asked[d]) and wait.Count(d) > 0 and fresh and Compat.After then
             if wait.holding ~= d then
@@ -908,14 +1033,9 @@ Window.Page("dungeons", function(page)
             return
         end
         wait.holding = nil
+        if planning then return end
         List.Title(d, level)
-        local killed = 0
-        for _, b in ipairs(d.bosses) do
-            if D.KillCount(b[2], game, b[3]) > 0 then killed = killed + 1 end
-        end
-        local bits = Facts(d, true)
-        bits[#bits + 1] = ("You've killed %d of %d bosses"):format(killed, #d.bosses)
-        meta:SetText(table.concat(bits, " · "))
+        guide.Meta(d, game)
 
         for _, pool in ipairs({ Q.lines, Q.heads, Q.priors, Q.cards, Q.steps }) do
             for _, region in ipairs(pool) do region:Hide() end
@@ -1011,15 +1131,7 @@ Window.Page("dungeons", function(page)
             local m = b and B.Model(b[2], b[1], keep) or B.Model(nil, nil, keep, B.trash)
             Spent("bosses: loot, all of it", t)
             m.k, m.b = k, b
-            if b then
-                m.n = D.KillCount(b[2], game, b[3])
-                -- Your kills, and the guild's: said here once, where it was on
-                -- every item ("dropped 1× in 1 guild kill").
-                local words = {}
-                if m.n > 0 then words[#words + 1] = ("killed %d×"):format(m.n) end
-                if m.guildKills > 0 then words[#words + 1] = ("%d guild kill%s"):format(m.guildKills, m.guildKills == 1 and "" or "s") end
-                m.kills = table.concat(words, "  ·  ")
-            end
+            if b then guide.KillWords(m, game) end
             models[k] = m
         end
         -- Why no boss was brought to the top, when that's so: a line above the cards.
@@ -1064,6 +1176,8 @@ Window.Page("dungeons", function(page)
     page.Refresh = function()
         List.dirty = true
         Q.Forget()
+        -- Whatever changed may be a boss killed: the game's count is read again.
+        guide.gameAt = nil
         Paint()
     end
     -- Item names and icons the game hadn't loaded yet arrive a moment later.
