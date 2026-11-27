@@ -1191,12 +1191,18 @@ function Gear.GoalView(page, width, height)
     end
     -- An item for the chosen slot. Into a set (WoWSims' or yours) it's a change that waits to be
     -- saved over your set, saved as a new one, or undone; with no set, a new set of yours.
-    -- A ring or trinket worn only once can't be in both places of the pair: what Use says instead.
+    -- A ring or trinket worn only once can't be in both places of the pair, nor two that can't be
+    -- worn together (Gear.Clash): what Use says instead.
     local PAIR = { [11] = 12, [12] = 11, [13] = 14, [14] = 13 }
     local function Refused(id)
         local other = PAIR[chosen]
-        if other and Gear.Unique and Gear.Unique(id) and Current()[other] == id then
-            return ("That can be worn only once, and it's in your set's other %s slot already."):format(chosen <= 12 and "ring" or "trinket")
+        local there = other and Current()[other]
+        local kind = chosen and (chosen <= 12 and "ring" or "trinket")
+        if there and there == id and Gear.Unique and Gear.Unique(id) then
+            return ("That can be worn only once, and it's in your set's other %s slot already."):format(kind)
+        end
+        if there and there ~= id and Gear.Clash and Gear.Clash(id, there) then
+            return ("Only one of those can be worn, and your set's other %s slot has one already."):format(kind)
         end
     end
     -- Puts a piece in the chosen place; returns why not, where it can't go.
