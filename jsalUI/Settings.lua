@@ -89,7 +89,7 @@ local SHORT = {
     foodtile = "A reminder when you aren't Well Fed",
     petfeed = "Hunters: feed your pet in one click",
     rangecheck = "Hunters: melee, dead zone or shooting",
-    sharedFonts = "jsal.ui's font in other addons' lists",
+    sharedFonts = "For addons that let you pick a font",
 }
 
 -- A picture for each part's row: one of the menu bar's (Media\\Icons\\Menu)
