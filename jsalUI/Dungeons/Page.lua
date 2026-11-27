@@ -97,7 +97,8 @@ end
 -- Blackfathom Deeps", "from Head of Balnazzar, dropped by Balnazzar in
 -- Stratholme"; nil when nothing is known. `named`: said beside the quest's
 -- own name, so an item that bears that name isn't named again ("Dropped by
--- Zevrim Thornhoof in Dire Maul", for most of Dire Maul's books). `short`:
+-- Zevrim Thornhoof in Dire Maul", for most of Dire Maul's books; a capital
+-- letter more or less is the same name). `short`:
 -- an item that drops from someone named leaves out where they are, for a
 -- line with no room for it.
 function Starts.Where(s, named, short)
@@ -111,7 +112,7 @@ function Starts.Where(s, named, short)
         elseif s[9] then how = ("%s %s"):format(by, s[9])
         elseif zone then how = ("%s %s"):format(s[10] and "found in" or "dropped in", zone)
         else how = "a dropped item" end
-        if named and s[1] == s[2] then return how:sub(1, 1):upper() .. how:sub(2) end
+        if named and s[1] and s[1]:lower() == s[2]:lower() then return how:sub(1, 1):upper() .. how:sub(2) end
         return ("from %s, %s"):format(who, how)
     end
     if not zone then return who end
