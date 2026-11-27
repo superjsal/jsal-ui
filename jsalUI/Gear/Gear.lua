@@ -297,8 +297,13 @@ local BUSY_MOST = 20
 Gear.arrived = 0
 local cameAt = {}
 -- Whether an item's last ask was counted as a try (see Mark), and the items the game has said it
--- has none such of (until one comes after all).
+-- has none such of (until one comes after all): { n = how many times, at = when last }.
 local counted, refused = {}, {}
+-- Whether the game has the item now, where it can say (C_Item.IsItemDataCachedByID).
+local function GameHas(id)
+    local has = C_Item and C_Item.IsItemDataCachedByID
+    return (has and id and has(id)) and true or false
+end
 -- How many times each item's coming has moved the count of arrivals. The game answers an ask for an
 -- item it has too: one that came and still gives no stats (Stats), asked for again, comes again with
 -- nothing new. Past TRIES such comings it moves the count no more, and its tries stand, so it's given
@@ -308,11 +313,15 @@ local cameTimes = {}
 -- isn't an arrival: it's a try, counted whatever else came since the ask, so an item the game
 -- refuses is given up on after five asks, as one it never answers is. Taken as come, such an item
 -- was asked for again for good, and At 60 said "Checking 30 pieces the game hasn't sent yet..."
--- for as long as it was open.
+-- for as long as it was open. A "no" for an item the game has after all is taken as its coming.
 function Gear.Arrived(id, ok)
     if not id then return end
-    if ok == false then
-        refused[id] = true
+    if ok == false and not GameHas(id) then
+        -- Both events say it at once: counted once a moment.
+        local now = GetTime and GetTime() or 0
+        local r = refused[id] or { n = 0 }
+        if r.at ~= now then r.n, r.at = r.n + 1, now end
+        refused[id] = r
         if tries[id] and not counted[id] then tries[id], counted[id] = tries[id] + 1, true end
         return
     end
@@ -332,9 +341,18 @@ function Gear.Arrived(id, ok)
     end
     loading[id], tries[id], askedAt[id], counted[id], firstAsked[id] = nil, nil, nil, nil, nil
 end
--- Whether the game has said it has no such item: a slot's list leaves it out.
+-- Whether the game has said it has no such item, every time it was asked (TRIES times at least),
+-- and doesn't have it now: a slot's list leaves it out. One "no" alone isn't that: the game says it
+-- while busy too, and a piece it said it once of was left out of its slot's list for good, with
+-- not even "..." to show it was there (Gyth's Skull under Head, at /jsal pretend 60).
 function Gear.Refused(id)
-    return refused[id] == true
+    local r = refused[id]
+    if not (r and r.n >= TRIES) then return false end
+    if GameHas(id) then
+        refused[id] = nil
+        return false
+    end
+    return true
 end
 -- Whether an item asked for here came after the count of arrivals stood at `mark`.
 function Gear.CameAfter(id, mark)
@@ -363,7 +381,8 @@ function Gear.ReaskGivenUp(plans)
                 later = true
                 if now - r.at >= REASK_EVERY and sent < REASK_MOST then
                     r.n, r.at, sent = r.n + 1, now, sent + 1
-                    ask(id)
+                    -- One the game has by now (it may say nothing more of an item it has) has come.
+                    if GameHas(id) then Gear.Arrived(id, true) else ask(id) end
                 end
             end
         end
@@ -442,7 +461,9 @@ Gear.Block = Block
 -- `quiet`: never ask the game to load the item (for a tooltip, which shows
 -- only what's loaded).
 local function Stats(item, quiet)
-    if type(item) == "number" and (statsOf[item] or Waiting(item) or Gear.GivenUp(item)) then return statsOf[item] end
+    -- One given up on is read again once the game has it, and not asked for.
+    local gaveUp = type(item) == "number" and Gear.GivenUp(item)
+    if type(item) == "number" and (statsOf[item] or Waiting(item) or (gaveUp and not GameHas(item))) then return statsOf[item] end
     local get = (C_Item and C_Item.GetItemStats) or GetItemStats
     if not get then return nil end
     local link = type(item) == "string" and item or ("item:" .. item)
@@ -454,9 +475,8 @@ local function Stats(item, quiet)
     -- with a percent is taken as in.
     local id = type(item) == "number" and item or tonumber(link:match("item:(%d+)"))
     local extra = Pct(id)
-    local has = C_Item and C_Item.IsItemDataCachedByID
     local loaded
-    if has then loaded = id ~= nil and has(id) else loaded = extra ~= nil end
+    if C_Item and C_Item.IsItemDataCachedByID then loaded = GameHas(id) else loaded = extra ~= nil end
     if ok and stats and (next(stats) or loaded) then
         local out = {}
         for key, value in pairs(stats) do
@@ -468,7 +488,7 @@ local function Stats(item, quiet)
         if type(item) == "number" then statsOf[item] = out end
         return out
     end
-    if not quiet and type(item) == "number" and C_Item and C_Item.RequestLoadItemDataByID then
+    if not quiet and not gaveUp and type(item) == "number" and C_Item and C_Item.RequestLoadItemDataByID then
         Mark(item)
         C_Item.RequestLoadItemDataByID(item)
     end
