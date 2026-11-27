@@ -152,15 +152,16 @@ function ns.DungeonGuide.List(guide, Kit)
             GameTooltip:AddLine(QUEST_SIGN .. " " .. (quests == 1 and "A quest in your log is for here"
                 or ("%d quests in your log are for here"):format(quests)), 0.89, 0.69, 0.29)
         end
-        -- What a row's marks would mean, for the ones this row hasn't (those it has are said above): one muted line.
-        -- ("In the list, STAR means a piece you starred drops there, QUEST a quest in your log is for there")
+        -- What a row's marks would mean, for the ones this row hasn't (those it has are said above): muted, a
+        -- heading "In the list:", then a line a mark, the mark first ("STAR  a piece you starred drops there").
         local star = ns.Gear and ns.Gear.STAR
         local legend = {}
-        if stars == 0 and star then legend[#legend + 1] = star .. " means a piece you starred drops there" end
-        if quests == 0 then legend[#legend + 1] = QUEST_SIGN .. (#legend > 0 and "" or " means") .. " a quest in your log is for there" end
+        if stars == 0 and star then legend[#legend + 1] = star .. "  a piece you starred drops there" end
+        if quests == 0 then legend[#legend + 1] = QUEST_SIGN .. "  a quest in your log is for there" end
         if #legend > 0 then
             GameTooltip:AddLine(" ")
-            GameTooltip:AddLine("In the list, " .. table.concat(legend, ", "), 0.6, 0.59, 0.53)
+            GameTooltip:AddLine("In the list:", 0.6, 0.59, 0.53)
+            for _, line in ipairs(legend) do GameTooltip:AddLine(line, 0.6, 0.59, 0.53) end
         end
         GameTooltip:Show()
         List.Place(self)
