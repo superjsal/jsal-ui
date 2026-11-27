@@ -17,7 +17,7 @@ end
 -- Where a piece goes on a click, worked out only then: a dungeon's piece to the Dungeon guide at its boss; a
 -- crafted one to Guild crafts, as the Gear plan's "Order from your guild", but not one that binds when made
 -- (Goal.From's `bound`): only you can make yours, and Guild crafts won't take an order for it; a quest's to the
--- guide's Quests tab when the quest's place is a dungeon with quests in the guide; else the Gear plan's At 60
+-- guide's quests, in their side sheet, when the quest's place is a dungeon with quests in the guide; else the Gear plan's At 60
 -- on its slot (a vendor's too: where a vendor of gear stands isn't in jsal.ui's data; and that bound craft,
 -- whose source there says whose it is). Returns the kind, then the dungeon, the
 -- boss's name and its encounter (known when the drop is in the guide's own loot lists).
