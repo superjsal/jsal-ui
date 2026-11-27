@@ -849,6 +849,23 @@ Window.Page("professions", function(page)
             or (from.auctionator and "Auctionator") or "your auction searches"
         return ("Prices from %s, %s"):format(who, Compat.DaysAgo(math.floor(oldest / 86400)))
     end
+    -- The road the switch isn't on, worked out a piece a frame while the page is up on the same profession
+    -- (Professions.Prepare: about half a solve each), so flipping to it costs no solve. A later paint starts again.
+    local warming
+    local function Warm(line, skill, cap, known, rankAt, profit)
+        if not Professions.Prepare then return end
+        local job = {}
+        warming = job
+        local function Step()
+            if warming ~= job or not page:IsVisible() or selected ~= line then return end
+            if Professions.Prepare(line, skill, cap, known, rankAt, { profit = profit, copies = Professions.Copies() }) then
+                warming = nil
+                return
+            end
+            Compat.After(0, Step)
+        end
+        Compat.After(0, Step)
+    end
     local function TimedPaint()
         local started = debugprofilestop and debugprofilestop()
         sellLaid = false
@@ -993,6 +1010,7 @@ Window.Page("professions", function(page)
             kept = { key = key, one = road, auction = auction, sells = sells, prices = PricesLine(road.steps), rows = rows }
             plans[line] = kept
         end
+        if way then Warm(line, skill, cap, known, rankAt, way ~= "profit") end
         local one = kept.one
         -- The one road: the cheapest way up to a fork, then the way you picked there; until you pick one, it
         -- stops at the fork, and its crafts and what it needs run to there.
