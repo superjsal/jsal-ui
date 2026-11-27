@@ -114,6 +114,13 @@ Engineering tier, 2941) is written as its profession's own line (202), its paren
 (data/spells/SkillLine.csv), which is the line the game's list of your professions gives. `skillnames` has each
 line's name, the table's own. The plan offers such a piece only to a character with that profession.
 
+What a piece does past its stats, for a piece the game lists no stats for (a trinket whose only line is "Use:"),
+from the game's own tables (data/professions: ItemXItemEffect, ItemEffect's TriggerType, SpellEffect's aura): in
+`onuse`, a piece whose every effect is a "Use:" one; in `proc`, one whose every effect is a "Chance on hit:" one or
+an "Equip:" one that procs (its spell's aura triggers a spell or damage on a hit, auras 42 and 43). A piece with
+both, with an "Equip:" effect that doesn't proc, or with no row in the tables, is in neither: what it does isn't
+pinned down, and the plan says nothing of it.
+
 Run: python -I tools/build_gear.py [--places <file>] [--out <file>]
 """
 
@@ -432,6 +439,50 @@ def sparse():
                                              int(r["RequiredPVPRank"]), int(r["MinFactionID"]), int(r["Flags_0"]),
                                              int(r["ItemLevel"]))
     return _sparse
+
+
+# ItemEffect's TriggerType: 0 "Use:", 5 "Use:" with no delay, 1 "Equip:", 2 "Chance on hit:". SpellEffect's auras
+# for a proc: 42 a spell triggered on a hit, 43 damage dealt on one.
+USE_TRIGGERS, EQUIP_TRIGGER, HIT_TRIGGER = {0, 5}, 1, 2
+PROC_AURAS = {42, 43}
+
+
+def effect_kinds():
+    """By item ID, "use" for a piece whose every effect is a "Use:" one, "proc" for one whose every effect is a
+    "Chance on hit:" one or an "Equip:" one that procs; pieces with any other effect, or none in the tables, are
+    left out. From the game's ItemXItemEffect, ItemEffect and SpellEffect in data/professions."""
+    prof = ROOT / "data" / "professions"
+    paths = [prof / "ItemEffect.csv", prof / "ItemXItemEffect.csv", prof / "SpellEffect.csv"]
+    if not all(p.exists() for p in paths):
+        return {}
+    effects = {}
+    with open(paths[0], newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            effects[int(r["ID"])] = (int(r["TriggerType"]), int(r["SpellID"]))
+    auras = {}
+    with open(paths[2], newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            auras.setdefault(int(r["SpellID"]), set()).add(int(r["EffectAura"]))
+    by_item = {}
+    with open(paths[1], newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            effect = effects.get(int(r["ItemEffectID"]))
+            by_item.setdefault(int(r["ItemID"]), []).append(effect)
+    kinds = {}
+    for item, its in by_item.items():
+        seen = set()
+        for effect in its:
+            if effect is None:
+                seen.add("other")
+            elif effect[0] in USE_TRIGGERS:
+                seen.add("use")
+            elif effect[0] == HIT_TRIGGER or (effect[0] == EQUIP_TRIGGER and auras.get(effect[1], set()) & PROC_AURAS):
+                seen.add("proc")
+            else:
+                seen.add("other")
+        if len(seen) == 1 and seen != {"other"}:
+            kinds[item] = seen.pop()
+    return kinds
 
 
 SKILL_LINES = ROOT / "data" / "spells" / "SkillLine.csv"
@@ -1437,6 +1488,7 @@ def main():
     nolevel, filled, by_name, sold_here = [], 0, 0, {}
     skills, skill_names = required_skills()
     skilled = {}
+    kinds_of = effect_kinds()
     for item in sorted(data["items"], key=lambda i: i[0]):
         item_id, _name, quality, req, ilvl, slot, cls, sub, side, reqclass = item[:10]
         gone = item_id in seasonal
@@ -1579,6 +1631,11 @@ def main():
         "    -- Each shield's own block (\"3 Block\" on its tooltip), which the game's item stats leave out,",
         "    -- \"item ID:block\" separated by \";\": every shield the game has, white ones too, from Wowhead.",
         "    block = " + lua_string(";".join(f"{i}:{v}" for i, v in sorted(block.items()))) + ",",
+        "    -- What a piece does past its stats, from the game's own tables (ItemEffect's trigger, its spell's aura),",
+        "    -- by item ID separated by \";\": onuse, every effect a \"Use:\" one; proc, every effect a \"Chance on",
+        "    -- hit:\" one or an \"Equip:\" one that procs. A piece in neither does something else, or both, or isn't known.",
+        "    onuse = " + lua_string(";".join(str(i) for i in sorted(kinds_of) if i in kept and kinds_of[i] == "use")) + ",",
+        "    proc = " + lua_string(";".join(str(i) for i in sorted(kinds_of) if i in kept and kinds_of[i] == "proc")) + ",",
         "    -- What a bought piece asks, from its tooltip on Wowhead. A standing with a faction: \"item ID:",
         "    -- faction ID:standing\" separated by \";\", the standing as the game numbers it (3 Neutral, 4 Friendly,",
         "    -- 5 Honored, 6 Revered, 7 Exalted). A PvP rank (1 to 14): \"item ID:rank\". An epic piece of the honor",
@@ -1613,6 +1670,8 @@ def main():
           + "; ".join(f"{name} {len(v)} ({', '.join(f'{n} {k}' for k, n in sorted(Counter(k for _, k in v).items()))})"
                       for name, v in sorted(moved.items())))
     print(f"{len(class_of)} set pieces locked to their set's classes")
+    print(f"{len([i for i in kinds_of if i in kept and kinds_of[i] == 'use'])} pieces only \"Use:\", "
+          f"{len([i for i in kinds_of if i in kept and kinds_of[i] == 'proc'])} only procs (onuse, proc)")
     print(f"{len(skilled)} pieces need a profession to be worn: "
           + "; ".join(f"{by_id[i][1]} ({skill_names.get(line, line)} {rank})"
                       for i, (line, rank) in sorted(skilled.items(), key=lambda kv: by_id[kv[0]][1])[:20])

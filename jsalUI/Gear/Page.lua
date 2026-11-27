@@ -895,10 +895,14 @@ Window.Page("gear", function(page)
         r.hot.item, r.hot.equip = o.id, nil
         Reach(r.hot, r.hotFrom, r.name)
         if o.unloaded then
-            -- Not in from the game yet, or in with no stats the game lists: nothing to weigh it by. One
-            -- given up on (the game never sent it) says so, rather than "checking..." for good.
-            local why = o.noStats and "stats unknown" or o.gaveUp and "not sent by the game" or "checking..."
-            r:Adds(nil, MUTED .. why .. "|r")
+            -- Not in from the game yet, or in with no stats the game lists: nothing to weigh it by. What
+            -- it does is said where the game's tables pin it down ("on-use", "proc"); else one with no
+            -- stats says nothing, and one given up on (the game never sent it, kept for its star) says
+            -- so, rather than "checking..." for good.
+            local kind = G.EffectKind and G.EffectKind(o.id)
+            local why = (kind == "use" and "on-use") or (kind == "proc" and "proc")
+                or (o.noStats and "") or (o.gaveUp and "not sent by the game") or "checking..."
+            r:Adds(nil, why ~= "" and (MUTED .. why .. "|r") or "")
         elseif o.better == false or o.outgrown then
             -- Not better (one you added or carry), or a star you've outgrown: said, with what you'd gain and lose.
             local changes = {}

@@ -520,10 +520,25 @@ local function Stats(item, quiet)
 end
 Gear.Stats = Stats
 -- Whether the game has answered for an item that it lists no stats for (none by its own link): its
--- slot's list shows it, "stats unknown", rather than weighing it as nothing.
+-- slot's list shows it, saying what it does where that's known (Gear.EffectKind), rather than
+-- weighing it as nothing.
 function Gear.NoStats(id)
     local stats = id and statsOf[id]
     return stats ~= nil and next(stats) == nil
+end
+
+-- What a piece does past its stats, from the game's own tables (GearData's `onuse` and `proc`, read
+-- once): "use" where its every effect is a "Use:" one, "proc" where every one is a "Chance on hit:"
+-- or an "Equip:" one that procs; nil where it does something else, both, or isn't known.
+local effectOf
+function Gear.EffectKind(id)
+    if not effectOf then
+        effectOf = {}
+        local data = ns.GearData or {}
+        for n in (data.onuse or ""):gmatch("%d+") do effectOf[tonumber(n)] = "use" end
+        for n in (data.proc or ""):gmatch("%d+") do effectOf[tonumber(n)] = "proc" end
+    end
+    return id and effectOf[id] or nil
 end
 
 -- What one of a stat is worth to a spec: its weight; weapon damage per second for where it goes;
