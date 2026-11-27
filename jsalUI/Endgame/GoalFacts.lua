@@ -220,6 +220,10 @@ function Facts.Where(p)
     elseif from.kind == "pvp" then
         return from.text or "PvP"
     end
+    -- What none of those words (a world drop, a drop with no place) is read as the Gear plan reads it, through
+    -- its one door for an item's source: the card never says "isn't known" for a piece the plan has a source for.
+    local plain = ns.Gear and ns.Gear.PlainSource and p.e and ns.Gear.PlainSource(p.e) or ""
+    if plain ~= "" then return plain end
     return "Where it comes from isn't known"
 end
 
