@@ -12,7 +12,8 @@ side's vendor may ask what the other side's doesn't.
 
 A vendor's price is the game's own, ItemSparse's BuyPrice (the full price, before any standing's
 discount): Wowhead's seen price runs 5% over or under it, and EG Link's players pay it. Where the game
-has no BuyPrice for a pattern, EG Link's full price stands in, then Wowhead's.
+has no BuyPrice for a pattern, EG Link's full price stands in, then Wowhead's. Stock follows EG Link too:
+a sale Wowhead calls limited and EG Link lists without a limit is not limited (the vendor's window shows no number).
 
 A pattern Season of Discovery added is left out (data/professions/season-of-discovery.json, read from
 each pattern's Wowhead Forever tooltip), as build_gear.py leaves out its gear: this is Forever, and a
@@ -147,6 +148,20 @@ def eglink_sellers(items, known, sellers):
     return added, npcs
 
 
+def eglink_unlimited():
+    """The sales EG Link has a row for and doesn't mark limited: {(npc, item)}. Where Wowhead gives the
+    same sale a limited stock, this is what the vendor's window shows (checked in game: a pattern
+    Wowhead reads as "stock 1" has no number on the icon), so the sale is no longer called limited."""
+    if not EGLINK.exists():
+        return set()
+    out = set()
+    for npc_id, v in json.loads(EGLINK.read_text(encoding="utf-8"))["vendors"].items():
+        for item, sale in (v.get("sells") or {}).items():
+            if not sale.get("limited"):
+                out.add((int(npc_id), int(item)))
+    return out
+
+
 def item_buy_prices():
     """Each item's price at a vendor in copper, by the game's ID, from ItemSparse's BuyPrice (0 left out)."""
     with open(SPARSE, newline="", encoding="utf-8") as f:
@@ -262,6 +277,15 @@ def main():
     added, eglink = eglink_sellers(patterns, data["npcs"], sellers)
     for item, more in added.items():
         sellers.setdefault(item, []).extend(more)
+
+    # Where EG Link has the sale and doesn't mark it limited, a stock Wowhead gives it is dropped (0: always in
+    # stock). A sale only Wowhead lists keeps its stock, and one EG Link marks limited keeps Wowhead's number.
+    unlimited, unmarked = eglink_unlimited(), []
+    for item, pairs in sellers.items():
+        for i, (npc_id, sale) in enumerate(pairs):
+            if sale[1] > 0 and (npc_id, item) in unlimited:
+                unmarked.append((item, npc_id, sale[1]))
+                pairs[i] = (npc_id, (sale[0], 0) + tuple(sale[2:]))
 
     # A coin price is the game's BuyPrice; EG Link's where the game has none; else the one already read.
     buy, paid, changed = item_buy_prices(), eglink_prices(), []
@@ -455,6 +479,7 @@ def main():
               + ", ".join(str(i) for i in unread))
     print(f"  {len(holiday_spells)} holiday recipes, {len(gear)} holiday gear")
     print(f"  {sum(1 for e in recipes.values() if any(e.get('s', [])[2::3]))} recipes with a faction, {len(used_factions)} factions")
+    print(f"  {len(unmarked)} vendor sales no longer limited: EG Link doesn't mark them")
     print(f"  {len(changed)} vendor prices now the game's own; the 5 biggest changes (item, vendor, was -> now, copper):")
     for _diff, item, npc_id, was, now in sorted(changed, reverse=True)[:5]:
         print(f"    {item} at {npc_id}: {was} -> {now}")
