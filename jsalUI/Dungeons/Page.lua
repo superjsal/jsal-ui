@@ -1041,7 +1041,17 @@ Window.Page("dungeons", function(page)
             return
         end
         wait.holding = nil
-        if planning then return end
+        if planning then
+            -- A dungeon not drawn before has nothing to keep on show: a quiet line says what's going on,
+            -- and the full paint after the plans are made takes it off.
+            if not wait.drawn then
+                none:ClearAllPoints()
+                none:SetPoint("TOPLEFT", 0, -8)
+                none:SetText("Working out your upgrades.")
+                none:Show()
+            end
+            return
+        end
         List.Title(d, level)
         guide.Meta(d, game)
 
