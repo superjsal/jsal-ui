@@ -678,8 +678,9 @@ end
 -- order they fell). A level that ended during a run stands in the run's stretch, and so does one spent in that
 -- dungeon beside it or on the run's level. Two runs of one dungeon with nothing between them share a stretch,
 -- and a zone's stretch with a run in it is two, before and after. A run stretch has `run` (its runs' bosses,
--- places, first and last times, `secs` from its nights) and `lights` (its highlights); its time is its nights'
--- and its deaths those noted during it. `runs`: Road.Highlights' third answer; their bosses leave `byLevel`.
+-- places, first and last times, `secs` from its nights) and `lights` (its highlights). Every stretch's time and
+-- deaths are its levels' own, as by level; a run's with no level in it has its nights' time, else none.
+-- `runs`: Road.Highlights' third answer; their bosses leave `byLevel`.
 -- `current`: the level you're on below 60, which stands at the end (you).
 function Road.Journey(book, top, runs, current, byLevel)
     local stretches = Road.Stretches(book, top)
@@ -709,14 +710,14 @@ function Road.Journey(book, top, runs, current, byLevel)
     local function Level(p, lv)
         p.levels[#p.levels + 1] = lv
         local row = levels[lv]
-        if type(row) == "table" and not p.run then p.seconds, p.deaths = p.seconds + (row.seconds or 0), p.deaths + (row.deaths or 0) end
+        if type(row) == "table" then p.seconds, p.deaths = p.seconds + (row.seconds or 0), p.deaths + (row.deaths or 0) end
         p.from, p.to = math.min(p.from or lv, lv), math.max(p.to or lv, lv)
     end
-    -- A run joins a stretch: the stretch becomes the dungeon's, its time and deaths the runs'.
+    -- A run joins a stretch: the stretch becomes the dungeon's.
     local function Join(p, r)
         if not p.run then
             p.run = { place = r.place, zone = r.zone, map = r.map, list = {}, lvs = {}, secs = 0 }
-            p.key, p.guess, p.seconds, p.deaths = "run:" .. (#out), nil, 0, 0
+            p.key, p.guess = "run:" .. (#out), nil
             p.zone = r.zone or p.zone or r.place
         end
         local m = p.run
@@ -765,17 +766,12 @@ function Road.Journey(book, top, runs, current, byLevel)
             Level(p, it.lv)
         end
     end
-    local events = type(book.events) == "table" and book.events or {}
     for _, p in ipairs(out) do
         p.of = nil
         table.sort(p.levels)
         local m = p.run
         if m then
-            p.seconds = m.secs
-            for _, e in ipairs(events) do
-                local t = type(e) == "table" and e.k == "death" and tonumber(e.t)
-                if t and t >= m.first and t <= m.last then p.deaths = p.deaths + 1 end
-            end
+            if #p.levels == 0 then p.seconds = m.secs end
             local list, h = m.list, m.list[1]
             if #list > 1 then
                 p.lights = { { rank = h.rank, label = h.label, name = h.place or p.zone, place = h.place, pic = true, icon = h.icon, bosses = list,
@@ -977,28 +973,37 @@ function Road.Units(book, level, since, real, fit)
         end
     end
     if since then
-        -- Since 60: a stretch for each place's nights one after another, cut into parts of MAX_NIGHTS; none yet
-        -- is one empty stretch.
-        local runs = type(fit) == "table" and fit.nightRuns or Road.NightRuns(since)
-        local cuts = {}
-        for _, g in ipairs(runs) do
-            local to, mine = #g.list, {}
-            repeat
-                local from = math.max(1, to - Road.MAX_NIGHTS + 1)
-                table.insert(mine, 1, { from, to, g })
-                to = from - 1
-            until to < 1
-            for _, c in ipairs(mine) do cuts[#cuts + 1] = c end
-        end
-        if #cuts == 0 then cuts[1] = { 1, 0 } end
+        -- SINCE 60: one stretch of the nights, a dot a night (one stay in a dungeon or raid), cut into parts of
+        -- MAX_NIGHTS. Under its heading each place's nights one after another are a stretch of their own
+        -- (`sections`: { place, map, from, to, need }), as wide as its nights or its name (`fit.label` measures it).
+        local stops = type(fit) == "table" and fit.nightStops or select(2, Road.NightRuns(since))
+        local nights, cuts, to = stops, {}, #stops
+        repeat
+            local from = math.max(1, to - Road.MAX_NIGHTS + 1)
+            table.insert(cuts, 1, { from, to })
+            to = from - 1
+        until to < 1
         for i, c in ipairs(cuts) do
-            local u = { kind = "nights", since = since, run = c[3], stops = {}, seconds = 0, kills = 0, deaths = 0, newest = i == #cuts, first = i == 1 }
+            local u = { kind = "nights", since = since, stops = {}, sections = {}, seconds = 0, kills = 0, deaths = 0, newest = i == #cuts, first = i == 1 }
             for k = c[1], c[2] do
-                local d = c[3].list[k]
+                local d = nights[k]
                 u.stops[#u.stops + 1] = d
                 u.seconds, u.kills, u.deaths = u.seconds + d.secs, u.kills + d.kills, u.deaths + d.deaths
+                local sec = u.sections[#u.sections]
+                if not (sec and Road.SamePlace(sec, d)) then
+                    sec = { place = d.place, map = d.map, from = #u.stops }
+                    u.sections[#u.sections + 1] = sec
+                end
+                sec.to = #u.stops
             end
-            u.natural = math.max(u.run and Road.MIN_W or 220, (#u.stops + 1) * Road.NIGHT_W + 24)
+            local need = 0
+            for _, sec in ipairs(u.sections) do
+                local name = tostring(sec.place or "")
+                local named = type(fit) == "table" and fit.label and fit.label(name) or #name * 6
+                sec.need = math.max((sec.to - sec.from + 1) * Road.NIGHT_W, named + 12)
+                need = need + sec.need
+            end
+            u.natural = math.max(220, need + Road.NIGHT_W + 24)
             Road.Fit(u, fit)
             units[#units + 1] = u
         end
@@ -1657,6 +1662,73 @@ Window.Page("journal", function(page)
         end
     end
 
+    -- The nights since 60 by place: each place's nights share its width (its `need`, scaled to the room), evenly
+    -- spaced in it, you after the last. Gives each night's x and the room each has, and `you`.
+    function M.Sections(u, start, inner)
+        local total = u.newest and Road.NIGHT_W or 0
+        for _, sec in ipairs(u.sections) do total = total + sec.need end
+        local scale = inner / math.max(1, total)
+        local at, room, x = {}, {}, start
+        for _, sec in ipairs(u.sections) do
+            local n = sec.to - sec.from + 1
+            local w = sec.need * scale
+            for j = 1, n do
+                at[sec.from + j - 1] = math.floor(x + w * (j - 0.5) / n + 0.5)
+                room[sec.from + j - 1] = w / n
+            end
+            sec.x0, sec.x1 = x, x + w
+            x = x + w
+        end
+        at.you = math.floor(x + Road.NIGHT_W * scale / 2 + 0.5)
+        return at, room
+    end
+    -- Each place's name at the foot of the nights in view, under its nights, where it fits (whole, or with its
+    -- last words given up; its nights' tooltips name it too), and a short line between places.
+    M.placeNames, M.placeTicks = {}, {}
+    function M.PlaceNames(v)
+        local names, ticks = 0, 0
+        for i = v.first, v.last do
+            local u = M.units[i]
+            for k, sec in ipairs(u.kind == "nights" and u.sections or {}) do
+                local w = sec.x0 and math.max(1, sec.x1 - sec.x0 - 8) or 0
+                local text, wide = "", w + 1
+                if sec.x0 then text, wide = M.Shorten(M.Upper(tostring(sec.place or "")), M.measureLabel, w) end
+                if wide <= w then
+                    names = names + 1
+                    local t = M.placeNames[names]
+                    if not t then
+                        t = Style.Text(M.layer, 11, "muted")
+                        t:SetWordWrap(false)
+                        t:SetJustifyH("CENTER")
+                        M.placeNames[names] = t
+                    end
+                    t:SetWidth(w)
+                    t:SetText(text)
+                    t:ClearAllPoints()
+                    t:SetPoint("BOTTOM", M.layer, "TOPLEFT", math.floor((sec.x0 + sec.x1) / 2 + 0.5), -(M.PANEL_H - 10))
+                    t:Show()
+                end
+                if sec.x0 then
+                    if k > 1 then
+                        ticks = ticks + 1
+                        local g = M.placeTicks[ticks]
+                        if not g then
+                            g = M.layer:CreateTexture(nil, "ARTWORK")
+                            g:SetColorTexture(Style.Color("lineStrong"))
+                            M.placeTicks[ticks] = g
+                        end
+                        g:SetSize(1, 16)
+                        g:ClearAllPoints()
+                        g:SetPoint("BOTTOM", M.layer, "TOPLEFT", math.floor(sec.x0 + 0.5), -(M.PANEL_H - 9))
+                        g:Show()
+                    end
+                end
+            end
+        end
+        for i = names + 1, #M.placeNames do M.placeNames[i]:Hide() end
+        for i = ticks + 1, #M.placeTicks do M.placeTicks[i]:Hide() end
+    end
+
     -- A quiet sign on the road ahead, every ten levels.
     function M.Sign(i)
         local g = M.signs[i]
@@ -1693,9 +1765,16 @@ Window.Page("journal", function(page)
         end
         return table.concat(parts, "  ·  ")
     end
+    -- How wide a place's name stands at the foot of the nights since 60.
+    function M.LabelWide(text)
+        M.measureLabel:SetText(M.Upper(text))
+        local wide = Style.Wide(M.measureLabel, #text * 6.5)
+        M.measureLabel:SetText("")
+        return math.ceil(wide)
+    end
     -- A unit's name, on its first line.
     function M.Title(u)
-        if u.kind == "nights" then return u.run and M.Upper(u.run.place or "A dungeon") or "SINCE 60" end
+        if u.kind == "nights" then return "SINCE 60" end
         local s, from, to = u.stretch, u.stops[1], u.stops[#u.stops]
         if s.before then return "BEFORE THE JOURNAL" end
         if s.plain then return M.Upper(from == to and ("level " .. from) or ("levels %d to %d"):format(from, to)) end
@@ -1729,20 +1808,6 @@ Window.Page("journal", function(page)
         p.name:SetWidth(w)
         p.sub:SetWidth(w)
         p.time:SetTextColor(Style.Color("text"))
-        if u.kind == "nights" and u.run then
-            -- A place's nights since 60, one after another: its name, their time, bosses and deaths, its picture.
-            p.name:SetText(M.Title(u))
-            p.time:SetText(Hours(u.seconds))
-            p.soFar:SetText("")
-            p.sub:SetText(M.Join(Counted(#u.stops, "night"), S60 and S60.Bosses(u.kills) or "", M.Deaths(u.deaths)))
-            local file = Road.NightsPicture({ nights = { { nights = u.run.nights } } })
-            local key = "run:" .. (file or "") .. ":" .. p:GetWidth()
-            if p.artKey ~= key then
-                M.ZoneArt(p, nil, M.DUNGEON, file or false)
-                p.artKey = key
-            end
-            return
-        end
         if u.kind == "nights" then
             local since = u.since
             p.name:SetText("SINCE 60")
@@ -1833,6 +1898,9 @@ Window.Page("journal", function(page)
             local spacing = inner / math.max(1, slots)
             local start = x + (nights and 12 or 0)
             if nights and u.first then sixtyX = (i > v.first) and x - M.GAP / 2 or x + 18 end
+            -- The nights by place: each its x, and the room each has.
+            local at, room
+            if nights and u.sections then at, room = M.Sections(u, start, inner) end
             if u.lights then
                 local ax = math.floor(start + spacing * 0.5 + 0.5)
                 firstX = firstX or ax
@@ -1840,7 +1908,8 @@ Window.Page("journal", function(page)
                 Road.Join(groups[i], ax, u.lights)
             end
             for k, stop in ipairs(u.stops) do
-                local sx = math.floor(start + spacing * (k + lead - 0.5) + 0.5)
+                local sx = at and at[k] or math.floor(start + spacing * (k + lead - 0.5) + 0.5)
+                if room then spacing = room[k] end
                 firstX = firstX or sx
                 local isHead = below60 and mine and k == #u.stops
                 if isHead then
@@ -1895,7 +1964,7 @@ Window.Page("journal", function(page)
                 end
             end
             -- You, at the end of your nights.
-            if nights and u.newest and mine then headX = math.floor(start + spacing * (#u.stops + 0.5) + 0.5) end
+            if nights and u.newest and mine then headX = at and at.you or math.floor(start + spacing * (#u.stops + 0.5) + 0.5) end
             x = x + w
         end
         for i = panelCount + 1, #M.panels do
@@ -1905,6 +1974,7 @@ Window.Page("journal", function(page)
         end
         M.ShowCredit()
         for i = stopCount + 1, #M.stops do M.stops[i]:Hide() end
+        M.PlaceNames(v)
 
         -- The gold: from the first stop in view (or the road's start, with more behind) to you, or across
         -- the whole view while you're later on.
@@ -2317,7 +2387,9 @@ Window.Page("journal", function(page)
         -- (Each level's place as it was kept, which a converter can change at login.)
         for lv = 1, 60 do
             local row = levels[lv]
-            if type(row) == "table" then said[#said + 1] = lv .. "=" .. tostring(row.left) .. "/" .. tostring(row.seen) .. "/" .. tostring(row.deaths) end
+            if type(row) == "table" then
+                said[#said + 1] = lv .. "=" .. tostring(row.left) .. "/" .. tostring(row.seen) .. "/" .. tostring(row.deaths) .. "/" .. math.floor(tonumber(row.seconds) or 0)
+            end
         end
         local roadKey = table.concat(said, ":")
         if roadKey ~= M.roadKey then
@@ -2326,10 +2398,10 @@ Window.Page("journal", function(page)
             local runs
             M.byLevel, M.diedIn, runs = Road.Highlights(book, level, M.records)
             M.byDay = {}
-            M.nightRuns = nil
+            M.nightStops = nil
             if M.since then
-                local stops
-                M.nightRuns, stops = Road.NightRuns(M.since)
+                local _, stops = Road.NightRuns(M.since)
+                M.nightStops = stops
                 local worst
                 for _, d in ipairs(stops) do
                     if d.deaths >= 2 and (not worst or d.deaths > worst.deaths) then worst = d end
@@ -2360,7 +2432,8 @@ Window.Page("journal", function(page)
             end
             M.runBosses = nil
             for _, r in ipairs(runs or {}) do if #r.list > 0 then M.runBosses = true end end
-            M.units = Road.Units(book, level, M.since, UnitLevel("player"), { byLevel = M.byLevel, byDay = M.byDay, name = M.TitleWide, runs = runs, nightRuns = M.nightRuns })
+            M.units = Road.Units(book, level, M.since, UnitLevel("player"), { byLevel = M.byLevel, byDay = M.byDay, name = M.TitleWide, runs = runs,
+                nightStops = M.nightStops, label = M.LabelWide })
             M.roadKey = roadKey
         end
         local units = M.units
