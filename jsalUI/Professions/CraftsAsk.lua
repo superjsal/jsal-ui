@@ -220,7 +220,9 @@ local function PaintAsk()
         end
         materials = ns.Orders.Materials({ spell = a.spell, n = enchant and 1 or math.max(1, tonumber(card.count:GetText()) or 1) })
     end
-    -- With nothing picked the foot stays empty: the line above already says what fills it.
+    -- With nothing picked the foot isn't drawn: the line above already says what fills it, and
+    -- an empty strip read as a dark bar with nothing in it.
+    card.strip:SetShown(a.spell ~= nil)
     card.makers:SetText(makers)
     card.list:SetShown(a.spell ~= nil and ns.Shopping ~= nil and ns.Shopping.running == true)
     -- From the right: the shopping list's words, then the materials after "Takes". Who makes
@@ -569,8 +571,9 @@ local function PaintYours()
     PaintAsk()
     Reset(list)
     local waiting = false
+    -- Each heading is a step's name, with a grey line for whose move it is.
     if #mine.waiting > 0 then
-        Head(list, "waiting", "WAITING FOR A CRAFTER", #mine.waiting)
+        Head(list, "waiting", "ASKED", #mine.waiting, "waiting for a crafter")
         for _, o in ipairs(mine.waiting) do
             local recipe = O.Recipe(o.spell)
             local people = ns.Crafters and ns.Crafters.ForItem and ns.Crafters.ForItem(recipe.item or -o.spell) or {}
@@ -595,7 +598,7 @@ local function PaintYours()
         end
     end
     if #mine.making > 0 then
-        Head(list, "making", "BEING MADE", #mine.making)
+        Head(list, "making", "BEING MADE", #mine.making, "a guildmate is making it")
         for _, o in ipairs(mine.making) do
             local second = Who(o.c, roster) .. " is making it" .. Binds(o) .. DOT .. "accepted " .. Ago(o.e) .. (o.note and ("   “" .. o.note .. "”") or "")
             local id, crafter = o.id, o.c
@@ -606,8 +609,10 @@ local function PaintYours()
             }) or waiting
         end
     end
-    if #mine.sent > 0 then
-        Head(list, "got", "SENT TO YOU", #mine.sent, "mark it received once you have it")
+    -- One sent over a week ago and never marked received stays under SENT, as a grey line that
+    -- says so, with Mark received still on it.
+    if #mine.sent + #mine.unconfirmed > 0 then
+        Head(list, "got", "SENT", #mine.sent + #mine.unconfirmed, "mark it received once you have it")
         for _, o in ipairs(mine.sent) do
             local second = "made by " .. Who(o.c, roster) .. DOT .. SentWhen(o) .. (o.s == "m" and ": check your mailbox" or "")
             local id, crafter = o.id, o.c
@@ -616,16 +621,14 @@ local function PaintYours()
                 plain = { "Whisper", function() Whisper(crafter, Roster()) end },
             }) or waiting
         end
-    end
-    if #mine.unconfirmed > 0 then
-        Head(list, "unconfirmed", "NOT CONFIRMED", #mine.unconfirmed, "sent over a week ago, never marked received")
         for _, o in ipairs(mine.unconfirmed) do
             local id = o.id
-            Done(list, o, "sent by", (o.c or "a guildmate") .. ", not confirmed", "unconfirmed", { "Mark received", function() Do(O.GotIt, id) end })
+            Done(list, o, "sent by", (o.c or "a guildmate") .. DOT .. "over a week, never marked received", "unconfirmed",
+                { "Mark received", function() Do(O.GotIt, id) end })
         end
     end
     if #mine.done > 0 then
-        Head(list, "done", "DONE", #mine.done, "shown for 3 days")
+        Head(list, "done", "RECEIVED", #mine.done, "shown for 3 days")
         for _, o in ipairs(mine.done) do Done(list, o, "made by", o.c) end
     end
     if open + #mine.unconfirmed + #mine.done == 0 then

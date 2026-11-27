@@ -104,21 +104,22 @@ local function MakeTail(parent, width)
     return f
 end
 
--- Under a list of orders: how many are done, and the way to ask for one.
+-- Under a list of orders: how many were received lately, and the way to ask for one.
 local function Tail(list, done, say)
     list.y = list.y + 2
     local f = Take(list, "tail", MakeTail, done > 0 and 68 or 44)
     f.mark:SetShown(done > 0)
-    f.text:SetText(done > 0 and (Style.Tint("green") .. "DONE|r   " .. Style.Tint("text") .. done .. "|r     " .. say) or "")
+    f.text:SetText(done > 0 and (Style.Tint("green") .. "RECEIVED|r   " .. Style.Tint("text") .. done .. "|r     " .. say) or "")
     f.ask:ClearAllPoints()
     f.ask:SetPoint("TOPLEFT", 0, done > 0 and -34 or -10)
 end
 
+-- The full window's step names, with no grey line: the small window keeps to a line a thing.
 local function SmallHead(list, state, title, n)
     list.y = list.y + (list.y > 0 and 8 or 0)
     local h = Take(list, "head", MakeHead, 22)
     HeadState(h, state, title, n)
-    h.text:SetText(Style.Tint(state and STATE[state] or "gold") .. title .. "|r   " .. Style.Tint("text") .. n .. "|r")
+    h.text:SetText(Style.Tint(state and STATE[state] or "gold") .. title .. "|r" .. (n and ("   " .. Style.Tint("text") .. n .. "|r") or ""))
 end
 
 local function Mats(order, mine)
@@ -127,6 +128,8 @@ local function Mats(order, mine)
 end
 
 local SMALL_DOT = "  ·  "
+-- The note on an order sent over a week ago that nobody marked received.
+local OVER_A_WEEK = "over a week, never marked received"
 
 local function SmallForYou(list)
     local O = ns.Orders
@@ -137,7 +140,7 @@ local function SmallForYou(list)
             .. SMALL_DOT .. Mats(o)
     end
     if #me.todo > 0 then
-        SmallHead(list, "todo", "TO DO", #me.todo)
+        SmallHead(list, "todo", "BEING MADE", #me.todo)
         for _, o in ipairs(me.todo) do
             local id, by = o.id, o.by
             local finish = Finish(o)
@@ -147,7 +150,7 @@ local function SmallForYou(list)
         end
     end
     if #me.waiting > 0 then
-        SmallHead(list, "waiting", "WAITING FOR A CRAFTER", #me.waiting)
+        SmallHead(list, "waiting", "ASKED", #me.waiting)
         for _, o in ipairs(me.waiting) do
             local id = o.id
             -- One that binds to whoever makes it can't be accepted (it would bind to you): it says so, no button.
@@ -158,11 +161,13 @@ local function SmallForYou(list)
             end
         end
     end
-    if #me.sent > 0 then
-        SmallHead(list, "sent", "SENT", #me.sent)
+    -- One sent over a week ago and never marked received is under SENT too, saying so.
+    if #me.sent + #me.unconfirmed > 0 then
+        SmallHead(list, "sent", "SENT", #me.sent + #me.unconfirmed)
         for _, o in ipairs(me.sent) do Line(list, o, "sent", "to " .. Who(o.by, roster) .. SMALL_DOT .. SentWhen(o)) end
+        for _, o in ipairs(me.unconfirmed) do Line(list, o, "unconfirmed", "to " .. Who(o.by, roster) .. SMALL_DOT .. OVER_A_WEEK) end
     end
-    if #me.todo + #me.waiting + #me.sent == 0 then
+    if #me.todo + #me.waiting + #me.sent + #me.unconfirmed == 0 then
         Take(list, "note", MakeSmallNote, 54).text:SetText("No orders for you right now. When a guildmate orders something you can make, it shows here.")
     end
     Tail(list, #me.done, "made by you, lately")
@@ -172,7 +177,7 @@ local function SmallYours(list)
     local O = ns.Orders
     local mine, roster = O.Mine(), Roster()
     if #mine.waiting > 0 then
-        SmallHead(list, "waiting", "WAITING FOR A CRAFTER", #mine.waiting)
+        SmallHead(list, "waiting", "ASKED", #mine.waiting)
         for _, o in ipairs(mine.waiting) do
             local recipe = O.Recipe(o.spell)
             local people = ns.Crafters and ns.Crafters.ForItem and ns.Crafters.ForItem(recipe.item or -o.spell) or {}
@@ -189,18 +194,15 @@ local function SmallYours(list)
             Line(list, o, "making", Who(o.c, roster) .. " is making it", { "Mark received", function() Do(O.GotIt, id) end, true })
         end
     end
-    if #mine.sent > 0 then
-        SmallHead(list, "got", "SENT TO YOU", #mine.sent)
+    if #mine.sent + #mine.unconfirmed > 0 then
+        SmallHead(list, "got", "SENT", #mine.sent + #mine.unconfirmed)
         for _, o in ipairs(mine.sent) do
             local id = o.id
             Line(list, o, "got", "from " .. Who(o.c, roster) .. SMALL_DOT .. SentWhen(o), { "Mark received", function() Do(O.GotIt, id) end, true })
         end
-    end
-    if #mine.unconfirmed > 0 then
-        SmallHead(list, "unconfirmed", "NOT CONFIRMED", #mine.unconfirmed)
         for _, o in ipairs(mine.unconfirmed) do
             local id = o.id
-            Line(list, o, "unconfirmed", "from " .. Who(o.c, roster) .. SMALL_DOT .. SentWhen(o), { "Mark received", function() Do(O.GotIt, id) end })
+            Line(list, o, "unconfirmed", "from " .. Who(o.c, roster) .. SMALL_DOT .. OVER_A_WEEK, { "Mark received", function() Do(O.GotIt, id) end })
         end
     end
     if #mine.waiting + #mine.making + #mine.sent + #mine.unconfirmed == 0 then
@@ -274,13 +276,14 @@ local function SmallCrafters(list)
         end
     else
         local people = Crafters.Sharing()
-        SmallHead(list, nil, "EVERYONE WHO SHARES", #people)
+        -- No count on the heading: the tab already says how many share.
+        SmallHead(list, nil, "EVERYONE WHO SHARES")
         for _, p in ipairs(people) do
             local r = Take(list, "person", MakePersonLine, PERSON_LINE)
             r.dot:Paint(p.online and "green" or "lineStrong")
             r.name:SetText(p.online and Who(p.name, roster) or (Style.Tint("muted") .. p.name .. "|r"))
             local words = {}
-            for _, prof in ipairs(p.profs) do words[#words + 1] = ("%s %d%s"):format(prof.name, prof.skill, prof.steps and "+" or "") end
+            for _, prof in ipairs(p.profs) do words[#words + 1] = C.ProfWords(prof, " ") end
             r.profs:SetText(table.concat(words, SMALL_DOT))
         end
     end

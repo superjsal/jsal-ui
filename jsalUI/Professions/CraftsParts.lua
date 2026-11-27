@@ -94,6 +94,14 @@ local function Who(name, roster)
     return ("|cff%02x%02x%02x%s|r"):format(Part(colour.r), Part(colour.g), Part(colour.b), name)
 end
 
+-- A guildmate's profession in words, `gap` between its name and skill: "Enchanting  118". A
+-- gathering skill is shared in steps of 25, so it has a "+" ("Herbalism  125+"); one under its
+-- first step is its name alone ("Fishing"), as "0+" said nothing.
+function C.ProfWords(prof, gap)
+    if (tonumber(prof.skill) or 0) <= 0 then return prof.name end
+    return ("%s%s%d%s"):format(prof.name, gap, prof.skill, prof.steps and "+" or "")
+end
+
 -- A guildmate's name in their class's colour, for the card at the mailbox.
 function C.Who(name)
     return Who(name, Roster())
@@ -391,11 +399,14 @@ local function HeadState(h, state, title, n)
     h.pill:Paint(STATE[state], 0.16)
 end
 
+-- `n` is the count after the title; a heading whose count is said elsewhere on the page has none.
+-- `say` is the grey line after it: whose move it is.
 local function Head(list, state, title, n, say)
     list.y = list.y + (list.y > 0 and 12 or 0)
     local h = Take(list, "head", MakeHead, HEAD_ROW)
     HeadState(h, state, title, n)
-    h.text:SetText(Style.Tint(state and STATE[state] or "gold") .. title .. "|r   " .. Style.Tint("text") .. n .. "|r"
+    h.text:SetText(Style.Tint(state and STATE[state] or "gold") .. title .. "|r"
+        .. (n and ("   " .. Style.Tint("text") .. n .. "|r") or "")
         .. (say and ("     " .. Style.Tint("muted") .. say .. "|r") or ""))
     h.note:SetText("")
     h.dot:Hide()
@@ -611,9 +622,9 @@ local function MakeDone(parent, width)
     return r
 end
 
--- A finished order: one grey line with a tick. Or, with `state`
--- "unconfirmed", one never marked received, with a dash and maybe `action`
--- = { label, fn }.
+-- A received order: one grey line with a tick. Or, with `state`
+-- "unconfirmed", one sent over a week ago and never marked received, under
+-- SENT, with a dash and maybe `action` = { label, fn }.
 local doneAsked = {}   -- done orders whose item name was asked for again
 local function Done(list, order, words, name, state, action)
     local r = Take(list, "done", MakeDone, DONE_ROW)
@@ -624,6 +635,8 @@ local function Done(list, order, words, name, state, action)
         r.action:SetLabel(action[1])
         r.action:SetScript("OnClick", Guard(action[2]))
     end
+    -- The words stop short of the action's words, where there are some, as they do of the time.
+    r.text:SetWidth(r:GetWidth() - 64 - (action and (84 + r.action:GetWidth() + 14) or 110))
     r.icon:SetTexture(Icon(order))
     local recipe = ns.Orders.Recipe(order.spell)
     -- An item's name the game hasn't loaded yet: the recipe's own name meanwhile, and the
