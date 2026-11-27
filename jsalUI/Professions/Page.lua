@@ -8,7 +8,7 @@
 -- a time; the mouse wheel moves along the rest. The road is the one road (Professions.OneRoad): the cheapest
 -- way, the same as Crafting profit's. Where it forks (Professions.Fork: a pattern from the auction house or for a
 -- standing), each way is a segment of one small pill over the road, after the label "Choose your way:" (the pill
--- the Dungeons page's tabs are), saying what it costs and the standing it asks; until you pick one the road stops
+-- the Dungeons page's tabs are), saying the standing it asks; until you pick one the road stops
 -- at the fork. The way taken is the raised one, its words gold, and a click on another takes it instead (kept per
 -- character and profession up to the cap). The road itself is one road, through the way taken. At the right end of
 -- the road's heading a switch, "Most profit | Cheapest", shows the cheapest road or the one counting what its crafts
@@ -300,8 +300,7 @@ Window.Page("professions", function(page)
         PaintRoadView()
     end))
     -- A fork's parts: a pill over the road, its first segment a label, a segment a way after it, and after the road's
-    -- heading how many ways there are and over which skills. A way's segment says its name, about what it comes to
-    -- (or that a price wasn't seen) and the standing it asks against yours ("needs Honored (you're Neutral)", "no
+    -- heading how many ways there are and over which skills. A way's segment says its name and the standing it asks against yours ("needs Honored (you're Neutral)", "no
     -- standing needed"); who sells its patterns is in its tooltip. None is raised until you pick one: the road
     -- waits at the fork. The way taken is the raised segment, its words gold; a click on another takes that way.
     forkRow = CreateFrame("Frame", nil, page)
@@ -320,7 +319,7 @@ Window.Page("professions", function(page)
         end
     end
     -- Each segment two lines high, as wide as its wider line, after Style.Tabs' own one-line layout: the label's
-    -- words in the middle of its segment, a way's name and price on the first line and the standing on the second.
+    -- words in the middle of its segment, a way's name on the first line and the standing on the second.
     local function TwoLines(bar)
         local x, high = 3, PILL_H - 6
         for _, b in ipairs(bar.buttons) do
@@ -365,7 +364,7 @@ Window.Page("professions", function(page)
                 if not self.tip then return end
                 GameTooltip:SetOwner(self, "ANCHOR_TOP")
                 GameTooltip:AddLine(self.wayName or "", Style.Color("text"))
-                GameTooltip:AddLine(self.tip, Style.Color("muted"))
+                Road.AddWayLines(self.lines)
                 GameTooltip:Show()
             end))
             b:HookScript("OnLeave", Guard(function()
@@ -400,26 +399,26 @@ Window.Page("professions", function(page)
         for i, way in ipairs(ways) do
             local b = bar.buttons[i + 1]
             b.way = way.id
-            -- Its name, price and the standing it asks, as the profession panel says them (Road.WayWords): the
+            -- Its name and the standing it asks, as the profession panel says them (Road.WayWords): the
             -- standing in red where yours is short of it, so a way that asks too much is seen without pointing.
             local words = Road.WayWords(way)
             names[i] = words.name
             b.wayName = words.name
-            b.price = words.price
             b.need = words.need
             b.short = words.short
             b.tip = words.tip
+            b.lines = words.lines
             -- The same pick as the panel's: one message, and both draw the road again.
             b.pick = i ~= taken and function() Professions.PickWay(line, fork.key, way.id) end or nil
         end
-        -- "Auction house · about 120g", and under it "no standing needed": names whole; where the pill is wider
+        -- "Auction house", and under it "no standing needed": names whole; where the pill is wider
         -- than the page, each name is cut a letter more until it fits.
         local cut = 0
         repeat
             for i = 1, n do
                 local b = bar.buttons[i + 1]
                 local words = Cut(names[i], #names[i] - cut)
-                bar:Set(b.key, words .. " \194\183 " .. b.price)
+                bar:Set(b.key, words)
                 b.needText:SetText(b.need)
                 b.needText:SetTextColor(Style.Color(b.short and "red" or "muted"))
             end

@@ -824,10 +824,17 @@ local function StandingLines(way, sources)
             text = text .. (" (you're %s)"):format(StandingLabel(mine, sources))
         end
         local who = line.vendor and line.vendor.name
-        if who and who ~= "" then text = text .. " \194\183 " .. who end
-        lines[#lines + 1] = text
+        lines[#lines + 1] = { text = text, vendor = (who and who ~= "") and who or nil }
     end
     return lines
+end
+
+-- A way's tooltip lines after its name, to put in the game's tooltip with `Road.AddWayLines`: { text, tone }, a
+-- blank line between one faction's group and the next so they read apart.
+function Road.AddWayLines(lines)
+    for _, each in ipairs(lines or {}) do
+        GameTooltip:AddLine(each[1], Style.Color(each[2]))
+    end
 end
 
 -- A fork's way in words, as the Professions page's pill and the profession panel's list both say it: { name, price,
@@ -866,16 +873,29 @@ function Road.WayWords(way)
         end
     end
     local tip = (who and who ~= "") and (need .. " \194\183 " .. who) or need
+    -- The same words a line each, for the tooltip: a faction's standing in the text's colour and its seller muted
+    -- under it, a blank line between factions.
+    local lines = { { tip, "muted" } }
     if (way.standings or 0) > 1 then
-        for _, line in ipairs(StandingLines(way, sources)) do tip = tip .. "\n" .. line end
+        for i, line in ipairs(StandingLines(way, sources)) do
+            tip = tip .. "\n" .. line.text .. (line.vendor and (" \194\183 " .. line.vendor) or "")
+            if i > 1 then lines[#lines + 1] = { " ", "muted" } end
+            lines[#lines + 1] = { line.text, "text" }
+            if line.vendor then lines[#lines + 1] = { line.vendor, "muted" } end
+        end
     end
-    if way.auction and way.id ~= "auction" then tip = tip .. "\nand a pattern from the auction house" end
+    if way.auction and way.id ~= "auction" then
+        tip = tip .. "\nand a pattern from the auction house"
+        lines[#lines + 1] = { "and a pattern from the auction house", "muted" }
+    end
     -- What's known of its price, where some of it hasn't been seen: never a guess at the rest.
     if way.unseen then
-        tip = tip .. "\n" .. ((way.cost or 0) > 0 and (WayAbout(way.cost) .. " for what has a price; ") or "")
+        local seen = ((way.cost or 0) > 0 and (WayAbout(way.cost) .. " for what has a price; ") or "")
             .. "a price on it not seen at the auction house yet"
+        tip = tip .. "\n" .. seen
+        lines[#lines + 1] = { seen, "muted" }
     end
-    return { name = name, price = price, need = need, short = short, tip = tip }
+    return { name = name, price = price, need = need, short = short, tip = tip, lines = lines }
 end
 
 -- Says what the next rank takes and who teaches it. Some ranks aren't a
