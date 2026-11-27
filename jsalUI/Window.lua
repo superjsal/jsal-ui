@@ -22,17 +22,17 @@ Window.contentHeight = HEIGHT - TITLE_HEIGHT - PAD_Y * 2
 -- The side menu, in order, in its groups: what you plan (your build, training, gear and
 -- dungeons), what you craft, and what you play; Report a problem and Settings sit at the
 -- bottom. A group's heading is on its first entry. Each entry has one of jsal.ui's own icons
--- (gold on a slate tile, in Media\Icons), or a game icon by name. `short` is an entry's name
--- in the menu where the page's own would crowd it: the title bar and a page's own window
--- still say the whole name. An entry nothing has claimed yet says it's on the way.
+-- (gold on a slate tile, in Media\Icons), or a game icon by name. An entry's `label` is its
+-- name in the menu, the title bar and a page's own window alike. An entry nothing has claimed
+-- yet says it's on the way.
 local ICONS = "Interface\\Icons\\"
 local OWN = "Interface\\AddOns\\jsalUI\\Media\\Icons\\"
 local PAGES = {
     { key = "home", label = "Home", icon = OWN .. "home" },
     { key = "journal", label = "Journal", icon = OWN .. "journal" },
-    { key = "build", label = "Build Planner", short = "Build", icon = OWN .. "build", group = "PLAN" },
-    { key = "training", label = "Training Planner", short = "Training", icon = OWN .. "training" },
-    { key = "gear", label = "Gear plan", short = "Gear", icon = OWN .. "gear" },
+    { key = "build", label = "Build", icon = OWN .. "build", group = "PLAN" },
+    { key = "training", label = "Training", icon = OWN .. "training" },
+    { key = "gear", label = "Gear", icon = OWN .. "gear" },
     { key = "dungeons", label = "Dungeons", icon = OWN .. "dungeons" },
     -- Level 60: your set, raid night, and every character's raids and cooldowns.
     { key = "endgame", label = "Endgame", icon = OWN .. "endgame" },
@@ -194,7 +194,7 @@ local function MenuButton(menu, page)
     icon:SetTexture(own and page.icon or (ICONS .. page.icon))
     b.label = Style.Text(b, 13, "secondary")
     b.label:SetPoint("LEFT", frameIcon, "RIGHT", 10, 0)
-    b.label:SetText(page.short or page.label)
+    b.label:SetText(page.label)
     b.badge = CreateFrame("Frame", nil, b)
     b.badge:SetSize(18, 18)
     -- A count sits at the entry's right edge; on an entry with the arrow of a window of its
