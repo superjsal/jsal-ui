@@ -142,9 +142,11 @@ end
 
 -- Where a piece is from in a word or two, at the right of a slot's line (both views): the place
 -- for a drop (the dungeon, or the zone), else the kind. `text` takes the first that fits `room`
--- whole: the place, then the kind, else nothing; never cut short. `e` is the piece's entry.
+-- whole: the place, then the kind, else nothing; never cut short. `e` is the piece's entry. With
+-- `cut` (a tag beside it takes some of the room), a place that doesn't fit is cut short with "..."
+-- instead, as long as that leaves it a few words.
 local KIND_WORD = { crafted = "Crafted", quest = "Quest", vendor = "Vendor", world = "World drop", pvp = "PvP" }
-function Gear.ShortSource(text, e, room)
+function Gear.ShortSource(text, e, room, cut)
     local from = Goal.From(e)
     local place, kind
     local run = from.kind == "run" and from.runs[1]
@@ -160,6 +162,15 @@ function Gear.ShortSource(text, e, room)
     for _, words in ipairs({ place or "", kind or "", "" }) do
         text:SetText(words)
         if words == "" or Style.Wide(text, #words * 6.5) <= room then return end
+        if cut and words == place and room >= 40 then
+            local short = words
+            while #short > 1 do
+                short = short:sub(1, -2)
+                while #short > 0 and short:byte(-1) >= 128 do short = short:sub(1, -2) end
+                text:SetText(short .. "...")
+                if Style.Wide(text, (#short + 3) * 6.5) <= room then return end
+            end
+        end
     end
 end
 
@@ -727,7 +738,15 @@ local function SlotList(view, rowH, onPick, bare)
                 local room = LEFT_W - LINE_GAIN_R - LINE_GAIN_W - 10 - NAME_X
                 r.name:SetWidth(math.min(Style.Wide(r.name, 200), room))
                 if row.goal then
-                    Gear.ShortSource(r.where, row.goal.e, LEFT_W - LINE_WHERE_R - (NAME_X + (r.name:GetWidth() or 0) + 12))
+                    -- A tag wider than its column ("WoWSims' pick") takes room from the place, which ends
+                    -- left of it and is cut with "..." where it doesn't fit.
+                    local tag = r.gain:GetText() or ""
+                    local tagW = tag ~= "" and Style.Wide(r.gain, #tag * 6.5) or 0
+                    local wide = tagW > LINE_GAIN_W
+                    local whereR = wide and (LINE_GAIN_R + tagW + 8) or LINE_WHERE_R
+                    r.where:ClearAllPoints()
+                    r.where:SetPoint("RIGHT", -whereR, 0)
+                    Gear.ShortSource(r.where, row.goal.e, LEFT_W - whereR - (NAME_X + (r.name:GetWidth() or 0) + 12), wide)
                 end
                 r:Fit()
             end

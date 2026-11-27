@@ -882,12 +882,12 @@ Window.Page("gear", function(page)
         if o.unloaded then
             -- Not in from the game yet: nothing to weigh it by.
             r:Adds(nil, MUTED .. "checking...|r")
-        elseif o.better == false then
-            -- Not better (one you added or carry): said, with what you'd gain and lose.
+        elseif o.better == false or o.outgrown then
+            -- Not better (one you added or carry), or a star you've outgrown: said, with what you'd gain and lose.
             local changes = {}
             if o.gains and o.gains ~= "" then changes[#changes + 1] = o.gains end
             if o.losses and o.losses ~= "" then changes[#changes + 1] = o.losses end
-            r:Adds("|cff9a9688worse than yours|r", table.concat(changes, ", "))
+            r:Adds("|cff9a9688" .. (o.outgrown and "outgrown" or "worse than yours") .. "|r", table.concat(changes, ", "))
         else
             r:Adds(G.ShareText(o.share), o.gains or "")
         end
