@@ -118,8 +118,8 @@ function Goal.MadeOnly(id)
     return info
 end
 
--- Whether you can get a piece: not one that asks a standing or a PvP rank you don't have now
--- (Gear.OutOfReach), so At 60 never makes it a goal and a set's piece of it is stood in for; and, as
+-- Whether you can get a piece: not one that asks a standing, a PvP rank, or a profession's skill you don't
+-- have now (Gear.OutOfReach: Bloodvine Goggles need Engineering 300), so At 60 never makes it a goal and a set's piece of it is stood in for; and, as
 -- far as who makes it goes, anything but a craft that binds when made, which only its maker can wear,
 -- so only a character with a profession that makes it (by its skill line ID, never its name) can get
 -- it. One that also drops, or comes another way, is anyone's; one that waits for a raid only for what

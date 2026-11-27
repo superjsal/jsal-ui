@@ -189,7 +189,8 @@ local MUTED = "|cff9a9688"
 -- A slot's line where every better piece asks what you don't have, by what they lack
 -- (Gear.OnlyOutOfReachBetter).
 local LACKS = { standing = "Better needs reputation", rank = "Better needs a PvP rank",
-                both = "Better needs reputation or a PvP rank" }
+                both = "Better needs reputation or a PvP rank", skill = "Better needs more profession skill",
+                more = "Better needs more than you have yet" }
 -- On a slot's line, from the left: what you wear's picture, a small arrow, the upgrade's picture
 -- and its name; what it adds stands in a column that ends this far from the right, a quiet ›
 -- after it.
@@ -867,8 +868,12 @@ Window.Page("gear", function(page)
         r.gain:SetTextColor(Style.Color(o.unmet and "secondary" or "green"))
         local how, place, needs = Where(o)
         -- What it asks, where where it's from would be: green with a check when you have it ("Honored
-        -- with Silverwing Sentinels"), red when you don't ("PvP rank Master Sergeant").
-        if o.need then place = o.needMet and (GREEN .. o.need .. "|r") or (RED .. o.need .. "|r") end
+        -- with Silverwing Sentinels"), red when you don't ("PvP rank Master Sergeant"); a profession's skill
+        -- you're short of, plainly ("needs Engineering 300").
+        if o.need then
+            local words = (o.needKind == "skill" and "needs " or "") .. o.need
+            place = o.needMet and (GREEN .. words .. "|r") or (RED .. words .. "|r")
+        end
         r.must, r.ticked = o.need ~= nil, (o.need ~= nil and o.needMet) and true or false
         r.how:SetText(how)
         r.where:SetText(place)

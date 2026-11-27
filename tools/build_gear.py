@@ -107,6 +107,13 @@ give no source, is the upgrade of its rare one with the Premier Emboldened Seal 
 (seal_upgrades). And a PvP piece no one sells, an older ID the game keeps for a piece now sold under a newer one
 (Lieutenant Commander's Chain Pauldrons, 16427, where Captain Dirgehammer sells 23307), is left out (unsold).
 
+A piece that needs a profession to be worn (Bloodvine Goggles and Lens: Engineering 300; Gnomish and Goblin
+gadgets; the Lucky Fishing Hat: Fishing) has it in the game's ItemSparse (RequiredSkill, RequiredSkillRank), and
+GearData's `skill` keeps it: the skill line and the skill. A line that is one of a profession's tiers (Forever's
+Engineering tier, 2941) is written as its profession's own line (202), its parent in the game's SkillLine table
+(data/spells/SkillLine.csv), which is the line the game's list of your professions gives. `skillnames` has each
+line's name, the table's own. The plan offers such a piece only to a character with that profession.
+
 Run: python -I tools/build_gear.py [--places <file>] [--out <file>]
 """
 
@@ -425,6 +432,31 @@ def sparse():
                                              int(r["RequiredPVPRank"]), int(r["MinFactionID"]), int(r["Flags_0"]),
                                              int(r["ItemLevel"]))
     return _sparse
+
+
+SKILL_LINES = ROOT / "data" / "spells" / "SkillLine.csv"
+
+
+def required_skills():
+    """By item ID, the profession a piece needs to be worn and the skill it asks, from the game's ItemSparse
+    (RequiredSkill, RequiredSkillRank): (skill line, skill); and each line's name, from the game's SkillLine. A
+    profession's tier (Forever's Engineering tier 2941) is its profession's own line (202, its ParentSkillLineID)."""
+    parent, names = {}, {}
+    if SKILL_LINES.exists():
+        with open(SKILL_LINES, newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                line = int(r["ID"])
+                names[line] = r["DisplayName_lang"]
+                if int(r["ParentSkillLineID"] or 0):
+                    parent[line] = int(r["ParentSkillLineID"])
+    out = {}
+    if SPARSE.exists():
+        with open(SPARSE, newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                line = int(r["RequiredSkill"] or 0)
+                if line:
+                    out[int(r["ID"])] = (parent.get(line, line), int(r["RequiredSkillRank"] or 0))
+    return out, {line: names[line] for line in {v[0] for v in out.values()} if line in names}
 
 
 # Every class of the game's as a mask of reqclass bits (warrior, paladin, hunter, rogue, priest, shaman, mage,
@@ -1403,6 +1435,8 @@ def main():
     by_id = {x[0]: x for x in data["items"]}
     sold, sold_zones = read_sold(zones)
     nolevel, filled, by_name, sold_here = [], 0, 0, {}
+    skills, skill_names = required_skills()
+    skilled = {}
     for item in sorted(data["items"], key=lambda i: i[0]):
         item_id, _name, quality, req, ilvl, slot, cls, sub, side, reqclass = item[:10]
         gone = item_id in seasonal
@@ -1456,6 +1490,8 @@ def main():
             places.append(place)
         if gone:
             continue
+        if item_id in skills:
+            skilled[item_id] = skills[item_id]
         by_slot.setdefault(slot, []).append(
             f"{item_id},{req},{ilvl},{cls},{sub},{side},{reqclass},{quality},{kinds[kind]},{place_index[place] + 1}")
     # The other dungeons' places by number; one not already named goes at the end, so no line's moves.
@@ -1517,6 +1553,11 @@ def main():
         "    sold = " + lua_string(";".join(f"{i}:" + ",".join(f"{z}/{s}" for z, s in v) for i, v in sorted(sold_here.items()))) + ",",
         "    -- Those zones' names, by zone ID, for when the game doesn't give one.",
         "    soldzones = { " + ", ".join(f"[{z}] = {lua_string(sold_zones[z])}" for z in sorted({z for v in sold_here.values() for z, _s in v}) if z in sold_zones) + " },",
+        "    -- Pieces that need a profession to be worn, from the game's ItemSparse: \"item ID:skill line:skill\"",
+        "    -- separated by \";\", the line the profession's own (202 Engineering), never a tier of it.",
+        "    skill = " + lua_string(";".join(f"{i}:{line}:{rank}" for i, (line, rank) in sorted(skilled.items()))) + ",",
+        "    -- Those skill lines' names, the game's SkillLine table's.",
+        "    skillnames = { " + ", ".join(f"[{line}] = {lua_string(skill_names[line])}" for line in sorted({v[0] for v in skilled.values()}) if line in skill_names) + " },",
         "    -- Items got by a quest, a vendor or a craft that need a raid first, separated by \";\".",
         "    raid = " + lua_string(";".join(str(i) for i in sorted(raid))) + ",",
         "    -- The Barrens' and Warsong Gulch's quartermasters' twin pieces, \"Horde:Alliance\", separated by",
@@ -1572,6 +1613,10 @@ def main():
           + "; ".join(f"{name} {len(v)} ({', '.join(f'{n} {k}' for k, n in sorted(Counter(k for _, k in v).items()))})"
                       for name, v in sorted(moved.items())))
     print(f"{len(class_of)} set pieces locked to their set's classes")
+    print(f"{len(skilled)} pieces need a profession to be worn: "
+          + "; ".join(f"{by_id[i][1]} ({skill_names.get(line, line)} {rank})"
+                      for i, (line, rank) in sorted(skilled.items(), key=lambda kv: by_id[kv[0]][1])[:20])
+          + (" ..." if len(skilled) > 20 else ""))
     kept_pvp = pvp - seasonal
     both = sorted(i for i in kept_pvp | (set(rank) - seasonal)
                   if not by_id[i][8] and i not in sides and not quartermaster_side(by_id[i]))
