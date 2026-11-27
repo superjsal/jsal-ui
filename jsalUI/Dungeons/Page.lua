@@ -116,14 +116,14 @@ end
 function Starts.Line(id)
     if not ns.DungeonQuestStarts then return nil end
     local where = Starts.Where(Starts.Get(id))
-    return "Starts: " .. (where or "not on Wowhead yet")
+    return "Starts: " .. (where or "not known yet")
 end
 
 -- The place a quest starts in, for grouping the list by where you pick
 -- them up, and how such a place sorts: 1 a zone, 2 inside the dungeon,
 -- 3 anything else (an item, or nothing known).
 function Starts.Place(s)
-    if not (s and s[2]) then return "Not on Wowhead yet", 3 end
+    if not (s and s[2]) then return "Where it starts isn't known yet", 3 end
     if s[3] == 3 then return "From an item", 3 end
     local zone = Starts.Area(s[4])
     if not zone then return "Place not known", 3 end
