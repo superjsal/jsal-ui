@@ -461,11 +461,14 @@ end
 -- Whether two rings or trinkets can't be worn together, one in each place of the pair: the same
 -- piece that can be worn only once, or two of one of the game's limit categories that allows one
 -- (GearData's `limit`, read once: Adaptive Combat Assistant and Weakness Analyzer are both
--- "Unique-Equipped: Undermine Trinkets (1)").
+-- "Unique-Equipped: Undermine Trinkets (1)"), or a reward of one quest, which is done once and
+-- gives one of its rewards (Gear.QuestOf: Field Researcher's Loop and Philanthropist's Ring).
 local limitOf
 function Gear.Clash(a, b)
     if not (a and b) then return false end
-    if a == b then return Gear.Unique(a) and true or false end
+    if a == b then return (Gear.Unique(a) or Gear.QuestOf(a) ~= nil) and true or false end
+    local quest = Gear.QuestOf(a)
+    if quest and quest == Gear.QuestOf(b) then return true end
     if not limitOf then
         limitOf = {}
         for item, category in ((ns.GearData and ns.GearData.limit) or ""):gmatch("(%d+):(%d+)") do
@@ -796,11 +799,17 @@ end
 -- of a pair would take the same ring or trinket that can be worn only once, or two that can't be
 -- worn together (Gear.Clash), the one that adds most there keeps its place, and the other place
 -- takes its next that doesn't clash with it.
+--
+-- Main hand and Off hand are a pair too: where Main hand's top is a two-hander and Off hand has a
+-- top, the two-hander's gain is weighed against the best one-hander's with the off hand's, and the
+-- better pair is kept. Where the two-hander wins, the Off hand has no top and is the second value,
+-- `taken` (its key), as it is under a two-hander you wear.
 function Gear.Tops(rows, plans, pick)
     pick = pick or Gear.Top
-    local tops, pairsOf = {}, {}
+    local tops, pairsOf, taken, hands = {}, {}, {}, {}
     for _, row in ipairs(rows) do
         tops[row.key] = plans[row.key] and pick(plans[row.key]) or nil
+        if row.slot.key == "main" or row.slot.key == "off" then hands[row.slot.key] = row end
         if #row.slot.equip > 1 then
             pairsOf[row.slot.key] = pairsOf[row.slot.key] or {}
             table.insert(pairsOf[row.slot.key], row)
@@ -816,7 +825,21 @@ function Gear.Tops(rows, plans, pick)
             tops[other.key] = pick(plans[other.key], keep.id)
         end
     end
-    return tops
+    local main, off = hands.main, hands.off
+    local two, hold = main and tops[main.key], off and tops[off.key]
+    if two and hold and two.slotType == 17 and not plans[off.key].twoHand then
+        local ones = {}
+        for _, o in ipairs(plans[main.key].options) do
+            if o.slotType ~= 17 then ones[#ones + 1] = o end
+        end
+        local one = pick({ options = ones })
+        if (one and one.share or 0) + (hold.share or 0) > (two.share or 0) then
+            tops[main.key] = one
+        else
+            tops[off.key], taken[off.key] = nil, true
+        end
+    end
+    return tops, taken
 end
 
 ---------------------------------------------------------------------------
