@@ -159,14 +159,14 @@ PLACES = {
           if n > 0 then return n == 1 and "1 order for you" or (n .. " orders for you") end
       end,
       note = "A button for Guild Crafts: a click opens it, another closes it, with a gold dot when an order is waiting for you. Needs Guild crafters or Guild orders on." },
-    { key = "build", label = "Build Planner", icon = OWN .. "build",
+    { key = "build", label = "Build", icon = OWN .. "build",
       open = Page("build") },
-    { key = "training", label = "Training Planner", icon = OWN .. "training",
+    { key = "training", label = "Training", icon = OWN .. "training",
       open = Page("training") },
-    { key = "gear", label = "Gear plan", icon = OWN .. "gear",
+    { key = "gear", label = "Gear", icon = OWN .. "gear",
       ready = function() return ns.Gear and ns.Gear.running end,
       open = Page("gear") },
-    { key = "dungeons", label = "Dungeon guide", icon = OWN .. "dungeons",
+    { key = "dungeons", label = "Dungeons", icon = OWN .. "dungeons",
       ready = function() return ns.Dungeons and ns.Dungeons.running end,
       open = Page("dungeons") },
 }
