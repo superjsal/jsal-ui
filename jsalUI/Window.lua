@@ -244,6 +244,8 @@ end
 local function Build()
     frame = CreateFrame("Frame", "jsalUIWindow", UIParent)
     frame.jsalRoomy = true
+    -- How tall its title bar is: a side sheet (Style.Sheet) opens under it.
+    frame.jsalBar = TITLE_HEIGHT
     -- Scaled before anything is drawn on it, so its 1px lines start crisp.
     frame:SetScale(FitScale())
     frame:SetSize(WIDTH, HEIGHT)
@@ -440,6 +442,7 @@ local function OpenOwn(page, spent)
         local f = Style.Panel(name, own.width, own.height, page.label)
         if f.title and f.bar then own.mark = Style.Text(f.bar, 12, "muted") end
         f.jsalRoomy = true
+        f.jsalBar = BAR_H
         -- As the hub does: its own size, shrunk evenly only on a screen too small to hold it.
         -- Scaled before anything is drawn on it, so its 1px lines start crisp.
         FitOwn(f, own)

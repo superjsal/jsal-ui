@@ -1,35 +1,38 @@
--- The Training Planner page. At the top, one line of what's ready and what
--- it costs, and one of whether your gold covers it. Under that, two cards
--- side by side: what you can train now, a line for each spell with its price
--- and Skip, the visit's sum along the card's foot; and a hunter's pet, its
--- abilities as pictures under a heading for how each is got, with the
--- weapon skills under it. Across the bottom, the road to 60, drawn as a
--- road: you at its start, a round sign for each trainer visit, and under
--- each sign what the visit costs and teaches, a picture a spell. Words are
--- for what you act on now; what's ahead is pictures, named when pointed at.
+-- The Training page. At the top, what's ready and what it costs, with the gold you have and your
+-- level under it, and the gold button that shows the trainer (or both) on your map. Under that at
+-- the left, a card for each trainer you'd see now (your class trainer, a hunter's pet trainer, a
+-- pet's Beast Training...): who and where, what it comes to, and a line a spell with its picture
+-- (the rank on it) and its price; and under the cards, once, what you'd have left after the visit.
+-- With nothing to train yet, the next visit's card stands there instead. At the right, a hunter's
+-- pet, the weapon skills and the spells you've skipped. Across the page under them, the road to
+-- 60: the level you're at, a round sign a visit with what it costs and teaches, the far visits
+-- folded into one sign; then a one-line card on what the marks mean. Every skipped spell is
+-- listed in the side sheet (Style.Sheet), a click from the Skipped card. Words are for what you
+-- act on now; what's ahead is pictures, named when pointed at.
 local _, ns = ...
 -- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
 local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Window, Training = ns.Style, ns.Compat, ns.Window, ns.Training
 
-local LEFT_W, GAP = 496, 24      -- the card of what to train now; the pet and weapon skills have the rest
-local UP_MIN = 330                -- the two cards' room, over the road: more when a visit of many spells needs it
-local HEAD_H = 26                 -- a section's heading, down to what's under it
-local ROW_W = LEFT_W - 2          -- a row inside the card's line
-local VISIT_H, DENSE_H, FOLD_H, STRIP_H = 60, 44, 34, 38   -- a spell to train now, roomy and compact; the line that folds the skipped ones away; the sums
--- How the spells to train now are laid out, the roomiest that fits first:
--- a row each, a compact row each, then compact and two across.
-local LAYOUTS = { { key = "roomy", high = VISIT_H, across = 1 }, { key = "dense", high = DENSE_H, across = 1 }, { key = "pair", high = DENSE_H, across = 2 } }
-local SKIP_W = 40
-local GLYPH, GLYPH_GAP = 28, 3    -- a spell as its picture, and the room between two
-local ACROSS = 4                  -- pictures across under a sign on the road
-local GLYPHS_W = GLYPH * ACROSS + GLYPH_GAP * (ACROSS - 1)
-local SUB_H = 20                  -- a heading inside the pet's card
--- The road: six visits across the page, the rest a turn of the wheel away.
--- A sign every PITCH, the first FIRST_X along; each has STOP_W for
--- what's under it. The band is the road itself; you stand YOU_X along it.
-local PITCH, STOP_W, FIRST_X, YOU_X = 160, 152, 56, 30
-local SIGN, BAND_H = 40, 26
+local LEFT_W, GAP, TOP = 520, 16, 66     -- the trainers' cards; the right column has the rest; where both start
+local CARD_GAP = 10                      -- between two cards: the page's gap
+local CARD_PAD, HEAD_H, KICK_H, ROW_H, COL_GAP = 16, 42, 20, 32, 20
+local ICON = 24                          -- a spell's picture on its line
+local MANY = 4                           -- more spells than this in a card: two columns
+local AFTER_H = 26                       -- "Left after this visit", under the cards
+local FOOT_H = 34                        -- the one-line card at the page's foot
+local TILE, TILE_GAP = 28, 3             -- a picture in the pet's and weapon skills' cards
+local GLYPH, GLYPH_GAP = 20, 2           -- a spell's picture under a sign on the road
+local ACROSS = 6                         -- at most this many across under a sign
+local SIGN, BAND_H = 34, 20              -- a sign on the road, and the road it stands on
+local ROAD_HEAD = 46                     -- the road card's heading, down to its signs
+local MOST_AHEAD = 8                     -- more visits ahead than this: the far ones fold into one sign
+local SLOT_MOST = 150                    -- the most room a sign and its spells take across
+local SHEET_W = 460                      -- the side sheet of skipped spells
+local SKIPPED_SHOWN = 2                  -- skipped spells listed on their card; the rest are in the sheet
+local SUB_H = 20                         -- a heading inside the pet's card
+local DIMMED = 0.35                      -- a skipped spell's picture
+local SIDE_PAD = 16                      -- inside the right column's cards and the road's
 
 -- A hunter's pet abilities, grouped by how each is got, in this order. One
 -- that's ready to teach isn't here: it's among what to train now.
@@ -56,15 +59,6 @@ local VIA = {
     book = { card = "Book", tag = "Book", hint = "Learned from a book that drops, not a trainer" },
     portal = { card = "Portal trainer", tag = "Portal", hint = "Taught by a mage portal trainer, in a capital city" },
 }
-
--- Where a spell from elsewhere is got, on its line and in its tooltip. A portal spell whose
--- trainer is known (its `pin`) names the city on its line, where `city` asks for it, and the
--- trainer in its tooltip, a line a fact: who, then what they are and where under it. Else the
--- words above, as one line.
-local function ViaCard(spell, city)
-    local zone = city and spell.pin and ns.Trainers and ns.Trainers.Zone(spell.pin)
-    return VIA[spell.via].card .. (zone and (" · " .. zone) or "")
-end
 
 local function ViaHint(lines, spell)
     local trainer = spell.pin
@@ -123,60 +117,62 @@ local function Free(spell)
     return spell.via == "quest" or spell.via == "book"
 end
 
-local function Price(spell)
-    return spell.cost and Compat.Money(spell.cost) or nil
-end
-
 -- The rank number of a spell ("Rank 3" -> 3); none for one-rank spells.
 local function RankNumber(rank)
     return rank and tonumber(rank:match("(%d+)")) or nil
 end
 
--- A spell you don't have in any rank yet: an ability new to you, where a
--- higher rank is more of one you know. It's what a visit is worth making for.
-local function New(spell)
-    return (RankNumber(spell.rank) or 1) == 1
+-- Money as the page says it. `guess`: no class trainer's list has been seen yet, so a price is
+-- the full one that ships and what you pay may differ: "~" before it, as jsal.ui writes a guessed
+-- amount; `partial`: a price isn't known yet, so the sum is the least it comes to (`least` says
+-- how: "from ", "at least ").
+local function Sum(copper, guess, partial, least)
+    local words = Compat.Money(copper)
+    if guess then return "~" .. words end
+    if partial then return (least or "from ") .. words end
+    return words
 end
 
--- A section's heading: a title in gold and a note at the right. `ruled`: a
--- line under it, for one with no column headings of its own.
-local function Section(parent, width, ruled)
-    local s = CreateFrame("Frame", nil, parent)
-    s:SetSize(width, 20)
-    s.title = Style.Text(s, 12, "gold", nil, true)
-    s.title:SetPoint("LEFT")
-    -- The note has the room right of the title and no more: one too long
-    -- for it is cut short, never drawn over the title.
-    s.note = Style.Text(s, 11, "muted")
-    s.note:SetPoint("RIGHT")
-    s.note:SetPoint("LEFT", s.title, "RIGHT", 10, 0)
-    s.note:SetJustifyH("RIGHT")
-    s.note:SetWordWrap(false)
-    if ruled then Style.Rule(s, "BOTTOM", "lineStrong") end
-    return s
+-- A visit's cost under its sign: the sum of what isn't skipped or free, to the silver (copper is
+-- three more things to read there), "~" before it until a trainer's prices are seen, "from"
+-- where a price hasn't been, "?" where none has, nothing where there's nothing to pay.
+local function RoadCost(spells, guess)
+    local sum, missing = 0, false
+    for _, spell in ipairs(spells) do
+        if not spell.skipped and not Free(spell) and spell.source ~= "beast" then
+            if spell.cost then sum = sum + spell.cost else missing = true end
+        end
+    end
+    local exact = sum
+    if sum >= 100 then sum = sum - sum % 100 end
+    if sum > 0 then return (guess and "~" or (missing and "from " or "")) .. Compat.Money(sum), exact, missing end
+    return missing and "|cff9a9688?|r" or "", exact, missing
+end
+
+-- What a spell's tooltip says, over the game's own lines.
+local function ShowTip(self)
+    if not self.spellID then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetSpellByID(self.spellID)
+    -- A hint is a line of words, or lines of facts: { left, right, colour } each.
+    if type(self.hint) == "table" then
+        GameTooltip:AddLine(" ")
+        for _, line in ipairs(self.hint) do
+            local r, g, b = Style.Color(line[3] or "muted")
+            if line[2] then
+                GameTooltip:AddDoubleLine(line[1], line[2], r, g, b, 1, 1, 1)
+            else
+                GameTooltip:AddLine(line[1], r, g, b, true)
+            end
+        end
+    elseif self.hint then
+        GameTooltip:AddLine(self.hint, 0.6, 0.59, 0.53, true)
+    end
+    GameTooltip:Show()
 end
 
 local function Tooltip(frame)
-    frame:SetScript("OnEnter", Guard(function(self)
-        if not self.spellID then return end
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetSpellByID(self.spellID)
-        -- A hint is a line of words, or lines of facts: { left, right, colour } each.
-        if type(self.hint) == "table" then
-            GameTooltip:AddLine(" ")
-            for _, line in ipairs(self.hint) do
-                local r, g, b = Style.Color(line[3] or "muted")
-                if line[2] then
-                    GameTooltip:AddDoubleLine(line[1], line[2], r, g, b, 1, 1, 1)
-                else
-                    GameTooltip:AddLine(line[1], r, g, b, true)
-                end
-            end
-        elseif self.hint then
-            GameTooltip:AddLine(self.hint, 0.6, 0.59, 0.53, true)
-        end
-        GameTooltip:Show()
-    end))
+    frame:SetScript("OnEnter", Guard(ShowTip))
     frame:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
 end
 
@@ -189,966 +185,1302 @@ local function Hint(spell)
     return SkipLine(lines, spell, spell.via and spell.pin)
 end
 
--- A quiet button of words (Skip, Unskip) that light up under the pointer:
--- for an action offered on every row, where a boxed button each would shout.
-local function Link(parent, width)
+-- Things made once and reused: Take hands out the next one (making it the first time), Done
+-- hides the ones not handed out since the last Done.
+local function Pool(make) return { list = {}, n = 0, make = make } end
+local function Take(pool)
+    pool.n = pool.n + 1
+    local item = pool.list[pool.n]
+    if not item then
+        item = pool.make()
+        pool.list[pool.n] = item
+    end
+    item:Show()
+    return item
+end
+local function Done(pool)
+    for i = pool.n + 1, #pool.list do pool.list[i]:Hide() end
+    pool.n = 0
+end
+
+-- A spell's picture: the game's icon in a thin frame, gold for an ability new to you, with a
+-- higher rank's number in its corner. `inset` is the frame's width.
+local function Dress(g, inset)
+    g.frame = g:CreateTexture(nil, "BACKGROUND")
+    g.frame:SetAllPoints()
+    g.icon = g:CreateTexture(nil, "ARTWORK")
+    g.icon:SetPoint("TOPLEFT", inset, -inset)
+    g.icon:SetPoint("BOTTOMRIGHT", -inset, inset)
+    g.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    g.back = g:CreateTexture(nil, "OVERLAY")
+    g.back:SetColorTexture(0, 0, 0, 0.8)
+    g.back:SetPoint("BOTTOMRIGHT", -inset, inset)
+    g.rank = Style.Text(g, 11, "text", "OVERLAY", true, true)
+    g.rank:SetPoint("CENTER", g.back, "CENTER", 0, 0)
+    -- A spell's rank is its `number`, or read from its rank's words; it's new to you at rank 1,
+    -- unless its `fresh` says otherwise.
+    function g:Picture(spell)
+        local rank = spell.number or RankNumber(spell.rank) or 1
+        local fresh = rank <= 1
+        if spell.fresh ~= nil then fresh = spell.fresh end
+        self.icon:SetTexture(spell.icon)
+        self.frame:SetColorTexture(Style.Color(fresh and "gold" or "lineStrong"))
+        local numbered = not fresh and rank > 1
+        self.back:SetShown(numbered)
+        -- Shown only with a number in it: an empty label was still a piece to lay out.
+        self.rank:SetShown(numbered)
+        self.rank:SetText(numbered and rank or "")
+        if numbered then self.back:SetSize(rank > 9 and 16 or 11, 12) end
+        return fresh
+    end
+    return g
+end
+
+-- A small plain pill of words (Skip, Unskip), gold under the pointer: an action offered on every
+-- line, quiet until it's the one you're on.
+local function Pill(parent, words)
     local b = CreateFrame("Button", nil, parent)
-    b:SetSize(width, 20)
-    b.text = Style.Text(b, 11, "muted")
-    b.text:SetPoint("RIGHT")
-    b.text:SetJustifyH("RIGHT")
-    b:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
-    b:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("muted")) end))
-    function b:SetLabel(text) self.text:SetText(text) end
+    b:SetHeight(22)
+    b.box = Style.PillBox(b, "well", "lineStrong")
+    b.label = Style.Text(b, 12, "text", nil, true)
+    b.label:SetPoint("CENTER")
+    b.label:SetJustifyH("CENTER")
+    function b:Say(text)
+        self.label:SetText(text)
+        self:SetWidth(math.floor(Style.Wide(self.label, #text * 7) + 24))
+    end
+    local function Lit(self, on)
+        self.box:Paint(on and "gold" or "well", on and "gold" or "lineStrong")
+        self.label:SetTextColor(Style.Color(on and "onGold" or "text"))
+    end
+    b:SetScript("OnEnter", Guard(function(self) Lit(self, true) end))
+    b:SetScript("OnLeave", Guard(function(self)
+        Lit(self, false)
+        if self.Gone then self:Gone() end
+    end))
+    b:Say(words)
     return b
 end
 
-Window.Page("training", function(page)
-    local width, height = Window.fullWidth, Window.contentHeight
-    local sideX, sideW = LEFT_W + GAP, width - LEFT_W - GAP - 8
-    local top = 88
-    -- The page's height under its top lines, less the gap over the road, the
-    -- road's heading and the line that explains its marks: what the cards
-    -- and the road share. The road has what its tallest stop needs, at most
-    -- what leaves the cards their least.
-    local shared = height - top - 24 - 30 - 22
-    local Paint
-    -- What the page is made of, in one table: Paint uses so much from outside
-    -- itself that it was at the edge of what the game's Lua allows one
-    -- function (limits_test.lua).
-    local ui = {}
+-- What the page is made of, and what it last read: one table, as Paint uses so much.
+local ui = {}
 
-    -- The top: how many spells are ready and what they cost, whether your
-    -- gold covers it, your nearest class trainer, and a pin on the map.
-    ui.title = Style.Text(page, 23, "text", nil, true)
-    ui.title:SetPoint("TOPLEFT", page.heading, "BOTTOMLEFT", 0, -8)
-    ui.gold = Style.Text(page, 13, "muted")
-    ui.gold:SetPoint("TOPLEFT", ui.title, "BOTTOMLEFT", 0, -5)
-    ui.gold:SetWidth(width - 200)
-    ui.gold:SetWordWrap(false)
-    local where = Style.Text(page, 13, "muted")
-    where:SetPoint("TOPLEFT", ui.gold, "BOTTOMLEFT", 0, -4)
-    where:SetWidth(width - 200)
-    where:SetWordWrap(false)
-    local pin = Style.Button(page, "Show trainer on map", "primary", 180)
-    pin:SetHeight(30)
-    pin:SetPoint("TOPRIGHT", page.heading, "BOTTOMLEFT", width, -12)
-    local function PaintTrainer()
-        local _, _, classID = UnitClass("player")
-        local nearest = classID and ns.Trainers and ns.Trainers.Nearest("class" .. classID)
-        if nearest then
-            local place = ns.Trainers.Zone(nearest)
-            where:SetText(("Nearest trainer: |cffece6d6%s|r%s"):format(nearest.name, place and (", " .. place) or ""))
-            pin:SetScript("OnClick", Guard(function() ns.Trainers.Pin(nearest) end))
-            pin:Enable()
-        else
-            where:SetText("No class trainer found nearby")
-            pin:Disable()
+-- Something the page shows changed (a spell skipped or put back): the dashboard repaints the
+-- menu's counts and the page, and the page the side sheet when it's open.
+local function Changed()
+    if Window.Refresh then Window.Refresh() end
+end
+
+local function Flip(spell)
+    Training.Skip(spell.id, not spell.skipped)
+    Changed()
+end
+
+-- A right-click on a picture skips its spell, or puts it back. A click
+-- on one with a trainer to show (a weapon skill) pins that trainer on
+-- the map.
+local function SkipClick(self, button)
+    if button == "LeftButton" then
+        if self.pin and ns.Trainers then ns.Trainers.Pin(self.pin) end
+    elseif self.spell then
+        Flip(self.spell)
+    end
+end
+
+-- A spell as its picture, to take in at a glance. Pointing at it names it; a right-click skips it.
+local function MakeGlyph(parent, size)
+    local g = CreateFrame("Button", nil, parent)
+    g:SetSize(size, size)
+    g:SetFrameLevel(parent:GetFrameLevel() + 5)
+    g:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    Dress(g, size >= 28 and 2 or 1)
+    Tooltip(g)
+    g:SetScript("OnClick", Guard(SkipClick))
+    return g
+end
+
+-- Lays spells out from a pool of pictures from (x0, y0), wrapping at maxW, the abilities new to
+-- you first; returns how tall they came to. One with a `hint` of its own shows that in its
+-- tooltip; a `fixed` one can't be skipped; a `dim` one is something you can't get yet; a skipped
+-- one is dimmed more; one with a `pin` shows that trainer on the map when clicked. `most`: at most
+-- this many rows; what doesn't fit is counted on the last ("+3"), from `mores`.
+local function Glyphs(spells, x0, y0, maxW, pool, size, gap, most, mores)
+    local list = {}
+    for k, spell in ipairs(spells) do
+        local rank = spell.number or RankNumber(spell.rank) or 1
+        local fresh = rank <= 1
+        if spell.fresh ~= nil then fresh = spell.fresh end
+        list[k] = { spell = spell, fresh = fresh, at = k }
+    end
+    table.sort(list, function(a, b)
+        if a.fresh ~= b.fresh then return a.fresh end
+        return a.at < b.at
+    end)
+    local per = math.max(1, math.floor((maxW + gap) / (size + gap)))
+    local room = most and most * per or #list
+    local over = #list > room and (#list - room + 1) or 0
+    local x, y, rows = 0, 0, 0
+    for i, e in ipairs(list) do
+        if x > 0 and x + size > maxW then
+            x, y = 0, y + size + gap
+        end
+        rows = math.floor(y / (size + gap)) + 1
+        if over > 0 and i == room then
+            local more = Take(mores)
+            more:SetText("+" .. over)
+            more:ClearAllPoints()
+            more:SetPoint("CENTER", more:GetParent(), "TOPLEFT", x0 + x + size / 2, -(y0 + y + size / 2))
+            break
+        end
+        local g, spell = Take(pool), e.spell
+        g.spell, g.spellID, g.hint = not spell.fixed and spell or nil, spell.id, spell.hint or Hint(spell)
+        g.pin = spell.pin
+        g:Picture(spell)
+        g.icon:SetDesaturated(spell.skipped and true or false)
+        g:ClearAllPoints()
+        g:SetPoint("TOPLEFT", x0 + x, -(y0 + y))
+        g:SetAlpha(spell.skipped and DIMMED or (spell.dim and 0.45 or 1))
+        x = x + size + gap
+    end
+    return rows > 0 and (y + size) or 0, rows
+end
+
+-- A card's heading inside it: a title in gold capitals at its top left, a muted note at its
+-- right that is cut short before it would reach the title.
+local function Heading(card)
+    card.title = Style.Text(card, 12, "gold", nil, true)
+    card.title:SetPoint("TOPLEFT", SIDE_PAD, -14)
+    card.note = Style.Text(card, 12, "muted")
+    card.note:SetPoint("TOPRIGHT", -SIDE_PAD, -14)
+    card.note:SetPoint("LEFT", card.title, "RIGHT", 10, 0)
+    card.note:SetJustifyH("RIGHT")
+    card.note:SetWordWrap(false)
+end
+
+-- The faint light over a line under the pointer (Style.Hover's), a little past its sides, drawn by
+-- the line's own scripts so the pill over its price can keep it lit.
+local function Light(r)
+    local t = r:CreateTexture(nil, "BACKGROUND", nil, 7)
+    t:SetPoint("TOPLEFT", -6, 0)
+    t:SetPoint("BOTTOMRIGHT", 6, 0)
+    local cr, cg, cb = Style.Color("text")
+    t:SetColorTexture(cr, cg, cb, 0.06)
+    t:Hide()
+    return t
+end
+
+---------------------------------------------------------------------------
+-- A spell on its line, in a trainer's card: its picture, its name and its price. Pointing at it
+-- lights it and puts a plain Skip pill over the price, so nothing moves; the pill goes gold
+-- under the pointer, and a right-click anywhere on the line does the same as it.
+---------------------------------------------------------------------------
+local function MakeRow(card)
+    local r = CreateFrame("Button", nil, card)
+    r:RegisterForClicks("RightButtonUp")
+    r:SetHeight(ROW_H)
+    Style.Rule(r, "TOP", "line")
+    r.pic = Dress(CreateFrame("Frame", nil, r), 1)
+    r.pic:SetSize(ICON, ICON)
+    r.pic:SetPoint("LEFT", 0, 0)
+    r.name = Style.Text(r, 14, "text")
+    r.name:SetPoint("LEFT", ICON + 10, 0)
+    r.name:SetWordWrap(false)
+    r.cost = Style.Text(r, 14, "text", nil, true)
+    r.cost:SetPoint("RIGHT", 0, 0)
+    r.cost:SetJustifyH("RIGHT")
+    r.pill = Pill(r, "Skip")
+    r.pill:SetPoint("RIGHT", 0, 0)
+    r.pill:Hide()
+    local function Over(self) return self.IsMouseOver and self:IsMouseOver() end
+    local function Quiet()
+        if Over(r) or Over(r.pill) then return end
+        r.pill:Hide()
+        r.cost:Show()
+    end
+    function r.pill:Gone()
+        if not Over(r) then r.light:Hide() end
+        Quiet()
+    end
+    r.light = Light(r)
+    r:SetScript("OnEnter", Guard(function(self)
+        self.light:Show()
+        if self.spell and not self.spell.fixed then
+            self.pill:Show()
+            self.cost:Hide()
+        end
+        ShowTip(self)
+    end))
+    r:SetScript("OnLeave", Guard(function()
+        GameTooltip:Hide()
+        if not (Over(r) or Over(r.pill)) then r.light:Hide() end
+        Quiet()
+    end))
+    r:SetScript("OnClick", Guard(function(self) if self.spell then Flip(self.spell) end end))
+    r.pill:SetScript("OnClick", Guard(function() if r.spell then Flip(r.spell) end end))
+    -- One spell on it, in a column `width` wide. `price`: what goes in the price's place.
+    function r:Fill(spell, width, price, after)
+        self.spell, self.spellID = spell, spell.id
+        self:SetWidth(width)
+        self.pic:Picture(spell)
+        self.cost:SetText(price)
+        self.cost:Show()
+        self.pill:Hide()
+        local name = spell.name .. (after and ("  " .. Style.Tint("muted") .. after .. "|r") or "")
+        self.name:SetWidth(0)
+        self.name:SetText(name)
+        local room = width - ICON - 10 - Style.Wide(self.cost, #tostring(price) * 7) - 10
+        if Style.Wide(self.name, #name * 7) > room then self.name:SetWidth(math.max(20, room)) end
+        local hint = {}
+        if spell.via then ViaHint(hint, spell) end
+        if spell.group and spell.source == "demon" then hint[#hint + 1] = { spell.group .. "'s Grimoire" } end
+        self.hint = spell.lines or SkipLine(hint, spell)
+        self:SetAlpha(1)
+    end
+    return r
+end
+
+-- A card of a trainer's spells: who and where on its first line with the sum at its right, a line
+-- a spell (two columns when there are many), and a note under them. `kicker`: a small heading
+-- over the first line ("NEXT VISIT · LEVEL 14").
+local function MakeCard(parent)
+    local c = CreateFrame("Frame", nil, parent)
+    c.box = Style.Box(c, 6, "well", "cardLine")
+    c.edge = Style.Edge(c, 6, "gold")
+    c.kicker = Style.Text(c, 12, "gold", nil, true)
+    c.kicker:SetPoint("TOPLEFT", CARD_PAD, -14)
+    c.name = Style.Text(c, 15, "text", nil, true)
+    c.name:SetWordWrap(false)
+    c.place = Style.Text(c, 13, "muted")
+    c.place:SetPoint("BOTTOMLEFT", c.name, "BOTTOMRIGHT", 6, 1)
+    c.place:SetWordWrap(false)
+    c.total = Style.Text(c, 14, "text", nil, true)
+    c.total:SetJustifyH("RIGHT")
+    c.foot = Style.Text(c, 12, "muted")
+    c.foot:SetJustifyH("LEFT")
+    c.rows = Pool(function() return MakeRow(c) end)
+    -- Lays out `spec` (kicker, name, place, total, note, rows with a price each) `width` wide;
+    -- returns its height.
+    function c:Fill(spec, width)
+        self:SetWidth(width)
+        self.edge:SetShown(spec.edge == true)
+        self.kicker:SetShown(spec.kicker ~= nil)
+        self.kicker:SetText(spec.kicker or "")
+        local top = spec.kicker and (14 + KICK_H) or 14
+        self.name:ClearAllPoints()
+        self.name:SetPoint("TOPLEFT", CARD_PAD, -top)
+        self.name:SetText(spec.name)
+        self.place:SetText(spec.place and ("·  " .. spec.place) or "")
+        self.total:ClearAllPoints()
+        self.total:SetPoint("TOPRIGHT", -CARD_PAD, -top)
+        self.total:SetText(spec.total or "")
+        -- The place gives way whole where it doesn't fit, then the name is cut: never over the sum.
+        local room = width - CARD_PAD * 2 - Style.Wide(self.total, 60) - 16
+        self.name:SetWidth(0)
+        local nameW = Style.Wide(self.name, #spec.name * 8)
+        if nameW > room then self.name:SetWidth(room); nameW = room end
+        self.place:SetWidth(0)
+        self.place:SetShown(spec.place ~= nil and Style.Wide(self.place, (#(spec.place or "") + 3) * 7) <= room - nameW - 6)
+        local rows = spec.rows or {}
+        local across = (#rows > MANY or (spec.tight and #rows > 1)) and 2 or 1
+        local inner = width - CARD_PAD * 2
+        local colW = across == 2 and (inner - COL_GAP) / 2 or inner
+        local y = top + HEAD_H - 14
+        for i, row in ipairs(rows) do
+            local r = Take(self.rows)
+            local col, line = (i - 1) % across, math.floor((i - 1) / across)
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", CARD_PAD + col * (colW + COL_GAP), -(y + line * ROW_H))
+            r:Fill(row.spell, colW, row.price, row.after)
+        end
+        Done(self.rows)
+        y = y + math.ceil(#rows / across) * ROW_H
+        self.foot:SetShown(spec.note ~= nil)
+        if spec.note then
+            self.foot:ClearAllPoints()
+            self.foot:SetPoint("TOPLEFT", CARD_PAD, -(y + 8))
+            self.foot:SetWidth(inner)
+            self.foot:SetText(spec.note)
+            local tall = self.foot.GetStringHeight and self.foot:GetStringHeight()
+            y = y + 8 + ((type(tall) == "number" and tall > 0) and tall or 16)
+        end
+        self:SetHeight(y + 12)
+        return y + 12
+    end
+    return c
+end
+
+---------------------------------------------------------------------------
+-- A skipped spell on a line, on the Skipped card and in the side sheet: its picture dimmed, its
+-- name, its price, and a plain Unskip pill at its right. A right-click on it puts it back too.
+---------------------------------------------------------------------------
+local function MakeSkipRow(parent)
+    local r = CreateFrame("Button", nil, parent)
+    r:RegisterForClicks("RightButtonUp")
+    r:SetHeight(ROW_H)
+    Style.Rule(r, "TOP", "line")
+    r.pic = Dress(CreateFrame("Frame", nil, r), 1)
+    r.pic:SetSize(ICON, ICON)
+    r.pic:SetPoint("LEFT", 0, 0)
+    r.pic:SetAlpha(DIMMED)
+    r.name = Style.Text(r, 14, "secondary")
+    r.name:SetPoint("LEFT", ICON + 10, 0)
+    r.name:SetWordWrap(false)
+    r.pill = Pill(r, "Unskip")
+    r.pill:SetPoint("RIGHT", 0, 0)
+    r.cost = Style.Text(r, 14, "secondary", nil, true)
+    r.cost:SetPoint("RIGHT", r.pill, "LEFT", -12, 0)
+    r.cost:SetJustifyH("RIGHT")
+    local function Back(self) if self.spell then Training.Skip(self.spell.id, false); Changed() end end
+    r:SetScript("OnClick", Guard(Back))
+    r.pill:SetScript("OnClick", Guard(function() Back(r) end))
+    r.light = Light(r)
+    r:SetScript("OnEnter", Guard(function(self)
+        self.light:Show()
+        ShowTip(self)
+    end))
+    r:SetScript("OnLeave", Guard(function(self)
+        self.light:Hide()
+        GameTooltip:Hide()
+    end))
+    function r:Fill(spell, width, price)
+        self.spell, self.spellID = spell, spell.id
+        self.hint = Hint(spell)
+        self:SetWidth(width)
+        self.pic:Picture(spell)
+        self.cost:SetText(price)
+        local room = width - ICON - 10 - self.pill:GetWidth() - 12 - Style.Wide(self.cost, #tostring(price) * 7) - 10
+        self.name:SetWidth(0)
+        self.name:SetText(spell.name)
+        if Style.Wide(self.name, #spell.name * 7) > room then self.name:SetWidth(math.max(20, room)) end
+    end
+    return r
+end
+
+-- A spell's price on its line, as the card it's on says it.
+local function PriceOf(spell, guess)
+    if spell.source == "beast" then return spell.points and (spell.points .. " TP") or "|cff9a9688? TP|r" end
+    if Free(spell) then return "|cff9a9688" .. VIA[spell.via].tag .. "|r" end
+    if not spell.cost then return "|cff9a9688?|r" end
+    return Sum(spell.cost, guess)
+end
+
+-- Which card a spell to train now is on: the trainer who sells it, or where else it's got.
+local KINDS = { "class", "pet", "beast", "demon", "portal", "free" }
+local function KindOf(spell)
+    if spell.source == "pet" or spell.source == "beast" or spell.source == "demon" then return spell.source end
+    if spell.via == "portal" then return "portal" end
+    if Free(spell) then return "free" end
+    return "class"
+end
+
+-- A card's lines, each spell with its price; a rank whose lower rank is on the same card says it
+-- needs it, in the note under the card (a trainer sells a rank only once you know the one before).
+local function Lines(list, guess)
+    local rows, have, needs = {}, {}, {}
+    for _, spell in ipairs(list) do
+        local rank = RankNumber(spell.rank)
+        if rank then have[spell.name .. "|" .. rank] = true end
+    end
+    for _, spell in ipairs(list) do
+        local rank = RankNumber(spell.rank)
+        if rank and rank > 1 and have[spell.name .. "|" .. (rank - 1)] then
+            needs[#needs + 1] = ("%s rank %d needs rank %d."):format(spell.name, rank, rank - 1)
+        end
+        rows[#rows + 1] = { spell = spell, price = PriceOf(spell, guess), after = spell.source == "demon" and spell.group or nil }
+    end
+    return rows, needs
+end
+
+-- The sum of a card's prices: what's known, and whether one isn't.
+local function Total(list)
+    local sum, missing, points = 0, false, 0
+    for _, spell in ipairs(list) do
+        if spell.source == "beast" then
+            points = points + (tonumber(spell.points) or 0)
+        elseif not Free(spell) then
+            if spell.cost then sum = sum + spell.cost else missing = true end
         end
     end
+    return sum, missing, points
+end
 
-    ---------------------------------------------------------------------------
-    -- At the left: what to train now, a card.
-    ---------------------------------------------------------------------------
-    local cart = CreateFrame("Frame", nil, page)
-    cart:SetPoint("TOPLEFT", 0, -top)
-    cart:SetSize(LEFT_W, UP_MIN)
-    ui.cartHead = Section(cart, LEFT_W)
-    ui.cartHead:SetPoint("TOPLEFT")
-    ui.cartHead.title:SetText("TRAIN NOW")
-    -- The card is as tall as what's in it (Paint sizes it): the spells, then a
-    -- strip along its bottom with the visit's sum and what's left after.
-    local box = CreateFrame("Frame", nil, cart)
-    box:SetPoint("TOPLEFT", 0, -HEAD_H)
-    box:SetWidth(LEFT_W)
-    Style.Box(box, 6, "well", "cardLine")
-    ui.cartBox = box
-    ui.cardScroll, ui.cardList = Style.Scroller(box, ROW_W, VISIT_H, ROW_W, -4)
-    ui.cardScroll:SetPoint("TOPLEFT", 1, -1)
-    ui.empty = Style.Text(ui.cardList, 13, "muted")
-    ui.empty:SetPoint("TOPLEFT", 16, -22)
-    ui.empty:SetWidth(ROW_W - 32)
-    local strip = CreateFrame("Frame", nil, box)
-    ui.strip = strip
-    strip:SetPoint("BOTTOMLEFT", 1, 1)
-    strip:SetPoint("BOTTOMRIGHT", -1, 1)
-    strip:SetHeight(STRIP_H)
-    Style.Cap(strip, 5, "titleBar", "BOTTOM")
-    Style.Rule(strip, "TOP", "cardLine")
-    local visitLabel = Style.Text(strip, 12, "muted")
-    visitLabel:SetPoint("LEFT", 16, 0)
-    visitLabel:SetText("This visit")
-    ui.visitCost = Style.Text(strip, 14, "gold", nil, true)
-    ui.visitCost:SetPoint("LEFT", visitLabel, "RIGHT", 10, 0)
-    ui.spareText = Style.Text(strip, 13, "green", nil, true)
-    ui.spareText:SetPoint("RIGHT", -16, 0)
-    ui.spareText:SetJustifyH("RIGHT")
-    ui.spareLabel = Style.Text(strip, 12, "muted")
-    ui.spareLabel:SetPoint("RIGHT", ui.spareText, "LEFT", -10, 0)
-    ui.spareLabel:SetJustifyH("RIGHT")
-    ui.priceNote = Style.Text(cart, 11, "muted")
-    ui.priceNote:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 2, -6)
-    ui.priceNote:SetWidth(LEFT_W - 4)
-    ui.priceNote:SetWordWrap(false)
+-- Your class trainer's card's first line: the nearest's name and where, or, before any of this
+-- class's trainers has been seen, "Your class trainer" alone.
+local function ClassHead(m)
+    if m.guess then return "Your class trainer", nil end
+    local t = m.classTrainer
+    if t then return t.name, ns.Trainers.Zone(t) end
+    return "Class trainer", nil
+end
 
-    -- The rows and marks this page has made and reuses, by kind.
-    local made = { cards = {}, stops = {}, glyphs = {}, tiles = {}, subs = {} }
-    -- A spell to train now: its icon, name and rank, its price, and Skip. A
-    -- right-click skips it too, which is the only way where the rows are two
-    -- across and have no room for the word.
-    local function Card()
-        local c = CreateFrame("Button", nil, ui.cardList)
-        c:RegisterForClicks("RightButtonUp")
-        Style.Rule(c, "BOTTOM", "line")
-        c.icon = c:CreateTexture(nil, "ARTWORK")
-        c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        c.name = Style.Text(c, 14, "text", nil, true)
-        c.name:SetWordWrap(false)
-        c.new = Style.Tag(c, "new", true, true)
-        c.new:SetPoint("LEFT", c.name, "RIGHT", 8, 0)
-        c.sub = Style.Text(c, 12, "muted")
-        c.sub:SetPoint("TOPLEFT", c.name, "BOTTOMLEFT", 0, -3)
-        c.sub:SetWordWrap(false)
-        c.skip = Link(c, SKIP_W)
-        c.skip:SetPoint("RIGHT", -16, 0)
-        c.cost = Style.Text(c, 14, "text", nil, true)
-        c.cost:SetJustifyH("RIGHT")
-        -- Sized for its layout; returns the room its name has.
-        function c:Lay(layout)
-            local pair = layout.across == 2
-            local icon, pad = layout.high == VISIT_H and 36 or 28, pair and 12 or 16
-            self.pad = pad + icon + (pair and 10 or 14)
-            self:SetSize(ROW_W / layout.across, layout.high)
-            self.icon:SetSize(icon, icon)
-            self.icon:ClearAllPoints()
-            self.icon:SetPoint("LEFT", pad, 0)
-            self.skip:SetShown(not pair)
-            self.cost:ClearAllPoints()
-            self.cost:SetPoint("RIGHT", pair and -12 or -(16 + SKIP_W + 14), 0)
-            local room = ROW_W / layout.across - self.pad - (pair and 12 + 66 or 16 + SKIP_W + 14 + 90)
-            self.sub:SetWidth(room)
-            return room
+-- What a card says, for the spells of one kind ready now.
+local function CardFor(kind, list, m)
+    local spec = {}
+    local rows, needs = Lines(list, m.guess)
+    spec.rows = rows
+    local sum, missing, points = Total(list)
+    if kind == "beast" then
+        spec.name, spec.place = "Beast Training", m.pet and m.pet.name and ("for " .. m.pet.name) or nil
+        spec.total = points > 0 and (points .. " TP") or ""
+    else
+        spec.total = (sum > 0 and Sum(sum, m.guess, missing)) or (missing and "|cff9a9688?|r" or "")
+    end
+    if kind == "class" then
+        spec.name, spec.place = ClassHead(m)
+        spec.pin = m.classTrainer
+        if m.guess then
+            needs[#needs + 1] = ("Costs are about until you've visited a %s trainer."):format((m.className or "class"):lower())
         end
-        -- With no line under it, the name sits in the middle of the row.
-        function c:SetDetail(text)
-            self.sub:SetText(text or "")
-            self.name:ClearAllPoints()
-            if text and text ~= "" then
-                self.name:SetPoint("BOTTOMLEFT", self, "LEFT", self.pad, 1)
+        local unknown = 0
+        for _, spell in ipairs(list) do if not spell.cost then unknown = unknown + 1 end end
+        if unknown > 0 and not m.guess then
+            needs[#needs + 1] = ("%d price%s not seen at a trainer yet."):format(unknown, unknown == 1 and "" or "s")
+        end
+    elseif kind == "pet" then
+        local t = m.petTrainer
+        local zone = t and ns.Trainers.Zone(t)
+        spec.name = t and t.name or "Pet trainer"
+        spec.place = t and ("pet trainer" .. (zone and (", " .. zone) or "")) or nil
+        spec.pin = t
+    elseif kind == "demon" then
+        spec.name = "Demon trainer"
+    elseif kind == "portal" then
+        -- Each city's portal trainer teaches its own city's pair: a card each, where it's known.
+        local pin = list[1].pin
+        local zone = pin and ns.Trainers and ns.Trainers.Zone(pin)
+        spec.name = pin and pin.name or "Portal trainer"
+        spec.place = pin and ("portal trainer" .. (zone and (", " .. zone) or "")) or nil
+        spec.pin = pin
+    elseif kind == "free" then
+        spec.name = "Not from a trainer"
+    end
+    spec.note = #needs > 0 and table.concat(needs, "  ") or nil
+    return spec
+end
+
+---------------------------------------------------------------------------
+-- What the page reads: the spells to train now, by the card they're on; the skipped ones; the
+-- visits ahead; and the sums.
+---------------------------------------------------------------------------
+local function Gather(data, pet)
+    local className = UnitClass("player")
+    local m = { level = UnitLevel("player") or 1, money = GetMoney(), guess = data.visited == false, pet = pet,
+                className = className, groups = {}, now = {}, skipped = {}, ahead = {}, levels = {},
+                cost = 0, unknown = 0, spells = 0, abilities = 0, rest = 0, restUnknown = 0 }
+    local level = m.level
+    for _, spell in ipairs(data.spells) do
+        if not spell.known then
+            if spell.level <= level then
+                m.now[#m.now + 1] = spell
             else
-                self.name:SetPoint("LEFT", self.pad, 0)
+                local stop = Stop(spell.level)
+                m.ahead[stop] = m.ahead[stop] or {}
+                table.insert(m.ahead[stop], spell)
+            end
+            -- A rank held back by a lower one you skipped is skipped with it, and comes back with it:
+            -- the list is of the ones you skipped.
+            if spell.skipped then
+                if not spell.heldBy then m.skipped[#m.skipped + 1] = spell end
+            elseif not Free(spell) then
+                if spell.cost then m.rest = m.rest + spell.cost else m.restUnknown = m.restUnknown + 1 end
             end
         end
-        Tooltip(c)
-        return c
     end
+    -- A hunter's pet abilities ready to teach: they cost training points, not gold, so they stay
+    -- out of the sums, on a card of their own.
+    for _, row in ipairs(pet and pet.rows or {}) do
+        if row.state == "ready" then
+            m.now[#m.now + 1] = {
+                id = row.spell.pet, name = row.name, icon = row.icon, level = row.spell.level,
+                rank = row.spell.rank > 0 and ("Rank " .. row.spell.rank) or nil,
+                skipped = row.skipped, source = "beast", group = "Your pet", points = row.points,
+                lines = PetLines(row, pet),
+            }
+        end
+    end
+    for _, spell in ipairs(m.now) do
+        if not spell.skipped then
+            local kind = KindOf(spell)
+            m.groups[kind] = m.groups[kind] or {}
+            table.insert(m.groups[kind], spell)
+            if spell.source == "beast" then
+                m.abilities = m.abilities + 1
+            elseif not Free(spell) then
+                m.spells = m.spells + 1
+                if spell.cost then m.cost = m.cost + spell.cost else m.unknown = m.unknown + 1 end
+            end
+        end
+    end
+    for stop in pairs(m.ahead) do m.levels[#m.levels + 1] = stop end
+    table.sort(m.levels)
+    -- The skipped ones by level, the newest first.
+    table.sort(m.skipped, function(a, b)
+        if a.level ~= b.level then return a.level > b.level end
+        return a.name < b.name
+    end)
+    local _, _, classID = UnitClass("player")
+    local T = ns.Trainers
+    m.classTrainer = classID and T and T.Nearest and T.Nearest("class" .. classID) or nil
+    m.petTrainer = m.groups.pet and T and T.Nearest and T.Nearest("pet") or nil
+    return m
+end
 
-    -- Spells you've skipped fold into one line under the list; a click
-    -- opens it to show them, each with Unskip.
-    local showSkipped = false
-    local fold = CreateFrame("Button", nil, ui.cardList)
-    fold:SetSize(ROW_W, FOLD_H)
-    fold.sign = Style.Text(fold, 14, "gold", nil, true)
-    fold.sign:SetPoint("LEFT", 18, 0)
-    fold.text = Style.Text(fold, 12, "muted")
-    fold.text:SetPoint("LEFT", 36, 0)
-    fold.text:SetWidth(ROW_W - 52)
-    fold.text:SetWordWrap(false)
-    fold:SetScript("OnClick", Guard(function()
-        showSkipped = not showSkipped
-        Paint()
-    end))
-    Style.Hover(fold)
-    ui.fold = fold
+---------------------------------------------------------------------------
+-- The left column: a card for each trainer you'd see now, or the next visit's.
+---------------------------------------------------------------------------
+-- `tight`: the cards' lines two across wherever there are two or more, for a day too full for the
+-- page as they'd otherwise be.
+local function PaintLeft(m, tight)
+    local y, pins, first = 0, {}, true
+    local function Put(spec)
+        local c = Take(ui.cards)
+        spec.edge, spec.tight = first, tight
+        first = false
+        local h = c:Fill(spec, LEFT_W)
+        c:ClearAllPoints()
+        c:SetPoint("TOPLEFT", 0, -y)
+        y = y + h + CARD_GAP
+        if spec.pin then pins[#pins + 1] = spec.pin end
+    end
+    for _, kind in ipairs(KINDS) do
+        local list = m.groups[kind]
+        if list and kind == "portal" then
+            -- A card for each portal trainer, in the order their spells come.
+            local by, order = {}, {}
+            for _, spell in ipairs(list) do
+                local key = spell.pin or "?"
+                if not by[key] then by[key] = {}; order[#order + 1] = key end
+                table.insert(by[key], spell)
+            end
+            for _, key in ipairs(order) do Put(CardFor(kind, by[key], m)) end
+        elseif list then
+            Put(CardFor(kind, list, m))
+        end
+    end
+    m.ready = m.spells + m.abilities
+    if m.ready == 0 then
+        local stop = m.levels[1]
+        if stop then
+            -- The next visit: who, what it teaches, what it costs, and whether today's gold covers it.
+            local list = {}
+            for _, spell in ipairs(m.ahead[stop]) do if not spell.skipped then list[#list + 1] = spell end end
+            local rows = Lines(list, m.guess)
+            local sum, missing = Total(list)
+            local spec = { kicker = ("NEXT VISIT  ·  LEVEL %d"):format(stop), rows = rows }
+            spec.name, spec.place = ClassHead(m)
+            spec.total = sum > 0 and Sum(sum, m.guess, missing) or ""
+            if sum > 0 then
+                spec.note = m.money >= sum and "You'll have enough at today's gold."
+                    or ("You'd be short by %s at today's gold."):format(Compat.Money(sum - m.money))
+            end
+            Put(spec)
+        else
+            Put({ name = "Nothing left to train", note = "Every spell on the way to 60 is learned or skipped." })
+        end
+    end
+    Done(ui.cards)
+    m.pins = pins
+    return math.max(0, y - CARD_GAP)
+end
 
-    ---------------------------------------------------------------------------
-    -- At the right: a hunter's pet, what it can learn as a picture each under
-    -- a heading for how it's got; and under it the weapon skills. One list,
-    -- that scrolls when the two run past the room they have.
-    ---------------------------------------------------------------------------
-    ui.sideScroll, ui.petList = Style.Scroller(page, sideW, UP_MIN, nil, 6)
-    ui.sideScroll:SetPoint("TOPLEFT", sideX, -top)
-    ui.petHead = Section(ui.petList, sideW)
-    ui.petHead.title:SetText("YOUR PET")
-    ui.petHead:Hide()
-    ui.petBox = CreateFrame("Frame", nil, ui.petList)
-    ui.petBox:SetWidth(sideW)
-    Style.Box(ui.petBox, 6, "well", "cardLine")
-    ui.petBox:Hide()
-    ui.petNone = Style.Text(ui.petBox, 13, "muted")
-    ui.petNone:SetPoint("TOPLEFT", 16, -14)
-    ui.petNone:SetText("Call your pet to see what it can learn.")
-    ui.weaponHead = Section(ui.petList, sideW)
-    ui.weaponHead.title:SetText("WEAPON SKILLS")
-    ui.weaponBox = CreateFrame("Frame", nil, ui.petList)
-    ui.weaponBox:SetWidth(sideW)
-    Style.Box(ui.weaponBox, 6, "well", "cardLine")
-    ui.weaponSum = Style.Text(ui.weaponBox, 12, "muted")
+-- Under the cards, once: what's left after the visit, or how much short.
+local function PaintAfter(m)
+    local shown = m.ready > 0 and (m.cost > 0 or m.unknown > 0)
+    ui.after:SetShown(shown)
+    if not shown then return 0 end
+    local partial = m.unknown > 0
+    local amount = Compat.Money(math.abs(m.money - m.cost))
+    if m.money < m.cost then
+        ui.after:SetText("Short by " .. Style.Tint("red") .. (m.guess and "~" or (partial and "at least " or "")) .. amount
+            .. "|r for this visit")
+    else
+        ui.after:SetText("Left after this visit " .. Style.Tint("green") .. (m.guess and "~" or (partial and "at most " or ""))
+            .. amount .. "|r")
+    end
+    return AFTER_H
+end
 
-    ---------------------------------------------------------------------------
-    -- Across the bottom: the road to 60. A road, you at
-    -- its start, and a round sign for each trainer visit with what it
-    -- teaches under it. With more visits than fit across, the mouse wheel
-    -- moves along it.
-    ---------------------------------------------------------------------------
-    ui.roadHead = Section(page, width)
-    ui.roadHead.title:SetText("YOUR ROAD TO 60")
-    ui.roadScroll = CreateFrame("ScrollFrame", nil, page)
-    ui.roadScroll:SetSize(width, shared - UP_MIN)
-    local road = CreateFrame("Frame", nil, ui.roadScroll)
-    road:SetSize(width, shared - UP_MIN)
-    ui.roadScroll:SetScrollChild(road)
-    ui.road, ui.roadMost = road, 0
-    ui.roadEmpty = Style.Text(road, 13, "muted")
-    ui.roadEmpty:SetPoint("TOPLEFT", 2, -10)
-    ui.roadEmpty:SetText("Nothing left to learn on the way to 60.")
-    local band = CreateFrame("Frame", nil, road)
-    band:SetPoint("TOPLEFT", 0, -(SIGN - BAND_H) / 2)
-    band:SetSize(width, BAND_H)
-    Style.Box(band, 13, "titleBar", "lineStrong")
-    ui.band = band
-    -- Where you are: the road's start in dim gold, filling toward your next visit's sign as you
-    -- level, with a gold mark riding at its end.
-    local done = CreateFrame("Frame", nil, band)
-    done:SetPoint("TOPLEFT", 1, -1)
-    done:SetSize(FIRST_X - 6, BAND_H - 2)
-    Style.Cap(done, 12, "needFill", "LEFT")
-    -- The mark has a layer of its own over the gold, so it shows when there's no gold yet.
-    local markLayer = CreateFrame("Frame", nil, band)
-    markLayer:SetAllPoints()
-    markLayer:SetFrameLevel((done:GetFrameLevel() or 0) + 1)
-    local you = markLayer:CreateTexture(nil, "ARTWORK")
-    you:SetColorTexture(Style.Color("gold"))
-    you:SetSize(12, 12)
-    you:SetPoint("CENTER", band, "LEFT", YOU_X, 0)
-    you:SetRotation(math.rad(45))
-    -- The road is one you travel along, as the Professions page's: the visit behind you is a sign
-    -- of its own at the road's start, with no spells under it so it doesn't take one of the six
-    -- places, and you move along toward the next as your XP fills, the gold behind you and your
-    -- level under you. Between the two: your level and XP between their levels, clear of both
-    -- signs. With no visit behind you yet, the road starts at your level.
-    local MIN_FILL, BEHIND_X, BEHIND_SHIFT = 12, 28, 24
-    -- Where the visits ahead start: a little further along with a visit behind you.
-    local function Shift() return ui.roadBehind and BEHIND_SHIFT or 0 end
-    local function Middle(i) return FIRST_X + Shift() + (i - 1) * PITCH + STOP_W / 2 end
-    -- The visit behind you: its sign, quieter, and "trained" under it.
-    local behindSign = CreateFrame("Frame", nil, road)
-    behindSign:SetSize(SIGN, SIGN)
-    behindSign:SetPoint("TOPLEFT", BEHIND_X - SIGN / 2, 0)
-    behindSign:SetFrameLevel((road:GetFrameLevel() or 0) + 3)
-    Style.Circle(behindSign, "well", "line")
-    behindSign.level = Style.Text(behindSign, 15, "muted", nil, true)
-    behindSign.level:SetPoint("CENTER")
-    behindSign.level:SetJustifyH("CENTER")
-    behindSign.cost = Style.Text(road, 11, "muted", nil, true)
-    behindSign.cost:SetPoint("TOP", behindSign, "BOTTOM", 0, -8)
-    behindSign.cost:SetText("trained")
-    behindSign:EnableMouse(true)
-    behindSign:SetScript("OnEnter", Guard(function(self)
-        if not ui.roadBehind then return end
+-- The top: what's ready and what it costs, your gold and level, and the map button.
+local function PaintTop(m)
+    local ready = {}
+    if m.spells > 0 then ready[#ready + 1] = ("%d spell%s"):format(m.spells, m.spells == 1 and "" or "s") end
+    if m.abilities > 0 then ready[#ready + 1] = ("%d pet abilit%s"):format(m.abilities, m.abilities == 1 and "y" or "ies") end
+    if #ready > 0 then
+        local title = table.concat(ready, " and ") .. " ready"
+        if m.cost > 0 then title = title .. " for " .. Style.Tint("gold") .. Sum(m.cost, m.guess, m.unknown > 0, "at least ") .. "|r" end
+        ui.title:SetText(title)
+    elseif m.levels[1] then
+        ui.title:SetText("Nothing to train until level " .. m.levels[1])
+    else
+        ui.title:SetText("Nothing left to train")
+    end
+    ui.sub:SetText(("You have %s  ·  level %d"):format(Compat.Money(m.money), m.level))
+    -- The map button is the page's gold action only when there's a trainer to see now; with nothing
+    -- to train it's plain, and shows your class trainer for the next visit.
+    local pins = m.pins
+    local visit = m.ready > 0 and #pins > 0
+    if not visit then pins = m.classTrainer and { m.classTrainer } or {} end
+    ui.pins, ui.pinAt = pins, 0
+    ui.pin:SetKind(visit and "primary" or "plain")
+    ui.pin:SetLabel(#pins >= 3 and "Show trainers on map" or (#pins == 2 and "Show both trainers on map" or "Show trainer on map"))
+    if #pins > 0 then ui.pin:Enable() else ui.pin:Disable() end
+end
+
+---------------------------------------------------------------------------
+-- The right column: a hunter's pet, the weapon skills, the skipped spells.
+---------------------------------------------------------------------------
+-- A heading inside the pet's card: how the abilities under it are got, and how many there are.
+local function MakeSub()
+    local s = CreateFrame("Frame", nil, ui.petCard)
+    s:SetSize(10, SUB_H)
+    s.text = Style.Text(s, 10, "muted", nil, true)
+    s.text:SetPoint("LEFT")
+    s.count = Style.Text(s, 10, "secondary", nil, true)
+    s.count:SetPoint("LEFT", s.text, "RIGHT", 6, 0)
+    return s
+end
+
+-- A pet ability's picture: its tooltip's lines (PetLines), dimmed when it waits on the
+-- pet's level or is known. `costs`: a pet trainer's prices, by the Beast Training spell.
+local function PetEntry(row, pet, costs)
+    local known = row.state == "known"
+    local low = (pet.level or 0) < row.spell.level
+    return { id = row.spell.pet, icon = row.icon, number = math.max(1, row.spell.rank or 1), fresh = not known and (row.spell.rank or 0) <= 1,
+             skipped = row.skipped, hint = PetLines(row, pet, costs[row.spell.beast]), fixed = known, dim = known or (row.state ~= "ready" and low) }
+end
+
+-- A hunter's pet, a card with each ability's next rank as a picture under a heading for how it's
+-- got; the ones waiting on your pet's level are headed by that level. Returns its height: 0 with
+-- no pet.
+local function PaintPet(pet, data, width)
+    local card = ui.petCard
+    card:SetShown(pet ~= nil)
+    if not pet then return 0 end
+    card:SetWidth(width)
+    ui.petNone:SetShown(pet.none == true)
+    local y = 40
+    if pet.none then
+        card.note:SetText("")
+        y = 40 + 26
+    else
+        local note = ("%s, a level %d %s"):format(pet.name or "Your pet", pet.level or 0, (pet.family or "pet"):lower())
+        if pet.free then note = note .. ("  ·  %d TP free"):format(pet.free) end
+        card.note:SetText(note)
+        -- A pet trainer's prices, by the Beast Training spell each teaches.
+        local costs = {}
+        for _, spell in ipairs(data.spells or {}) do
+            if spell.source == "pet" then costs[spell.id] = spell.cost end
+        end
+        local groups = {}
+        for _, group in ipairs(PET_GROUPS) do
+            if group[1] == "level" then
+                local by, order = {}, {}
+                for _, row in ipairs(pet.rows) do
+                    if row.state == "level" then
+                        local need = row.spell.level
+                        if not by[need] then
+                            by[need] = {}
+                            order[#order + 1] = need
+                        end
+                        table.insert(by[need], row)
+                    end
+                end
+                table.sort(order)
+                for _, need in ipairs(order) do groups[#groups + 1] = { "Waiting on pet level " .. need, by[need] } end
+            else
+                local rows = {}
+                for _, row in ipairs(pet.rows) do
+                    if row.state == group[1] then rows[#rows + 1] = row end
+                end
+                if #rows > 0 then groups[#groups + 1] = { group[2], rows } end
+            end
+        end
+        for _, group in ipairs(groups) do
+            local s = Take(ui.subs)
+            s:ClearAllPoints()
+            s:SetPoint("TOPLEFT", SIDE_PAD, -y)
+            s.text:SetText(group[1]:upper())
+            s.count:SetText(#group[2])
+            y = y + SUB_H
+            local list = {}
+            for k, row in ipairs(group[2]) do list[k] = PetEntry(row, pet, costs) end
+            y = y + Glyphs(list, SIDE_PAD, y, width - SIDE_PAD * 2, ui.petTiles, TILE, TILE_GAP) + 8
+        end
+        y = y + 4
+    end
+    card:SetHeight(y)
+    return y
+end
+
+-- The nearest weapon master of your side who teaches a weapon skill.
+local function Master(id)
+    local T, best, near = ns.Trainers, nil, nil
+    if not (T and T.Friendly and T.Distance) then return nil end
+    for _, master in ipairs(ns.TrainerData and ns.TrainerData.weapons or {}) do
+        if T.Friendly(master) then
+            for _, taught in ipairs(master.teaches or {}) do
+                if taught == id then
+                    local far = T.Distance(master)
+                    if not best or far < near then best, near = master, far end
+                end
+            end
+        end
+    end
+    return best
+end
+
+-- The weapon skills: a picture for each still to learn (a skipped one dimmed), and how many there
+-- are and what they cost. Pointing at one names the masters who teach it; a click pins the
+-- nearest. The ones you know are counted in the heading. Returns the card's height.
+local function PaintWeapons(data, width)
+    local card = ui.weaponCard
+    card:SetWidth(width)
+    local list, known, n, sum, same, missing = {}, 0, 0, 0, nil, false
+    local weapons = {}
+    for _, w in ipairs(data.weapons) do
+        if w.known then known = known + 1 else weapons[#weapons + 1] = w end
+    end
+    table.sort(weapons, function(a, b)
+        if (a.skipped and true or false) ~= (b.skipped and true or false) then return not a.skipped end
+        return a.name < b.name
+    end)
+    for k, w in ipairs(weapons) do
+        local master = Master(w.id)
+        -- Its tooltip a line a fact, as a road step's is: who teaches it, with its cost at the
+        -- right; each master and where under it; then what a click and a right-click do.
+        local hint = { { "Taught by", w.cost and Compat.Money(w.cost) or nil, "text" } }
+        if w.at then
+            for who in (w.at .. " or "):gmatch("(.-) or ") do hint[#hint + 1] = { (who:gsub(" in ", ", ", 1)) } end
+        else
+            hint[#hint + 1] = { "No weapon master seen with it yet. Visit one and jsal.ui will remember." }
+        end
+        SkipLine(hint, w, master)
+        list[k] = { id = w.id, icon = w.icon, skipped = w.skipped, fresh = false, pin = master, hint = hint }
+        if not w.skipped then
+            n = n + 1
+            if w.cost then
+                sum = sum + w.cost
+                if same == nil then same = w.cost elseif same ~= w.cost then same = false end
+            else
+                missing = true
+            end
+        end
+    end
+    card.note:SetText(known > 0 and (known .. " known") or "")
+    local tall = Glyphs(list, SIDE_PAD, 40, width - SIDE_PAD * 2, ui.weaponTiles, TILE, TILE_GAP)
+    local words
+    if #list == 0 then
+        words = "Nothing left to learn from a weapon master."
+    elseif n == 0 then
+        words = "All skipped."
+    else
+        words = n .. " to learn"
+        if same and not missing then
+            words = words .. ",  |cffece6d6" .. Compat.Money(same) .. "|r each"
+        elseif sum > 0 then
+            words = words .. " for " .. (missing and "at least " or "") .. "|cffece6d6" .. Compat.Money(sum) .. "|r"
+        end
+    end
+    ui.weaponSum:SetText(words)
+    -- The words stand right of the pictures where one row of them leaves the room, and under
+    -- them where it doesn't.
+    local beside = tall == TILE and #list * (TILE + TILE_GAP) + 190 <= width - SIDE_PAD * 2
+    ui.weaponSum:ClearAllPoints()
+    if tall == 0 then
+        ui.weaponSum:SetPoint("TOPLEFT", SIDE_PAD, -40)
+    elseif beside then
+        ui.weaponSum:SetPoint("RIGHT", card, "TOPRIGHT", -SIDE_PAD, -(40 + TILE / 2))
+    else
+        ui.weaponSum:SetPoint("TOPLEFT", SIDE_PAD, -(40 + tall + 8))
+    end
+    local high = tall == 0 and (40 + 30) or (40 + tall + (beside and 14 or 36))
+    card:SetHeight(high)
+    return high
+end
+
+-- The skipped spells: how many and that they're out of the totals, the newest few with Unskip,
+-- and "Show all N", which opens them all in the side sheet. Returns the card's height: 0 with
+-- none skipped.
+local function PaintSkipped(m, width)
+    local card = ui.skipCard
+    local list = m.skipped
+    card:SetShown(#list > 0)
+    if #list == 0 then
+        Done(ui.skipRows)
+        return 0
+    end
+    card:SetWidth(width)
+    card.note:SetText(("%d  ·  not in your totals"):format(#list))
+    local y = 40
+    for i = 1, math.min(SKIPPED_SHOWN, #list) do
+        local r = Take(ui.skipRows)
+        r:ClearAllPoints()
+        r:SetPoint("TOPLEFT", SIDE_PAD, -y)
+        r:Fill(list[i], width - SIDE_PAD * 2, PriceOf(list[i], m.guess))
+        y = y + ROW_H
+    end
+    Done(ui.skipRows)
+    local more = #list > SKIPPED_SHOWN
+    ui.showAll:SetShown(more)
+    if more then
+        ui.showAll.text:SetText(("Show all %d"):format(#list))
+        ui.showAll:SetWidth(Style.Wide(ui.showAll.text, 80) + 8)
+        ui.showAll:ClearAllPoints()
+        ui.showAll:SetPoint("TOPLEFT", SIDE_PAD, -(y + 6))
+        y = y + 6 + 24
+    end
+    card:SetHeight(y + 12)
+    return y + 12
+end
+
+---------------------------------------------------------------------------
+-- The side sheet of every skipped spell: by level, the newest first, each level with its count;
+-- a line each with Unskip, and Unskip all at the top. It follows as spells are put back, and
+-- closes once the last one is.
+---------------------------------------------------------------------------
+local function FillSheet(sheet)
+    local m = ui.model
+    local list = m and m.skipped or {}
+    if #list == 0 then return nil end
+    sheet:Title("Skipped spells", #list)
+    sheet:Note("Not in your totals. Unskip to add one back.")
+    if not ui.unskipAll then
+        ui.unskipAll = Pill(sheet.line, "Unskip all")
+        ui.unskipAll:SetPoint("RIGHT", 0, 0)
+        ui.unskipAll:SetScript("OnClick", Guard(function()
+            for _, spell in ipairs(ui.model and ui.model.skipped or {}) do Training.Skip(spell.id, false) end
+            Changed()
+        end))
+        ui.sheetHeads = Pool(function()
+            local h = CreateFrame("Frame", nil, sheet.body)
+            h:SetHeight(28)
+            h.text = Style.Text(h, 13, "gold", nil, true)
+            h.text:SetPoint("BOTTOMLEFT", 0, 6)
+            h.count = Style.Text(h, 12, "muted")
+            h.count:SetPoint("BOTTOMRIGHT", 0, 6)
+            h.count:SetJustifyH("RIGHT")
+            return h
+        end)
+        ui.sheetRows = Pool(function() return MakeSkipRow(sheet.body) end)
+    end
+    local sum, missing = Total(list)
+    ui.unskipAll:Say(sum > 0 and ("Unskip all  ·  " .. Sum(sum, m.guess, missing)) or "Unskip all")
+    sheet.note:SetWidth(math.max(40, sheet.bodyWidth - ui.unskipAll:GetWidth() - 12))
+    local width, y = sheet.bodyWidth, 0
+    local count = {}
+    for _, spell in ipairs(list) do count[spell.level] = (count[spell.level] or 0) + 1 end
+    local last
+    for _, spell in ipairs(list) do
+        if spell.level ~= last then
+            last = spell.level
+            local h = Take(ui.sheetHeads)
+            h:SetWidth(width)
+            h:ClearAllPoints()
+            h:SetPoint("TOPLEFT", 0, -y)
+            h.text:SetText("Level " .. spell.level)
+            h.count:SetText(count[spell.level])
+            y = y + 28
+        end
+        local r = Take(ui.sheetRows)
+        r:ClearAllPoints()
+        r:SetPoint("TOPLEFT", 0, -y)
+        r:Fill(spell, width, PriceOf(spell, m.guess))
+        y = y + ROW_H
+    end
+    Done(ui.sheetHeads)
+    Done(ui.sheetRows)
+    return y
+end
+
+local function OpenSheet()
+    Style.Sheet.Open(ui.page, SHEET_W, FillSheet, "training")
+end
+
+---------------------------------------------------------------------------
+-- The road to 60: the level you're at in gold, a round sign a visit ahead with what it costs and
+-- teaches under it, the next one ringed in gold; more visits than fit fold into one dashed sign
+-- before the last. You move along toward the next as your XP fills, the gold behind you.
+---------------------------------------------------------------------------
+-- A sign: its level in a disc, what the visit costs (and "you're here" or "next visit"), and the
+-- spells under it, laid out by Glyphs. Pointing at the sign says how many spells and what they
+-- cost to the copper.
+local function MakeStop()
+    local s = CreateFrame("Frame", nil, ui.roadCard)
+    -- Above the road's band: both are the card's children, and at one level the game may draw
+    -- the band over the sign.
+    s:SetFrameLevel(ui.roadCard:GetFrameLevel() + 4)
+    s.sign = CreateFrame("Frame", nil, s)
+    s.sign:SetSize(SIGN, SIGN)
+    s.sign:SetPoint("TOP")
+    s.disc = Style.Circle(s.sign, "well", "lineStrong")
+    s.level = Style.Text(s.sign, 14, "text", nil, true)
+    s.level:SetPoint("CENTER")
+    s.level:SetJustifyH("CENTER")
+    s.cost = Style.Text(s, 12, "text", nil, true)
+    s.cost:SetPoint("TOP", 0, -(SIGN + 6))
+    s.cost:SetJustifyH("CENTER")
+    s.sign:EnableMouse(true)
+    s.sign:SetScript("OnEnter", Guard(function(self)
+        if not self.title then return end
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetText("Your last visit: level " .. ui.roadBehind)
+        GameTooltip:SetText(self.title)
+        if self.line then GameTooltip:AddLine(self.line, 1, 1, 1) end
         GameTooltip:Show()
     end))
-    behindSign:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
-    behindSign:Hide()
-    behindSign.cost:Hide()
-    ui.behindSign = behindSign
-    function ui.Along(level, xp, most, back, nextStop)
-        if not nextStop then return 0 end
-        local from = back or level
-        local at = level + ((most or 0) > 0 and math.min(1, (xp or 0) / most) or 0)
-        return math.max(0, math.min(1, (at - from) / math.max(1, nextStop - from)))
+    s.sign:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
+    -- The folded sign's dashed ring, made the first time a road folds.
+    function s:Dashes(on)
+        if on and not self.dashes then
+            self.dashes = {}
+            local r = SIGN / 2 - 1
+            for i = 1, 12 do
+                local t = self.sign:CreateTexture(nil, "ARTWORK")
+                t:SetColorTexture(Style.Color("muted"))
+                t:SetSize(1.5, 4)
+                local a = math.rad((i - 1) * 30)
+                t:SetPoint("CENTER", self.sign, "CENTER", r * math.sin(a), r * math.cos(a))
+                t:SetRotation(-a)
+                self.dashes[i] = t
+            end
+        end
+        for _, t in ipairs(self.dashes or {}) do t:SetShown(on) end
     end
-    function ui.PaintYou()
-        local level = UnitLevel("player") or 1
-        local behind, nextStop = ui.roadBehind, ui.roadNext
-        local along = ui.Along(level, UnitXP and UnitXP("player") or 0, UnitXPMax and UnitXPMax("player") or 0, behind, nextStop)
-        local backX = behind and (BEHIND_X + SIGN / 2 + 8) or 10
-        local aheadX = Middle(1) - SIGN / 2 - 10
-        local reach = backX + along * math.max(0, aheadX - backX)
-        done:SetShown(reach >= MIN_FILL)
-        done:SetWidth(math.max(MIN_FILL, reach - 1))
-        you:ClearAllPoints()
-        you:SetPoint("CENTER", band, "LEFT", math.max(10, reach), 0)
-        ui.youText:ClearAllPoints()
-        ui.youText:SetPoint("TOP", band, "BOTTOMLEFT", math.max(behind and backX or YOU_X, reach), -8)
-    end
-    ui.youText = Style.Text(road, 10, "gold", nil, true)
-    ui.youText:SetPoint("TOP", band, "BOTTOMLEFT", YOU_X, -8)
-    ui.youText:SetJustifyH("CENTER")
-    -- A thin bar under the road shows where along it you're looking.
-    local thumb = page:CreateTexture(nil, "OVERLAY")
-    thumb:SetColorTexture(Style.Color("thumb"))
-    thumb:SetHeight(3)
-    thumb:Hide()
-    function ui.PlaceRoad()
-        local most = ui.roadMost
-        local at = math.max(0, math.min(most, ui.roadScroll:GetHorizontalScroll() or 0))
-        ui.roadScroll:SetHorizontalScroll(at)
-        thumb:SetShown(most > 0)
-        if most > 0 then
-            local size = math.max(40, width * width / (width + most))
-            thumb:SetWidth(size)
-            thumb:ClearAllPoints()
-            thumb:SetPoint("TOPLEFT", ui.roadScroll, "BOTTOMLEFT", (width - size) * at / most, -2)
+    return s
+end
+
+-- The spells under a sign: words for a count and a sum.
+local function Counted(list, exact, missing)
+    local count, free = 0, 0
+    for _, spell in ipairs(list) do
+        if not spell.skipped and spell.source ~= "beast" then
+            if Free(spell) then free = free + 1 else count = count + 1 end
         end
     end
-    ui.roadScroll:EnableMouseWheel(true)
-    ui.roadScroll:SetScript("OnMouseWheel", Guard(function(self, delta)
-        self:SetHorizontalScroll((self:GetHorizontalScroll() or 0) - delta * PITCH)
-        ui.PlaceRoad()
-        ui.PaintRoad()
+    if count == 0 and free > 0 then return nil end
+    local words = ("%d spell%s"):format(count, count == 1 and "" or "s")
+    if exact > 0 then words = words .. (missing and " from " or " for ") .. Compat.Money(exact) end
+    return words
+end
+
+-- The road's signs, from the level you're at: each { level, list, own, fold, from, to, count }.
+local function Signs(m)
+    local own = {}
+    for _, spell in ipairs(m.now) do if spell.source ~= "beast" then own[#own + 1] = spell end end
+    local signs = { { level = m.level, list = own, own = true } }
+    local ahead = m.levels
+    local n = #ahead
+    local folded = n > MOST_AHEAD
+    for i = 1, folded and (MOST_AHEAD - 2) or n do signs[#signs + 1] = { level = ahead[i], list = m.ahead[ahead[i]] } end
+    if folded then
+        local fold = { fold = true, from = ahead[MOST_AHEAD - 1], to = ahead[n - 1], count = n - MOST_AHEAD + 1, list = {} }
+        for i = MOST_AHEAD - 1, n - 1 do
+            for _, spell in ipairs(m.ahead[ahead[i]]) do fold.list[#fold.list + 1] = spell end
+        end
+        signs[#signs + 1] = fold
+        signs[#signs + 1] = { level = ahead[n], list = m.ahead[ahead[n]] }
+    end
+    return signs
+end
+
+-- Paints the road from `top`, in at most `room` of height; returns the card's height.
+local function PaintRoad(m, top, room)
+    local card = ui.roadCard
+    card:ClearAllPoints()
+    card:SetPoint("TOPLEFT", 0, -top)
+    local signs = Signs(m)
+    local nothing = #signs == 1 and #signs[1].list == 0
+    ui.roadNote:SetText(m.rest > 0 and ("·  " .. Sum(m.rest, m.guess, m.restUnknown > 0) .. " in all") or "")
+    ui.roadEmpty:SetShown(nothing)
+    ui.band:SetShown(not nothing and #signs > 1)
+    -- Each sign has a slot as wide as the road shares out, at most SLOT_MOST; a short road still
+    -- runs the card, its signs spread from the first slot to the last.
+    local inner = ui.width - SIDE_PAD * 2
+    local pitch = math.min(SLOT_MOST, inner / #signs)
+    local step = #signs > 1 and (inner - pitch) / (#signs - 1) or 0
+    local per = math.min(ACROSS, math.max(1, math.floor((pitch - 8 + GLYPH_GAP) / (GLYPH + GLYPH_GAP))))
+    local rowsMost = math.max(1, math.floor((room - (ROAD_HEAD + SIGN + 6 + 30 + 8 + 14) + GLYPH_GAP) / (GLYPH + GLYPH_GAP)))
+    local deepest = ROAD_HEAD + SIGN + 6
+    for i, sign in ipairs(nothing and {} or signs) do
+        local s = Take(ui.stops)
+        local left = SIDE_PAD + (i - 1) * step
+        s:SetSize(pitch, SIGN)
+        s:ClearAllPoints()
+        s:SetPoint("TOPLEFT", left, -ROAD_HEAD)
+        local ring = i == 2 and not sign.fold and sign.level < 60
+        local cost, exact, missing = RoadCost(sign.list, m.guess)
+        local tag
+        if sign.own then
+            tag = Style.Tint("gold") .. "you're here|r"
+            s.disc:Paint("gold", "gold")
+            s.level:SetTextColor(Style.Color("onGold"))
+            s.sign.title = "You're here: level " .. m.level
+        elseif sign.fold then
+            tag = Style.Tint("muted") .. ("levels %d\226\128\147%d"):format(sign.from, sign.to) .. "|r"
+            s.disc:Paint("titleBar", "titleBar")
+            s.level:SetTextColor(Style.Color("muted"))
+            s.sign.title = ("Levels %d to %d: %d visits"):format(sign.from, sign.to, sign.count)
+        else
+            tag = ring and (Style.Tint("gold") .. "next visit|r") or nil
+            s.disc:Paint("well", ring and "gold" or "lineStrong")
+            s.level:SetTextColor(Style.Color(ring and "gold" or "text"))
+            s.sign.title = (ring and "Your next visit: level " or "Level ") .. sign.level
+        end
+        -- The next visit's ring is two wide: the fill sits a pixel further in.
+        local inset = ring and 2 or 1
+        s.disc.fill:ClearAllPoints()
+        s.disc.fill:SetPoint("TOPLEFT", inset, -inset)
+        s.disc.fill:SetPoint("BOTTOMRIGHT", -inset, inset)
+        s:Dashes(sign.fold == true)
+        s.level:SetText(sign.fold and ("+" .. sign.count) or sign.level)
+        s.sign.line = Counted(sign.list, exact, missing)
+        -- What it costs, and its tag on the same line where they fit; the tag under it where not.
+        local words = cost .. ((cost ~= "" and tag) and "  " or "") .. (tag or "")
+        s.cost:SetWidth(0)
+        s.cost:SetText(words)
+        local lines = 1
+        if tag and cost ~= "" and Style.Wide(s.cost, #words * 6) > pitch - 4 then
+            s.cost:SetText(cost .. "\n" .. tag)
+            lines = 2
+        end
+        s.cost:SetWidth(pitch - 2)
+        local y = ROAD_HEAD + SIGN + 6 + lines * 15 + 6
+        if not sign.fold and #sign.list > 0 then
+            local wide = math.min(per, #sign.list) * (GLYPH + GLYPH_GAP) - GLYPH_GAP
+            local tall = Glyphs(sign.list, left + (pitch - wide) / 2, y, wide, ui.glyphs, GLYPH, GLYPH_GAP, rowsMost, ui.mores)
+            y = y + tall
+        end
+        deepest = math.max(deepest, y)
+        sign.x = left + pitch / 2
+    end
+    Done(ui.stops)
+    Done(ui.glyphs)
+    Done(ui.mores)
+    -- The band runs from the first sign to the last.
+    if #signs > 1 and not nothing then
+        ui.bandFrom, ui.bandTo = signs[1].x - SIGN / 2 - 6, signs[#signs].x + SIGN / 2 + 6
+        ui.band:ClearAllPoints()
+        ui.band:SetPoint("TOPLEFT", ui.bandFrom, -(ROAD_HEAD + (SIGN - BAND_H) / 2))
+        ui.band:SetWidth(ui.bandTo - ui.bandFrom)
+        ui.youFrom, ui.youTo = signs[1].x + SIGN / 2 + 6, signs[2].x - SIGN / 2 - 6
+        ui.roadNext = signs[2].level or signs[2].from
+    else
+        ui.roadNext = nil
+    end
+    ui.PaintYou()
+    local high = nothing and (ROAD_HEAD + 30) or (deepest + 12)
+    card:SetHeight(high)
+    return high
+end
+
+-- How far along from your level to the next visit's, by level and XP.
+function ui.Along(level, xp, most, nextStop)
+    if not nextStop then return 0 end
+    local at = level + ((most or 0) > 0 and math.min(1, (xp or 0) / most) or 0)
+    return math.max(0, math.min(1, (at - level) / math.max(1, nextStop - level)))
+end
+
+-- The gold from the road's start to where you are, with a gold mark riding at its end.
+function ui.PaintYou()
+    local nextStop = ui.roadNext
+    ui.done:SetShown(nextStop ~= nil)
+    ui.you:SetShown(nextStop ~= nil)
+    if not nextStop then return end
+    local along = ui.Along(UnitLevel("player") or 1, UnitXP and UnitXP("player") or 0, UnitXPMax and UnitXPMax("player") or 0, nextStop)
+    local reach = ui.youFrom + along * math.max(0, ui.youTo - ui.youFrom)
+    ui.done:SetWidth(math.max(12, reach - ui.bandFrom))
+    ui.you:ClearAllPoints()
+    ui.you:SetPoint("CENTER", ui.band, "LEFT", reach - ui.bandFrom, 0)
+end
+
+---------------------------------------------------------------------------
+-- Everything, in order.
+---------------------------------------------------------------------------
+local function Paint()
+    local data = Training.Read()
+    ui.model = nil
+    local shown = data ~= nil
+    ui.leftScroll:SetShown(shown)
+    ui.rightScroll:SetShown(shown)
+    ui.roadCard:SetShown(shown)
+    ui.foot:SetShown(shown)
+    if not data then
+        ui.title:SetText("No spell list for this class yet")
+        ui.sub:SetText("")
+        ui.after:Hide()
+        ui.pin:SetKind("plain")
+        ui.pin:Disable()
+        Style.Sheet.Close()
+        return
+    end
+    local pet = Training.Pet()
+    local m = Gather(data, pet)
+    ui.model = m
+    -- The columns have what's left over the road at its least and the foot; the trainers' cards
+    -- go two across when they'd need more, and a column longer still (a visit of very many
+    -- spells) scrolls inside itself, so nothing else does.
+    local roadLeast = ROAD_HEAD + SIGN + 6 + 30 + 8 + GLYPH + 14
+    local room = ui.height - TOP - CARD_GAP - roadLeast - CARD_GAP - FOOT_H
+    local leftH = PaintLeft(m)
+    local afterH = PaintAfter(m)
+    if leftH + afterH > room then leftH = PaintLeft(m, true) end
+    PaintTop(m)
+    local rightW = ui.width - LEFT_W - GAP - 8
+    local rightH = PaintPet(pet, data, rightW)
+    local y = rightH > 0 and (rightH + CARD_GAP) or 0
+    ui.weaponCard:ClearAllPoints()
+    ui.weaponCard:SetPoint("TOPLEFT", 0, -y)
+    y = y + PaintWeapons(data, rightW)
+    local skipH = PaintSkipped(m, rightW)
+    if skipH > 0 then
+        ui.skipCard:ClearAllPoints()
+        ui.skipCard:SetPoint("TOPLEFT", 0, -(y + CARD_GAP))
+        y = y + CARD_GAP + skipH
+    end
+    Done(ui.subs)
+    Done(ui.petTiles)
+    Done(ui.weaponTiles)
+    -- A pixel to spare where it all fits, so rounding never makes a column scroll for nothing.
+    local leftShown = math.max(40, math.min(leftH + 1, room - afterH))
+    ui.leftScroll:SetHeight(leftShown)
+    ui.leftList:SetHeight(math.max(1, leftH))
+    ui.leftScroll:UpdateScrollChildRect()
+    ui.leftScroll:Place()
+    local rightShown = math.max(40, math.min(y + 1, room))
+    ui.rightScroll:SetHeight(rightShown)
+    ui.rightList:SetHeight(math.max(1, y))
+    ui.rightScroll:UpdateScrollChildRect()
+    ui.rightScroll:Place()
+    -- The road right under the taller column, the page's gap between; the foot under the road.
+    local bottom = TOP + math.max(leftShown + afterH, rightShown)
+    local roadTop = bottom + CARD_GAP
+    local roadH = PaintRoad(m, roadTop, ui.height - roadTop - CARD_GAP - FOOT_H)
+    ui.foot:ClearAllPoints()
+    ui.foot:SetPoint("TOPLEFT", 0, -(roadTop + roadH + CARD_GAP))
+    if Style.Sheet.IsOpen("training") then Style.Sheet.Refresh() end
+end
+
+Window.Page("training", function(page)
+    ui.page, ui.width, ui.height = page, Window.fullWidth, Window.contentHeight
+    local width = ui.width
+    -- The top: what's ready and what it costs; your gold and level; the map button.
+    ui.title = Style.Text(page, 23, "text", nil, true)
+    ui.title:SetPoint("TOPLEFT", page.heading, "BOTTOMLEFT", 0, -8)
+    ui.title:SetWidth(width - 260)
+    ui.title:SetWordWrap(false)
+    ui.sub = Style.Text(page, 13, "muted")
+    ui.sub:SetPoint("TOPLEFT", ui.title, "BOTTOMLEFT", 0, -6)
+    ui.sub:SetWidth(width - 260)
+    ui.sub:SetWordWrap(false)
+    ui.pin = Style.Button(page, "Show trainer on map", "primary", 230)
+    ui.pin:SetHeight(32)
+    ui.pin:SetPoint("TOPRIGHT", page.heading, "BOTTOMLEFT", width, -6)
+    -- One pin at a time is all the map holds: with two trainers to see, each click shows the next.
+    ui.pin:SetScript("OnClick", Guard(function()
+        local pins = ui.pins or {}
+        if #pins == 0 or not ns.Trainers then return end
+        ui.pinAt = (ui.pinAt or 0) % #pins + 1
+        ns.Trainers.Pin(pins[ui.pinAt])
     end))
-    ui.legend = Style.Text(page, 11, "muted")
-    ui.legend:SetPoint("BOTTOMLEFT", 0, 0)
-    ui.legend:SetWidth(width)
-    ui.legend:SetJustifyH("LEFT")
+    ui.pin:HookScript("OnEnter", Guard(function(self)
+        local pins = ui.pins or {}
+        if #pins < 2 then return end
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText("One trainer at a time")
+        for _, t in ipairs(pins) do GameTooltip:AddLine(t.name, 1, 1, 1) end
+        GameTooltip:AddLine("Click again for the next", 0.6, 0.59, 0.53)
+        GameTooltip:Show()
+    end))
+    ui.pin:HookScript("OnLeave", Guard(function() GameTooltip:Hide() end))
+
+    -- At the left, the trainers' cards, in a list that scrolls only on a day too full for the page.
+    ui.leftScroll, ui.leftList = Style.Scroller(page, LEFT_W, 300, nil, 6)
+    ui.leftScroll:SetPoint("TOPLEFT", 0, -TOP)
+    ui.cards = Pool(function() return MakeCard(ui.leftList) end)
+    ui.after = Style.Text(page, 13, "text")
+    ui.after:SetPoint("TOPRIGHT", ui.leftScroll, "BOTTOMRIGHT", -2, -8)
+    ui.after:SetJustifyH("RIGHT")
+    ui.after:SetWordWrap(false)
+
+    -- At the right, the pet, the weapon skills and the skipped spells.
+    local rightW = width - LEFT_W - GAP - 8
+    ui.rightScroll, ui.rightList = Style.Scroller(page, rightW, 300, nil, 6)
+    ui.rightScroll:SetPoint("TOPLEFT", LEFT_W + GAP, -TOP)
+    local function SideCard(title)
+        local c = CreateFrame("Frame", nil, ui.rightList)
+        c:SetWidth(rightW)
+        Style.Box(c, 6, "well", "cardLine")
+        Heading(c)
+        c.title:SetText(title)
+        return c
+    end
+    ui.petCard = SideCard("YOUR PET")
+    ui.petCard:SetPoint("TOPLEFT", 0, 0)
+    ui.petNone = Style.Text(ui.petCard, 13, "muted")
+    ui.petNone:SetPoint("TOPLEFT", SIDE_PAD, -40)
+    ui.petNone:SetText("Call your pet to see what it can learn.")
+    ui.subs = Pool(MakeSub)
+    ui.petTiles = Pool(function() return MakeGlyph(ui.petCard, TILE) end)
+    ui.weaponCard = SideCard("WEAPON SKILLS")
+    ui.weaponSum = Style.Text(ui.weaponCard, 12, "muted")
+    ui.weaponTiles = Pool(function() return MakeGlyph(ui.weaponCard, TILE) end)
+    ui.skipCard = SideCard("SKIPPED")
+    ui.skipRows = Pool(function() return MakeSkipRow(ui.skipCard) end)
+    ui.showAll = CreateFrame("Button", nil, ui.skipCard)
+    ui.showAll:SetHeight(22)
+    ui.showAll.text = Style.Text(ui.showAll, 13, "gold", nil, true)
+    ui.showAll.text:SetPoint("LEFT")
+    ui.showAll:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("goldHover")) end))
+    ui.showAll:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
+    ui.showAll:SetScript("OnClick", Guard(OpenSheet))
+
+    -- Across the page, the road to 60, in a card.
+    ui.roadCard = CreateFrame("Frame", nil, page)
+    ui.roadCard:SetWidth(width)
+    Style.Box(ui.roadCard, 6, "well", "cardLine")
+    ui.roadTitle = Style.Text(ui.roadCard, 12, "gold", nil, true)
+    ui.roadTitle:SetPoint("TOPLEFT", SIDE_PAD, -14)
+    ui.roadTitle:SetText("YOUR ROAD TO 60")
+    ui.roadNote = Style.Text(ui.roadCard, 12, "muted")
+    ui.roadNote:SetPoint("LEFT", ui.roadTitle, "RIGHT", 8, 0)
+    ui.roadNote:SetWordWrap(false)
+    ui.roadEmpty = Style.Text(ui.roadCard, 13, "muted")
+    ui.roadEmpty:SetPoint("TOPLEFT", SIDE_PAD, -ROAD_HEAD)
+    ui.roadEmpty:SetText("Nothing left to learn on the way to 60.")
+    ui.band = CreateFrame("Frame", nil, ui.roadCard)
+    ui.band:SetHeight(BAND_H)
+    Style.PillBox(ui.band, "titleBar", "lineStrong")
+    ui.done = CreateFrame("Frame", nil, ui.band)
+    ui.done:SetPoint("TOPLEFT", 1, -1)
+    ui.done:SetHeight(BAND_H - 2)
+    Style.Cap(ui.done, 9, "needFill", "LEFT")
+    -- The mark has a layer of its own over the gold, so it shows when there's no gold yet.
+    local markLayer = CreateFrame("Frame", nil, ui.band)
+    markLayer:SetAllPoints()
+    markLayer:SetFrameLevel((ui.done:GetFrameLevel() or 0) + 1)
+    ui.you = markLayer:CreateTexture(nil, "ARTWORK")
+    ui.you:SetColorTexture(Style.Color("gold"))
+    ui.you:SetSize(12, 12)
+    ui.you:SetRotation(math.rad(45))
+    ui.stops = Pool(MakeStop)
+    ui.glyphs = Pool(function() return MakeGlyph(ui.roadCard, GLYPH) end)
+    ui.mores = Pool(function()
+        local t = Style.Text(ui.roadCard, 11, "muted", nil, true)
+        t:SetJustifyH("CENTER")
+        return t
+    end)
+
+    -- At the foot, what the marks mean, in one line.
+    ui.foot = CreateFrame("Frame", nil, page)
+    ui.foot:SetSize(width, FOOT_H)
+    Style.Box(ui.foot, 6, "window", "cardLine")
+    ui.legend = Style.Text(ui.foot, 12, "muted")
+    ui.legend:SetPoint("LEFT", 14, 0)
+    ui.legend:SetWidth(width - 28)
     ui.legend:SetWordWrap(false)
+    ui.legend:SetText("A gold frame is a spell new to you; the number is its rank. Point at a spell to see what it does or to skip it."
+        .. " Skipped spells stay dimmed and out of every total.")
 
-    local used
-
-    local function Take(pool, make)
-        used[pool] = (used[pool] or 0) + 1
-        local list = made[pool]
-        local item = list[used[pool]]
-        if not item then
-            item = make()
-            list[used[pool]] = item
-        end
-        item:Show()
-        return item
-    end
-
-    -- A right-click on a picture skips its spell, or puts it back. A click
-    -- on one with a trainer to show (a weapon skill) pins that trainer on
-    -- the map.
-    local function SkipClick(self, button)
-        if button == "LeftButton" then
-            if self.pin and ns.Trainers then ns.Trainers.Pin(self.pin) end
-        elseif self.spell then
-            Training.Skip(self.spell.id, not self.spell.skipped)
-            Paint()
-        end
-    end
-
-    -- The nearest weapon master of your side who teaches a weapon skill.
-    local function Master(id)
-        local T, best, near = ns.Trainers, nil, nil
-        if not (T and T.Friendly and T.Distance) then return nil end
-        for _, master in ipairs(ns.TrainerData and ns.TrainerData.weapons or {}) do
-            if T.Friendly(master) then
-                for _, taught in ipairs(master.teaches or {}) do
-                    if taught == id then
-                        local far = T.Distance(master)
-                        if not best or far < near then best, near = master, far end
-                    end
-                end
-            end
-        end
-        return best
-    end
-
-
-    -- A visit: a round sign on the road with its level, and its cost under
-    -- it. What it teaches is laid out under that by Glyphs. Pointing at the
-    -- sign says how many spells it is and what they cost to the copper.
-    local function MakeStop()
-        local s = CreateFrame("Frame", nil, road)
-        s:SetSize(STOP_W, SIGN + 30)
-        -- Above the road's band: both are the road's children, and at one
-        -- level the game may draw the band over the sign.
-        s:SetFrameLevel(road:GetFrameLevel() + 3)
-        s.sign = CreateFrame("Frame", nil, s)
-        s.sign:SetSize(SIGN, SIGN)
-        s.sign:SetPoint("TOP")
-        s.disc = Style.Circle(s.sign, "well", "lineStrong")
-        s.level = Style.Text(s.sign, 15, "text", nil, true)
-        s.level:SetPoint("CENTER")
-        s.level:SetJustifyH("CENTER")
-        s.cost = Style.Text(s, 11, "text", nil, true)
-        s.cost:SetPoint("TOP", 0, -(SIGN + 8))
-        s.cost:SetJustifyH("CENTER")
-        s.sign:EnableMouse(true)
-        s.sign:SetScript("OnEnter", Guard(function(self)
-            if not self.title then return end
-            GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:SetText(self.title)
-            if self.line then GameTooltip:AddLine(self.line, 1, 1, 1) end
-            GameTooltip:Show()
-        end))
-        s.sign:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
-        return s
-    end
-
-    -- A spell as its picture, to take in at a glance: a gold frame round an
-    -- ability new to you, a higher rank's number in its corner. Pointing at
-    -- it names it; a right-click skips it.
-    local function MakeGlyph(parent, size)
-        local g = CreateFrame("Button", nil, parent)
-        g:SetSize(size, size)
-        g:SetFrameLevel(parent:GetFrameLevel() + 5)
-        g:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-        g.frame = g:CreateTexture(nil, "BACKGROUND")
-        g.frame:SetAllPoints()
-        g.icon = g:CreateTexture(nil, "ARTWORK")
-        g.icon:SetPoint("TOPLEFT", 2, -2)
-        g.icon:SetPoint("BOTTOMRIGHT", -2, 2)
-        g.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        g.back = g:CreateTexture(nil, "OVERLAY")
-        g.back:SetColorTexture(0, 0, 0, 0.8)
-        g.back:SetPoint("BOTTOMRIGHT", -2, 2)
-        g.rank = Style.Text(g, 11, "text", "OVERLAY", true, true)
-        g.rank:SetPoint("CENTER", g.back, "CENTER", 0, 0)
-        Tooltip(g)
-        g:SetScript("OnClick", Guard(SkipClick))
-        return g
-    end
-    -- The two kinds: one on the road, and one in the cards for a pet's
-    -- abilities and the weapon skills.
-    local KINDS = {
-        glyphs = { size = GLYPH, gap = GLYPH_GAP, make = function() return MakeGlyph(road, GLYPH) end },
-        tiles = { size = GLYPH, gap = GLYPH_GAP, make = function() return MakeGlyph(ui.petList, GLYPH) end },
-    }
-
-    -- Lays spells out as pictures of one kind from (x0, y0), wrapping at
-    -- maxW, the abilities new to you first; returns how tall they came to.
-    -- A spell's rank is its `number`, or read from its rank's words; it's
-    -- new to you at rank 1, unless its `fresh` says otherwise. One with a
-    -- `hint` of its own shows that in its tooltip; a `fixed` one can't be
-    -- skipped; a `dim` one is something you can't get yet; one with a `pin`
-    -- shows that trainer on the map when clicked.
-    local function Glyphs(spells, x0, y0, maxW, pool)
-        local kind, list = KINDS[pool], {}
-        for k, spell in ipairs(spells) do
-            local rank = spell.number or RankNumber(spell.rank) or 1
-            local fresh = rank <= 1
-            if spell.fresh ~= nil then fresh = spell.fresh end
-            list[k] = { spell = spell, rank = rank, fresh = fresh, at = k }
-        end
-        table.sort(list, function(a, b)
-            if a.fresh ~= b.fresh then return a.fresh end
-            return a.at < b.at
-        end)
-        local x, y = 0, 0
-        for _, e in ipairs(list) do
-            local g, spell = Take(pool, kind.make), e.spell
-            g.spell, g.spellID, g.hint = not spell.fixed and spell or nil, spell.id, spell.hint or Hint(spell)
-            g.pin = spell.pin
-            g.icon:SetTexture(spell.icon)
-            g.icon:SetDesaturated(spell.skipped and true or false)
-            g.frame:SetColorTexture(Style.Color(e.fresh and "gold" or "lineStrong"))
-            local numbered = not e.fresh and e.rank > 1
-            g.back:SetShown(numbered)
-            -- Shown only with a number in it: an empty label was still a piece to lay out.
-            g.rank:SetShown(numbered)
-            g.rank:SetText(numbered and e.rank or "")
-            if numbered then g.back:SetSize(e.rank > 9 and 16 or 11, 12) end
-            if x > 0 and x + kind.size > maxW then
-                x, y = 0, y + kind.size + kind.gap
-            end
-            g:ClearAllPoints()
-            g:SetPoint("TOPLEFT", x0 + x, -(y0 + y))
-            g:SetAlpha(spell.skipped and 0.4 or (spell.dim and 0.45 or 1))
-            x = x + kind.size + kind.gap
-        end
-        return #list > 0 and (y + kind.size) or 0
-    end
-
-    -- A heading inside the pet's card: how the abilities under it are got,
-    -- and how many there are.
-    local function MakeSub()
-        local s = CreateFrame("Frame", nil, ui.petBox)
-        s:SetSize(sideW - 32, SUB_H)
-        s.text = Style.Text(s, 10, "muted", nil, true)
-        s.text:SetPoint("LEFT")
-        s.count = Style.Text(s, 10, "secondary", nil, true)
-        s.count:SetPoint("LEFT", s.text, "RIGHT", 6, 0)
-        return s
-    end
-
-    -- A visit's cost in words: the sum of what isn't skipped or free, "from"
-    -- before it where a price hasn't been seen (the sum is only part of it), "?"
-    -- where none has, nothing where there's nothing to pay.
-    -- `round`: to the silver, for under a sign on the road, where copper is
-    -- only three more things to read.
-    local function StopCost(spells, round)
-        local sum, missing = 0, false
-        for _, spell in ipairs(spells) do
-            if not spell.skipped and not Free(spell) then
-                if spell.cost then sum = sum + spell.cost else missing = true end
-            end
-        end
-        if round and sum >= 100 then sum = sum - sum % 100 end
-        if sum > 0 then return (missing and "from " or "") .. Compat.Money(sum) end
-        return missing and "|cff9a9688?|r" or ""
-    end
-
-    -- A pet ability's picture: its tooltip's lines (PetLines), dimmed when it waits on the
-    -- pet's level or is known. `costs`: a pet trainer's prices, by the Beast Training spell.
-    local function PetEntry(row, pet, costs)
-        local known = row.state == "known"
-        local low = (pet.level or 0) < row.spell.level
-        return { id = row.spell.pet, icon = row.icon, number = math.max(1, row.spell.rank or 1), fresh = not known and (row.spell.rank or 0) <= 1,
-                 skipped = row.skipped, hint = PetLines(row, pet, costs[row.spell.beast]), fixed = known, dim = known or (row.state ~= "ready" and low) }
-    end
-
-    -- The weapon skills, from y down the right column's list: a picture for
-    -- each still to learn (a skipped one dimmed), and how many there are and
-    -- what they cost. Pointing at one names the masters who teach it; a
-    -- click pins the nearest. The ones you know are counted in the heading.
-    -- Returns where they end.
-    -- The road's visits in view, with one more either side, not every visit to 60: those were
-    -- most of the page's pieces.
-    -- The wheel draws the next ones as they come into view; nothing is drawn again while the
-    -- same visits are in view, unless `fresh` (the page painted).
-    local roadDrawn
-    function ui.PaintRoad(fresh)
-        local levels, ahead = ui.roadLevels or {}, ui.roadAhead or {}
-        local at = ui.roadScroll:GetHorizontalScroll() or 0
-        local lo = math.max(1, math.floor((at - FIRST_X - Shift() - STOP_W) / PITCH) + 1)
-        local hi = math.min(#levels, math.floor((at + width - FIRST_X - Shift()) / PITCH) + 2)
-        local key = lo .. ":" .. hi
-        if not fresh and key == roadDrawn then return end
-        roadDrawn = key
-        used.stops, used.glyphs = 0, 0
-        for i = lo, hi do
-            local stop = levels[i]
-            local list = ahead[stop]
-            local s = Take("stops", MakeStop)
-            local x = FIRST_X + Shift() + (i - 1) * PITCH
-            s:ClearAllPoints()
-            s:SetPoint("TOPLEFT", x, 0)
-            local first, last = i == 1, stop >= 60
-            s.disc:Paint(first and "gold" or "well", (first or last) and "gold" or "lineStrong")
-            s.level:SetText(stop)
-            s.level:SetTextColor(Style.Color(first and "onGold" or (last and "gold" or "text")))
-            s.cost:SetText(StopCost(list, true))
-            -- The spells a trainer sells there: a quest or book spell's picture says where it's
-            -- from, and a stop of only those has no count to give.
-            local count, free = 0, 0
-            for _, spell in ipairs(list) do
-                if not spell.skipped then
-                    if Free(spell) then free = free + 1 else count = count + 1 end
-                end
-            end
-            local exact = StopCost(list)
-            s.sign.title = (first and "Your next visit: level " or "Level ") .. stop
-            s.sign.line = (count > 0 or free == 0) and (("%d spell%s"):format(count, count == 1 and "" or "s")
-                .. (exact == "" and "" or (exact:find("^from ") and (" " .. exact) or (" for " .. exact)))) or nil
-            Glyphs(list, x + (STOP_W - GLYPHS_W) / 2, SIGN + 8 + 16 + 8, GLYPHS_W, "glyphs")
-        end
-        for _, pool in ipairs({ "stops", "glyphs" }) do
-            local list = made[pool]
-            for i = (used[pool] or 0) + 1, #list do list[i]:Hide() end
-        end
-    end
-
-    function ui.PaintWeapons(data, y)
-        local list, known, n, sum, same, missing = {}, 0, 0, 0, nil, false
-        local weapons = {}
-        for _, w in ipairs(data.weapons) do
-            if w.known then known = known + 1 else weapons[#weapons + 1] = w end
-        end
-        table.sort(weapons, function(a, b)
-            if (a.skipped and true or false) ~= (b.skipped and true or false) then return not a.skipped end
-            return a.name < b.name
-        end)
-        for k, w in ipairs(weapons) do
-            local master = Master(w.id)
-            -- Its tooltip a line a fact, as a road step's is: who teaches it, with its cost at the
-            -- right; each master and where under it; then what a click and a right-click do.
-            local hint = { { "Taught by", w.cost and Compat.Money(w.cost) or nil, "text" } }
-            if w.at then
-                for who in (w.at .. " or "):gmatch("(.-) or ") do hint[#hint + 1] = { (who:gsub(" in ", ", ", 1)) } end
-            else
-                hint[#hint + 1] = { "No weapon master seen with it yet. Visit one and jsal.ui will remember." }
-            end
-            SkipLine(hint, w, master)
-            list[k] = { id = w.id, icon = w.icon, skipped = w.skipped, fresh = false, pin = master, hint = hint }
-            if not w.skipped then
-                n = n + 1
-                if w.cost then
-                    sum = sum + w.cost
-                    if same == nil then same = w.cost elseif same ~= w.cost then same = false end
-                else
-                    missing = true
-                end
-            end
-        end
-        ui.weaponHead:ClearAllPoints()
-        ui.weaponHead:SetPoint("TOPLEFT", 0, -y)
-        ui.weaponHead.note:SetText(known > 0 and (known .. " known") or "")
-        y = y + HEAD_H
-        ui.weaponBox:ClearAllPoints()
-        ui.weaponBox:SetPoint("TOPLEFT", 0, -y)
-        local tall = Glyphs(list, 16, y + 12, sideW - 32, "tiles")
-        local words
-        if #list == 0 then
-            words = "Nothing left to learn from a weapon master."
-        elseif n == 0 then
-            words = "All skipped."
-        else
-            words = n .. " to learn"
-            if same and not missing then
-                words = words .. ",  |cffece6d6" .. Compat.Money(same) .. "|r each"
-            elseif sum > 0 then
-                words = words .. " for " .. (missing and "at least " or "") .. "|cffece6d6" .. Compat.Money(sum) .. "|r"
-            end
-        end
-        ui.weaponSum:SetText(words)
-        -- The words stand right of the pictures where one row of them leaves
-        -- the room, and under them where it doesn't.
-        local beside = tall == GLYPH and #list * (GLYPH + GLYPH_GAP) + 190 <= sideW - 32
-        ui.weaponSum:ClearAllPoints()
-        if tall == 0 then
-            ui.weaponSum:SetPoint("TOPLEFT", 16, -14)
-        elseif beside then
-            ui.weaponSum:SetPoint("RIGHT", ui.weaponBox, "TOPRIGHT", -16, -(12 + GLYPH / 2))
-        else
-            ui.weaponSum:SetPoint("TOPLEFT", 16, -(12 + tall + 8))
-        end
-        local boxH = tall == 0 and 44 or (12 + tall + (beside and 12 or 34))
-        ui.weaponBox:SetHeight(boxH)
-        return y + boxH
-    end
-
-    -- A hunter's pet, at the top of the right column: a card with each
-    -- ability's next rank as a picture, under a heading for how it's got.
-    -- The ones waiting on your pet's level are headed by that level. Returns
-    -- where it ends down the column's list: 0 with no pet.
-    function ui.PaintPet(pet)
-        ui.petHead:SetShown(pet ~= nil)
-        ui.petBox:SetShown(pet ~= nil)
-        if not pet then return 0 end
-        ui.petHead:ClearAllPoints()
-        ui.petHead:SetPoint("TOPLEFT", 0, 0)
-        ui.petBox:ClearAllPoints()
-        ui.petBox:SetPoint("TOPLEFT", 0, -HEAD_H)
-        ui.petNone:SetShown(pet.none == true)
-        local y = 10
-        if pet.none then
-            ui.petHead.note:SetText("")
-            y = 44
-        else
-            local note = ("%s, a level %d %s"):format(pet.name or "Your pet", pet.level or 0, (pet.family or "pet"):lower())
-            if pet.free then note = note .. ("  ·  %d TP free"):format(pet.free) end
-            ui.petHead.note:SetText(note)
-            -- A pet trainer's prices, by the Beast Training spell each teaches.
-            local costs = {}
-            for _, spell in ipairs((Training.Read() or {}).spells or {}) do
-                if spell.source == "pet" then costs[spell.id] = spell.cost end
-            end
-            local groups = {}
-            for _, group in ipairs(PET_GROUPS) do
-                if group[1] == "level" then
-                    local by, order = {}, {}
-                    for _, row in ipairs(pet.rows) do
-                        if row.state == "level" then
-                            local need = row.spell.level
-                            if not by[need] then
-                                by[need] = {}
-                                order[#order + 1] = need
-                            end
-                            table.insert(by[need], row)
-                        end
-                    end
-                    table.sort(order)
-                    for _, need in ipairs(order) do groups[#groups + 1] = { "Waiting on pet level " .. need, by[need] } end
-                else
-                    local rows = {}
-                    for _, row in ipairs(pet.rows) do
-                        if row.state == group[1] then rows[#rows + 1] = row end
-                    end
-                    if #rows > 0 then groups[#groups + 1] = { group[2], rows } end
-                end
-            end
-            for _, group in ipairs(groups) do
-                local s = Take("subs", MakeSub)
-                s:ClearAllPoints()
-                s:SetPoint("TOPLEFT", 16, -y)
-                s.text:SetText(group[1]:upper())
-                s.count:SetText(#group[2])
-                y = y + SUB_H
-                local list = {}
-                for k, row in ipairs(group[2]) do list[k] = PetEntry(row, pet, costs) end
-                y = y + Glyphs(list, 16, HEAD_H + y, sideW - 32, "tiles") + 8
-            end
-            y = y + 4
-        end
-        ui.petBox:SetHeight(y)
-        return HEAD_H + y
-    end
-
-    Paint = function()
-        local data = Training.Read()
-        if not data then
-            ui.cartHead.note:SetText("")
-            ui.title:SetText("No spell list for this class yet")
-            pin:SetKind("plain")
-            ui.gold:SetText("")
-            ui.fold:Hide()
-            ui.empty:SetText("There's no spell list for this class yet.")
-            ui.empty:Show()
-            return
-        end
-        local level = UnitLevel("player")
-        local money = GetMoney()
-
-        -- Sort: ready now (not known, level reached), and the stops ahead.
-        local now, ahead, cost, unknown, rest, restUnknown = {}, {}, 0, 0, 0, 0
-        for _, spell in ipairs(data.spells) do
-            if not spell.known then
-                if spell.level <= level then
-                    now[#now + 1] = spell
-                    if not spell.skipped and not Free(spell) then
-                        if spell.cost then cost = cost + spell.cost else unknown = unknown + 1 end
-                    end
-                else
-                    local stop = Stop(spell.level)
-                    ahead[stop] = ahead[stop] or {}
-                    table.insert(ahead[stop], spell)
-                end
-                if not spell.skipped and not Free(spell) then
-                    if spell.cost then rest = rest + spell.cost else restUnknown = restUnknown + 1 end
-                end
-            end
-        end
-
-        -- A hunter's pet abilities ready to teach join the list; they cost
-        -- training points, not gold, so they stay out of the visit's total.
-        local pet = Training.Pet()
-        for _, row in ipairs(pet and pet.rows or {}) do
-            if row.state == "ready" then
-                now[#now + 1] = {
-                    id = row.spell.pet, name = row.name, icon = row.icon, level = row.spell.level,
-                    rank = row.spell.rank > 0 and ("Rank " .. row.spell.rank) or nil,
-                    skipped = row.skipped, source = "beast", group = "Your pet", points = row.points,
-                    lines = PetLines(row, pet),
-                }
-            end
-        end
-
-        -- What's ready, then the skipped ones folded away.
-        local active, skipped = {}, {}
-        for _, spell in ipairs(now) do
-            local to = spell.skipped and skipped or active
-            to[#to + 1] = spell
-        end
-        ui.cartHead.note:SetText("level " .. level)
-        -- The title counts a pet's abilities apart from your own spells: the
-        -- gold beside it is only for the spells. A quest or book spell isn't
-        -- one of them: no trainer sells it, and its line says where it's from.
-        local spells, abilities = 0, 0
-        for _, spell in ipairs(active) do
-            if spell.source == "beast" then abilities = abilities + 1 elseif not Free(spell) then spells = spells + 1 end
-        end
-        local ready = {}
-        if spells > 0 then ready[#ready + 1] = ("%d spell%s"):format(spells, spells == 1 and "" or "s") end
-        if abilities > 0 then ready[#ready + 1] = ("%d pet abilit%s"):format(abilities, abilities == 1 and "y" or "ies") end
-        -- With a price unseen, the sum is the least the visit comes to: "from" it, short by at
-        -- least, left at most, as the road's signs and the card's strip say.
-        local partial = unknown > 0
-        -- The map button is the page's main action only when there is a visit to make; the
-        -- card below says there is nothing, so the title says it only when the card is a list of
-        -- quest and book spells and so has no sentence of its own.
-        pin:SetKind(#ready > 0 and "primary" or "plain")
-        if #ready > 0 then
-            ui.title:SetText(table.concat(ready, " and ") .. " ready")
-        else
-            ui.title:SetText(#now == 0 and "Up to date" or "Nothing to train right now")
-        end
-        -- Whether your gold covers it, said once and in a colour, where it
-        -- was a bar to read against two numbers. "Enough" only when every price is seen.
-        local short = money < cost
-        if cost > 0 then
-            ui.gold:SetText(("You have %s:  %s"):format(Compat.Money(money), short
-                and (Style.Tint("red") .. (partial and "short by at least " or "short by ") .. Compat.Money(cost - money) .. "|r")
-                or (Style.Tint("green") .. (partial and "enough so far" or "enough") .. "|r")))
-        else
-            ui.gold:SetText("You have " .. Compat.Money(money))
-        end
-        -- The road is as tall as its tallest stop: the sign, the cost, and
-        -- its pictures four across. The cards have the rest of the page.
-        local levels, rows = {}, 2
-        for stop, list in pairs(ahead) do
-            levels[#levels + 1] = stop
-            rows = math.max(rows, math.ceil(#list / ACROSS))
-        end
-        table.sort(levels)
-        local behindStop
-        for _, spell in ipairs(data.spells) do
-            local stop = spell.known and Stop(spell.level)
-            if stop and stop <= level and (not behindStop or stop > behindStop) then behindStop = stop end
-        end
-        ui.roadNext = levels[1]
-        ui.roadBehind = (behindStop and levels[1]) and behindStop or nil
-        ui.behindSign:SetShown(ui.roadBehind ~= nil)
-        ui.behindSign.cost:SetShown(ui.roadBehind ~= nil)
-        ui.behindSign.level:SetText(ui.roadBehind or "")
-        local roadH = math.min(shared - UP_MIN, SIGN + 8 + 16 + 8 + rows * (GLYPH + GLYPH_GAP) + 6)
-        -- The spells to train now, in the roomiest layout the cards' room
-        -- holds: counted as the rows of what's ready, the fold's line, and
-        -- the skipped ones' rows when the fold is open.
-        local function Tall(layout)
-            local lines = math.ceil(#active / layout.across) + ((showSkipped and #skipped > 0) and math.ceil(#skipped / layout.across) or 0)
-            return math.max(lines * layout.high, #now == 0 and VISIT_H or 0) + (#skipped > 0 and FOLD_H or 0)
-        end
-        -- Nothing to pay for: the strip of sums has nothing to say, so it's left out.
-        local sums = cost > 0 or partial
-        local frame = HEAD_H + 2 + (sums and STRIP_H or 0) + 22   -- the card's heading, line, strip of sums and the note under it
-        local layout = LAYOUTS[#LAYOUTS]
-        for _, try in ipairs(LAYOUTS) do
-            if frame + Tall(try) <= shared - roadH then
-                layout = try
-                break
-            end
-        end
-        local upH = math.max(UP_MIN, math.min(shared - roadH, frame + Tall(layout)))
-        cart:SetHeight(upH)
-        ui.sideScroll:SetHeight(upH)
-        ui.roadHead:ClearAllPoints()
-        ui.roadHead:SetPoint("TOPLEFT", 0, -(top + upH + 24))
-        ui.roadScroll:ClearAllPoints()
-        ui.roadScroll:SetPoint("TOPLEFT", 0, -(top + upH + 24 + 30))
-        ui.roadScroll:SetHeight(roadH)
-        ui.road:SetHeight(roadH)
-
-        local at, shown, beside = 0, 0, false
-        local function Put(spell)
-            shown = shown + 1
-            local c = made.cards[shown] or Card()
-            made.cards[shown] = c
-            local room = c:Lay(layout)
-            c.spellID = spell.id
-            c.icon:SetTexture(spell.icon)
-            c.name:SetWidth(0)
-            c.name:SetText(spell.name)
-            local fresh = New(spell)
-            -- Two across there's no room for the tag after the name: "new"
-            -- leads the line under it.
-            local tagged = fresh and layout.across == 1
-            if Style.Wide(c.name, 0) > room - (tagged and 44 or 0) then c.name:SetWidth(room - (tagged and 44 or 0)) end
-            c.new:SetShown(tagged)
-            -- A new ability says so in its tag; a higher rank says which.
-            -- A portal trainer's city gives way whole where the line has no room for it, never
-            -- cut short.
-            local function Detail(city)
-                local detail = not fresh and spell.rank or nil
-                if spell.source == "demon" then detail = spell.group .. " · Grimoire" .. (detail and (" · " .. detail) or "")
-                elseif spell.group then detail = spell.group .. (detail and (" · " .. detail) or "")
-                elseif spell.via then detail = ViaCard(spell, city) .. (detail and (" · " .. detail) or "") end
-                if fresh and not tagged then detail = Style.Tint("gold") .. "new|r" .. (detail and (" · " .. detail) or "") end
-                return detail
-            end
-            c:SetDetail(Detail(true))
-            if spell.pin and Style.Wide(c.sub, 0) > room then c:SetDetail(Detail(false)) end
-            local hint = {}
-            if spell.via then ViaHint(hint, spell) end
-            c.hint = spell.lines or SkipLine(hint, spell)
-            if spell.source == "beast" then
-                c.cost:SetText(spell.points and (spell.points .. " TP") or "|cff9a9688? TP|r")
-            elseif Free(spell) then
-                c.cost:SetText("|cff9a9688" .. VIA[spell.via].tag .. "|r")
-            else
-                c.cost:SetText(Price(spell) or "|cff9a9688?|r")
-            end
-            local function Flip()
-                Training.Skip(spell.id, not spell.skipped)
-                Paint()
-            end
-            c.skip:SetLabel(spell.skipped and "Unskip" or "Skip")
-            c.skip:SetScript("OnClick", Guard(Flip))
-            c:SetScript("OnClick", Guard(Flip))
-            c:SetAlpha(spell.skipped and 0.6 or 1)
-            c:ClearAllPoints()
-            if beside then
-                -- The second of a pair, beside the one just placed.
-                c:SetPoint("TOPLEFT", ROW_W / 2, -(at - layout.high))
-                beside = false
-            else
-                c:SetPoint("TOPLEFT", 0, -at)
-                at = at + layout.high
-                beside = layout.across == 2
-            end
-            c:Show()
-        end
-        for _, spell in ipairs(active) do Put(spell) end
-        beside = false
-        ui.fold:SetShown(#skipped > 0)
-        if #skipped > 0 then
-            -- How many, and nothing after: names after it would run on and be cut off.
-            ui.fold.sign:SetText(showSkipped and "-" or "+")
-            ui.fold.text:SetText(("|cffc4bfb0%d skipped|r"):format(#skipped))
-            ui.fold:ClearAllPoints()
-            ui.fold:SetPoint("TOPLEFT", 0, -at)
-            at = at + FOLD_H
-            if showSkipped then
-                for _, spell in ipairs(skipped) do Put(spell) end
-            end
-        end
-        for i = shown + 1, #made.cards do made.cards[i]:Hide() end
-        ui.empty:SetShown(#now == 0)
-        ui.empty:SetText("Nothing to train right now.")
-        ui.cardList:SetHeight(math.max(1, at))
-        -- The card is as tall as what's in it, the strip of sums at its foot.
-        -- A list too long even two across scrolls inside the card.
-        local listH = math.max(1, math.min(math.max(at, #now == 0 and VISIT_H or 0), upH - frame))
-        ui.cardScroll:SetHeight(listH)
-        ui.strip:SetShown(sums)
-        ui.cartBox:SetHeight(listH + 2 + (sums and STRIP_H or 0))
-        ui.cardScroll:UpdateScrollChildRect()
-        ui.cardScroll:Place()
-
-        -- The sums: this visit, and what's left after it or how much short.
-        ui.visitCost:SetText(cost > 0 and ((partial and "from " or "") .. Compat.Money(cost)) or (partial and "?" or ""))
-        ui.spareLabel:SetText(short and (partial and "Short by at least" or "Short by") or (partial and "Left after (at most)" or "Left after"))
-        ui.spareText:SetText(Compat.Money(math.abs(money - cost)))
-        ui.spareText:SetTextColor(Style.Color(short and "red" or "green"))
-        ui.spareLabel:SetShown(cost > 0)
-        ui.spareText:SetShown(cost > 0)
-        ui.priceNote:SetText(data.haveTrainer
-            and (unknown > 0 and ("%d price%s not seen at a trainer yet."):format(unknown, unknown == 1 and "" or "s") or "")
-            or "Prices fill in the first time you open a class trainer.")
-
-        -- The road: a sign for each visit ahead, the next one's in gold, the
-        -- last level's ringed in gold. "from": some prices on the way haven't
-        -- been seen at a trainer.
-        used = {}
-        ui.roadHead.note:SetText(rest > 0 and ((restUnknown > 0 and "from " or "") .. Compat.Money(rest) .. " in all") or "")
-        ui.band:SetShown(#levels > 0)
-        ui.youText:SetShown(#levels > 0)
-        ui.youText:SetText(tostring(level))
-        ui.roadEmpty:SetShown(#levels == 0)
-        -- The road is as long as its visits; what's in view of it is drawn (ui.PaintRoad).
-        local long = math.max(width, FIRST_X + Shift() + math.max(0, #levels - 1) * PITCH + STOP_W + 2)
-        ui.road:SetWidth(long)
-        ui.band:SetWidth(long)
-        ui.roadLevels, ui.roadAhead, ui.roadLong = levels, ahead, long
-        ui.PaintYou()
-        ui.roadMost = long - width
-        ui.roadScroll:UpdateScrollChildRect()
-        ui.PlaceRoad()
-        ui.PaintRoad(true)
-        ui.legend:SetText("Gold frame: a new spell. The number is its rank. Point at a spell for what it does; right-click to skip it."
-            .. (ui.roadMost > 0 and "  The mouse wheel moves along the road." or ""))
-
-        -- The right column: the pet, then the weapon skills under it.
-        local down = ui.PaintPet(pet)
-        down = ui.PaintWeapons(data, down > 0 and down + 14 or 0)
-        ui.petList:SetHeight(math.max(1, down))
-        ui.sideScroll:UpdateScrollChildRect()
-        ui.sideScroll:Place()
-        for _, pool in ipairs({ "stops", "glyphs", "tiles", "subs" }) do
-            local list = made[pool]
-            for i = (used[pool] or 0) + 1, #list do list[i]:Hide() end
-        end
-    end
-
-    page.Refresh = function()
-        Paint()
-        PaintTrainer()
-    end
+    page.Refresh = function() Paint() end
     local events = CreateFrame("Frame")
     for _, event in ipairs({ "PLAYER_MONEY", "PLAYER_LEVEL_UP", "SPELLS_CHANGED", "TRAINER_CLOSED", "MERCHANT_CLOSED",
                              "UNIT_PET", "UNIT_LEVEL", "CRAFT_CLOSE", "UNIT_PET_TRAINING_POINTS" }) do
