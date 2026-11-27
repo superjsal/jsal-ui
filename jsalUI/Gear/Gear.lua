@@ -901,26 +901,57 @@ function Gear.SkillSteps(line, skill)
     return n
 end
 
+-- Whether the game has given your professions yet. Right after logging in its list can come back empty before
+-- your skills are in, and an empty list then isn't "none": it reads as not known, and no piece is hidden for it,
+-- until the game says your skills changed (SKILL_LINES_CHANGED, Gear.Changed) or SKILLS_WAIT seconds after the
+-- first empty list seen once you're in the world. Then the plans are made again, once, so what was made while it
+-- wasn't known goes. No event is listened for to know it (with the Gear plan off, nothing is: Gear.HearChanges),
+-- and the one timer runs only if an empty list was ever seen.
+local SKILLS_WAIT = 5
+local skillsIn, waitingSkills = false, false
+local function SkillsKnown()
+    if skillsIn then return true end
+    if IsLoggedIn and not IsLoggedIn() then return false end
+    if not waitingSkills then
+        waitingSkills = true
+        local C = ns.Compat
+        if not (C and C.After) then
+            skillsIn = true
+            return true
+        end
+        C.After(SKILLS_WAIT, function()
+            skillsIn = true
+            Gear.PlansChanged()
+            if ns.Window and ns.Window.Refresh then ns.Window.Refresh() end
+        end)
+    end
+    return skillsIn
+end
+
 -- Your professions by skill line, each with your skill ({ [202] = 300 }): the crafts (Professions.Mine), the
--- gathering ones and Fishing (Professions.Gathering). While a beta pretends a profession, that one stands in, as
--- everywhere (Pretend.Professions, Pretend.Fishing). Nil when there's no way to ask.
+-- gathering ones and Fishing (Professions.Gathering). While a beta pretends a profession, that one alone counts,
+-- as on the Professions page (Pretend.Professions, Pretend.Fishing): your real Herbalism, Skinning and Fishing
+-- don't. Nil when there's no way to ask, and while an empty list may only mean the game hasn't given it yet.
 function Gear.MySkills()
     local P = ns.Professions
     if not (P and P.Mine) then return nil end
     local ok, mine = pcall(P.Mine)
     if not ok then return nil end
-    local out = {}
+    local out, any = {}, false
     for _, p in ipairs(mine or {}) do
-        if p.line then out[p.line] = p.skill or 0 end
+        if p.line then out[p.line], any = p.skill or 0, true end
     end
-    if P.Gathering then
+    local Pretend = ns.Pretend
+    local pretending = Pretend and Pretend.Professions and Pretend.Professions() ~= nil
+    if P.Gathering and not pretending then
         local fine, gathering = pcall(P.Gathering)
         for _, p in ipairs(fine and gathering or {}) do
-            if p.line and not out[p.line] then out[p.line] = p.skill or 0 end
+            if p.line and not out[p.line] then out[p.line], any = p.skill or 0, true end
         end
     end
-    local fishing = ns.Pretend and ns.Pretend.Fishing and ns.Pretend.Fishing()
-    if fishing and fishing.line then out[fishing.line] = fishing.skill or 0 end
+    local fishing = Pretend and Pretend.Fishing and Pretend.Fishing()
+    if fishing and fishing.line then out[fishing.line], any = fishing.skill or 0, true end
+    if not any and not pretending and not SkillsKnown() then return nil end
     return out
 end
 
@@ -2420,6 +2451,8 @@ function Gear.Changed(event, a)
         return
     end
     if event == "SKILL_LINES_CHANGED" then
+        -- The game has your skills now: an empty list of professions from here on is none (Gear.MySkills).
+        skillsIn = true
         local now = Skills()
         if now == Gear.skillsSeen then return end
         Gear.skillsSeen = now
