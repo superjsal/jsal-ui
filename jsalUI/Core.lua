@@ -391,22 +391,6 @@ function ns.Safe(module, fn)
     return safe
 end
 
-local function PrintSlow()
-    local rows = {}
-    for label, s in pairs(slow) do rows[#rows + 1] = { label = label, count = s.count, worst = s.worst, total = s.total } end
-    if #rows == 0 then
-        ns.Print("Nothing in jsal.ui has taken 10 ms or more since the last reload.")
-        return
-    end
-    table.sort(rows, function(a, b) return a.worst > b.worst end)
-    ns.Print("jsal.ui's slow moments since the last reload, 10 ms or more, the slowest first:")
-    for i = 1, math.min(14, #rows) do
-        local r = rows[i]
-        print(("  %s: %d time%s, average %.0f ms, longest %.0f ms")
-            :format(r.label, r.count, r.count == 1 and "" or "s", r.total / r.count, r.worst))
-    end
-end
-
 -- What /jsal mem's own measuring cost, in ms: the measured start (`start`) and the weighing
 -- (`weigh`). It's saved, as the measured start is itself a reload, and the game's longest frame
 -- for an addon is kept from when the game started, through every reload, so /jsal perf can say
@@ -825,21 +809,22 @@ if mem then
     end)
 end
 
--- /jsal perf: how long jsal.ui took to load, and, where the game keeps
--- addon timings, the addons that have cost the most.
-ns.Command("perf", function()
-    local t = ns.timings
-    ns.Print(("Loading took %.0f ms to read the files, %.0f ms to set up and %.0f ms to start at login.")
-        :format(t.files or 0, t.setup or 0, t.login or 0))
-    PrintSlow()
+-- What /jsal perf says, as numbers: the loading times, the slow moments (the 14 slowest by longest),
+-- the addons' timings where the client keeps them (the 10 with the highest average; nil where it
+-- doesn't), and what /jsal mem's own measuring cost when that's most of jsal.ui's longest (`which` is
+-- "start" or "weigh"). /jsal perf prints from it and /jsal snap keeps it.
+function ns.PerfReadings()
+    local t = ns.timings or {}
+    local out = { load = { files = t.files or 0, setup = t.setup or 0, login = t.login or 0 }, slow = {} }
+    local rows = {}
+    for label, s in pairs(slow) do rows[#rows + 1] = { label = label, count = s.count, worst = s.worst, average = s.total / s.count } end
+    table.sort(rows, function(a, b) return a.worst > b.worst end)
+    for i = 1, math.min(14, #rows) do out.slow[i] = rows[i] end
     local profiler = C_AddOnProfiler
     local metric = Enum and Enum.AddOnProfilerMetric
-    if not (profiler and profiler.GetAddOnMetric and metric and metric.SessionAverageTime) then
-        ns.Print("This client doesn't keep timings for each addon.")
-        return
-    end
+    if not (profiler and profiler.GetAddOnMetric and metric and metric.SessionAverageTime) then return out end
     local count = (C_AddOns and C_AddOns.GetNumAddOns or GetNumAddOns)()
-    local rows = {}
+    local addons = {}
     for i = 1, count do
         local name = (C_AddOns and C_AddOns.GetAddOnInfo or GetAddOnInfo)(i)
         if name and Compat.IsAddOnLoaded(name) then
@@ -850,30 +835,60 @@ ns.Command("perf", function()
                 local _, count = pcall(profiler.GetAddOnMetric, name, metric.CountTimeOver1000Ms)
                 over = math.floor(tonumber(count) or 0)
             end
-            if ok and average then rows[#rows + 1] = { name = name, average = average, peak = tonumber(peak) or 0, over = over } end
+            if ok and average then addons[#addons + 1] = { name = name, average = average, peak = tonumber(peak) or 0, over = over } end
         end
     end
-    table.sort(rows, function(a, b) return a.average > b.average end)
-    -- The longest is the game's own, kept from when the game started: a reload doesn't clear it.
-    ns.Print("Average time each frame, and the longest single frame since the game was started (a reload doesn't clear it):")
-    for i = 1, math.min(10, #rows) do
-        local r = rows[i]
-        local over = r.over >= 1 and (", %d frame%s over a second"):format(r.over, r.over == 1 and "" or "s") or ""
-        print(("  %s: %.3f ms average, %.1f ms longest%s"):format(r.name, r.average, r.peak, over))
-    end
-    -- What /jsal mem's own measuring cost, when it's most of jsal.ui's longest: it's the
-    -- measuring, not play.
+    table.sort(addons, function(a, b) return a.average > b.average end)
+    out.addons = {}
+    for i = 1, math.min(10, #addons) do out.addons[i] = addons[i] end
+    -- The measuring, not play: only when it's most of the longest.
     local peak = Peak()
     local kept = peak and Measured(peak)
     if kept then
         local start, weigh = kept.start or 0, kept.weigh or 0
-        local function Seconds(ms) return ms >= 1000 and ("%.1f s"):format(ms / 1000) or ("%.0f ms"):format(ms) end
         if start >= weigh and start >= peak / 2 then
-            ns.Print(("jsal.ui's longest includes the measured start after /jsal mem (about %s, that once). Restart the game to clear it.")
-                :format(Seconds(start)))
+            out.mem = { which = "start", start = start, weigh = weigh, peak = peak }
         elseif weigh > start and weigh >= peak / 2 then
+            out.mem = { which = "weigh", start = start, weigh = weigh, peak = peak }
+        end
+    end
+    return out
+end
+
+-- /jsal perf: how long jsal.ui took to load, and, where the game keeps
+-- addon timings, the addons that have cost the most.
+ns.Command("perf", function()
+    local r = ns.PerfReadings()
+    ns.Print(("Loading took %.0f ms to read the files, %.0f ms to set up and %.0f ms to start at login.")
+        :format(r.load.files, r.load.setup, r.load.login))
+    if #r.slow == 0 then
+        ns.Print("Nothing in jsal.ui has taken 10 ms or more since the last reload.")
+    else
+        ns.Print("jsal.ui's slow moments since the last reload, 10 ms or more, the slowest first:")
+        for _, row in ipairs(r.slow) do
+            print(("  %s: %d time%s, average %.0f ms, longest %.0f ms")
+                :format(row.label, row.count, row.count == 1 and "" or "s", row.average, row.worst))
+        end
+    end
+    if not r.addons then
+        ns.Print("This client doesn't keep timings for each addon.")
+        return
+    end
+    -- The longest is the game's own, kept from when the game started: a reload doesn't clear it.
+    ns.Print("Average time each frame, and the longest single frame since the game was started (a reload doesn't clear it):")
+    for _, row in ipairs(r.addons) do
+        local over = row.over >= 1 and (", %d frame%s over a second"):format(row.over, row.over == 1 and "" or "s") or ""
+        print(("  %s: %.3f ms average, %.1f ms longest%s"):format(row.name, row.average, row.peak, over))
+    end
+    local mem = r.mem
+    if mem then
+        local function Seconds(ms) return ms >= 1000 and ("%.1f s"):format(ms / 1000) or ("%.0f ms"):format(ms) end
+        if mem.which == "start" then
+            ns.Print(("jsal.ui's longest includes the measured start after /jsal mem (about %s, that once). Restart the game to clear it.")
+                :format(Seconds(mem.start)))
+        else
             ns.Print(("jsal.ui's longest includes /jsal mem weighing what jsal.ui keeps (about %s). Restart the game to clear it.")
-                :format(Seconds(weigh)))
+                :format(Seconds(mem.weigh)))
         end
     end
 end)
