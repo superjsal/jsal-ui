@@ -147,7 +147,7 @@ local function PaintItem(card, a, enchant)
     -- With nothing picked the line says what it's for, rather than leaving a gap in the card.
     if not a.spell then
         line.name:SetText("")
-        line.text:SetText("What you pick shows here: its picture and name, and for an enchant what it gives.")
+        line.text:SetText("Pick what you need: its picture, who makes it and what it takes show here.")
         line.hot:SetWidth(1)
         line.text:ClearAllPoints()
         line.text:SetPoint("LEFT", 0, 0)
@@ -220,7 +220,8 @@ local function PaintAsk()
         end
         materials = ns.Orders.Materials({ spell = a.spell, n = enchant and 1 or math.max(1, tonumber(card.count:GetText()) or 1) })
     end
-    card.makers:SetText(a.spell and makers or "Pick what you need above: who makes it and what it takes show here.")
+    -- With nothing picked the foot stays empty: the line above already says what fills it.
+    card.makers:SetText(makers)
     card.list:SetShown(a.spell ~= nil and ns.Shopping ~= nil and ns.Shopping.running == true)
     -- From the right: the shopping list's words, then the materials after "Takes". Who makes
     -- it keeps MAKERS_W at the left; the materials have the rest, as many as fit, and the
