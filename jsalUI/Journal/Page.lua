@@ -2496,7 +2496,9 @@ Window.Page("journal", function(page)
         b.count:SetPoint("RIGHT", -10, 0)
         b.count:SetJustifyH("RIGHT")
         b:SetScript("OnEnter", Guard(function(self) self.label:SetTextColor(Style.Color("text")) end))
-        b:SetScript("OnLeave", Guard(function(self) self.label:SetTextColor(Style.Color(self.selected and "text" or "secondary")) end))
+        b:SetScript("OnLeave", Guard(function(self)
+            self.label:SetTextColor(Style.Color(self.selected and "text" or (self.empty and "muted" or "secondary")))
+        end))
         return b
     end
 
@@ -2670,12 +2672,23 @@ Window.Page("journal", function(page)
             local b, chosen = f.button, f.key == S.filter
             b.selected = chosen
             b.fill:SetShown(chosen)
-            b.label:SetTextColor(Style.Color(chosen and "text" or "secondary"))
-            if not chosen then b.count:SetText(tostring(#J.Story(f.key))) end
+            if not chosen then
+                f.n = #J.Story(f.key)
+                b.count:SetText(tostring(f.n))
+            end
         end
         local list = J.Story(S.filter)
         for _, f in ipairs(S.filters) do
-            if f.key == S.filter then f.button.count:SetText(tostring(#list)) end
+            local b = f.button
+            if f.key == S.filter then
+                f.n = #list
+                b.count:SetText(tostring(f.n))
+            end
+            -- A kind with nothing yet is dimmed, not hidden, so the column keeps its shape from one
+            -- character to the next.
+            b.empty = f.n == 0
+            b.label:SetTextColor(Style.Color(b.selected and "text" or (b.empty and "muted" or "secondary")))
+            b.mark:SetAlpha(b.empty and 0.35 or 1)
         end
         local items = S.Items(list)
         -- Its days: a row for each of the first few, then one for the rest.
@@ -2778,7 +2791,9 @@ Window.Page("journal", function(page)
         for i = heads + 1, #S.heads do S.heads[i]:Hide() end
         for i = rows + 1, #S.rows do S.rows[i]:Hide() end
         storyFoot:SetText(#list == 0 and "Nothing here yet. It fills in as you play."
-            or ((items[at] or S.offset > 0) and "Scroll for older and newer days." or ""))
+            or (items[at] and S.offset > 0 and "Scroll for older and newer days."
+                or items[at] and "Scroll for older days."
+                or S.offset > 0 and "Scroll for newer days." or ""))
     end
 
     -----------------------------------------------------------------
