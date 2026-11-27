@@ -117,10 +117,12 @@ WINGS = {
 # Wowhead): Ruins of Lordaeron's "The Butcher" is The Baron, Hall of Thanes's "Infurnus" is
 # Magmatus, City of Dalaran's "Mana Elemental" is Arcanic Enigma, The Drowned City's
 # "Deathless Guardians" is Deathless Marrow (the Guardians are its waves), Krol'dok Stronghold's
-# "Handler Ashka" and "Overseer Mugg" are War Handler Ashka and Overlord Mugg. The card shows
+# "Handler Ashka" and "Overseer Mugg" are War Handler Ashka and Overlord Mugg, and Blackfathom
+# Deeps's "Geilhast" (the encounter record's own misspelling) is Gelihast, and Scholomance's "Ras Frostwhisperer" is Ras Frostwhisper. The card shows
 # the boss's own name; loot is learned under either.
 NPC_NAME = {3355: "The Baron", 3495: "Magmatus", 3301: "Arcanic Enigma",
-            3478: "Deathless Marrow", 3453: "War Handler Ashka", 3451: "Overlord Mugg"}
+            3478: "Deathless Marrow", 3453: "War Handler Ashka", 3451: "Overlord Mugg",
+            2914: "Gelihast", 2810: "Ras Frostwhisper"}
 
 # Bosses who fight first under another name, which Wowhead credits some of their drops to: Stratholme's
 # Grand Crusader Dathrohan (NPC 10812) turns into Balnazzar (10813), and the encounter, the corpse and

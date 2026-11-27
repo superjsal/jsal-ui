@@ -41,7 +41,7 @@ function B.Places(life, game)
             local rec = bosses[b[1]]
             local kills = rec and rec.kills or 0
             if game and D and D.KillCount then kills = math.max(kills, D.KillCount(b[2], game, b[3]) or 0) end
-            local row = { id = b[1], name = b[2], rec = rec, kills = kills }
+            local row = { id = b[1], name = b[3] or b[2], rec = rec, kills = kills }
             p.bosses[#p.bosses + 1] = row
             if kills > 0 then p.killed = p.killed + 1 end
             p.kills, p.wipes = p.kills + kills, p.wipes + (rec and rec.wipes or 0)

@@ -55,11 +55,12 @@ local function Index()
             byMap[d.map] = byMap[d.map] or {}
             table.insert(byMap[d.map], d)
         end
-        for _, b in ipairs(d.bosses or {}) do byBoss[b[1]] = { dungeon = d, name = b[2], own = b[3] } end
+        for _, b in ipairs(d.bosses or {}) do byBoss[b[1]] = { dungeon = d, name = b[3] or b[2], own = b[3] } end
     end
 end
 
--- A boss by its encounter ID: { dungeon, name, own } or nil.
+-- A boss by its encounter ID: { dungeon, name, own } or nil. `name` is the boss's own name where the
+-- encounter is named otherwise (`own`), else the encounter's.
 function Nights.Boss(id)
     Index()
     return id and byBoss[id]
