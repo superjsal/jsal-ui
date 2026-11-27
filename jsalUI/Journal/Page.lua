@@ -1766,13 +1766,13 @@ Window.Page("journal", function(page)
             f.stem:SetPoint("BOTTOM", M.layer, "TOPLEFT", h.x, h.up and -(roadY - M.TIE_UP) or -top)
             f.icon:ClearAllPoints()
             if h.bosses then
-                -- A dungeon's bosses: one quiet box on the stem, a face in each place of it. It keeps to the
-                -- middle of its frame, which stays inside the road, so near the road's ends the stem meets it
-                -- off its middle.
+                -- A dungeon's bosses: their faces in a block on the stem, with nothing drawn behind them (the
+                -- edge only places the faces, so it's clear). It keeps to the middle of its frame, which stays
+                -- inside the road, so near the road's ends the stem meets it off its middle.
                 f.edge:ClearAllPoints()
                 f.edge:SetPoint("TOPLEFT", M.layer, "TOPLEFT", h.left + (h.w - h.bw) / 2, -top)
                 f.edge:SetSize(h.bw, lh)
-                f.edge:SetColorTexture(Style.Color("lineStrong"))
+                f.edge:SetColorTexture(0, 0, 0, 0)
                 f.edge:Show()
                 f.icon:Hide()
                 if f.portrait then f.ring:Hide(); f.portrait:Hide() end
