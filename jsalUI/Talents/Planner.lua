@@ -159,12 +159,28 @@ Window.Page("build", function(page)
     end
 
     -- A build's line under its name, and after it in the title: its main tree and points (`short`:
-    -- just its points). Whether it's followed is the list's tag.
-    local function Summary(b, short)
+    -- just its points; `every`: each tree that has points, "Balance 36 · Restoration 15", when more
+    -- than one does). Whether it's followed is the list's tag.
+    local function Summary(b, short, every)
         if not data then return "" end
         local order, _, treePoints = Tree.Replay(data, b.order or {})
         local text = "No points yet"
         if #order > 0 then
+            if every and not short then
+                local used = {}
+                for i, tree in ipairs(data.trees) do
+                    if (treePoints[i] or 0) > 0 then used[#used + 1] = { name = tree.name, points = treePoints[i], at = i } end
+                end
+                table.sort(used, function(a, c)
+                    if a.points ~= c.points then return a.points > c.points end
+                    return a.at < c.at
+                end)
+                if #used > 1 then
+                    local parts = {}
+                    for _, u in ipairs(used) do parts[#parts + 1] = ("%s %d"):format(u.name, u.points) end
+                    return table.concat(parts, " · ")
+                end
+            end
             local best, most = 1, -1
             for i in ipairs(data.trees) do
                 if (treePoints[i] or 0) > most then best, most = i, treePoints[i] or 0 end
@@ -947,7 +963,11 @@ Window.Page("build", function(page)
             y = y + ROW_H
             row.build = b
             row.name:SetText(b.name)
-            row.sub:SetText(Summary(b))
+            -- Every tree with points where the line has room for it, else the main tree.
+            row.sub:SetText(Summary(b, false, true))
+            row.sub:SetWidth(LIST_W - 20)
+            local all = row.sub:GetText() or ""
+            if Style.Wide(row.sub, #all * 6) > LIST_W - 20 then row.sub:SetText(Summary(b)) end
             -- Which specs follow it: FOLLOWING with one spec; with dual spec SPEC 1, SPEC 2 or
             -- SPEC 1 & 2, gold where the spec you're on is one, grey where it's only your other.
             local followed, ours = false, false
@@ -1042,7 +1062,7 @@ Window.Page("build", function(page)
         levelHead:SetShown(editing)
         more:SetShown(editing)
         for _, chip in ipairs(chips) do if not editing then chip:Hide() end end
-        title:SetText((editing and "Editing " or "") .. build.name .. "   |cff9a9688" .. Summary(build) .. "|r")
+        title:SetText((editing and "Editing " or "") .. build.name .. "   |cff9a9688" .. Summary(build, false, true) .. "|r")
         if editing then PaintEditor() else PaintView() end
     end
 
