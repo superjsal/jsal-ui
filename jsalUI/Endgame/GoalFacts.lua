@@ -40,11 +40,21 @@ local function VendorOf(place, e)
     return city and ("A vendor in " .. city) or Facts.NO_VENDOR
 end
 
+-- The level a dungeon's piece can first be had at: the piece's own level, or the level its dungeon opens at when
+-- that is later (the line under its name says "from level 54"). nil for one whose level isn't known.
+function Facts.OpensAt(p)
+    if p.unknown then return nil end
+    local run = p.from and p.from.kind == "run" and p.from.runs and p.from.runs[1]
+    local open = run and run.dungeon and tonumber(run.dungeon.level) or 0
+    return math.max(p.req, open)
+end
+
 -- A piece's level as its row on the card says it: "level 58", "any level" for one that needs none, "level not
 -- known" for one no source gives a level for.
 function Facts.LevelWords(p)
-    if p.unknown then return "level not known" end
-    return p.req > 0 and ("level %d"):format(p.req) or "any level"
+    local level = Facts.OpensAt(p)
+    if not level then return "level not known" end
+    return level > 0 and ("level %d"):format(level) or "any level"
 end
 
 local function ByLevel(a, b)
