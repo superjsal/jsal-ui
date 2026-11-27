@@ -1378,6 +1378,8 @@ Window.Page("journal", function(page)
                 -- A dungeon's bosses: the place, then each boss in the order they fell.
                 GameTooltip:SetText(self.tip[1], Style.Color("gold"))
                 for _, name in ipairs(self.bosses) do GameTooltip:AddLine(name, Style.Color("text")) end
+                -- A blank line between the bosses and the level and date under them.
+                if self.tip[2] then GameTooltip:AddLine(" ") end
             elseif self.quality then
                 local hex = Style.Quality(self.quality)
                 GameTooltip:SetText(self.kind or "")
@@ -2667,7 +2669,6 @@ Window.Page("journal", function(page)
         r.text:SetJustifyH("LEFT")
         r.more = Style.Text(r, 11, "muted")
         r.more:SetPoint("TOPLEFT", S.TEXT_X, -28)
-        r.more:SetWidth(S.W - S.TEXT_X - 240)
         r.more:SetWordWrap(false)
         r.more:SetJustifyH("LEFT")
         -- How many times, on a row that stands for several.
@@ -2790,6 +2791,8 @@ Window.Page("journal", function(page)
                 local most = S.W - S.TEXT_X - (place ~= "" and 240 or 8) - (it.n > 1 and 50 or 0)
                 local wide = r.text.GetStringWidth and r.text:GetStringWidth()
                 r.text:SetWidth((type(wide) == "number" and wide > 0) and math.min(most, wide + 2) or most)
+                -- The facts line has the row's room: to its right edge, or to where the place begins.
+                r.more:SetWidth(S.W - S.TEXT_X - (place ~= "" and 240 or 8))
                 r.more:SetText(it.more or "")
                 r.times:SetShown(it.n > 1)
                 if it.n > 1 then r.times:Say("×" .. it.n) end
