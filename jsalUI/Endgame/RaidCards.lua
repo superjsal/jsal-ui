@@ -12,6 +12,14 @@ local function ClassColor(classFile)
     return c and ("|cff%02x%02x%02x"):format(math.floor(c.r * 255), math.floor(c.g * 255), math.floor(c.b * 255)) or "|cffece6d6"
 end
 
+-- A character's name as every raid line writes it: the name the guild channel gives (no realm), in its class's
+-- colour; one saved with no class is in the plain text colour, the same on every line.
+local function Painted(c)
+    local name = c.name
+    if type(name) == "string" and Ambiguate then name = Ambiguate(name, "none") end
+    return ClassColor(c.classFile) .. (name or "?") .. "|r"
+end
+
 -- "Molten Core or Zul'Gurub", "A, B or C".
 local function Either(list)
     if #list <= 1 then return list[1] or "" end
@@ -92,7 +100,7 @@ function ns.RaidCards(parent, width)
         local shown = #list
         while true do
             local words = {}
-            for i = 1, shown do words[i] = ClassColor(list[i].classFile) .. (list[i].name or "?") .. "|r" end
+            for i = 1, shown do words[i] = Painted(list[i]) end
             local text = table.concat(words, "|cff9a9688, |r")
             if shown < #list then text = text .. ("|cff9a9688 and %d more|r"):format(#list - shown) end
             fs:SetText(text)
@@ -112,7 +120,7 @@ function ns.RaidCards(parent, width)
 
     -- One "who" line: a name, the pips of a raid's bosses or a tick, and the words at the right.
     local function Who(k, l, row, nameW, mid)
-        l.left:SetText(ClassColor(row.who.classFile) .. (row.who.name or "?") .. "|r")
+        l.left:SetText(Painted(row.who))
         l.left:SetTextColor(Style.Color("text"))
         l.left:SetWidth(nameW - 8)
         l.right:SetText(row.right or "")
