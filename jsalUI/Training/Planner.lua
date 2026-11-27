@@ -885,6 +885,7 @@ Window.Page("training", function(page)
         if not data then
             ui.cartHead.note:SetText("")
             ui.title:SetText("No spell list for this class yet")
+            pin:SetKind("plain")
             ui.gold:SetText("")
             ui.fold:Hide()
             ui.empty:SetText("There's no spell list for this class yet.")
@@ -948,10 +949,14 @@ Window.Page("training", function(page)
         -- With a price unseen, the sum is the least the visit comes to: "from" it, short by at
         -- least, left at most, as the road's signs and the card's strip say.
         local partial = unknown > 0
+        -- The map button is the page's main action only when there is a visit to make; the
+        -- card below says there is nothing, so the title says it only when the card is a list of
+        -- quest and book spells and so has no sentence of its own.
+        pin:SetKind(#ready > 0 and "primary" or "plain")
         if #ready > 0 then
             ui.title:SetText(table.concat(ready, " and ") .. " ready")
         else
-            ui.title:SetText("Nothing to train right now")
+            ui.title:SetText(#now == 0 and "Up to date" or "Nothing to train right now")
         end
         -- Whether your gold covers it, said once and in a colour, where it
         -- was a bar to read against two numbers. "Enough" only when every price is seen.
