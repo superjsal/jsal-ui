@@ -82,16 +82,23 @@ end
 local FONTS = "Interface\\AddOns\\" .. addonName .. "\\Media\\Fonts\\"
 Style.font = FONTS .. "Outfit-Regular.ttf"
 Style.boldFont = FONTS .. "Outfit-SemiBold.ttf"
+-- The small lines (notes, footers, hints, the grey line under a name) are
+-- Figtree Regular, whose open letters read more clearly than Outfit's at
+-- that size; anything larger or bold (names, titles, headings) stays Outfit.
+-- Style.Text is the one place that chooses: a text not bold, asked for at
+-- SMALL_MOST or less (before the dashboard's step up), is drawn in it.
+Style.smallFont = FONTS .. "Figtree-Regular.ttf"
+local SMALL_MOST = 12
 -- The wordmark keeps jsal.io's own: Inter Bold.
 Style.brandFont = FONTS .. "Inter-Bold.ttf"
 
 -- The game loads a font file the first time something uses it, and text
--- drawn before then can come up blank. Using both fonts here, at load,
+-- drawn before then can come up blank. Using every font here, at load,
 -- means they're ready before any window is built.
 local preload = CreateFrame("Frame", nil, UIParent)
 preload:SetSize(1, 1)
 preload:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -100, 100)
-for _, path in ipairs({ Style.font, Style.boldFont, Style.brandFont }) do
+for _, path in ipairs({ Style.font, Style.boldFont, Style.smallFont, Style.brandFont }) do
     local text = preload:CreateFontString(nil, "OVERLAY")
     text:SetFont(path, 13, "")
     text:SetText("jsal.ui")
@@ -108,9 +115,19 @@ local SMALLEST = 12
 function Style.Text(parent, size, colorKey, layer, bold, exact)
     local text = parent:CreateFontString(nil, layer or "OVERLAY")
     size = size or 13
+    local file = Style.font
+    if bold then
+        file = Style.boldFont
+    elseif size <= SMALL_MOST then
+        file = Style.smallFont
+    end
     if ns.Window and ns.Window.Contains and ns.Window.Contains(parent) then size = size + DASHBOARD_STEP end
     if not exact and ns.Window and ns.Window.Roomy and ns.Window.Roomy(parent) then size = math.max(size, SMALLEST) end
-    text:SetFont(bold and Style.boldFont or Style.font, size, "")
+    text:SetFont(file, size, "")
+    -- A font file the game hasn't loaded (one added since it started) gives way to Outfit.
+    if not text:GetFont() and file == Style.smallFont then
+        text:SetFont(Style.font, size, "")
+    end
     if not text:GetFont() then
         text:SetFont(STANDARD_TEXT_FONT, size, "")
     end

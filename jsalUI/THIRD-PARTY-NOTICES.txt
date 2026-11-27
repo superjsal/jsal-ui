@@ -22,15 +22,17 @@ The dungeon and raid pictures for the Journal (`jsalUI/Media/Dungeons/`) are tee
 and on the same terms: made smaller, cut around each place and darkened in the same way. They are not covered by
 jsal.ui's licence either.
 
-## Fonts: Outfit and Inter
+## Fonts: Outfit, Figtree and Inter
 
 - **Outfit** (`jsalUI/Media/Fonts/Outfit-Regular.ttf`, `Outfit-SemiBold.ttf`): Copyright 2021 The Outfit Project
   Authors ([github.com/Outfitio/Outfit-Fonts](https://github.com/Outfitio/Outfit-Fonts)).
+- **Figtree** (`jsalUI/Media/Fonts/Figtree-Regular.ttf`): Copyright 2022 The Figtree Project Authors
+  ([github.com/erikdkennedy/figtree](https://github.com/erikdkennedy/figtree)).
 - **Inter** (`jsalUI/Media/Fonts/Inter-Bold.ttf`): Copyright 2016 The Inter Project Authors
   ([github.com/rsms/inter](https://github.com/rsms/inter)).
 
-Both are under the SIL Open Font License, Version 1.1. The full licence text is beside each font, in
-`Outfit-OFL.txt` and `Inter-OFL.txt`.
+All three are under the SIL Open Font License, Version 1.1. The full licence text is beside each font, in
+`Outfit-OFL.txt`, `Figtree-OFL.txt` and `Inter-OFL.txt`.
 
 ## Stat weights, gear sets and consumables: WoWSims
 
