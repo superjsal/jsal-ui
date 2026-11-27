@@ -499,12 +499,25 @@ function Goal.Choose(worn, list, stage, skip)
             if name then names[name] = true end
         end
     end
+    -- Nor two that can't be worn together in a pair (Gear.Clash: a piece you can wear only once,
+    -- two of a limit category, two rewards of one quest): the one of a place's pieces that scores
+    -- most keeps it, and the other is passed over, as it is for one you wear.
+    local pair = #worn > 1
+    local chosen = {}
+    for _, w in ipairs(worn) do
+        if w.id then chosen[#chosen + 1] = w.id end
+    end
     local known, unknown = {}, {}
     for _, c in ipairs(list) do
         if c.stage <= stage and not wearing[c.id] and c.id ~= skip then
             local name = Named(c.id)
-            if not (name and names[name]) then
+            local clash = false
+            for _, id in ipairs(pair and chosen or {}) do
+                if Gear.Clash(c.id, id) then clash = true end
+            end
+            if not clash and not (name and names[name]) then
                 if name then names[name] = true end
+                chosen[#chosen + 1] = c.id
                 if c.unknown then unknown[#unknown + 1] = c else known[#known + 1] = c end
             end
         end

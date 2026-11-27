@@ -319,7 +319,8 @@ local function PaintNearLines(lines, slotRows, plans, chosen, P)
     local G = ns.Gear
     local better, slots, checking, counts = 0, 0, false, {}
     -- Each place's upgrade; a ring or trinket worn only once is the upgrade of one place of a pair.
-    local tops = G.Tops(slotRows, plans)
+    local tops, taken = G.Tops(slotRows, plans)
+    taken = taken or {}
     for i, r in ipairs(lines.rows) do
         local row = slotRows[i]
         r:SetShown(row ~= nil)
@@ -328,7 +329,8 @@ local function PaintNearLines(lines, slotRows, plans, chosen, P)
             local top = tops[row.key]
             local g = lines.GroupOf(row)
             counts[g] = counts[g] or { 0, 0 }
-            if not plan.twoHand then
+            local both = plan.twoHand or taken[row.key]
+            if not both then
                 slots = slots + 1
                 counts[g][2] = counts[g][2] + 1
                 if top then better, counts[g][1] = better + 1, counts[g][1] + 1 end
@@ -382,7 +384,7 @@ local function PaintNearLines(lines, slotRows, plans, chosen, P)
                 r.name:SetText(Colored(name, quality or top.quality))
                 r.gain:SetText(G.ShareText(top.share) or "")
                 r.item, r.adds = top.id, top.gains
-            elseif plan.twoHand then
+            elseif both then
                 r.name:SetText(MUTED .. "Taken by your two-hander|r")
             else
                 -- A level 60's every better piece is one only raids drop (Gear.Top leaves those out):
