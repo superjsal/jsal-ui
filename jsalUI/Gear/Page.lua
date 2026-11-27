@@ -204,6 +204,9 @@ local LINE_SOURCE_R = LINE_GAIN_R + LINE_GAIN_W + 8
 -- where or from whom. Profession gear says who can wear it, in red when you can't (yet). And
 -- the level it needs, as its own column's text: red while it's above yours, nothing for
 -- profession gear, "any" for an item that needs none, "?" for one whose level no source gives.
+-- Last, the place in fewer words, for a row with no room for it whole (nil when there are none):
+-- a craft of what only a raid drops names the raid alone ("Leatherworking · Molten Core"), and
+-- profession gear keeps only who can wear it.
 local function Where(o)
     local G = ns.Gear
     local source = G.Source(o)
@@ -214,16 +217,18 @@ local function Where(o)
     if how == "" and not o.needs then how, place = "|cff9a9688Not known yet|r", "Wowhead lists no source" end
     -- "Leatherworking · Crafted" reads better the other way up.
     if place:find("^Crafted") then how, place = "Crafted", how .. place:sub(8) end
+    local short = place:gsub(" · needs (.-) drops", " · %1")
     if o.needs then
         local only = (G.HasSkill(o.needs) and "" or RED) .. ("%s %d only"):format(o.needs.name, o.needs.skill)
             .. (G.HasSkill(o.needs) and "" or "|r")
+        short = place ~= "" and only or nil
         place = place ~= "" and (place .. ", " .. only) or only
     end
     local level = ""
     if not o.needs then
         level = o.noLevel and "?" or (o.req or 0) > 0 and ((o.soon and RED or "") .. o.req .. (o.soon and "|r" or "")) or "any"
     end
-    return how, place, level
+    return how, place, level, short ~= place and short or nil
 end
 
 -- Near your level's card at the top, as At 60's: how many slots can be better, big in gold, a
@@ -821,9 +826,10 @@ Window.Page("gear", function(page)
         r.tick:SetPoint("LEFT", r.dot, "RIGHT", 3, 0)
         r.tick:Hide()
         -- `tagged`: "best", "wear" or nil. The name as wide as it's written, up to its room
-        -- beside the tag; the place after how it's got has what's left, and gives way whole. What a
-        -- piece asks (`must`) is said whatever the room, cut if it has to be; one you have (`ticked`)
-        -- has the check before it.
+        -- beside the tag; the place after how it's got (`place`) has what's left: whole where it
+        -- fits, else in fewer words (`short`), cut with an ellipsis where even those run past. It's
+        -- never hidden, so a craft always says which profession makes it. What a piece asks (`must`)
+        -- is said whatever the room, cut if it has to be; one you have (`ticked`) has the check before it.
         function r:Named(tagged)
             self.best:SetShown(tagged == "best")
             self.wear:SetShown(tagged == "wear")
@@ -833,9 +839,13 @@ Window.Page("gear", function(page)
             self.how:SetWidth(0)
             self.how:SetWidth(math.min(Style.Wide(self.how, 80), textW))
             local room = textW - self.how:GetWidth() - 16 - (self.ticked and 17 or 0)
-            local place = self.where:GetText() or ""
-            self.dot:SetShown(place ~= "" and (self.must or Style.Wide(self.where, #place * 6.5) <= room))
-            self.where:SetShown(self.dot:IsShown())
+            local place = self.place or ""
+            self.where:SetText(place)
+            if self.short and not self.must and Style.Wide(self.where, #place * 6.5) > room then
+                self.where:SetText(self.short)
+            end
+            self.dot:SetShown(place ~= "")
+            self.where:SetShown(place ~= "")
             self.where:SetWidth(math.max(1, room))
             self.tick:SetShown(self.ticked and self.dot:IsShown() or false)
             self.where:ClearAllPoints()
@@ -866,7 +876,7 @@ Window.Page("gear", function(page)
         r.box:SetAlpha(o.unmet and 0.5 or 1)
         r.name:SetText(o.unmet and (MUTED .. (name or "...") .. "|r") or Colored(name, quality or o.quality))
         r.gain:SetTextColor(Style.Color(o.unmet and "secondary" or "green"))
-        local how, place, needs = Where(o)
+        local how, place, needs, short = Where(o)
         -- What it asks, where where it's from would be: green with a check when you have it ("Honored
         -- with Silverwing Sentinels"), red when you don't ("PvP rank Master Sergeant"); a profession's skill
         -- you're short of, plainly ("needs Engineering 300").
@@ -876,7 +886,7 @@ Window.Page("gear", function(page)
         end
         r.must, r.ticked = o.need ~= nil, (o.need ~= nil and o.needMet) and true or false
         r.how:SetText(how)
-        r.where:SetText(place)
+        r.place, r.short = place, not r.must and short or nil
         r.level:SetText(needs)
         -- The gold tag is the plan's best upgrade, the most it adds, which the chips may have
         -- hidden; after it, a piece you starred or carry comes first whatever it scores. One you
