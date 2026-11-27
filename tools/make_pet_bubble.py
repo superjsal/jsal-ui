@@ -1,4 +1,4 @@
-"""Draws the companion's thought bubbles, the little things it finds, and the letter it carries.
+"""Draws the companion's thought bubbles and the letter it carries.
 
     python -I tools/make_pet_bubble.py [preview folder]
 
@@ -10,12 +10,9 @@ its mind, in the order BUBBLES in jsalUI/Pet/Pet.lua counts them:
   3 bored (a ball)    4 poorly (a cross)     5 a wish (a star)
   6 your bags are nearly full (a bag)        7 a pink chat balloon (someone whispered you)
   8 a letter (mail has come)
-  9 on: each thing it can find and bring you, in the order of Rules.TRINKETS
-    in jsalUI/Pet/PetRules.lua (TRINKETS below)
 
-Also jsalUI/Media/Pet/trinkets.png, 256 by 16: the same things on their own,
-16-pixel cells in the same order, for the shelf on its page; and letter.png,
-32 by 32, the letter it carries when mail comes (a prop, like its bowl).
+Also jsalUI/Media/Pet/letter.png, 32 by 32, the letter it carries when mail
+comes (a prop, like its bowl).
 
 All drawn here, a pixel at a time.
 """
@@ -55,21 +52,6 @@ SIGNS = [
     # a letter: mail has come
     ["..........", "..........", "##########", "#WWWWWWWW#", "##WWWWWW##", "#W##WW##W#", "#WWW##WWW#", "#WWWWWWWW#", "##########", ".........."],
 ]
-# The things it can find, in the order of Rules.TRINKETS.
-TRINKETS = [
-    ("pebble", ["..........", "...####...", "..#WLGG#..", ".#WLGGGG#.", ".#LGGGGG#.", ".#GGGGGG#.", ".#GGGGGG#.", "..#GGGG#..", "...####...", ".........."]),
-    ("feather", ["........##", ".......#B#", "......#Bw#", ".....#Bw#.", "....#Bw#..", "...#Bw#...", "..#Bw#....", "..###.....", ".#........", "#........."]),
-    ("coin", ["..........", "...####...", "..#cccc#..", ".#cYcccb#.", ".#cYcccb#.", ".#ccccbb#.", ".#ccccbb#.", "..#bbbb#..", "...####...", ".........."]),
-    ("acorn", ["....#.....", "...#d#....", "..######..", ".#dbbbbd#.", ".#dddddd#.", "..#oooo#..", "..#oYoo#..", "..#oooo#..", "...#oo#...", "....##...."]),
-    ("shell", ["..........", "....##....", "...#PP#...", "..#PpPp#..", ".#PpPpPp#.", ".#PpPpPp#.", "..#PpPp#..", "...#pp#...", "..######..", ".........."]),
-    ("ribbon", ["..........", ".##....##.", ".#r#..#r#.", ".#rr##rr#.", ".#rrrrrr#.", ".#rr##rr#.", ".#r#rr#r#.", "..#r##r#..", "..##..##..", ".........."]),
-    ("button", ["..........", "...####...", "..#yyyy#..", ".#yYyyyy#.", ".#y#yy#y#.", ".#yyyyyy#.", ".#y#yy#y#.", "..#yyyy#..", "...####...", ".........."]),
-    ("marble", ["..........", "...####...", "..#BBww#..", ".#BWBwww#.", ".#BBwwgw#.", ".#wwwggw#.", ".#wwggww#.", "..#wwww#..", "...####...", ".........."]),
-    ("key", ["..........", ".###......", "#yYy#.....", "#y#y######", "#yYyyyyyy#", "#yyy##y#y#", ".###.#.#.#", "..........", "..........", ".........."]),
-    ("leaf", ["........#.", ".....####.", "...##yyy#.", "..#yyYy#..", ".#yyYyy#..", ".#yYyyy#..", ".#Yyyy#...", "..####....", ".#........", "#........."]),
-    ("bell", ["....##....", "...#yy#...", "..#yYyy#..", "..#yYyy#..", "..#yyyy#..", ".#yyyyyy#.", ".########.", "....#o#...", ".....#....", ".........."]),
-    ("clover", ["..........", "..##..##..", ".#gg##gg#.", ".#gDggDg#.", "..##gg##..", ".#gD##Dg#.", ".#gg##gg#.", "..##.#....", ".....#....", "....#....."]),
-]
 # The bubble itself, 26 wide and 22 tall, its tail at the lower left.
 LEFT, TOP, WIDE, TALL = 3, 2, 26, 18
 
@@ -105,30 +87,25 @@ def draw(cell, sign, x0, y0, scale=1):
 
 
 def main():
-    signs = SIGNS + [sign for _, sign in TRINKETS]
+    signs = SIGNS
     sheet = Image.new("RGBA", (256, 128), (0, 0, 0, 0))
     for i, sign in enumerate(signs):
         cell = bubble()
         draw(cell, sign, LEFT + 8, TOP + 4)
         sheet.paste(cell, ((i % 8) * 32, (i // 8) * 32))
     sheet.save(MEDIA / "bubble.png", optimize=True)
-    shelf = Image.new("RGBA", (256, 16), (0, 0, 0, 0))
-    for i, (_, sign) in enumerate(TRINKETS):
-        draw(shelf, sign, i * 16 + 3, 3)
-    shelf.save(MEDIA / "trinkets.png", optimize=True)
     letter = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
     draw(letter, SIGNS[8], 6, 10, 2)
     letter = letter.crop((0, 0, 32, 32))
     letter.save(MEDIA / "letter.png", optimize=True)
-    print("bubble.png", len(signs), "trinkets.png", len(TRINKETS), "letter.png")
+    print("bubble.png", len(signs), "letter.png")
     if len(sys.argv) > 1:
         look = Image.new("RGBA", sheet.size, (70, 110, 70, 255))
         look.alpha_composite(sheet)
         look.resize((256 * 4, 128 * 4), Image.NEAREST).save(Path(sys.argv[1]) / "bubble.png")
-        look = Image.new("RGBA", (256, 48), (70, 110, 70, 255))
-        look.alpha_composite(shelf)
-        look.alpha_composite(letter, (0, 16))
-        look.resize((256 * 4, 48 * 4), Image.NEAREST).save(Path(sys.argv[1]) / "trinkets.png")
+        look = Image.new("RGBA", (32, 32), (70, 110, 70, 255))
+        look.alpha_composite(letter)
+        look.resize((32 * 4, 32 * 4), Image.NEAREST).save(Path(sys.argv[1]) / "letter.png")
 
 
 if __name__ == "__main__":
