@@ -788,6 +788,48 @@ local function WayAbout(c)
     return "~" .. Compat.Money(c)
 end
 
+-- A standing's name by the data's number (3 Neutral, 4 Friendly to 7 Exalted): the game's own word for it, in the
+-- player's language, else the English one.
+local function StandingLabel(n, sources)
+    local own = _G["FACTION_STANDING_LABEL" .. tostring((n or 0) + 1)]
+    if type(own) == "string" and own ~= "" then return own end
+    return sources and sources.StandingName and sources.StandingName(n) or ""
+end
+
+-- What a way that asks standings with more than one faction needs, a line for each: "Honored with Argent Dawn
+-- (you're Friendly)", the most its patterns ask of that faction against yours, by the faction's ID, and who sells
+-- the pattern where the data names a vendor. A faction the data doesn't name is a vendor's.
+local function StandingLines(way, sources)
+    local order, at = {}, {}
+    for _, each in ipairs(way.needs or {}) do
+        local key = each.faction or ("vendor " .. tostring(each.vendor and each.vendor.id))
+        local line = at[key]
+        if not line then
+            line = { faction = each.faction, standing = each.standing, vendor = each.vendor }
+            at[key] = line
+            order[#order + 1] = line
+        elseif each.standing > line.standing then
+            line.standing, line.vendor = each.standing, each.vendor
+        end
+    end
+    local lines = {}
+    for _, line in ipairs(order) do
+        local text = StandingLabel(line.standing, sources)
+        local name = line.faction and sources and sources.FactionName(line.faction) or nil
+        if name then text = text .. " with " .. name end
+        local mine = line.faction and sources and sources.YourStanding and sources.YourStanding(line.faction)
+        if mine and mine >= line.standing then
+            text = text .. " (you have it)"
+        elseif mine then
+            text = text .. (" (you're %s)"):format(StandingLabel(mine, sources))
+        end
+        local who = line.vendor and line.vendor.name
+        if who and who ~= "" then text = text .. " \194\183 " .. who end
+        lines[#lines + 1] = text
+    end
+    return lines
+end
+
 -- A fork's way in words, as the Professions page's pill and the profession panel's list both say it: { name, price,
 -- need, short, tip }. Its name by what its steps really use: the auction house where it takes a pattern from there;
 -- a trainer and a vendor where it asks no standing and takes none from there, whatever its ID (the auction house's
@@ -824,6 +866,9 @@ function Road.WayWords(way)
         end
     end
     local tip = (who and who ~= "") and (need .. " \194\183 " .. who) or need
+    if (way.standings or 0) > 1 then
+        for _, line in ipairs(StandingLines(way, sources)) do tip = tip .. "\n" .. line end
+    end
     if way.auction and way.id ~= "auction" then tip = tip .. "\nand a pattern from the auction house" end
     -- What's known of its price, where some of it hasn't been seen: never a guess at the rest.
     if way.unseen then
