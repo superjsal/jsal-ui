@@ -1417,7 +1417,7 @@ local function DungeonsCard(parent, width)
         local level = UnitLevel("player") or 1
         c.note:SetText(fits and #fits > 0 and ("for level %d"):format(level) or "")
         c.empty:SetText(not fits and "Turned off. Switch the Dungeon guide on in Settings."
-            or (#fits == 0 and "Nothing for your level right now.") or "")
+            or (#fits == 0 and (coming and ("Next: %s at %d"):format(coming.name, coming.level) or "Nothing for your level right now.")) or "")
         for i, r in ipairs(c.rows) do
             local d = fits and fits[i]
             for _, region in ipairs({ r.name, r.range, r.band }) do region:SetShown(d ~= nil) end
@@ -1432,7 +1432,7 @@ local function DungeonsCard(parent, width)
         end
         local more = fits and #fits - #c.rows or 0
         c.foot:SetText(not fits and "" or (more > 0 and ("and %d more for your level"):format(more))
-            or (coming and ("then %s at %d"):format(coming.name, coming.level)) or "")
+            or (#fits > 0 and coming and ("then %s at %d"):format(coming.name, coming.level)) or "")
     end
 end
 
