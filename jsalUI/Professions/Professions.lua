@@ -1311,22 +1311,75 @@ end
 -- the road's `unseen`). A step with a material of no price known counts what is known of it in the road's
 -- `spent` (never a guess at the rest), and how many of each such material it takes in `missing` (item -> count);
 -- `seen` says whether any material of the road had an auction price at all. Reads `copies` and `sales`, as Plan
--- has set them.
-local function Tally(steps, patterns)
-    local sale = { spent = 0, back = 0, unpriced = 0, patterns = 0, unseen = 0, missing = {}, seen = false }
-    local parts = ns.CraftProfit and ns.CraftProfit.Parts
-    local counted, uses, fetched = {}, {}, {}
+-- has set them. A material the road's own steps make and keep (a bolt made as a step, then used by a later one) is
+-- paid for once, as what it's made of on the step that makes it: the step using it isn't charged for those copies
+-- again (Supplied, StepCost).
+--
+-- What a road's own steps make for its other steps: for each step, how many of what it makes are kept for them (as
+-- many as the road uses, the first made first), and for each step, how many of each material come from those
+-- (item -> count, nil where none), so it isn't bought.
+local function Supplied(steps)
+    local uses, pool, keptOf, from = {}, {}, {}, {}
     for _, step in ipairs(steps) do
         for _, reagent in ipairs(step.recipe.reagents) do
             uses[reagent.item] = (uses[reagent.item] or 0) + reagent.count * step.crafts
         end
     end
+    for _, step in ipairs(steps) do
+        local recipe = step.recipe
+        local count = step.crafts * math.max(1, recipe.makes or 1)
+        local kept = recipe.item and math.min(count, uses[recipe.item] or 0) or 0
+        if kept > 0 then
+            uses[recipe.item] = uses[recipe.item] - kept
+            pool[recipe.item] = (pool[recipe.item] or 0) + kept
+        end
+        keptOf[step] = kept
+    end
+    for _, step in ipairs(steps) do
+        for _, reagent in ipairs(step.recipe.reagents) do
+            local n = math.min(pool[reagent.item] or 0, reagent.count * step.crafts)
+            if n > 0 then
+                pool[reagent.item] = pool[reagent.item] - n
+                from[step] = from[step] or {}
+                from[step][reagent.item] = (from[step][reagent.item] or 0) + n
+            end
+        end
+    end
+    return keptOf, from
+end
+Professions.Supplied = Supplied
+
+-- What a step's crafts' materials cost (Crafting profit's price of a craft), less what the road's own steps make for
+-- it (`got`, Supplied's): those copies are paid for on the step that makes them. Nil while a material still to buy has
+-- no price. `price` is CraftProfit.CraftPrice, or nil.
+local function StepCost(step, got, price)
+    local recipe = step.recipe
+    if step.bought then return step.bought end
+    local cost = price and not recipe.vein and price(recipe) or nil
+    local parts = ns.CraftProfit and ns.CraftProfit.Parts
+    if not (got and parts) or recipe.vein then return cost and cost * step.crafts or nil end
+    local sum = 0
+    for _, part in ipairs(parts(recipe)) do
+        local n = part.count * step.crafts - (got[part.item] or 0)
+        if n > 0 then
+            if not part.each then return nil end
+            sum = sum + part.each * n
+        end
+    end
+    return sum
+end
+
+local function Tally(steps, patterns)
+    local sale = { spent = 0, back = 0, unpriced = 0, patterns = 0, unseen = 0, missing = {}, seen = false }
+    local parts = ns.CraftProfit and ns.CraftProfit.Parts
+    local counted, fetched = {}, {}
+    local keptOf, from = Supplied(steps)
     local price = ns.CraftProfit and ns.CraftProfit.CraftPrice
     for _, step in ipairs(steps) do
         local recipe = step.recipe
         -- A tool bought from a vendor costs its price, once.
-        local cost = not step.bought and price and not recipe.vein and price(recipe) or nil
-        step.spent = step.bought or (cost and cost * step.crafts) or nil
+        local got = from[step]
+        step.spent = StepCost(step, got, price)
         if patterns and step.buy and not fetched[recipe] then
             fetched[recipe] = true
             local pattern = PatternCost(recipe)
@@ -1340,8 +1393,7 @@ local function Tally(steps, patterns)
         end
         local each = math.max(1, recipe.makes or 1)
         local count = step.crafts * each
-        local kept = recipe.item and math.min(count, uses[recipe.item] or 0) or 0
-        if kept > 0 then uses[recipe.item] = uses[recipe.item] - kept end
+        local kept = keptOf[step]
         local back, first, net = Credit(recipe, recipe.item and counted[recipe.item] or 0, (count - kept) / each)
         step.back, step.auction, step.atAuction, step.net = math.floor(back + 0.5), first > 0, first, net
         step.kept = kept
@@ -1350,10 +1402,12 @@ local function Tally(steps, patterns)
         if parts and not recipe.vein and not step.bought then
             for _, part in ipairs(parts(recipe)) do
                 if part.how == "auction" then sale.seen = true end
-                if not part.each then
-                    sale.missing[part.item] = (sale.missing[part.item] or 0) + part.count * step.crafts
-                elseif not step.spent then
-                    sale.spent = sale.spent + part.each * part.count * step.crafts
+                -- (Copies the road's own steps make aren't bought, priced or not.)
+                local n = part.count * step.crafts - (got and got[part.item] or 0)
+                if n > 0 and not part.each then
+                    sale.missing[part.item] = (sale.missing[part.item] or 0) + n
+                elseif n > 0 and not step.spent then
+                    sale.spent = sale.spent + part.each * n
                 end
             end
         end
@@ -1384,6 +1438,8 @@ function Professions.Bill(one)
     local parts = ns.CraftProfit and ns.CraftProfit.Parts
     local bill = { mats = {}, patterns = {}, sold = {}, held = 0, patternsCost = 0, back = sale.back, crafts = 0 }
     local byItem, soldBy, fetched = {}, {}, {}
+    -- What the road's own steps make for its later ones is paid for as what it's made of, and has no line.
+    local _, from = Supplied(one.steps or {})
     local function Line(item)
         local m = byItem[item]
         if not m then
@@ -1400,10 +1456,14 @@ function Professions.Bill(one)
             m.need, m.each, m.how, m.bought = m.need + 1, step.bought, "vendor", true
         elseif not recipe.vein then
             bill.crafts = bill.crafts + step.crafts
+            local got = from[step]
             for _, part in ipairs(parts and parts(recipe) or {}) do
-                local m = Line(part.item)
-                m.need = m.need + part.count * step.crafts
-                if part.each then m.each, m.how, m.maker = part.each, part.how, part.made end
+                local n = part.count * step.crafts - (got and got[part.item] or 0)
+                if n > 0 then
+                    local m = Line(part.item)
+                    m.need = m.need + n
+                    if part.each then m.each, m.how, m.maker = part.each, part.how, part.made end
+                end
             end
         end
         -- A pattern is got once, at the first step of its recipe, as Tally counts it.
@@ -2034,14 +2094,14 @@ function Professions.Fork(line, skill, target, known, breakAt, steps, stuck, mem
         local way = { steps = list, cost = 0, unseen = false, crafts = 0, needs = {}, standings = 0, factions = {},
                       mixed = false, taken = false, cheapest = false }
         local seenFaction = {}
+        -- (A material its own steps make is paid for once, as what it's made of: Supplied.)
+        local _, from = Supplied(list)
         for _, step in ipairs(list) do
             local recipe = step.recipe
             way.crafts = way.crafts + step.crafts
-            local each = not step.bought and price and price(recipe) or nil
-            if step.bought then
-                way.cost = way.cost + step.bought
-            elseif each then
-                way.cost = way.cost + each * step.crafts
+            local cost = (step.bought or price) and StepCost(step, from[step], price) or nil
+            if cost then
+                way.cost = way.cost + cost
             else
                 way.unseen = true
             end
