@@ -468,7 +468,8 @@ function Road.Moment(e)
         end
         return { rank = 4, label = rank, name = prof, icon = icon or (I .. "INV_Misc_Note_01") }
     elseif e.k == "guild" then
-        local word, guild = s:match("^(%S+) (.+)$")
+        local word, guild = s:match("^(%S+) the guild (.+)$")
+        if not guild then word, guild = s:match("^(%S+) (.+)$") end
         return guild and { rank = 4, label = word, name = guild, icon = I .. "INV_Shirt_GuildTabard_01" }
     end
     return nil
@@ -2566,8 +2567,8 @@ Window.Page("journal", function(page)
     S.Clock = Clock
 
     -- What the page lists, from the moments newest first: a heading where a
-    -- day starts, then a row a moment. The same words again in a day join
-    -- the row that already has them. A pal's moment of two sentences has its
+    -- day starts, then a row a moment. The same words again between two
+    -- level rows of a day join the row that already has them. A pal's moment of two sentences has its
     -- second on a line of its own. A heading knows its day's name and how
     -- many moments the day has, for the column's list of days.
     function S.Items(list)
@@ -2576,8 +2577,11 @@ Window.Page("journal", function(page)
         for _, e in ipairs(list) do
             local t = e.till or e.t or 0
             local d = date("%Y%m%d", t)
+            -- A level row ends a fold: the same words below it happened at
+            -- another level and are a row of their own.
+            if d ~= day or e.k == "level" then byText = {} end
             if d ~= day then
-                day, head, byText = d, S.DayHead(t), {}
+                day, head = d, S.DayHead(t)
                 top = { head = head, name = S.DayName(t), moments = 0, h = S.HEAD_H }
                 items[#items + 1] = top
             end
@@ -2599,6 +2603,11 @@ Window.Page("journal", function(page)
                 end
             else
                 local text, more = e.s or "", nil
+                -- Notes saved in older words are read in the newer ones.
+                if e.k == "guild" then text = text:gsub("^Joined (.+)$", function(g)
+                    return g:find("^the guild ") and "Joined " .. g or "Joined the guild " .. g
+                end) end
+                if e.k == "start" then text = text:gsub("^This journal begins, at level", "This Journal begins at level") end
                 if e.k == "pet" then
                     local first, rest = text:match("^(.-[%.!]) (.+)$")
                     if first then text, more = first, rest end
@@ -2960,6 +2969,12 @@ Window.Page("journal", function(page)
         cells[key]:SetText(small)
     end
 
+    -- An amount as L.Money shows it: whole silver from a silver up, else copper.
+    function L.Shown(copper)
+        copper = math.floor(copper or 0)
+        return math.abs(copper) >= 100 and math.floor(copper / 100) * 100 or copper
+    end
+
     function L.Fill(cells, label, row, color)
         cells.level:SetText(label)
         cells.time:SetText(Hours(row.seconds))
@@ -2970,7 +2985,8 @@ Window.Page("journal", function(page)
         cells.rate:SetTextColor(Style.Color("text"))
         L.Money(cells, "earned", row.earned, "", color)
         L.Money(cells, "spent", row.spent, "", color)
-        local net = (row.earned or 0) - (row.spent or 0)
+        -- The net is worked from the earned and spent as they read, so the row adds up.
+        local net = L.Shown(row.earned) - L.Shown(row.spent)
         L.Money(cells, "net", net, net < 0 and "–" or "+", net < 0 and "red" or "green")
         cells.foes:SetText(Count(row.foes))
         cells.quests:SetText(Count(row.quests))

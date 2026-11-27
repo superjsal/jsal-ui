@@ -577,7 +577,7 @@ function Journal.GuildChanged()
     end
     if guild == j.guild then return end
     if guild then
-        Journal.Note("guild", ("Joined %s"):format(guild))
+        Journal.Note("guild", ("Joined the guild %s"):format(guild))
     else
         Journal.Note("guild", ("Left %s"):format(j.guild))
     end
@@ -700,7 +700,7 @@ function Journal:OnEnable()
     end
     j = Book()
     if #j.events == 0 then
-        Journal.Note("start", ("This journal begins, at level %d"):format(UnitLevel("player")))
+        Journal.Note("start", ("This Journal begins at level %d"):format(UnitLevel("player")))
     end
     DuelPatterns()
     moneyWas = GetMoney and GetMoney() or 0
