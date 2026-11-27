@@ -1109,7 +1109,7 @@ end
 
 ---------------------------------------------------------------------------
 -- The road to 60: the level you're at in gold, a round sign a visit ahead with what it costs and
--- teaches under it, the next one ringed in gold; more visits than fit fold into one dashed sign
+-- teaches under it, the next one ringed in gold; more visits than fit fold into one plain sign, "…",
 -- before the last. You move along toward the next as your XP fills, the gold behind you.
 ---------------------------------------------------------------------------
 -- A sign: its level in a disc, what the visit costs (and "you're here" or "next visit"), and the
@@ -1139,23 +1139,6 @@ local function MakeStop()
         GameTooltip:Show()
     end))
     s.sign:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
-    -- The folded sign's dashed ring, made the first time a road folds.
-    function s:Dashes(on)
-        if on and not self.dashes then
-            self.dashes = {}
-            local r = SIGN / 2 - 1
-            for i = 1, 12 do
-                local t = self.sign:CreateTexture(nil, "ARTWORK")
-                t:SetColorTexture(Style.Color("muted"))
-                t:SetSize(1.5, 4)
-                local a = math.rad((i - 1) * 30)
-                t:SetPoint("CENTER", self.sign, "CENTER", r * math.sin(a), r * math.cos(a))
-                t:SetRotation(-a)
-                self.dashes[i] = t
-            end
-        end
-        for _, t in ipairs(self.dashes or {}) do t:SetShown(on) end
-    end
     return s
 end
 
@@ -1227,7 +1210,7 @@ local function PaintRoad(m, top, room)
             s.sign.title = "You're here: level " .. m.level
         elseif sign.fold then
             tag = Style.Tint("muted") .. ("levels %d\226\128\147%d"):format(sign.from, sign.to) .. "|r"
-            s.disc:Paint("titleBar", "titleBar")
+            s.disc:Paint("well", "lineStrong")
             s.level:SetTextColor(Style.Color("muted"))
             s.sign.title = ("Levels %d to %d: %d visits"):format(sign.from, sign.to, sign.count)
         else
@@ -1241,8 +1224,7 @@ local function PaintRoad(m, top, room)
         s.disc.fill:ClearAllPoints()
         s.disc.fill:SetPoint("TOPLEFT", inset, -inset)
         s.disc.fill:SetPoint("BOTTOMRIGHT", -inset, inset)
-        s:Dashes(sign.fold == true)
-        s.level:SetText(sign.fold and ("+" .. sign.count) or sign.level)
+        s.level:SetText(sign.fold and "\226\128\166" or sign.level)
         s.sign.line = Counted(sign.list, exact, missing)
         -- What it costs, and its tag on the same line where they fit; the tag under it where not.
         local words = cost .. ((cost ~= "" and tag) and "  " or "") .. (tag or "")
@@ -1488,8 +1470,8 @@ Window.Page("training", function(page)
     ui.legend:SetPoint("LEFT", 14, 0)
     ui.legend:SetWidth(width - 28)
     ui.legend:SetWordWrap(false)
-    ui.legend:SetText("A gold frame means new to you, the number is its rank. Point at a spell to see it or skip it."
-        .. " Skipped spells stay on the road, dimmed, out of every total.")
+    ui.legend:SetText("New spells have a gold border and the number is the rank. Right-click a spell to skip it."
+        .. " Skipped spells are greyed out and not counted.")
 
     page.Refresh = function() Paint() end
     local events = CreateFrame("Frame")
