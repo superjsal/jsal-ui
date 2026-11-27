@@ -525,9 +525,44 @@ function Road.Group(lights)
     return lights
 end
 
+-- Bosses that fall one after another in one place, each within an hour of the last and on its level or the
+-- next, are one run.
+Road.RUN_GAP = 3600
+
+-- A run of a dungeon's bosses that went over a level-up stands at one level, so its block sits in the
+-- dungeon's own stretch: the first of its levels the road puts in that place (the same instance by its map ID,
+-- or the game's same name for it), else the level its first boss fell on. `run`: { place, zone, list }.
+function Road.OneRun(byLevel, run, book)
+    local at, lvs = nil, {}
+    for _, h in ipairs(run.list) do
+        if lvs[#lvs] ~= h.lv then lvs[#lvs + 1] = h.lv end
+    end
+    if #lvs < 2 then return end
+    local levels = type(book.levels) == "table" and book.levels or {}
+    local map = Road.InstanceOf(run.place, book) or Road.InstanceOf(run.zone, book)
+    for _, lv in ipairs(lvs) do
+        local zone = Road.LevelZone(levels[lv], book, lv)
+        local same = zone and (zone == run.place or zone == run.zone or (map and Road.InstanceOf(zone, book) == map))
+        if not at and same then at = lv end
+    end
+    at = at or lvs[1]
+    for _, h in ipairs(run.list) do
+        if h.lv ~= at then
+            local from = byLevel[h.lv] or {}
+            for i = #from, 1, -1 do if from[i] == h then table.remove(from, i) end end
+            if #from == 0 then byLevel[h.lv] = nil end
+            h.lv = at
+            byLevel[at] = byLevel[at] or {}
+            table.insert(byLevel[at], h)
+        end
+    end
+    table.sort(byLevel[at], function(a, b) return a.order < b.order end)
+end
+
 -- The highlights below 60, by level: the moments that make the story, each under the level it happened on
--- (a moment kept before levels were, with no level worked out, has no place); the level records; and the
--- first death, when the Journal has seen every one. Also the places each level's deaths were.
+-- (a moment kept before levels were, with no level worked out, has no place; a dungeon run's bosses stand
+-- together, Road.OneRun); the level records; and the first death, when the Journal has seen every one. Also
+-- the places each level's deaths were.
 function Road.Highlights(book, level, records)
     local levels, byLevel, diedIn = type(book.levels) == "table" and book.levels or {}, {}, {}
     local order = 0
@@ -545,6 +580,7 @@ function Road.Highlights(book, level, records)
     -- The first death is the first only if nothing before it was trimmed and the Journal began at level 1.
     local whole = events[1] ~= nil and events[1].k == "start" and (book.startLevel or 1) <= 1
     local died = false
+    local runs, run = {}, nil
     for _, e in ipairs(events) do
         local lv = type(e) == "table" and tonumber(e.lv)
         if lv and lv < 60 and lv <= level then
@@ -565,9 +601,22 @@ function Road.Highlights(book, level, records)
                     h.t = e.t
                     Add(lv, h)
                 end
+                if h and e.k == "boss" and h.place then
+                    local t = tonumber(e.t)
+                    local on = run and run.place == h.place and t and run.t and t - run.t <= Road.RUN_GAP and h.lv - run.lv <= 1
+                    if not on then
+                        run = { place = h.place, zone = e.z, list = {} }
+                        runs[#runs + 1] = run
+                    end
+                    run.t, run.lv = t, h.lv
+                    table.insert(run.list, h)
+                elseif e.k == "boss" then
+                    run = nil
+                end
             end
         end
     end
+    for _, r in ipairs(runs) do Road.OneRun(byLevel, r, book) end
     return Road.Group(byLevel), diedIn
 end
 
@@ -1719,13 +1768,13 @@ Window.Page("journal", function(page)
             f.stem:SetPoint("BOTTOM", M.layer, "TOPLEFT", h.x, h.up and -(roadY - M.TIE_UP) or -top)
             f.icon:ClearAllPoints()
             if h.bosses then
-                -- A dungeon's bosses: one quiet box on the stem, a face in each place of it. It keeps to the
-                -- middle of its frame, which stays inside the road, so near the road's ends the stem meets it
-                -- off its middle.
+                -- A dungeon's bosses: their faces in a block on the stem, with nothing drawn behind them (the
+                -- edge only places the faces, so it's clear). It keeps to the middle of its frame, which stays
+                -- inside the road, so near the road's ends the stem meets it off its middle.
                 f.edge:ClearAllPoints()
                 f.edge:SetPoint("TOPLEFT", M.layer, "TOPLEFT", h.left + (h.w - h.bw) / 2, -top)
                 f.edge:SetSize(h.bw, lh)
-                f.edge:SetColorTexture(Style.Color("lineStrong"))
+                f.edge:SetColorTexture(0, 0, 0, 0)
                 f.edge:Show()
                 f.icon:Hide()
                 if f.portrait then f.ring:Hide(); f.portrait:Hide() end

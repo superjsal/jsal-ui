@@ -151,7 +151,8 @@ function Gear.Tidy(equipSlot)
         else
             local t = TypeOf(id)
             local stats = t and Gear.Fits(slot, t, classFile, level) and weights and Gear.Stats(id)
-            local score = stats and Gear.Score(stats, weights, slot.dps)
+            -- One the game lists no stats for (Gear.NoStats) can't be weighed, so its star stays.
+            local score = stats and not Gear.NoStats(id) and Gear.Score(stats, weights, slot.dps)
             if score and worn.link and worn.score >= score then reason = "what you wear there is as good for your spec" end
         end
         if reason then
