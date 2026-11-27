@@ -577,7 +577,7 @@ function Journal.GuildChanged()
     end
     if guild == j.guild then return end
     if guild then
-        Journal.Note("guild", ("Joined %s"):format(guild))
+        Journal.Note("guild", ("Joined the guild %s"):format(guild))
     else
         Journal.Note("guild", ("Left %s"):format(j.guild))
     end

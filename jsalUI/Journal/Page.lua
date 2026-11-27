@@ -468,7 +468,8 @@ function Road.Moment(e)
         end
         return { rank = 4, label = rank, name = prof, icon = icon or (I .. "INV_Misc_Note_01") }
     elseif e.k == "guild" then
-        local word, guild = s:match("^(%S+) (.+)$")
+        local word, guild = s:match("^(%S+) the guild (.+)$")
+        if not guild then word, guild = s:match("^(%S+) (.+)$") end
         return guild and { rank = 4, label = word, name = guild, icon = I .. "INV_Shirt_GuildTabard_01" }
     end
     return nil
@@ -2602,6 +2603,10 @@ Window.Page("journal", function(page)
                 end
             else
                 local text, more = e.s or "", nil
+                -- Notes saved in older words are read in the newer ones.
+                if e.k == "guild" then text = text:gsub("^Joined (.+)$", function(g)
+                    return g:find("^the guild ") and "Joined " .. g or "Joined the guild " .. g
+                end) end
                 if e.k == "pet" then
                     local first, rest = text:match("^(.-[%.!]) (.+)$")
                     if first then text, more = first, rest end
