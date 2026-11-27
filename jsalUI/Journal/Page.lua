@@ -2292,11 +2292,17 @@ Window.Page("journal", function(page)
 
     -- A number and its words; a number that reads as nothing ("0", "0-0", "0 yd", "0g") is muted: gold is
     -- for what's yours.
-    function M.Say(t, figure, label, note)
+    -- `...`, shorter notes to fall back on, in order, while the note doesn't fit its line: a note is dropped
+    -- to a shorter whole one, never cut ("mostly by Raging Reef Crawler", then "Raging Reef Crawler").
+    function M.Say(t, figure, label, note, ...)
         t.n:SetText(figure)
         t.n:SetTextColor(Style.Color(figure:find("[1-9]") and "gold" or "muted"))
         t.label:SetText(label)
         t.note:SetText(note or "")
+        for i = 1, select("#", ...) do
+            if (t.note:GetStringWidth() or 0) <= (t.note:GetWidth() or 0) + 0.5 then break end
+            t.note:SetText((select(i, ...)) or "")
+        end
     end
 
     local function PaintSummary()
@@ -2358,7 +2364,8 @@ Window.Page("journal", function(page)
         M.Say(M.nums[2], Miles(J.Stat("yards")), "Travelled", hours >= 1 and ("%.1f mph"):format((J.Stat("yards") or 0) / 1760 / hours) or "")
         M.Say(M.nums[3], Count(J.Total("quests")), "Quests done", sum.n >= 2 and Rate(sum.quests, sum.n, " a level") or "")
         -- What you were fighting when you died, most often; deaths from before that was counted have none.
-        M.Say(M.nums[4], Count(deaths), "Deaths", killer and ("mostly by " .. killer.key) or (deaths > 0 and "killer not known yet" or "you haven't died"))
+        M.Say(M.nums[4], Count(deaths), "Deaths", killer and ("mostly by " .. killer.key) or (deaths > 0 and "killer not known yet" or "you haven't died"),
+            killer and killer.key or nil)
 
         -- The road: its stretches in the order you went, the nights since 60, and what stands under them. Worked
         -- out once while the journal stays as it is (and again when the game's names are asked again).
