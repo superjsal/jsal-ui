@@ -564,7 +564,10 @@ function ns.DungeonGuide.Cards(guide, Kit)
             -- The gold star always; the grey one only on the line under the pointer, which a repaint keeps.
             it.star:SetShown(entry.starred or (entry.canStar and B.hover == it) or false)
             it.name:SetWidth(0)
-            it.name:SetText(("|cff%s%s|r"):format(Style.Quality(q), name or entry.item.n or "..."))
+            -- Where "your profession" is said, a recipe's "Pattern: " is too: dropped from the name, so a long one fits.
+            local shownName = name or entry.item.n or "..."
+            if entry.recipe and entry.prof then shownName = shownName:gsub("^[^:]+: ", "", 1) end
+            it.name:SetText(("|cff%s%s|r"):format(Style.Quality(q), shownName))
             it.line:SetColorTexture(Hex3(Style.Quality(q)))
             it.wide = it.name.GetStringWidth and it.name:GetStringWidth()
             Fit(it)
