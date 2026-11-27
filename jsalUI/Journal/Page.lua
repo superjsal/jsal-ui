@@ -1378,6 +1378,8 @@ Window.Page("journal", function(page)
                 -- A dungeon's bosses: the place, then each boss in the order they fell.
                 GameTooltip:SetText(self.tip[1], Style.Color("gold"))
                 for _, name in ipairs(self.bosses) do GameTooltip:AddLine(name, Style.Color("text")) end
+                -- A blank line between the bosses and the level and date under them.
+                if self.tip[2] then GameTooltip:AddLine(" ") end
             elseif self.quality then
                 local hex = Style.Quality(self.quality)
                 GameTooltip:SetText(self.kind or "")
