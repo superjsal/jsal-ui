@@ -452,7 +452,8 @@ function ns.EndgameNightPaint(card, p, room)
     for _, line in ipairs(short) do
         toGet = toGet + line.short
         local words, cost = ns.EndgameNightCost(line)
-        if cost then total = total + cost else unpriced = unpriced + 1 end
+        -- The total is the rows as they read: each cost rounded as its row writes it, then added.
+        if cost then total = total + ns.EndgameNightRounded(cost) else unpriced = unpriced + 1 end
         local r = p.Row(n + 1)
         local h = Name(r, ns.EndgameItemName(line.item) or "...")
         if y + h <= limit then

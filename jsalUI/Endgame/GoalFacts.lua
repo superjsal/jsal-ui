@@ -49,6 +49,12 @@ function Facts.OpensAt(p)
     return math.max(p.req, open)
 end
 
+-- The one level a piece goes by anywhere on the page (its row, the sentence, the strip, what can be had now): the
+-- level it opens at, and 60 for one whose level isn't known.
+function Facts.At(p)
+    return Facts.OpensAt(p) or Facts.CAP
+end
+
 -- A piece's level as its row on the card says it: "level 58", "any level" for one that needs none, "level not
 -- known" for one no source gives a level for.
 function Facts.LevelWords(p)
@@ -58,7 +64,7 @@ function Facts.LevelWords(p)
 end
 
 local function ByLevel(a, b)
-    if a.req ~= b.req then return a.req < b.req end
+    if Facts.At(a) ~= Facts.At(b) then return Facts.At(a) < Facts.At(b) end
     return a.id < b.id
 end
 
@@ -135,13 +141,13 @@ function Facts.SentenceOf(g, pieces, level, link)
     local now, later, unknown = {}, {}, {}
     for _, p in ipairs(pieces) do
         if p.unknown then unknown[#unknown + 1] = p
-        elseif p.req <= level then now[#now + 1] = p else later[#later + 1] = p end
+        elseif Facts.At(p) <= level then now[#now + 1] = p else later[#later + 1] = p end
     end
     local known = #now + #later
     -- Most of what's left: from the first quarter of it on, to the last.
     local function Most(list)
         if #list == 0 then return nil end
-        local low, high = list[math.max(1, math.floor(#list / 4) + 1)].req, list[#list].req
+        local low, high = Facts.At(list[math.max(1, math.floor(#list / 4) + 1)]), Facts.At(list[#list])
         if #list == 1 then return ("It comes at %d."):format(high) end
         if low == high then return ("%s come at %d."):format(#list == known and "All" or "The rest", high) end
         return ("%s come at levels %d to %d."):format(#list == known and "Most" or "The rest", low, high)
@@ -161,8 +167,9 @@ function Facts.SentenceOf(g, pieces, level, link)
     if known == 0 then return Unknown(nil) end
     if #now == 0 then
         local first = later[1]
-        local away = first.req - level
-        local words = ("Your first piece: %s at %d, %d level%s away."):format(link(first.id, Named(first.id)), first.req, away, away == 1 and "" or "s")
+        local at = Facts.At(first)
+        local away = at - level
+        local words = ("Your first piece: %s at %d, %d level%s away."):format(link(first.id, Named(first.id)), at, away, away == 1 and "" or "s")
         local rest = {}
         for i = 2, #later do rest[#rest + 1] = later[i] end
         local most = Most(#rest > 0 and later or {})
@@ -183,7 +190,7 @@ function Facts.Counts(pieces, level)
     local from = math.min(level, Facts.CAP - 1)
     local at = {}
     for _, p in ipairs(pieces) do
-        local l = math.max(from, math.min(Facts.CAP, p.req))
+        local l = math.max(from, math.min(Facts.CAP, Facts.At(p)))
         at[l] = (at[l] or 0) + 1
     end
     return at
@@ -227,23 +234,18 @@ function Facts.Where(p)
     return "Where it comes from isn't known"
 end
 
--- The pieces the card names: the `n` soonest by level (one whose level isn't known after the rest), a level's
--- ties going to the one whose place opens soonest (a dungeon's level), then by ID. Returns them, and how many
+-- The pieces the card names: the `n` soonest by the level they open at (one whose level isn't known after the rest), a level's
+-- ties by ID. Returns them, and how many
 -- of all the pieces can be had now.
 function Facts.Next(g, level, n)
     local list, now = {}, 0
     for _, p in ipairs(g.pieces) do
         list[#list + 1] = p
-        if not p.unknown and p.req <= level then now = now + 1 end
-    end
-    local function Opens(p)
-        local run = p.from and p.from.kind == "run" and p.from.runs and p.from.runs[1]
-        return run and run.dungeon and run.dungeon.level or p.req
+        if not p.unknown and Facts.At(p) <= level then now = now + 1 end
     end
     table.sort(list, function(a, b)
         if (a.unknown and 1 or 0) ~= (b.unknown and 1 or 0) then return not a.unknown end
-        if a.req ~= b.req then return a.req < b.req end
-        if Opens(a) ~= Opens(b) then return Opens(a) < Opens(b) end
+        if Facts.At(a) ~= Facts.At(b) then return Facts.At(a) < Facts.At(b) end
         return a.id < b.id
     end)
     for i = #list, n + 1, -1 do list[i] = nil end
