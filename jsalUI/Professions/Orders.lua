@@ -425,11 +425,11 @@ function Orders.Release(id)
     return Step(order, "o", nil)
 end
 
--- The crafter's "Mark done", for an enchant: it was given in a trade, so it's done.
+-- The crafter's "Mark received", for an enchant: it was put on in a trade, so it's received.
 function Orders.Done(id)
     local order, why = Find(id)
     if not order then return false, why end
-    if not (order.s == "t" and order.c == Compat.MyName()) then return false, "Only the crafter who accepted it can mark it done." end
+    if not (order.s == "t" and order.c == Compat.MyName()) then return false, "Only the crafter who accepted it can mark it received." end
     return Step(order, "d", order.c)
 end
 

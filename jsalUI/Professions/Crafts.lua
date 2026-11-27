@@ -2,9 +2,10 @@
 -- Three tabs. For you: what guildmates asked for that you know how to make.
 -- Your orders: ask the guild for a craft or an enchant, and where each of
 -- yours stands. Crafters: who makes what (Guild crafters' own list). An
--- order is waiting for a crafter, being made, sent, or done, and each state
--- has a colour and a sign that are the same everywhere: in the counts at the
--- top of a tab, in its headings, down a row's left edge and on its track.
+-- order goes through the same four steps on both order tabs, asked, being
+-- made, sent and received, and each state has a colour and a sign that are
+-- the same everywhere: in the counts at the top of a tab, in its headings,
+-- down a row's left edge and on its track.
 --
 -- The window comes in two sizes, swapped by a switch in the title bar: the
 -- full one, and a small one to leave open while you play, with a line an
@@ -61,13 +62,16 @@ local function PaintForYou()
     -- With nothing to show, the empty line below says what the subtitle would.
     C.sub:SetText(nothing and "" or "What guildmates asked for that you know how to make.")
     C.right:SetText(("%d open in the guild"):format(me.open))
-    view.boxes[1]:Set("todo", #me.todo, "TO DO")
-    view.boxes[2]:Set("waiting", O.Acceptable(me.waiting), "WAITING")
-    view.boxes[3]:Set("done", #me.done, "DONE")
+    -- The counts read as the steps do, left to right.
+    view.boxes[1]:Set("waiting", O.Acceptable(me.waiting), "ASKED")
+    view.boxes[2]:Set("todo", #me.todo, "BEING MADE")
+    view.boxes[3]:Set("done", #me.done, "RECEIVED")
     Reset(list)
     local waiting = false
+    -- The list puts what waits on you first: the ones you accepted, then what you could take.
+    -- Each heading is a step's name, with a grey line for whose move it is.
     if #me.todo > 0 then
-        Head(list, "todo", "TO DO", #me.todo)
+        Head(list, "todo", "BEING MADE", #me.todo, "yours to make")
         for _, o in ipairs(me.todo) do
             local where = roster[o.by] and roster[o.by].online and (roster[o.by].zone or "online") or "offline"
             local second = "for " .. Who(o.by, roster) .. DOT .. where .. DOT .. "you accepted it " .. Ago(o.e) .. CostNote(o)
@@ -83,7 +87,7 @@ local function PaintForYou()
         end
     end
     if #me.waiting > 0 then
-        Head(list, "waiting", "WAITING FOR A CRAFTER", #me.waiting)
+        Head(list, "waiting", "ASKED", #me.waiting, "you can make these")
         for _, o in ipairs(me.waiting) do
             local where = roster[o.by] and roster[o.by].online and (roster[o.by].zone or "online") or "offline"
             -- One that binds to whoever makes it (asked for by an older jsal.ui) can't be accepted: it would
@@ -99,21 +103,19 @@ local function PaintForYou()
             }) or waiting
         end
     end
-    if #me.sent > 0 then
-        Head(list, "sent", "SENT", #me.sent, "waiting for them to mark it received")
+    -- One sent over a week ago and never marked received stays under SENT, as a grey line that says so.
+    if #me.sent + #me.unconfirmed > 0 then
+        Head(list, "sent", "SENT", #me.sent + #me.unconfirmed, "waiting for them to mark it received")
         for _, o in ipairs(me.sent) do
             local by = o.by
             waiting = FillOrder(Take(list, "order", MakeOrder, ROW), o, "sent", "to " .. Who(o.by, roster) .. DOT .. SentWhen(o), false, {
                 plain = { "Whisper", function() Whisper(by, Roster()) end },
             }) or waiting
         end
-    end
-    if #me.unconfirmed > 0 then
-        Head(list, "unconfirmed", "NOT CONFIRMED", #me.unconfirmed, "sent over a week ago, never marked received")
-        for _, o in ipairs(me.unconfirmed) do Done(list, o, "sent to", o.by .. ", not confirmed", "unconfirmed") end
+        for _, o in ipairs(me.unconfirmed) do Done(list, o, "sent to", o.by .. DOT .. "over a week, never marked received", "unconfirmed") end
     end
     if #me.done > 0 then
-        Head(list, "done", "DONE", #me.done, "shown for 3 days")
+        Head(list, "done", "RECEIVED", #me.done, "shown for 3 days")
         for _, o in ipairs(me.done) do Done(list, o, "made for", o.by) end
     end
     if nothing then
@@ -312,8 +314,8 @@ local function Person(list, p, roster, column)
     local x, limit, left = 14, card:GetWidth() - 14, 0
     for k, prof in ipairs(p.profs) do
         local c = ProfChip(card, k)
-        -- A gathering skill is shared in steps of 25: "125+".
-        local words = ("%s  %d%s"):format(prof.name, prof.skill, prof.steps and "+" or "")
+        -- A gathering skill is shared in steps of 25: "125+". One not yet at 25 is its name alone.
+        local words = C.ProfWords(prof, "  ")
         c.text:SetText(words)
         -- One with recipes to list is brighter: it opens them.
         c.text:SetTextColor(Style.Color(prof.recipes > 0 and "text" or "muted"))
@@ -399,7 +401,8 @@ local function PaintCrafters()
         local online = 0
         for _, p in ipairs(people) do if p.online then online = online + 1 end end
         C.right:SetText(online .. " online")
-        Head(list, nil, "EVERYONE WHO SHARES", #people)
+        -- No count on the heading: the title and the tab already say how many share.
+        Head(list, nil, "EVERYONE WHO SHARES")
         for i, p in ipairs(people) do Person(list, p, roster, (i - 1) % 2) end
     end
     Close(list)

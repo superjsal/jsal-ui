@@ -605,7 +605,8 @@ Window.Page("games", function(page)
             r.entry = e
             if e then
                 local run = e.run and ns.PalRun and ns.PalRun.Clock and ns.PalRun.Clock(e.run) or nil
-                local gw = e.guild and (e.guild == "X" and "missed" or ("in " .. e.guild)) or false
+                -- The Guild Word has the Daily Word's six tries, so its column reads as that one does: "3 of 6".
+                local gw = Tries(e.guild) or false
                 r.cells[1]:SetText(e.name)
                 -- A green dot for one who's on now, its outline in grey for one who has gone.
                 r:Gone(not e.on)
@@ -621,7 +622,8 @@ Window.Page("games", function(page)
         for _, e in ipairs(list or {}) do
             if e.word or e.icons or e.run or e.guild then played = played + 1 end
         end
-        guildHead.note:SetText(shown and #list > 0 and ("%d of %d have played%s"):format(played, #list,
+        -- Only guildmates with jsal.ui are heard, so the count says so: others online aren't in it.
+        guildHead.note:SetText(shown and #list > 0 and ("%d of %d with jsal.ui have played%s"):format(played, #list,
             #list > ROWS and (", and %d more"):format(#list - ROWS) or "") or "")
     end
 

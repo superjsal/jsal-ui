@@ -439,7 +439,8 @@ local BUILD = {}
 -- { tile, name, a few words, the part it belongs to (when it has a switch) }
 local MENU = {
     { "Plan", { { "build", "Build", "your talents" }, { "training", "Training", "what to learn" },
-                { "gear", "Gear", "upgrades for you", "gear" }, { "dungeons", "Dungeons", "bosses and loot", "dungeons" } } },
+                { "gear", "Gear", "upgrades for you", "gear" }, { "dungeons", "Dungeons", "bosses and loot", "dungeons" },
+                { "endgame", "Endgame", "your goal at 60" } } },
     { "Craft", { { "professions", "Professions", "cheapest road" }, { "crafts", "Guild Crafts", "guild orders", "crafters" },
                  { "shop", "Shopping list", "what to buy", "shopping" }, { "profit", "Crafting profit", "what sells", "craftprofit" } } },
     { "Play", { { "journal", "Journal", "your story so far", "journal" }, { "games", "Games", "puzzles with your guild" },
@@ -464,9 +465,13 @@ BUILD.welcome = function(page)
     lead:SetWordWrap(false)
     lead:SetText("Training, talents, gear, dungeons and professions, with a journal and daily games for your guild.")
 
-    local gap, rowH, cardsY = 14, 44, 112
+    -- The cards are as tall as the longest group's rows; past four, the rows are a little
+    -- shorter, so the ways to open it still sit above the window's foot.
+    local most = 0
+    for _, group in ipairs(MENU) do most = math.max(most, #group[2]) end
+    local gap, rowH, cardsY = 14, most > 4 and 40 or 44, 112
     local cardW = math.floor((INNER - gap * 2) / 3)
-    local cardH = 34 + 4 * rowH + 4
+    local cardH = 34 + most * rowH + 4
     local said = {}
     for c, group in ipairs(MENU) do
         local card = Box(page, cardW, cardH, 6, "well", "cardLine")
@@ -826,13 +831,14 @@ end
 local BAR_TILES = { "pals", "shop", "profit", "crafts", "build", "training", "gear", "dungeons" }
 local DOT_TILE = 5   -- Guild Crafts, counting the j as the first
 local SIDE_W = 318
--- The pieces, and what each is in a few words short enough for the column.
+-- The pieces, and what each is in a few words short enough for the column. One with no words
+-- here has Settings' own line for it, so the two pages say the same of the same part.
 local LOOK = {
     { "launcher", "The bar in the picture" },
     { "minimap", "Opens the dashboard" },
-    { "menubar", "The game's menu bar, restyled" },
-    { "bagbutton", "One button for all your bags" },
-    { "vendor", "Repairs, and sells grey items" },
+    { "menubar" },
+    { "bagbutton" },
+    { "vendor" },
 }
 
 -- The quick buttons as a picture, as the bar starts: the grip, the j and a

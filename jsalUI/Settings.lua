@@ -31,7 +31,7 @@ local SWITCH_W, TEXT_X, MARK_W = 36, 36, 40
 local GROUPS = {
     { key = "around", title = "Around the UI", rest = true, sections = {
         { "Buttons and bars", { "launcher", "minimap", "menubar", "bagbutton" } },
-        { "Helpers", { "vendor", "warnings", "waypoint", "foodtile", "petfeed", "rangecheck" } },
+        { "Helpers", { "vendor", "warnings", "waypoint", "flight", "foodtile", "petfeed", "rangecheck" } },
         { "Everything else", { "sharedFonts" } },
     } },
     { key = "professions", title = "Professions", sections = {
@@ -42,7 +42,7 @@ local GROUPS = {
         { "As you play", { "nextlevel", "levelup", "journal", "questtags", "guidetags", "lootlog", "tametip", "rewardstar" } },
     } },
     { key = "games", title = "Games", sections = {
-        { "Puzzles and chess", { "dailyword", "iconguess", "chess", "flight" }, { chess = "Puzzles" } },
+        { "Puzzles and chess", { "dailyword", "iconguess", "chess" }, { chess = "Puzzles" } },
         { "Company", { "guild", "pet", "palrun" } },
     } },
 }
