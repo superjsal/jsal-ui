@@ -299,8 +299,9 @@ local function MakeGlyph(parent, size)
     return g
 end
 
--- Lays spells out from a pool of pictures from (x0, y0), wrapping at maxW, the abilities new to
--- you first; returns how tall they came to. One with a `hint` of its own shows that in its
+-- Lays spells out from a pool of pictures from (x0, y0), wrapping at maxW: the ones not skipped
+-- first (so what a "+N" folds away is never one you'll train), the abilities new to you first
+-- among them; returns how tall they came to. One with a `hint` of its own shows that in its
 -- tooltip; a `fixed` one can't be skipped; a `dim` one is something you can't get yet; a skipped
 -- one is dimmed more; one with a `pin` shows that trainer on the map when clicked. `most`: at most
 -- this many rows; what doesn't fit is counted on the last ("+3"), from `mores`.
@@ -313,6 +314,8 @@ local function Glyphs(spells, x0, y0, maxW, pool, size, gap, most, mores)
         list[k] = { spell = spell, fresh = fresh, at = k }
     end
     table.sort(list, function(a, b)
+        local sa, sb = a.spell.skipped and true or false, b.spell.skipped and true or false
+        if sa ~= sb then return sb end
         if a.fresh ~= b.fresh then return a.fresh end
         return a.at < b.at
     end)
@@ -713,6 +716,14 @@ local function Gather(data, pet)
     end
     for stop in pairs(m.ahead) do m.levels[#m.levels + 1] = stop end
     table.sort(m.levels)
+    -- The next visit: the first level ahead with something a trainer sells you that you haven't
+    -- skipped. A level of only skipped, quest or book spells is no reason to go.
+    for _, stop in ipairs(m.levels) do
+        for _, spell in ipairs(m.ahead[stop]) do
+            if not spell.skipped and not Free(spell) then m.nextVisit = m.nextVisit or stop end
+        end
+        if m.nextVisit then break end
+    end
     -- The skipped ones by level, the newest first.
     table.sort(m.skipped, function(a, b)
         if a.level ~= b.level then return a.level > b.level end
@@ -759,7 +770,7 @@ local function PaintLeft(m, tight)
     end
     m.ready = m.spells + m.abilities
     if m.ready == 0 then
-        local stop = m.levels[1]
+        local stop = m.nextVisit
         if stop then
             -- The next visit: who, what it teaches, what it costs, and whether today's gold covers it.
             local list = {}
@@ -809,8 +820,8 @@ local function PaintTop(m)
         local title = table.concat(ready, " and ") .. " ready"
         if m.cost > 0 then title = title .. " for " .. Style.Tint("gold") .. Sum(m.cost, m.guess, m.unknown > 0, "at least ") .. "|r" end
         ui.title:SetText(title)
-    elseif m.levels[1] then
-        ui.title:SetText("Nothing to train until level " .. m.levels[1])
+    elseif m.nextVisit then
+        ui.title:SetText("Nothing to train until level " .. m.nextVisit)
     else
         ui.title:SetText("Nothing left to train")
     end
@@ -1206,7 +1217,7 @@ local function PaintRoad(m, top, room)
         s:SetSize(pitch, SIGN)
         s:ClearAllPoints()
         s:SetPoint("TOPLEFT", left, -ROAD_HEAD)
-        local ring = i == 2 and not sign.fold and sign.level < 60
+        local ring = not sign.own and not sign.fold and sign.level == m.nextVisit and sign.level < 60
         local cost, exact, missing = RoadCost(sign.list, m.guess)
         local tag
         if sign.own then
@@ -1478,7 +1489,7 @@ Window.Page("training", function(page)
     ui.legend:SetWidth(width - 28)
     ui.legend:SetWordWrap(false)
     ui.legend:SetText("A gold frame is a spell new to you; the number is its rank. Point at a spell to see what it does or to skip it."
-        .. " Skipped spells stay dimmed and out of every total.")
+        .. " Skipped spells stay on the road, dimmed, and out of every total.")
 
     page.Refresh = function() Paint() end
     local events = CreateFrame("Frame")
