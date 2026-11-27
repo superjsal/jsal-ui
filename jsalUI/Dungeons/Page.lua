@@ -991,6 +991,8 @@ Window.Page("dungeons", function(page)
         local faction = Compat.Faction()
         local opening = guide.opening and Compat.After ~= nil
         guide.opening = nil
+        -- Whatever an earlier open left set (a Fill that failed) is not carried into this paint.
+        List.later = nil
         if opening then
             List.later, guide.early = true, true
             Compat.After(0, guide.Fill)
