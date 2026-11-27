@@ -526,6 +526,7 @@ end
 local GAP, PAD = 16, 16
 local HERO_H, READY_H, IDLE_H, PLAN_H, LOW_H = 148, 100, 44, 208, 140
 local WHO_W, PAL_W = 252, 242
+local REST_MIN = 2   -- the least width, in pixels, a rested bar has to be to get its key
 local MEDIA = "Interface\\AddOns\\jsalUI\\Media\\"
 local UNKNOWN = "Interface\\Icons\\INV_Misc_QuestionMark"
 
@@ -951,7 +952,8 @@ local function Hero(page, width)
             for _, edge in ipairs(face.edges) do edge:SetColorTexture(colour.r, colour.g, colour.b) end
         end
         if SetPortraitTexture then SetPortraitTexture(face.picture, "player") end
-        name:SetText(UnitName("player") or "")
+        -- The whole name, as the Journal and the guild pages give it, not the first name alone.
+        name:SetText(Compat.MyName and Compat.MyName() or UnitName("player") or "")
         who:SetText(("Level %d %s"):format(ns.Pretend and ns.Pretend.Level() or UnitLevel("player") or 0, UnitClass("player") or ""))
         money:SetText(Compat.Money(GetMoney and GetMoney() or 0))
         day:SetText(DateText())
@@ -1034,6 +1036,16 @@ local function Hero(page, width)
             end
             used = Takes(Plural(visit.count, "spell") .. (info.visit and "" or (" at " .. visit.level)))
             if need > room - before - used then used = Takes(info.visit and "" or ("at " .. visit.level)) end
+            -- Still too little, though the name would fit with no visit at all: the price and the
+            -- tick go, then the tile. The name stays whole.
+            if need > room - before - used and need <= room - before then
+                for _, region in ipairs({ soon.enough, soon.cost, soon.spells }) do region:Hide() end
+                used = 24 + 8
+                if need > room - before - used then
+                    soon.tile:Hide()
+                    used = 0
+                end
+            end
         end
         soon.name:SetWidth(math.max(40, math.min(need, room - before - used)))
     end
@@ -1067,16 +1079,18 @@ local function Hero(page, width)
         local known = (most or 0) > 0
         for _, region in ipairs({ now.track, now.xp, now.pace }) do region:SetShown(known) end
         local rested = known and GetXPExhaustion and GetXPExhaustion() or 0
-        now.rested:SetShown(known and (rested or 0) > 0)
-        now.restSign:SetShown(known and (rested or 0) > 0)
+        local part = known and math.max(0, math.min(1, (xp or 0) / most)) or 0
+        -- The key names a bar you can see: under REST_MIN pixels the bar is a speck.
+        local seen = known and room * math.min(1 - part, (rested or 0) / most) >= REST_MIN
+        now.rested:SetShown(seen)
+        now.restSign:SetShown(seen)
         if not known then return end
-        local part = math.max(0, math.min(1, (xp or 0) / most))
         now.fill:SetWidth(math.max(1, room * part))
         now.rest:SetWidth(math.max(0.001, room * math.min(1 - part, (rested or 0) / most)))
         now.rest:SetShown((rested or 0) > 0 and part < 1)
         now.xp:SetText(("%s |cff9a9688of %s XP|r"):format(Thousands(xp), Thousands(most)))
         local rate = Today.Pace()
-        now.pace:SetText(rate and ("about %s to %d at your pace"):format(Took((most - xp) / rate), mine + 1) or "")
+        now.pace:SetText(rate and ("about %s to %d at your recent pace"):format(Took((most - xp) / rate), mine + 1) or "")
     end
 end
 
@@ -1406,7 +1420,7 @@ local function DungeonsCard(parent, width)
         local level = UnitLevel("player") or 1
         c.note:SetText(fits and #fits > 0 and ("for level %d"):format(level) or "")
         c.empty:SetText(not fits and "Turned off. Switch the Dungeon guide on in Settings."
-            or (#fits == 0 and "Nothing for your level right now.") or "")
+            or (#fits == 0 and (coming and ("Next: %s at %d"):format(coming.name, coming.level) or "Nothing for your level right now.")) or "")
         for i, r in ipairs(c.rows) do
             local d = fits and fits[i]
             for _, region in ipairs({ r.name, r.range, r.band }) do region:SetShown(d ~= nil) end
@@ -1421,7 +1435,7 @@ local function DungeonsCard(parent, width)
         end
         local more = fits and #fits - #c.rows or 0
         c.foot:SetText(not fits and "" or (more > 0 and ("and %d more for your level"):format(more))
-            or (coming and ("then %s at %d"):format(coming.name, coming.level)) or "")
+            or (#fits > 0 and coming and ("then %s at %d"):format(coming.name, coming.level)) or "")
     end
 end
 
