@@ -472,20 +472,13 @@ local function NowMat(card, i)
     return m
 end
 
--- Fills the card for the road's first step and sets its height. Returns how
--- many materials it shows. `trainer` is who a click pins when the step is
--- learned at one.
-function Road.PaintNow(card, line, first, skill, trainer)
+-- What the step in hand says, for its card here and on the Professions page: `said`, the one thing to know under
+-- its name (what to do before you can make it, in gold where it's that; else what a point of skill costs; else how
+-- surely a craft gives one), `todo` true where it's what to do first, the tooltip's `facts` a line each, and the
+-- click that pins where it's got (`pin`) with its words (`hint`).
+function Road.NowWords(first, skill, trainer)
     local recipe = first.recipe
-    card.pin, card.hint = Way(first, trainer)
-    card.item, card.spell = recipe.item, recipe.spell
-    card.needs, card.crafts = not recipe.vein and recipe.reagents or nil, first.crafts
-    card.icon:SetTexture(Road.RecipeIcon(recipe))
-    card.name:SetText(Road.RecipeName(recipe))
-    card.count:SetText(("×%d"):format(first.crafts))
-    -- Under the name, the one thing to know: what to do before you can
-    -- make it; else what a point of skill costs; else how surely a craft
-    -- gives one. The others are in the tooltip.
+    local pin, hint = Way(first, trainer)
     local todo = Todo(first, trainer)
     local idle = NoPoint(first)
     local priced, cost, sells, per, missing = Costs(recipe, first.crafts, first.to - first.from)
@@ -493,8 +486,6 @@ function Road.PaintNow(card, line, first, skill, trainer)
     local sure = Sure(recipe, skill)
     if idle and Grey(recipe, skill) then sure = NoPointWords(first) end
     local said = todo or pointLine or sure or ""
-    card.detail:SetText(said)
-    card.detail:SetTextColor(Style.Color(todo and "gold" or "muted"))
     -- All of it in the tooltip, a line a fact.
     local facts = Facts(first, trainer)
     if cost then
@@ -513,7 +504,24 @@ function Road.PaintNow(card, line, first, skill, trainer)
         facts[#facts + 1] = { sure, tone = "muted" }
     end
     if (first.safe or 0) > first.crafts then facts[#facts + 1] = { "To be safe", ("make %d"):format(first.safe) } end
-    card.facts = facts
+    return { said = said, todo = todo ~= nil, facts = facts, pin = pin, hint = hint }
+end
+
+-- Fills the card for the road's first step and sets its height. Returns how
+-- many materials it shows. `trainer` is who a click pins when the step is
+-- learned at one.
+function Road.PaintNow(card, line, first, skill, trainer)
+    local recipe = first.recipe
+    card.item, card.spell = recipe.item, recipe.spell
+    card.needs, card.crafts = not recipe.vein and recipe.reagents or nil, first.crafts
+    card.icon:SetTexture(Road.RecipeIcon(recipe))
+    card.name:SetText(Road.RecipeName(recipe))
+    card.count:SetText(("×%d"):format(first.crafts))
+    local words = Road.NowWords(first, skill, trainer)
+    card.pin, card.hint = words.pin, words.hint
+    card.detail:SetText(words.said)
+    card.detail:SetTextColor(Style.Color(words.todo and "gold" or "muted"))
+    card.facts = words.facts
     local y, shown, short, fetch, crafts = NOW_TOP, 0, 0, 0, nil
     for i, reagent in ipairs(recipe.reagents) do
         shown = i
@@ -900,21 +908,28 @@ end
 
 -- Says what the next rank takes and who teaches it. Some ranks aren't a
 -- trainer's to teach: a book, or a quest.
-function Road.PaintRankStop(r, line, rank, rankIndex, rankAt, skill)
+-- The next rank in words, for a rank's stop here and the Professions page's road: what to do ("train Journeyman", or
+-- the book or quest that teaches it), who teaches it (a trainer, to pin), and the line under it ("Clarise
+-- Gnarltree", "needs level 10").
+function Road.RankWords(line, rank, rankIndex, rankAt)
     local what, about, who
     if Professions.RankFrom then what, about, who = Professions.RankFrom(line, rank.next) end
     local trainer = who or (not what and ns.Trainers and ns.Trainers.Nearest("skill" .. line, rankIndex + 1, rankAt)) or nil
-    r.trainer = trainer
-    r.level:SetText(rankAt)
     local doing = what or (rank.next and ("train " .. rank.next)) or ""
-    r.title:SetText(doing:sub(1, 1):upper() .. doing:sub(2) .. (skill >= rankAt and " now" or ""))
     local parts = {}
     if about and not who then parts[#parts + 1] = about end
     if trainer then parts[#parts + 1] = (who and (about .. " ") or "") .. trainer.name end
     if not what and (UnitLevel("player") or 0) < rank.level then parts[#parts + 1] = ("needs level %d"):format(rank.level) end
     if #parts == 0 then parts[1] = "jsal.ui doesn't know a trainer for it" end
+    return doing, trainer, table.concat(parts, " · ")
+end
+
+function Road.PaintRankStop(r, line, rank, rankIndex, rankAt, skill)
+    local doing, trainer, words = Road.RankWords(line, rank, rankIndex, rankAt)
+    r.trainer = trainer
+    r.level:SetText(rankAt)
+    r.title:SetText(doing:sub(1, 1):upper() .. doing:sub(2) .. (skill >= rankAt and " now" or ""))
     r.link:SetShown(trainer ~= nil)
-    local words = table.concat(parts, " · ")
     if r.across then
         r.sub:SetText(words)
     else

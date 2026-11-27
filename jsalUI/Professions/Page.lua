@@ -1,56 +1,213 @@
--- The Professions page: where you stand in the chosen profession on one
--- bar, your professions in a row under it, then two cards side by side: the
--- step to do now with what it takes, and everything the road needs with the
--- way to put it on the shopping list. Across the bottom, the road to the
--- rank's cap, drawn as a road: you at its start, a stop for each step after
--- the one in hand with a round sign at the skill it reaches, a gold stop
--- where the next rank is learned, and the cap at its end. Six stops show at
--- a time; the mouse wheel moves along the rest. The road is the one road (Professions.OneRoad): the cheapest
--- way, the same as Crafting profit's. Where it forks (Professions.Fork: a pattern from the auction house or for a
--- standing), each way is a segment of one small pill over the road, after the label "Choose your way:" (the pill
--- the Dungeons page's tabs are), saying the standing it asks; until you pick one the road stops
--- at the fork. The way taken is the raised one, its words gold, and a click on another takes it instead (kept per
--- character and profession up to the cap). The road itself is one road, through the way taken. At the right end of
--- the road's heading a switch, "Cheapest | Most profit", shows the cheapest road or the one counting what its crafts
--- sell for (kept per character and profession, Cheapest to start), and the heading says which ("YOUR CHEAPEST ROAD
--- TO 75"). At the road's foot a receipt, one line, says what it comes to, to the cap or to the fork it waits at: the
--- gold still to spend on its materials and patterns (what you already hold isn't counted), what its crafts return
--- sold, and the profit or the loss, then "Breakdown ›": a click anywhere on the line opens its breakdown in the side
--- sheet, with how many of each craft sell at auction and where the prices came from. A flip of the switch, a way
--- picked and that number are one message (Professions.RoadChanged) the profession panel hears too. The recipes you know are the
--- ones seen the last time its profession window was open. Fishing, which has
--- no crafts, has a tile in the row too, and its own cards and road
--- (FishingPage.lua).
+-- The Professions page: the chosen profession's name large with its rank and skill beside it ("Artisan · 268 /
+-- 300") and a thin gold bar of the skill under them, "Guild crafters · who makes what" at their right; your
+-- professions as a row of buttons; then two cards side by side: DO THIS NOW (the step in hand, how many, what to do
+-- first, and its materials with what you have of each) and the money card (YOUR LEVELING PATH TO 300, the Most profit
+-- | Cheapest switch, the Cost, the Return and the Loss or Profit, the Sell number, where the prices came from and
+-- "Breakdown ›", which opens the receipt taken apart in the side sheet). Under them the road on one row: a round sign
+-- a step at the skill it reaches, the one you're on filled gold, the cap ringed gold, the name under it, how many
+-- and what to do first, and the "+" that puts the step on the shopping list; where it forks, a gold bracket over the
+-- forked stops with the ways as small pills above it. Last, everything the road takes to the cap in columns by
+-- where it comes from, with the way to put the road on the shopping list. The road is the one road
+-- (Professions.OneRoad): the cheapest way, or the one counting what its crafts sell for, the same as Crafting
+-- profit's; a flip of the switch, a way picked and the Sell number are one message (Professions.RoadChanged) the
+-- profession panel hears too. The recipes you know are the ones seen the last time its profession window was open.
+-- Fishing, which has no crafts, has a button in the row too, and its own cards and road (FishingPage.lua).
 local _, ns = ...
 -- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
 local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Window, Professions, Road = ns.Style, ns.Compat, ns.Window, ns.Professions, ns.Road
 
-local GAP, TILE_H, NEED_H, RANK_H = 24, 48, 26, Road.RANK_H
-local CARD_W = 496                  -- each of the two cards
-local TILE_W, TILE_GAP = 242, 16    -- a profession's tile, at its widest
--- Materials listed in the card, two across: room for all of a rank's, so none of a long road's
--- last few is left "not listed".
-local MAX_NEEDS = 16
-local MIN_NEED_ROWS = 3             -- rows of materials a fork's box always keeps
--- The road: a stop every PITCH, the first FIRST_X along, each STOP_W wide
--- for what's under its sign; the band is the road itself, and you stand
--- YOU_X along it.
-local PITCH, STOP_W, FIRST_X, YOU_X, BAND_H = 160, 152, 56, 30, 26
-local ACROSS = 6                    -- stops that fit across the page at that pitch
-local SIGN, ROAD_H = Road.SIGN, Road.ACROSS_H + 4
--- A fork's ways: the segments of one pill (Style.Tabs, as the Dungeons page's tabs), the first the label "Choose
--- your way", not clickable, then a segment each way. The pill stands FORK_AIR over the road and under the
--- road's heading rule, the 16 the profession tiles are apart; PILL_H is its height: Style.Tabs' 3 each side of
--- segments two lines high (a way's name and about what it costs, and under them the standing it asks). That puts
--- the road FORK_ROW lower than its usual 10 px under the heading.
-local FORK_AIR, PILL_H = 16, 46
-local FORK_ROW = (FORK_AIR - 10) + PILL_H + FORK_AIR
--- The road's foot, RECEIPT_AIR under its stops: the receipt, one line LINE_H tall; FOOT_H in all, never more,
--- whatever is above it. The rest of what it says is in its breakdown (below). The legend's line at the page's foot
--- is LEGEND_H.
-local LINE_H, RECEIPT_AIR, LEGEND_H = 26, 12, 22
-local FOOT_H = 2 + LINE_H
+---------------------------------------------------------------------------
+-- The page's parts. Each is made once, as the page first opens, and painted again with each drawing of it.
+---------------------------------------------------------------------------
+-- A card's inner padding, and the room between the page's blocks.
+local PAD, GAP = 16, 14
+-- Down the top: the skill's bar under the name, the professions' buttons, and where the two cards start.
+local BAR_Y, TABS_Y, TAB_H = 34, 48, 32
+local BODY_Y = TABS_Y + TAB_H + GAP
+-- The two cards: the left one's share of the width (the designer's 1.15 to 1), and the room between them.
+local NOW_SHARE, CARDS_GAP = 0.535, 16
+-- Fishing's cards keep their own width.
+local FISH_CARD_W = 496
+-- A card's heading line, a line of 13 and of 12 px words, a stop's round sign, the "+" that puts a step on the
+-- shopping list.
+local HEAD_LINE, LINE13, LINE12, DOT, PLUS = 26, 17, 15, 32, 20
+-- A small chip's height ("you are here"), where it has a row of its own.
+local MARK_H = 16
+-- The least a stop's column is, and how far a turn of the wheel moves the road where it runs past the card.
+local MIN_COL, WHEEL = 96, 120
+-- Over a fork's stops: the ways' pills, then the bracket, then the stops.
+local PILLS_H, BRACKET_H = 26, 8
+local FORK_H = PILLS_H + 6 + BRACKET_H + 6
+-- The materials at the foot: a line with its thin bar under it, the columns (and the room between them), a
+-- column's heading.
+local SRC_ROW, SRC_COLS, SRC_GAP, SRC_HEAD = 24, 4, 22, 24
+-- The line under the last card: the nearest trainer, and how old the bank's count is.
+local FOOT_LINE = 22
+-- A material counted from the bank is said to be as old as the bank's count, past a day.
+local DAY = 86400
+
+local function Now() return (Compat.ServerTime and Compat.ServerTime()) or (time and time()) or 0 end
+
+-- When the bank was last open, for "bank checked N days ago": what's in it is counted as the game last saw it.
+local bankWatch = CreateFrame("Frame")
+pcall(bankWatch.RegisterEvent, bankWatch, "BANKFRAME_OPENED")
+bankWatch:SetScript("OnEvent", Guard(function()
+    if type(ns.char) == "table" then ns.char.bankSeen = Now() end
+end))
+
+-- The road was planned afresh from your skill each time, you always at its start, so the steps you've passed are
+-- kept per profession: the one that was next, once your skill reaches its end. A new rank starts the list again.
+local PASSED_MOST = 40
+local function Passed(line, floor, skill, first)
+    -- Kept in memory instead while a beta pretends a side or a skill (Pretend.Kept).
+    local all = ns.Pretend and ns.Pretend.Kept and ns.Pretend.Kept("profRoad")
+    if not all then
+        all = type(ns.char.profRoad) == "table" and ns.char.profRoad or {}
+        ns.char.profRoad = all
+    end
+    local r = all[line]
+    if type(r) ~= "table" or r.floor ~= floor or type(r.passed) ~= "table" then
+        r = { floor = floor, passed = {} }
+        all[line] = r
+    end
+    local was = r.next
+    -- A step that ends where it starts (a rod that gives no point) is never behind you: it's in hand until it's
+    -- made, and then it's off the road.
+    if type(was) == "table" and type(was.to) == "number" and was.to <= skill and (tonumber(was.from) or 0) < was.to then
+        local last = r.passed[#r.passed]
+        if not last or last.to < was.to then r.passed[#r.passed + 1] = was end
+    end
+    -- None ahead of you: a plan changed, or the skill went back.
+    while #r.passed > 0 and (r.passed[#r.passed].to or 0) > skill do table.remove(r.passed) end
+    while #r.passed > PASSED_MOST do table.remove(r.passed, 1) end
+    local spell = first and first.recipe and first.recipe.spell
+    if spell then
+        -- The same step as before keeps where it started and its most crafts.
+        local same = type(was) == "table" and was.spell == spell and was.to == first.to
+        r.next = { spell = spell, to = first.to, from = same and math.min(was.from, first.from) or first.from,
+                   crafts = same and math.max(was.crafts or 0, first.crafts) or first.crafts }
+    else
+        r.next = nil
+    end
+    return r.passed, r.next
+end
+
+-- A passed step's recipe, by its spell.
+local function RecipeOf(line, spell)
+    for _, recipe in ipairs(Professions.Recipes(line) or {}) do
+        if recipe.spell == spell then return recipe end
+    end
+end
+
+-- How wide words are, on a hidden text of their size.
+local function Measure(ruler, words)
+    ruler:SetText(words)
+    return Style.Wide(ruler, #words * 7)
+end
+
+-- How a name breaks onto lines, word by word as the game breaks it: Lines(room) is how many lines it takes `room`
+-- wide, `two` the least room that keeps it to two, `total` its width on one line.
+local function Breaks(ruler, text)
+    local widths = {}
+    for word in text:gmatch("%S+") do widths[#widths + 1] = Measure(ruler, word) end
+    local space = math.max(1, Measure(ruler, "a b") - Measure(ruler, "ab"))
+    local most, total = 0, 0
+    for _, w in ipairs(widths) do most, total = math.max(most, w), total + w end
+    total = total + space * math.max(0, #widths - 1)
+    local b = { total = total }
+    function b.Lines(room)
+        local n, at = 1, 0
+        for _, w in ipairs(widths) do
+            if at == 0 then
+                at = w
+            elseif at + space + w <= room then
+                at = at + space + w
+            else
+                n, at = n + 1, w
+            end
+        end
+        return n
+    end
+    local room = math.max(most, math.ceil(total / 2))
+    while b.Lines(room) > 2 and room < total do room = room + 2 end
+    b.two = room
+    return b
+end
+
+-- Words on a text `room` wide at most: on one line where they fit, else on as many as they take, each `lineH`
+-- tall, never cut, the height said outright so what's under starts below the last line. Returns the height and
+-- the width they take.
+local function Wrap(text, words, room, lineH)
+    text:SetWidth(0)
+    text:SetHeight(0)
+    text:SetWordWrap(false)
+    text:SetText(words)
+    local wide = Style.Wide(text, #words * 7)
+    if wide <= room then return lineH, wide end
+    local h = lineH * math.ceil((wide + room / 4) / room)
+    text:SetWidth(room)
+    text:SetWordWrap(true)
+    text:SetHeight(h)
+    return h, room
+end
+
+-- Words that do something, in gold, lighter under the pointer: "show on map", "map", "N short, add to list".
+local function Link(parent, size, words)
+    local b = CreateFrame("Button", nil, parent)
+    b.text = Style.Text(b, size, "gold")
+    b.text:SetPoint("LEFT")
+    b.text:SetWordWrap(false)
+    function b:Say(text)
+        self.text:SetText(text)
+        self.wide = Style.Wide(self.text, #text * 7)
+        self:SetSize(self.wide, size + 4)
+    end
+    b:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("goldHover")) end))
+    b:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
+    b:SetScript("OnClick", Guard(function(self) if self.go then self.go() end end))
+    b:Say(words or "")
+    return b
+end
+
+-- Money in a line: the "~" muted, then the sum in `tone`.
+local function Sum(c, tone)
+    return ("|cff%s%s|r"):format(Style.hex.muted, "~") .. ("|cff%s%s|r"):format(Style.hex[tone or "text"] or Style.hex.text, Road.About(c):sub(2))
+end
+
+-- The number sold at auction, typed: "Sell [10] of each at auction, the rest to a vendor". It becomes the number if
+-- it's a whole one from 0 to Professions.MOST_COPIES; the road is worked out again from it on Enter or on leaving
+-- the box, not with each key. Drawn again as the page is (item names loading), and never hidden for it, so a click
+-- into it keeps the cursor.
+local function SellRow(parent)
+    local sell = CreateFrame("Frame", nil, parent)
+    sell:SetHeight(26)
+    sell.before = Style.Text(sell, 13, "secondary")
+    sell.before:SetPoint("LEFT", 0, 0)
+    sell.before:SetText("Sell")
+    sell.box = Style.Field(sell, 42, true)
+    sell.box.well:SetPoint("LEFT", sell.before, "RIGHT", 10, 0)
+    sell.after = Style.Text(sell, 13, "secondary")
+    sell.after:SetPoint("LEFT", sell.box.well, "RIGHT", 10, 0)
+    sell.after:SetText("of each at auction, the rest to a vendor")
+    local function TakeCopies(text)
+        local digits = tostring(text or ""):match("^%s*(%d+)%s*$")
+        local n = digits and tonumber(digits)
+        if n and n <= Professions.MOST_COPIES then
+            Professions.SetCopies(n)
+        end
+        sell.box:SetText(tostring(Professions.Copies()))
+    end
+    sell.box:SetScript("OnEnterPressed", Guard(function(self)
+        TakeCopies(self:GetText())
+        self:ClearFocus()
+    end))
+    sell.box:SetScript("OnEditFocusLost", Guard(function(self) TakeCopies(self:GetText()) end))
+    function sell:Fill()
+        if not self.box:HasFocus() then self.box:SetText(tostring(Professions.Copies())) end
+    end
+    return sell
+end
 
 ---------------------------------------------------------------------------
 -- The receipt's breakdown, in the side sheet (Style.Sheet) its line opens, SHEET_W wide over the page's right side.
@@ -199,36 +356,11 @@ local function MakeBits(sheet)
         return bits.rows[i]
     end
     -- How many of each craft count at the auction price, the rest at a vendor's: the number the road is worked
-    -- out with, typed here. It becomes the number if it's a whole one from 0 to Professions.MOST_COPIES; the road is
-    -- worked out again from it on Enter or on leaving the box, not with each key. The sheet is laid out again as the
-    -- page is (item names loading), and the box is never hidden for it, so a click into it keeps the cursor.
-    local sell = CreateFrame("Frame", nil, body)
-    sell:SetHeight(26)
-    sell.before = Style.Text(sell, 13, "secondary")
-    sell.before:SetPoint("LEFT", 0, 0)
-    sell.before:SetText("Sell")
-    sell.box = Style.Field(sell, 42, true)
-    sell.box.well:SetPoint("LEFT", sell.before, "RIGHT", 10, 0)
-    sell.after = Style.Text(sell, 13, "secondary")
-    sell.after:SetPoint("LEFT", sell.box.well, "RIGHT", 10, 0)
-    sell.after:SetText("of each at auction, the rest to a vendor")
-    local function TakeCopies(text)
-        local digits = tostring(text or ""):match("^%s*(%d+)%s*$")
-        local n = digits and tonumber(digits)
-        if n and n <= Professions.MOST_COPIES then
-            Professions.SetCopies(n)
-        end
-        sell.box:SetText(tostring(Professions.Copies()))
-    end
-    sell.box:SetScript("OnEnterPressed", Guard(function(self)
-        TakeCopies(self:GetText())
-        self:ClearFocus()
-    end))
-    sell.box:SetScript("OnEditFocusLost", Guard(function(self) TakeCopies(self:GetText()) end))
-    bits.sell = sell
+    -- out with, here as on the page's money card, which the sheet covers.
+    bits.sell = SellRow(body)
     bits.nothing = Style.Text(body, 12, "muted")
     bits.nothing:SetText("Nothing on this road sells.")
-    -- The switch, first in the body: the page's own (under the sheet), the same one message.
+    -- The switch, first in the body: the money card's (under the sheet), the same one message.
     bits.switch = Style.Tabs(body, { { "cheapest", "Cheapest" }, { "profit", "Most profit" } }, function(key)
         if shown then Professions.SetWay(shown.line, key) end
     end, nil, true)
@@ -389,8 +521,7 @@ local function FillBill(sheet)
     Head("WHAT YOU GET BACK", Coins(bill.back))
     bits.sell:SetShown(s.sells == true)
     if s.sells then
-        local box = bits.sell.box
-        if not box:HasFocus() then box:SetText(tostring(Professions.Copies())) end
+        bits.sell:Fill()
         bits.sell:SetWidth(width)
         bits.sell:ClearAllPoints()
         bits.sell:SetPoint("TOPLEFT", 0, -(y + 4))
@@ -457,317 +588,604 @@ local function FillBill(sheet)
     return y + 8
 end
 
-Window.Page("professions", function(page)
-    local width, height = Window.fullWidth, Window.contentHeight
-    local selected
-    -- Down the page: the row of professions, the two cards, the road. No bar from the rank's first
-    -- point to its cap: the skill is at the top right, and the road's gold and its rank stop say
-    -- the rest.
-    local TILES_Y = 60
-    local bodyY = TILES_Y + TILE_H + 20
-    local rightX = width - CARD_W
-
-    -- The top: the chosen profession, your skill in it, and its rank.
+---------------------------------------------------------------------------
+-- The top: the profession's name large, its rank and your skill beside it, the skill's thin gold bar under them,
+-- "Guild crafters · who makes what" at their right, and your professions as a row of buttons, the chosen one lit
+-- in a gold line.
+---------------------------------------------------------------------------
+local function BuildTop(page, width, onPick)
+    local v = {}
     local title = Style.Text(page, 23, "text", nil, true)
-    title:SetPoint("TOPLEFT", page.heading, "BOTTOMLEFT", 0, -8)
-    local points = Style.Text(page, 23, "text", nil, true)
-    points:SetPoint("TOPRIGHT", page.heading, "BOTTOMLEFT", width, -8)
-    points:SetJustifyH("RIGHT")
-    local sub = Style.Text(page, 13, "muted")
-    sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
-    sub:SetWidth(width - 80)
-    sub:SetWordWrap(false)
-
-    -- Your professions, in a row: a click chooses one.
-    local cards = {}
-    local function Card(i)
-        if cards[i] then return cards[i] end
-        local c = CreateFrame("Button", nil, page)
-        c:SetHeight(TILE_H)
-        c.edges = { Style.Box(c, 6, "well", "cardLine").line }
-        c.icon = c:CreateTexture(nil, "ARTWORK")
-        c.icon:SetSize(28, 28)
-        c.icon:SetPoint("LEFT", 12, 0)
-        c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        c.name = Style.Text(c, 12, "text", nil, true)
-        c.name:SetPoint("TOPLEFT", c.icon, "TOPRIGHT", 8, 2)
-        c.name:SetPoint("RIGHT", -6, 0)
-        c.name:SetJustifyH("LEFT")
-        c.name:SetWordWrap(false)
-        c.sub = Style.Text(c, 11, "muted")
-        c.sub:SetPoint("TOPLEFT", c.name, "BOTTOMLEFT", 0, -2)
-        cards[i] = c
-        return c
-    end
+    title:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0)
+    title:SetWordWrap(false)
+    local rank = Style.Text(page, 15, "muted")
+    rank:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 14, 2)
+    rank:SetWordWrap(false)
+    -- Who in the guild makes what has a window of its own, Guild Crafts; this opens it on its Crafters tab.
+    local guild = Style.Button(page, "Guild crafters \194\183 who makes what", "plain")
+    guild:SetSize(math.ceil(Style.Wide(guild.label, 200)) + 28, 28)
+    guild:SetPoint("TOPRIGHT", page, "TOPLEFT", width, 2)
+    guild:SetScript("OnClick", Guard(function() if ns.GuildCrafts then ns.GuildCrafts.Show("crafters") end end))
+    v.guild = guild
+    local track = page:CreateTexture(nil, "ARTWORK")
+    track:SetColorTexture(Style.Color("line"))
+    track:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -BAR_Y)
+    track:SetSize(width, 4)
+    local fill = page:CreateTexture(nil, "OVERLAY")
+    fill:SetColorTexture(Style.Color("gold"))
+    fill:SetPoint("TOPLEFT", track, "TOPLEFT")
+    fill:SetHeight(4)
+    -- Where Fishing says what your pole and lure add: on the name's line, left of the guild's button.
+    v.points = CreateFrame("Frame", nil, page)
+    v.points:SetSize(1, 1)
     local none = Style.Text(page, 13, "muted")
-    none:SetPoint("TOPLEFT", 0, -TILES_Y)
+    none:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -TABS_Y)
     none:SetWidth(width)
-
-    -- At the left: the step in hand, as a card: what to make, how many, and
-    -- each thing it takes with what you have of it.
-    local message = Style.Text(page, 13, "muted")
-    message:SetWidth(CARD_W)
-    message:SetJustifyH("LEFT")
-    local nowHead = Style.Section(page, CARD_W)
-    local card = Road.NowCard(page, CARD_W)
-    -- The next rank, once you're at the skill for it, comes before the card.
-    local rankNow = Road.RankRow(page, CARD_W, true)
-
-    -- At the right: everything the road needs, two across in a card, and
-    -- along its foot how much is still to get and the way to put the road
-    -- on the shopping list. The nearest trainer is under it.
-    local needHead = Style.Section(page, CARD_W)
-    needHead.note:SetText("have / need")
-    local needBox = CreateFrame("Frame", nil, page)
-    needBox:SetWidth(CARD_W)
-    Style.Box(needBox, 6, "well", "cardLine")
-    local needs = {}
-    local cellW = (CARD_W - 2) / 2
-    local function Need(i)
-        if needs[i] then return needs[i] end
-        local r = CreateFrame("Frame", nil, needBox)
-        r:SetSize(cellW, NEED_H)
-        r:SetPoint("TOPLEFT", 1 + ((i - 1) % 2) * cellW, -(7 + math.floor((i - 1) / 2) * NEED_H))
-        r.count = Style.Text(r, 12, "muted")
-        r.count:SetPoint("RIGHT", -14, 0)
-        r.count:SetJustifyH("RIGHT")
-        r.name = Style.Text(r, 12, "text")
-        r.name:SetPoint("LEFT", 14, 0)
-        r.name:SetPoint("RIGHT", r.count, "LEFT", -8, 0)
-        r.name:SetJustifyH("LEFT")
-        r.name:SetWordWrap(false)
-        Style.ItemTip(r, nil, nil, 0)
-        needs[i] = r
-        return r
+    none:SetText("No crafting professions yet. Learn one at a trainer, and its road shows here.")
+    local tabs = {}
+    local function Tab(i)
+        if tabs[i] then return tabs[i] end
+        local b = CreateFrame("Button", nil, page)
+        b:SetHeight(TAB_H)
+        b.box = Style.Box(b, 5, "well", "cardLine")
+        -- Its name, then the skill muted: "Tailoring  268/300".
+        b.label = Style.Text(b, 14, "text")
+        b.label:SetWordWrap(false)
+        b.nums = Style.Text(b, 14, "muted")
+        b.nums:SetPoint("LEFT", b.label, "RIGHT", 6, 0)
+        b.nums:SetWordWrap(false)
+        b:SetScript("OnClick", Guard(function(self) onPick(self.line) end))
+        b:SetScript("OnEnter", Guard(function(self) if not self.chosen then self.box:Paint("wellHover", "cardLine") end end))
+        b:SetScript("OnLeave", Guard(function(self) if not self.chosen then self.box:Paint("well", "cardLine") end end))
+        tabs[i] = b
+        return b
     end
-    local needStrip = CreateFrame("Frame", nil, needBox)
-    needStrip:SetPoint("BOTTOMLEFT", 1, 1)
-    needStrip:SetPoint("BOTTOMRIGHT", -1, 1)
-    needStrip:SetHeight(34)
-    Style.Cap(needStrip, 5, "titleBar", "BOTTOM")
-    Style.Rule(needStrip, "TOP", "cardLine")
-    -- Under what the road needs, where none of it has an auction price yet: one quiet line saying how to price it.
-    local noPrices = Style.Text(page, 11, "muted")
-    noPrices:SetWidth(CARD_W)
-    noPrices:SetJustifyH("LEFT")
-    local needSum = Style.Text(needStrip, 12, "muted")
-    needSum:SetPoint("LEFT", 13, 0)
-    local addRoad = Road.ShopLink(needStrip, "Add the road to my shopping list", "The road is on your shopping list", 200)
-    addRoad:SetPoint("RIGHT", -13, 0)
-    local where = Style.Text(page, 12, "muted")
-    where:SetWidth(CARD_W - 90)
-    where:SetJustifyH("LEFT")
-    where:SetWordWrap(false)
-    local pin = CreateFrame("Button", nil, page)
-    pin.text = Style.Text(pin, 11, "muted")
-    pin.text:SetPoint("RIGHT")
-    pin.text:SetText("show on map")
-    pin:SetSize(Style.Wide(pin.text, 76), 18)
-    pin:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
-    pin:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("muted")) end))
+    -- `mine` your professions, `current` the chosen one's, or nil.
+    function v.Paint(mine, current, guildOn)
+        guild:SetShown(guildOn)
+        v.points:ClearAllPoints()
+        v.points:SetPoint("TOPRIGHT", page, "TOPLEFT", guildOn and (width - guild:GetWidth() - 16) or width, -4)
+        none:SetShown(#mine == 0)
+        -- As wide as their words with the room either side they have; narrower sides where the row would pass the page.
+        local words, sum = {}, 0
+        for i, p in ipairs(mine) do
+            local b = Tab(i)
+            b.line = p.line
+            b.chosen = p == current
+            b.label:SetText(p.name)
+            b.nums:SetText(("%d/%d"):format(p.skill, p.cap))
+            words[i] = math.ceil(Style.Wide(b.label, 100) + 6 + Style.Wide(b.nums, 50))
+            sum = sum + words[i]
+        end
+        local side = math.max(8, math.min(18, math.floor((width - sum - (#mine - 1) * 8) / math.max(1, #mine * 2))))
+        local x = 0
+        for i in ipairs(mine) do
+            local b = tabs[i]
+            b:SetWidth(words[i] + side * 2)
+            b.label:ClearAllPoints()
+            b.label:SetPoint("LEFT", side, 0)
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", page, "TOPLEFT", x, -TABS_Y)
+            b.box:Paint(b.chosen and "wellHover" or "well", b.chosen and "gold" or "cardLine")
+            b:Show()
+            x = x + words[i] + side * 2 + 8
+        end
+        for i = #mine + 1, #tabs do tabs[i]:Hide() end
+        track:SetShown(current ~= nil)
+        fill:SetShown(current ~= nil and current.skill > 0)
+        if not current then
+            title:SetText("Professions")
+            rank:SetText("What to craft, and how many, to reach each profession's next rank")
+            return
+        end
+        title:SetText(current.name)
+        rank:SetText(("%s \194\183 |cff%s%d|r / %d"):format(Professions.Rank(current.cap).name, Style.hex.text, current.skill, current.cap))
+        fill:SetWidth(math.max(1, width * math.max(0, math.min(1, current.skill / math.max(1, current.cap)))))
+    end
+    return v
+end
 
-    -- Across the bottom: the road. A band, you at its
-    -- start, and the stops along it; longer than the page, the wheel moves
-    -- along it and a thin bar under it shows where.
-    local roadHead = Style.Section(page, width)
-    -- At the right end of the road's heading, the switch between the cheapest road and the one counting what its
-    -- crafts sell for, a pill as the Dungeons page's tabs are, with how far the road's sums run left of it. A
-    -- flip is the one message (Professions.SetWay) the page and the profession panel both draw again from.
-    local wayBar = Style.Tabs(roadHead, { { "cheapest", "Cheapest" }, { "profit", "Most profit" } }, function(key)
-        if selected then Professions.SetWay(selected, key) end
-    end, nil, true)
-    wayBar:SetPoint("RIGHT", roadHead, "RIGHT", 0, 2)
-    wayBar:Hide()
-    local scroll = CreateFrame("ScrollFrame", nil, page)
-    scroll:SetSize(width, ROAD_H)
+---------------------------------------------------------------------------
+-- DO THIS NOW, the left card, with the gold edge: the step in hand large ("Craft Runecloth Cuffs") with how many
+-- in gold at its right, what to do first under it with "show on map", then each thing it takes, with what you have
+-- of it ("· 20 in bags, 17 in bank" where some is in the bank), have / need, and "15 short, add to list". A step
+-- with nothing to take (a tool you buy) says what comes after it: "Then: craft ...". The next rank, ready to
+-- train, is a row of its own over the step.
+---------------------------------------------------------------------------
+local function BuildNow(page, width)
+    local card = CreateFrame("Button", nil, page)
+    card:SetWidth(width)
+    card.width = width
+    Style.Box(card, 6, "well", "cardLine")
+    card.edge = Style.Edge(card, 6)
+    local inner = width - PAD * 2
+    card.head = Style.Text(card, 11, "gold", nil, true)
+    card.head:SetPoint("TOPLEFT", PAD, -PAD)
+    card.note = Style.Text(card, 12, "muted")
+    card.note:SetPoint("TOPRIGHT", -PAD, -(PAD - 1))
+    card.note:SetJustifyH("RIGHT")
+    card.note:SetWordWrap(false)
+    card.rankRow = Road.RankRow(card, inner, true)
+    card.name = Style.Text(card, 17, "text", nil, true)
+    card.count = Style.Text(card, 17, "gold", nil, true)
+    card.count:SetJustifyH("RIGHT")
+    card.count:SetWordWrap(false)
+    card.detail = Style.Text(card, 13, "muted")
+    card.map = Link(card, 13, "show on map")
+    card.map.go = function() if card.pin then card.pin() end end
+    card.rule = card:CreateTexture(nil, "ARTWORK")
+    card.rule:SetColorTexture(Style.Color("line"))
+    card.rule:SetHeight(1)
+    card.after = Style.Text(card, 13, "text")
+    card.message = Style.Text(card, 12, "muted")
+    card.mats = {}
+    card:SetScript("OnClick", Guard(function(self) if self.pin then self.pin() end end))
+    Style.ItemTip(card, Road.Needs, 6)
+    function card.Mat(i)
+        local m = card.mats[i]
+        if m then return m end
+        m = CreateFrame("Frame", nil, card)
+        m:SetWidth(inner)
+        m.name = Style.Text(m, 13, "text")
+        m.name:SetPoint("TOPLEFT", 0, -5)
+        m.where = Style.Text(m, 12, "muted")
+        m.where:SetWordWrap(false)
+        m.count = Style.Text(m, 13, "muted")
+        m.count:SetJustifyH("RIGHT")
+        m.count:SetWordWrap(false)
+        m.add = Link(m, 13, "")
+        Style.ItemTip(m, Road.Needs, nil, 0)
+        card.mats[i] = m
+        return m
+    end
+    return card
+end
+
+-- One thing the step takes, `y` down the card: its name, where you have it, have / need, and what's short as
+-- words that put it on the shopping list. Returns its height.
+local function PaintMat(card, i, reagent, crafts, line, shopOn, y)
+    local inner = card.width - PAD * 2
+    local m = card.Mat(i)
+    m.item, m.spell = reagent.item, nil
+    local need = reagent.count * crafts
+    local have = Compat.ItemCount(reagent.item, true)
+    local carried = Compat.ItemCount(reagent.item, false) or 0
+    local banked = math.max(0, have - carried)
+    local short = need - have
+    local price = Professions.IsVendor and Professions.IsVendor(reagent.item)
+    local maker = not price and Professions.MadeBy and Professions.MadeBy(line, reagent.item)
+    if maker and Professions.HasTools and not Professions.HasTools(maker) then maker = nil end
+    if have >= need and carried < need then
+        m.note = ("%d to fetch from your bank."):format(need - carried)
+    elseif have >= need then
+        m.note = "You have enough."
+    elseif price then
+        m.note = ("%d more from a vendor, for %s."):format(short, Compat.Money(short * price))
+    elseif maker then
+        m.note = ("%d short: you can make it."):format(short)
+    else
+        m.note = ("%d short."):format(short)
+    end
+    if banked > 0 then m.note = ("%d in your bags, %d in your bank. "):format(carried, banked) .. m.note end
+    m.count:SetText(("|cff%s%d|r / %d"):format(have >= need and Style.hex.green or Style.hex.red, have, need))
+    local addW = 0
+    m.add:SetShown(short > 0 and shopOn)
+    if short > 0 and shopOn then
+        m.add:Say(("%d short, add to list"):format(short))
+        m.add.go = function() ns.Shopping.AddItem(reagent.item, short) end
+        addW = m.add.wide + 10
+        m.add:ClearAllPoints()
+        m.add:SetPoint("TOPRIGHT", 0, -3)
+    elseif short > 0 then
+        m.count:SetText(m.count:GetText() .. ("  \194\183  %d short"):format(short))
+    end
+    m.count:ClearAllPoints()
+    m.count:SetPoint("TOPRIGHT", -addW, -5)
+    local rightW = Style.Wide(m.count, 60) + addW
+    local name = Compat.ItemName(reagent.item) or "..."
+    -- Where you have it, after the name where both fit with the room to spare; else it's in the tooltip alone.
+    m.where:SetText(banked > 0 and ("\194\183 %d in bags, %d in bank"):format(carried, banked) or "")
+    local whereW = banked > 0 and (Style.Wide(m.where, 120) + 6) or 0
+    local room = inner - rightW - SPARE
+    if whereW > 0 and Measure(m.name, name) + whereW > room then whereW = 0 end
+    m.where:SetShown(whereW > 0)
+    local tall, wide = Wrap(m.name, name, room - whereW, LINE13)
+    m.where:ClearAllPoints()
+    m.where:SetPoint("TOPLEFT", wide + 6, -6)
+    local h = tall + 10
+    m:SetHeight(h)
+    m:ClearAllPoints()
+    m:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, -y)
+    m:Show()
+    if Style.Retip then Style.Retip(m) end
+    return h
+end
+
+-- `o`: head, note, the next rank to train now (rank, rankIndex, rankAt), the step in hand (first) and the one after
+-- it (second), your skill, the profession (line), its trainer, `words` for a card with no step, `message` at its
+-- foot. Returns its height.
+local function PaintNow(card, o)
+    local inner = card.width - PAD * 2
+    card.head:SetText(o.head)
+    card.note:SetText(o.note or "")
+    local y = PAD + 14 + 12
+    card.rankRow:SetShown(o.rank ~= nil)
+    if o.rank then
+        Road.PaintRank(card.rankRow, o.line, o.rank, o.rankIndex, o.rankAt, o.skill)
+        card.rankRow:ClearAllPoints()
+        card.rankRow:SetPoint("TOPLEFT", PAD, -y)
+        y = y + Road.RANK_H + 6
+    end
+    for _, part in ipairs({ card.name, card.count, card.detail, card.map, card.rule, card.after }) do part:Hide() end
+    for _, m in ipairs(card.mats) do m:Hide() end
+    card.pin, card.hint, card.item, card.spell, card.facts, card.needs = nil, nil, nil, nil, nil, nil
+    local first = o.first
+    if first then
+        local recipe = first.recipe
+        local words = Road.NowWords(first, o.skill, o.trainer)
+        card.pin, card.hint, card.facts = words.pin, words.hint, words.facts
+        card.item, card.spell = recipe.item, recipe.spell
+        card.needs, card.crafts = not recipe.vein and recipe.reagents or nil, first.crafts
+        card.count:SetText(("×%d"):format(first.crafts))
+        card.count:ClearAllPoints()
+        card.count:SetPoint("TOPRIGHT", -PAD, -y)
+        card.count:Show()
+        local verb = (first.bought and "Buy ") or (recipe.vein and "Mine ") or (recipe.item and "Craft ") or ""
+        local tall = Wrap(card.name, verb .. Road.RecipeName(recipe), inner - Style.Wide(card.count, 40) - SPARE, 22)
+        card.name:ClearAllPoints()
+        card.name:SetPoint("TOPLEFT", PAD, -y)
+        card.name:Show()
+        y = y + tall + 2
+        -- What to do first, with "show on map" after it where that's known.
+        local mapW = words.pin and (card.map.wide + 8) or 0
+        local said = words.said .. (words.pin and " \194\183" or "")
+        local dh, dw = Wrap(card.detail, said, inner - mapW - SPARE, LINE13 + 1)
+        card.detail:ClearAllPoints()
+        card.detail:SetPoint("TOPLEFT", PAD, -y)
+        card.detail:Show()
+        card.map:SetShown(words.pin ~= nil)
+        card.map:ClearAllPoints()
+        card.map:SetPoint("TOPLEFT", card, "TOPLEFT", PAD + dw + 6, -(y - 1))
+        y = y + dh + 10
+        local reagents = not recipe.vein and recipe.reagents or {}
+        if #reagents > 0 or o.second then
+            card.rule:ClearAllPoints()
+            card.rule:SetPoint("TOPLEFT", PAD, -y)
+            card.rule:SetPoint("TOPRIGHT", -PAD, -y)
+            card.rule:Show()
+            y = y + 5
+        end
+        local shopOn = ns.Shopping ~= nil and ns.Shopping.running == true
+        for i, reagent in ipairs(reagents) do
+            y = y + PaintMat(card, i, reagent, first.crafts, o.line, shopOn, y)
+        end
+        -- Nothing to take: what comes after it.
+        local second = o.second
+        if #reagents == 0 and second then
+            local then2 = Road.NowWords(second, second.from, Road.TrainerFor(o.line, second))
+            local r2 = second.recipe
+            local how = (second.bought and "buy ") or (r2.vein and "mine ") or (r2.item and "craft ") or ""
+            local todo = then2.todo and (" \226\128\148 " .. then2.said:sub(1, 1):lower() .. then2.said:sub(2)) or ""
+            local h = Wrap(card.after, ("|cff%sThen:|r %s%s ×%d%s"):format(Style.hex.muted, how, Road.RecipeName(r2), second.crafts, todo),
+                inner, LINE13 + 1)
+            card.after:ClearAllPoints()
+            card.after:SetPoint("TOPLEFT", PAD, -(y + 6))
+            card.after:Show()
+            y = y + 6 + h
+        end
+    elseif o.words then
+        local h = Wrap(card.detail, o.words, inner, LINE13 + 1)
+        card.detail:ClearAllPoints()
+        card.detail:SetPoint("TOPLEFT", PAD, -y)
+        card.detail:Show()
+        y = y + h
+    end
+    card.message:SetShown(o.message ~= nil)
+    if o.message then
+        local h = Wrap(card.message, o.message, inner, LINE12 + 1)
+        card.message:ClearAllPoints()
+        card.message:SetPoint("TOPLEFT", PAD, -(y + 8))
+        y = y + 8 + h
+    end
+    if Style.Retip then Style.Retip(card) end
+    return y + PAD
+end
+
+---------------------------------------------------------------------------
+-- The money card, at the right: YOUR LEVELING PATH TO 300 with the Most profit | Cheapest switch, then the Cost,
+-- the Return and the Loss or Profit as three big numbers (the Loss red, the Profit green), what you already hold
+-- said under the Cost (it isn't in it), the Sell number, one small line (how many crafts, where the prices came
+-- from, what the return is after) and "Breakdown ›", which opens the receipt taken apart in the side sheet. Its
+-- numbers are Professions.Bill's, worked out with the road.
+---------------------------------------------------------------------------
+local function BuildMoney(page, width, onWay, onBreakdown)
+    local card = CreateFrame("Frame", nil, page)
+    card:SetWidth(width)
+    card.width = width
+    Style.Box(card, 6, "well", "cardLine")
+    local inner = width - PAD * 2
+    card.head = Style.Text(card, 11, "gold", nil, true)
+    card.head:SetPoint("TOPLEFT", PAD, -(PAD + 5))
+    card.head:SetWordWrap(false)
+    -- Cheapest first: it's where the switch starts (Professions.Way).
+    card.switch = Style.Tabs(card, { { "cheapest", "Cheapest" }, { "profit", "Most profit" } }, onWay, nil, true)
+    card.switch:SetPoint("TOPRIGHT", -PAD, -(PAD - 2))
+    card.labels, card.values = {}, {}
+    for i, words in ipairs({ "Cost", "Return", "Loss" }) do
+        local label = Style.Text(card, 12, "muted")
+        label:SetText(words)
+        label:SetWordWrap(false)
+        local value = Style.Text(card, 22, "text", nil, true)
+        value:SetWordWrap(false)
+        local x = PAD + (i - 1) * math.floor(inner / 3)
+        label:SetPoint("TOPLEFT", x, -(PAD + HEAD_LINE + 12))
+        value:SetPoint("TOPLEFT", x, -(PAD + HEAD_LINE + 12 + 16))
+        card.labels[i], card.values[i] = label, value
+    end
+    card.cost, card.back, card.net = card.values[1], card.values[2], card.values[3]
+    card.backLabel, card.netLabel = card.labels[2], card.labels[3]
+    card.held = Style.Text(card, 12, "muted")
+    card.sell = SellRow(card)
+    card.small = Style.Text(card, 12, "muted")
+    card.words = Style.Text(card, 13, "muted")
+    card.link = CreateFrame("Button", nil, card)
+    card.link.text = Style.Text(card.link, 13, "gold", nil, true)
+    card.link.text:SetPoint("LEFT")
+    card.link.text:SetText("Breakdown \226\128\186")
+    card.link:SetSize(math.ceil(Style.Wide(card.link.text, 90)), LINE13 + 2)
+    card.link:SetScript("OnClick", Guard(function() onBreakdown() end))
+    card.link:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("goldHover")) end))
+    card.link:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
+    Style.Hover(card.link, 6)
+    return card
+end
+
+-- `m`: the cap, the way shown (nil where there's no choice), the bill (nil where the road has none, with `words`
+-- saying why), whether anything sells at auction and could, what's held in words, the small line. Its height.
+local function PaintMoney(card, m)
+    local inner = card.width - PAD * 2
+    -- How far its sums run: to the cap, or to the fork the road waits at.
+    card.head:SetText(m.fork and ("YOUR LEVELING PATH TO THE FORK AT %d"):format(m.fork) or ("YOUR LEVELING PATH TO %d"):format(m.cap))
+    card.switch:SetShown(m.way ~= nil)
+    if m.way then card.switch:Pick(m.way) end
+    local y = PAD + HEAD_LINE + 12
+    local bill = m.bill
+    for i = 1, 3 do
+        card.labels[i]:SetShown(bill ~= nil)
+        card.values[i]:SetShown(bill ~= nil)
+    end
+    -- The Sell line is never hidden to be shown again in one drawing: the game takes the cursor from a box hidden.
+    for _, part in ipairs({ card.held, card.small, card.link }) do part:Hide() end
+    card.sell:SetShown(bill ~= nil and m.sells == true)
+    card.words:SetShown(bill == nil)
+    if not bill then
+        local h = Wrap(card.words, m.words or "", inner, LINE13 + 1)
+        card.words:ClearAllPoints()
+        card.words:SetPoint("TOPLEFT", PAD, -y)
+        return y + h + PAD
+    end
+    local net = bill.back - bill.spent
+    local tone = net > 0 and "green" or (net < 0 and "red" or "text")
+    card.cost:SetText(Sum(bill.spent))
+    card.back:SetText(Sum(bill.back))
+    card.backLabel:SetText(m.auction and "Return" or "Return from a vendor")
+    card.netLabel:SetText(net < 0 and "Loss" or "Profit")
+    card.netLabel:SetTextColor(Style.Color(tone))
+    card.net:SetText(Sum(net, tone))
+    y = y + 16 + 28
+    if m.heldWords then
+        local h = Wrap(card.held, m.heldWords, inner, LINE12 + 1)
+        card.held:ClearAllPoints()
+        card.held:SetPoint("TOPLEFT", PAD, -y)
+        card.held:Show()
+        y = y + h
+    end
+    y = y + 8
+    if m.sells then
+        card.sell:Fill()
+        card.sell:SetWidth(inner)
+        card.sell:ClearAllPoints()
+        card.sell:SetPoint("TOPLEFT", PAD, -y)
+        y = y + 26 + 8
+    end
+    if m.small then
+        local h = Wrap(card.small, m.small, inner, LINE12 + 1)
+        card.small:ClearAllPoints()
+        card.small:SetPoint("TOPLEFT", PAD, -y)
+        card.small:Show()
+        y = y + h + 8
+    end
+    card.link:ClearAllPoints()
+    card.link:SetPoint("TOPLEFT", PAD, -y)
+    card.link:Show()
+    return y + LINE13 + 2 + PAD - 2
+end
+
+---------------------------------------------------------------------------
+-- The road, a card of its own on one row: LEVELING PATH · 268 TO 300, and a column a stop, as wide as the card
+-- shares out. A stop is a round sign with the skill its step reaches (done: a tick; the one you're on: filled
+-- gold; the cap: ringed gold), the recipe's name under it on two lines at most, then how many, a chip for what to
+-- do first ("learn", "pattern", "buy") or where you are ("you are here", "done"), and the "+" that puts the step on
+-- the shopping list; under those, where a pattern past a trainer is got ("at auction · ~30c"), and after the step
+-- that reaches the next rank, "then train Journeyman" in gold with its trainer and "map". Every column keeps
+-- SPARE beside its words; only where a name would still need more than two lines does the row run past the card,
+-- and the wheel moves along it. Where the road forks, a gold bracket stands over the forked stops with "From 55,
+-- your way:" and the ways as small pills over it (Style.Tabs): the way taken gold in a gold line, a way's standing
+-- said after its name where it fits, else in its tooltip; a click takes that way.
+---------------------------------------------------------------------------
+local function BuildRoad(page, width)
+    local v = {}
+    local inner = width - PAD * 2
+    local card = CreateFrame("Frame", nil, page)
+    card:SetWidth(width)
+    Style.Box(card, 6, "well", "cardLine")
+    v.card = card
+    local title = Style.Text(card, 11, "gold", nil, true)
+    title:SetPoint("TOPLEFT", PAD, -PAD)
+    title:SetWordWrap(false)
+    local note = Style.Text(card, 12, "muted")
+    note:SetPoint("TOPRIGHT", -PAD, -(PAD - 1))
+    note:SetJustifyH("RIGHT")
+    note:SetWordWrap(false)
+    v.title = title
+    local scroll = CreateFrame("ScrollFrame", nil, card)
     local lane = CreateFrame("Frame", nil, scroll)
-    lane:SetSize(width, ROAD_H)
     scroll:SetScrollChild(lane)
-    local band = CreateFrame("Frame", nil, lane)
-    band:SetPoint("TOPLEFT", 0, -(SIGN - BAND_H) / 2)
-    band:SetSize(width, BAND_H)
-    Style.Box(band, 13, "titleBar", "lineStrong")
-    local done = CreateFrame("Frame", nil, band)
-    done:SetPoint("TOPLEFT", 1, -1)
-    done:SetSize(FIRST_X - 6, BAND_H - 2)
-    Style.Cap(done, 12, "needFill", "LEFT")
-    -- The mark has a layer of its own over the gold, so it shows when there's no gold yet.
-    local markLayer = CreateFrame("Frame", nil, band)
-    markLayer:SetAllPoints()
-    markLayer:SetFrameLevel((done:GetFrameLevel() or 0) + 1)
-    local you = markLayer:CreateTexture(nil, "ARTWORK")
-    you:SetColorTexture(Style.Color("gold"))
-    you:SetSize(12, 12)
-    you:SetPoint("CENTER", band, "LEFT", YOU_X, 0)
-    you:SetRotation(math.rad(45))
-    -- The road is one you travel along, its signs a stop apart: it starts at the rank's first
-    -- point, the step in hand is its first sign, the
-    -- steps you've done stay behind you dimmed, and you move along it, the gold behind you, as
-    -- your skill rises. The road was planned afresh from your skill each time, you always at its
-    -- start, so the steps you've passed are kept per profession: the one that was next, once
-    -- your skill reaches its end. A new rank starts the list again.
-    local MIN_FILL, PASSED_MOST = 12, 40
-    local function Passed(line, floor, skill, first)
-        -- Kept in memory instead while a beta pretends a side or a skill (Pretend.Kept).
-        local all = ns.Pretend and ns.Pretend.Kept and ns.Pretend.Kept("profRoad")
-        if not all then
-            all = type(ns.char.profRoad) == "table" and ns.char.profRoad or {}
-            ns.char.profRoad = all
-        end
-        local r = all[line]
-        if type(r) ~= "table" or r.floor ~= floor or type(r.passed) ~= "table" then
-            r = { floor = floor, passed = {} }
-            all[line] = r
-        end
-        local was = r.next
-        -- A step that ends where it starts (a rod that gives no point) is never behind you: it's
-        -- in hand until it's made, and then it's off the road.
-        if type(was) == "table" and type(was.to) == "number" and was.to <= skill and (tonumber(was.from) or 0) < was.to then
-            local last = r.passed[#r.passed]
-            if not last or last.to < was.to then r.passed[#r.passed + 1] = was end
-        end
-        -- None ahead of you: a plan changed, or the skill went back.
-        while #r.passed > 0 and (r.passed[#r.passed].to or 0) > skill do table.remove(r.passed) end
-        while #r.passed > PASSED_MOST do table.remove(r.passed, 1) end
-        local spell = first and first.recipe and first.recipe.spell
-        if spell then
-            -- The same step as before keeps where it started and its most crafts.
-            local same = type(was) == "table" and was.spell == spell and was.to == first.to
-            r.next = { spell = spell, to = first.to, from = same and math.min(was.from, first.from) or first.from,
-                       crafts = same and math.max(was.crafts or 0, first.crafts) or first.crafts }
-        else
-            r.next = nil
-        end
-        return r.passed, r.next
-    end
-    -- A passed step's recipe, by its spell.
-    local function RecipeOf(line, spell)
-        for _, recipe in ipairs(Professions.Recipes(line) or {}) do
-            if recipe.spell == spell then return recipe end
-        end
-    end
-    -- The gold to `reach` along the band, the mark at its end.
-    local function PaintYou(reach)
-        done:SetShown(reach >= MIN_FILL)
-        done:SetWidth(math.max(MIN_FILL, reach - 1))
-        you:ClearAllPoints()
-        you:SetPoint("CENTER", band, "LEFT", math.max(10, reach), 0)
-    end
-    local youText = Style.Text(lane, 10, "gold", nil, true)
-    youText:SetPoint("TOP", band, "BOTTOMLEFT", YOU_X, -8)
-    youText:SetJustifyH("CENTER")
-    -- The rank's first point, under the road's start.
-    local floorText = Style.Text(lane, 10, "muted", nil, true)
-    floorText:SetPoint("TOPLEFT", band, "BOTTOMLEFT", 2, -8)
-    -- No dashed middle, as on the Training Planner's road: they were a piece every 22 pixels.
-    local PaintRoadView
-    -- A stop for each step after the one in hand; the gold one where the
-    -- next rank is learned; and the rank's cap, ringed in gold, at the end.
-    local steps = {}
-    local function Step(i)
-        if not steps[i] then
-            steps[i] = Road.Stop(lane, STOP_W, true)
-            -- Over the road's band, which is the road's child as they are.
-            steps[i]:SetFrameLevel((lane:GetFrameLevel() or 0) + 3)
-        end
-        return steps[i]
-    end
-    local rankStop = Road.RankStop(lane, STOP_W, true)
-    rankStop:SetFrameLevel((lane:GetFrameLevel() or 0) + 3)
-    local endSign = CreateFrame("Frame", nil, lane)
-    endSign:SetSize(SIGN, SIGN)
-    endSign:SetFrameLevel((lane:GetFrameLevel() or 0) + 3)
-    Style.Circle(endSign, "well", "gold")
-    endSign.level = Style.Text(endSign, 12, "gold", nil, true)
-    endSign.level:SetPoint("CENTER")
-    endSign.level:SetJustifyH("CENTER")
-    local thumb = page:CreateTexture(nil, "OVERLAY")
+    -- Over the stops at a fork, its pills and bracket, on a lane of their own that moves with the stops'.
+    local forkScroll = CreateFrame("ScrollFrame", nil, card)
+    forkScroll:SetPoint("TOPLEFT", PAD, -(PAD + 14 + 14))
+    local forkLane = CreateFrame("Frame", nil, forkScroll)
+    forkScroll:SetScrollChild(forkLane)
+    local track = lane:CreateTexture(nil, "BACKGROUND")
+    track:SetColorTexture(Style.Color("cardLine"))
+    track:SetHeight(2)
+    local gold = lane:CreateTexture(nil, "BORDER")
+    gold:SetColorTexture(Style.Color("gold"))
+    gold:SetHeight(2)
+    local thumb = card:CreateTexture(nil, "OVERLAY")
     thumb:SetColorTexture(Style.Color("thumb"))
     thumb:SetHeight(3)
     thumb:Hide()
     local most = 0
-    -- The pill of a fork's ways (below).
-    local forkRow
-    local function PlaceRoad()
+    local function PlaceThumb()
         local at = math.max(0, math.min(most, scroll:GetHorizontalScroll() or 0))
         scroll:SetHorizontalScroll(at)
-        thumb:SetShown(most > 0 and scroll:IsShown())
+        forkScroll:SetHorizontalScroll(at)
+        thumb:SetShown(most > 0)
         if most > 0 then
-            local size = math.max(40, width * width / (width + most))
+            local size = math.max(40, inner * inner / (inner + most))
             thumb:SetWidth(size)
             thumb:ClearAllPoints()
-            thumb:SetPoint("TOPLEFT", scroll, "BOTTOMLEFT", (width - size) * at / most, -2)
+            thumb:SetPoint("TOPLEFT", scroll, "BOTTOMLEFT", (inner - size) * at / most, -4)
         end
     end
     scroll:EnableMouseWheel(true)
     scroll:SetScript("OnMouseWheel", Guard(function(self, delta)
-        self:SetHorizontalScroll((self:GetHorizontalScroll() or 0) - delta * PITCH)
-        PlaceRoad()
-        PaintRoadView()
+        self:SetHorizontalScroll((self:GetHorizontalScroll() or 0) - delta * WHEEL)
+        PlaceThumb()
     end))
-    -- A fork's parts: a pill over the road, its first segment a label, a segment a way after it, and after the road's
-    -- heading how many ways there are and over which skills. A way's segment says its name and the standing it asks against yours ("needs Honored (you're Neutral)", "no
-    -- standing needed"); who sells its patterns is in its tooltip. None is raised until you pick one: the road
-    -- waits at the fork. The way taken is the raised segment, its words gold; a click on another takes that way.
-    forkRow = CreateFrame("Frame", nil, page)
-    forkRow:SetSize(width, PILL_H)
-    forkRow:Hide()
-    local forkWords = Style.Text(roadHead, 11, "muted")
-    forkWords:SetPoint("LEFT", roadHead.title, "RIGHT", 14, 0)
-    forkWords:SetWordWrap(false)
-    forkWords:Hide()
-    -- The segments' words: the label muted, the way taken gold, the others as a tab's, lighter under the pointer.
-    local function WayTone(bar)
-        for i, b in ipairs(bar.buttons) do
-            local tone = "muted"
-            if i > 1 then tone = b.selected and "gold" or (b.hover and "text" or "secondary") end
-            b.label:SetTextColor(Style.Color(tone))
+    -- Hidden texts that measure words at a name's sizes.
+    local ruler, rulerBold, ruler12 = Style.Text(card, 13, "text"), Style.Text(card, 13, "text", nil, true), Style.Text(card, 12, "muted")
+    for _, r in ipairs({ ruler, rulerBold, ruler12 }) do r:SetWordWrap(false) r:Hide() end
+
+    -- A step onto the shopping list: a round "+", gold under the pointer; once listed, a green tick.
+    local function Plus(parent)
+        local b = CreateFrame("Button", nil, parent)
+        b:SetSize(PLUS, PLUS)
+        b.box = Style.PillBox(b, "well", "lineStrong")
+        b.plus = Style.Text(b, 13, "muted", nil, true)
+        b.plus:SetPoint("CENTER", 0, 1)
+        b.plus:SetText("+")
+        b.tick = b:CreateTexture(nil, "OVERLAY")
+        b.tick:SetSize(16, 16)
+        b.tick:SetPoint("CENTER")
+        b.tick:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+        b.tick:SetDesaturated(true)
+        b.tick:SetVertexColor(Style.Color("green"))
+        function b:SetListed(on)
+            self.listed = on and true or false
+            self.plus:SetShown(not self.listed)
+            self.tick:SetShown(self.listed)
         end
-    end
-    -- Each segment two lines high, as wide as its wider line, after Style.Tabs' own one-line layout: the label's
-    -- words in the middle of its segment, a way's name on the first line and the standing on the second.
-    local function TwoLines(bar)
-        local x, high = 3, PILL_H - 6
-        for _, b in ipairs(bar.buttons) do
-            local inner = Style.Wide(b.label, #b.words * 8)
-            if b.needText then inner = math.max(inner, Style.Wide(b.needText, #(b.needText:GetText() or "") * 7)) end
-            local wide = math.floor(inner + 32)
-            b:SetSize(wide, high)
-            b:ClearAllPoints()
-            b:SetPoint("LEFT", x, 0)
-            b.label:ClearAllPoints()
-            if b.needText then
-                b.label:SetPoint("TOPLEFT", 16, -5)
-                b.needText:ClearAllPoints()
-                b.needText:SetPoint("TOPLEFT", 16, -22)
-            else
-                b.label:SetPoint("LEFT", 16, 0)
+        b:SetScript("OnEnter", Guard(function(self)
+            if not self.listed then
+                self.box:Paint("gold", "gold")
+                self.plus:SetTextColor(Style.Color("onGold"))
             end
-            x = x + wide + 2
-        end
-        bar:SetWidth(x + 1)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(self.listed and "On your shopping list" or "Add to shopping list", Style.Color("text"))
+            GameTooltip:Show()
+        end))
+        b:SetScript("OnLeave", Guard(function(self)
+            self.box:Paint("well", "lineStrong")
+            self.plus:SetTextColor(Style.Color("muted"))
+            GameTooltip:Hide()
+        end))
+        b:SetScript("OnClick", Guard(function(self) if self.steps and ns.Shopping then ns.Shopping.TopUp(self.steps) end end))
+        b:SetListed(false)
+        return b
     end
-    -- The pill for n ways, made once.
+
+    local stops = {}
+    local function Stop(i)
+        if stops[i] then return stops[i] end
+        local s = CreateFrame("Button", nil, lane)
+        s:SetScript("OnClick", Guard(function(self) if self.pin then self.pin() end end))
+        s.across = true
+        s.sign = CreateFrame("Frame", nil, s)
+        s.sign:SetSize(DOT, DOT)
+        s.sign:SetPoint("TOP")
+        s.disc = Style.Circle(s.sign, "well", "lineStrong")
+        s.level = Style.Text(s.sign, 12, "text", nil, true)
+        s.level:SetPoint("CENTER")
+        s.level:SetJustifyH("CENTER")
+        s.tick = s.sign:CreateTexture(nil, "OVERLAY")
+        s.tick:SetSize(18, 18)
+        s.tick:SetPoint("CENTER")
+        s.tick:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+        s.tick:SetDesaturated(true)
+        s.tick:SetVertexColor(Style.Color("gold"))
+        -- The recipe's picture is in its tooltip, not on the road.
+        s.icon = s:CreateTexture(nil, "ARTWORK")
+        s.icon:Hide()
+        s.name = Style.Text(s, 13, "text")
+        s.bold = Style.Text(s, 13, "text", nil, true)
+        for _, t in ipairs({ s.name, s.bold }) do
+            t:SetPoint("TOP", 0, -(DOT + 8))
+            t:SetJustifyH("CENTER")
+            if t.SetMaxLines then t:SetMaxLines(2) end
+        end
+        s.count = Style.Text(s, 13, "muted")
+        s.count:SetWordWrap(false)
+        s.tag = Style.Tag(s, "", nil, true)
+        s.mark = Style.Tag(s, "", nil, true)
+        s.add = Plus(s)
+        s.where = Style.Text(s, 12, "muted")
+        s.where:SetJustifyH("CENTER")
+        s.where:SetWordWrap(false)
+        s.rankText = Style.Text(s, 12, "gold")
+        s.rankText:SetJustifyH("CENTER")
+        s.rankText:SetWordWrap(false)
+        -- Who teaches it, and "map" in gold after the name: a click anywhere on it pins them. On up to three lines
+        -- where the column is narrow, so a trainer's name never widens the road.
+        s.rankWho = CreateFrame("Button", nil, s)
+        s.rankWho.text = Style.Text(s.rankWho, 12, "muted")
+        s.rankWho.text:SetPoint("TOP")
+        s.rankWho.text:SetJustifyH("CENTER")
+        s.rankWho:SetScript("OnClick", Guard(function(self) if self.go then self.go() end end))
+        Style.ItemTip(s, Road.Needs)
+        stops[i] = s
+        return s
+    end
+
+    -- The bracket over a fork's stops, and the ways' pills over it, after "From 55, your way:".
+    local bracket = {}
+    for i = 1, 3 do
+        bracket[i] = forkLane:CreateTexture(nil, "ARTWORK")
+        bracket[i]:SetColorTexture(Style.Color("gold"))
+    end
+    local fromWords = Style.Text(forkLane, 12, "muted")
+    fromWords:SetWordWrap(false)
+    -- The words of a way's segment: the way taken gold, the others lighter under the pointer.
+    local function WayTone(bar)
+        for _, b in ipairs(bar.buttons) do
+            b.label:SetTextColor(Style.Color(b.selected and "gold" or (b.hover and "text" or "secondary")))
+            b.box.line:Paint(b.selected and "gold" or "lineStrong")
+        end
+    end
     local wayBars = {}
     local function WayBar(n)
         if wayBars[n] then return wayBars[n] end
-        local items = { { "label", "Choose your way:" } }
-        for i = 1, n do items[#items + 1] = { "way" .. i, "" } end
+        local items = {}
+        for i = 1, n do items[i] = { "way" .. i, "" } end
         local bar
-        bar = Style.Tabs(forkRow, items, function(key)
+        bar = Style.Tabs(forkLane, items, function(key)
             local b = bar.byKey[key]
             if b and b.pick then b.pick() end
-        end)
-        bar:SetPoint("BOTTOMLEFT", forkRow, "BOTTOMLEFT", 0, 0)
-        bar:SetHeight(PILL_H)
-        -- The label is only a label: no hover, no click.
-        bar.buttons[1]:EnableMouse(false)
-        for i = 2, #bar.buttons do
-            local b = bar.buttons[i]
-            b.needText = Style.Text(b, 12, "muted")
+        end, nil, true)
+        for _, b in ipairs(bar.buttons) do
             b:HookScript("OnEnter", Guard(function(self)
                 WayTone(bar)
-                if not self.tip then return end
                 GameTooltip:SetOwner(self, "ANCHOR_TOP")
                 GameTooltip:AddLine(self.wayName or "", Style.Color("text"))
                 Road.AddWayLines(self.lines)
@@ -783,411 +1201,755 @@ Window.Page("professions", function(page)
         wayBars[n] = bar
         return bar
     end
-    local COUNT = Road.COUNT
-    -- A name cut to `keep` bytes without leaving half a letter, "..." after it.
+    -- A name cut to `keep` bytes without leaving half a letter, "..." after it: only where the ways would pass the
+    -- page with every standing in the tooltip.
     local function Cut(text, keep)
         if keep >= #text then return text end
         while keep > 0 and text:byte(keep + 1) >= 128 and text:byte(keep + 1) < 192 do keep = keep - 1 end
         return text:sub(1, keep) .. "..."
     end
-    -- The fork as drawn, from its list of ways (cheapest first) and the place in it of the way taken: the pill,
-    -- a segment each, in the list's order, and the words after the heading. The only part of the page that
-    -- reads the list.
-    local function DrawFork(fork, ways, taken, line)
+    -- The fork's pills over the bracket from `left` to `right` along the lane, `laneW` wide.
+    local function DrawFork(o, left, right, laneW)
+        local fork, ways = o.fork, o.fork.ways
         local n = #ways
         local bar = WayBar(n)
         for count, other in pairs(wayBars) do other:SetShown(count == n) end
-        forkRow:ClearAllPoints()
-        forkRow:SetPoint("BOTTOMLEFT", scroll, "TOPLEFT", 0, FORK_AIR)
-        forkWords:SetText(("\194\183  %s %s from %d to %d%s"):format(COUNT[n] or tostring(n), n == 1 and "way" or "ways", fork.from, fork.to,
-            taken and "" or "  \194\183  the road waits for your pick"))
-        local names = {}
+        fromWords:SetText(("From %d, your way:"):format(fork.from))
+        local fromW = Measure(fromWords, fromWords:GetText())
+        local names, needs = {}, {}
         for i, way in ipairs(ways) do
-            local b = bar.buttons[i + 1]
-            b.way = way.id
-            -- Its name and the standing it asks, as the profession panel says them (Road.WayWords): the
-            -- standing in red where yours is short of it, so a way that asks too much is seen without pointing.
+            local b = bar.buttons[i]
             local words = Road.WayWords(way)
-            names[i] = words.name
-            b.wayName = words.name
-            b.need = words.need
-            b.short = words.short
-            b.tip = words.tip
-            b.lines = words.lines
-            -- The same pick as the panel's: one message, and both draw the road again.
-            b.pick = i ~= taken and function() Professions.PickWay(line, fork.key, way.id) end or nil
+            names[i], needs[i] = words.name, words.need
+            b.way, b.wayName, b.lines, b.tip = way.id, words.name, words.lines, words.tip
+            b.pick = i ~= o.taken and function() Professions.PickWay(o.line, fork.key, way.id) end or nil
         end
-        -- "Auction house", and under it "no standing needed": names whole; where the pill is wider
-        -- than the page, each name is cut a letter more until it fits.
+        -- Each way's standing after its name; where the pills would pass the lane, the longest gives its standing
+        -- to the tooltip first, then names are cut a letter at a time.
+        local said = {}
+        for i = 1, n do said[i] = needs[i] ~= "No standing needed" end
         local cut = 0
+        local function Words(i)
+            local name = Cut(names[i], #names[i] - cut)
+            return said[i] and (name .. " \194\183 " .. needs[i]) or name
+        end
+        local room = laneW
         repeat
-            for i = 1, n do
-                local b = bar.buttons[i + 1]
-                local words = Cut(names[i], #names[i] - cut)
-                bar:Set(b.key, words)
-                b.needText:SetText(b.need)
-                b.needText:SetTextColor(Style.Color(b.short and "red" or "muted"))
+            for i = 1, n do bar:Set("way" .. i, Words(i)) end
+            local over = fromW + 8 + bar:GetWidth() > room
+            if over then
+                local widest, at = 0, nil
+                for i = 1, n do
+                    if said[i] and #Words(i) > widest then widest, at = #Words(i), i end
+                end
+                if at then said[at] = false else cut = cut + 1 end
             end
-            TwoLines(bar)
-            cut = cut + 1
-        until bar:GetWidth() <= width or cut > 40
-        bar:Pick(taken and ("way" .. taken) or nil)
+        until not over or cut > 40
+        bar:Pick(o.taken and ("way" .. o.taken) or nil)
         WayTone(bar)
-        forkRow:Show()
-        forkWords:Show()
+        local total = fromW + 8 + bar:GetWidth()
+        local x = math.max(0, math.min(laneW - total, (left + right) / 2 - total / 2))
+        fromWords:ClearAllPoints()
+        fromWords:SetPoint("LEFT", forkLane, "TOPLEFT", x, -PILLS_H / 2)
+        fromWords:Show()
+        bar:ClearAllPoints()
+        bar:SetPoint("LEFT", forkLane, "TOPLEFT", x + fromW + 8, -PILLS_H / 2)
+        bar:Show()
+        local top = PILLS_H + 6
+        bracket[1]:ClearAllPoints()
+        bracket[1]:SetPoint("TOPLEFT", forkLane, "TOPLEFT", left, -top)
+        bracket[1]:SetSize(math.max(1, right - left), 1)
+        bracket[2]:ClearAllPoints()
+        bracket[2]:SetPoint("TOPLEFT", forkLane, "TOPLEFT", left, -top)
+        bracket[2]:SetSize(1, BRACKET_H)
+        bracket[3]:ClearAllPoints()
+        bracket[3]:SetPoint("TOPRIGHT", forkLane, "TOPLEFT", right, -top)
+        bracket[3]:SetSize(1, BRACKET_H)
+        for _, t in ipairs(bracket) do t:Show() end
+    end
+    local function HideFork()
+        for _, bar in pairs(wayBars) do bar:Hide() end
+        for _, t in ipairs(bracket) do t:Hide() end
+        fromWords:Hide()
+        forkScroll:Hide()
     end
 
-    local legend = Style.Text(page, 11, "muted")
-    legend:SetPoint("BOTTOMLEFT", 0, 0)
-    legend:SetWidth(width)
-    legend:SetJustifyH("LEFT")
-    legend:SetWordWrap(false)
-
-    -- The receipt, one line at the road's foot, ending at the page's right edge: which way and how far ("Cheapest
-    -- way, to 75"; at a fork it waits at, "to 50, the fork"), then the gold still to spend on its materials and
-    -- patterns (where one has a price), what you already hold of them where it has the room, what the crafts return
-    -- sold (at auction, or from a vendor where nothing sells there), the profit or the loss in its colour, and
-    -- "Breakdown ›" in gold. The whole line is one button: lit under the pointer, a click opens the breakdown in the
-    -- side sheet, or closes it.
-    local receipt = CreateFrame("Button", nil, page)
-    receipt:SetSize(width / 2, LINE_H)
-    local function Part(tone, bold)
-        local part = Style.Text(receipt, 13, tone, nil, bold)
-        part:SetWordWrap(false)
-        return part
-    end
-    local function Dot()
-        local dot = Part("muted")
-        dot:SetText("\194\183")
-        return dot
-    end
-    receipt.top, receipt.dots = Part("muted"), { Dot(), Dot(), Dot(), Dot() }
-    receipt.matsLabel, receipt.mats = Part("secondary"), Part("text", true)
-    receipt.held = Part("muted")
-    receipt.backLabel, receipt.back = Part("secondary"), Part("text", true)
-    receipt.endLabel, receipt.ends = Part("secondary"), Part("text", true)
-    receipt.link = Part("gold", true)
-    receipt.link:SetText("Breakdown \226\128\186")
-    receipt:SetScript("OnClick", Guard(function()
-        if Style.Sheet.IsOpen(SHEET_KEY) then
-            Style.Sheet.Close()
-        else
-            Style.Sheet.Open(page, SHEET_W, FillBill, SHEET_KEY)
-        end
-    end))
-    receipt:SetScript("OnEnter", Guard(function(self) self.link:SetTextColor(Style.Color("goldHover")) end))
-    receipt:SetScript("OnLeave", Guard(function(self) self.link:SetTextColor(Style.Color("gold")) end))
-    Style.Hover(receipt, 6)
-    receipt:Hide()
-
-    -- The road's places near what's in view, one either side: every step to the rank's cap was
-    -- painted, a stop with its recipe's picture each, where six show. The wheel paints the next
-    -- ones as they come into view; nothing is painted again while the same ones show, unless
-    -- `fresh` (the road was laid out). A short road, spread across the page, is all in view.
-    local road, roadDrawn
-    -- A step's stop, painted: `quiet` behind you, its sign's line and number quieter, its picture and words
-    -- faded, and its pill gone; `cap` ringed in gold.
-    local function PaintStep(stop, step, o, quiet, behind, cap)
-        Road.PaintStop(stop, step, Road.TrainerFor(o.line, step), o.skill)
-        stop.disc:Paint("well", quiet and "line" or (cap and "gold" or "lineStrong"))
-        stop.level:SetTextColor(Style.Color(quiet and "muted" or (cap and "gold" or "text")))
-        for _, part in ipairs({ stop.icon, stop.name, stop.count }) do part:SetAlpha(quiet and 0.45 or 1) end
-        for _, part in ipairs({ stop.tag, stop.where }) do part:SetAlpha(quiet and not behind and 0.45 or 1) end
-        if behind then stop.tag:Hide() end
-    end
-    function PaintRoadView(fresh)
-        if not road then return end
-        local at = scroll:GetHorizontalScroll() or 0
-        local lo, hi = at - PITCH, at + width + PITCH
-        local key = road.spread and "all" or (math.floor(lo / PITCH) .. ":" .. math.floor(hi / PITCH))
-        if not fresh and key == roadDrawn then return end
-        roadDrawn = key
-        local o, used = road.o, 0
-        rankStop:Hide()
-        endSign:Hide()
-        for _, item in ipairs(road.items) do
-            local mid = road.Middle(item.k)
-            if road.spread or (mid >= lo and mid <= hi) then
-                local stop
-                if item.kind == "step" or item.kind == "passed" then
-                    used = used + 1
-                    stop = Step(used)
-                    -- Behind you, the sign stays solid over the gold (faded, the gold showed through
-                    -- it); its line and number are quieter, its picture and words faded.
-                    local behind = item.kind == "passed"
-                    PaintStep(stop, item.step, o, behind, behind, item.cap)
-                elseif item.kind == "rank" then
-                    Road.PaintRankStop(rankStop, o.line, o.rank, o.rankIndex, o.rankAt, o.skill)
-                    stop = rankStop
+    -- A stop painted for its place: its sign, name and chips, before it's measured and laid out.
+    local function Fill(s, item, o, rankWords)
+        local step = item.step
+        s.tick:SetShown(item.kind == "passed")
+        s.pin, s.hint, s.item, s.spell, s.facts, s.needs = nil, nil, nil, nil, nil, nil
+        s.tag:Hide()
+        s.mark:Hide()
+        s.add:Hide()
+        s.count:SetText("")
+        s.whereFull, s.whereShort = nil, nil
+        s.where:SetText("")
+        if step then
+            -- Measured whole first: where it's cut is worked out once the column's width is.
+            s.width = 10000
+            Road.PaintStop(s, step, Road.TrainerFor(o.line, step), o.skill)
+            s.icon:Hide()
+            s.whereFull, s.whereShort = Road.Where(step)
+            if item.kind == "passed" then
+                s.tag:Hide()
+                s.count:SetText("")
+                s.mark:Say("done")
+                s.mark:Tone("plain")
+                s.mark:Show()
+            else
+                if item.you then
+                    s.mark:Say("you are here")
+                    s.mark.fill:Paint("needFill")
+                    s.mark.text:SetTextColor(Style.Color("gold"))
+                    s.mark:Show()
                 end
-                if stop then
-                    stop:ClearAllPoints()
-                    stop:SetPoint("TOPLEFT", mid - STOP_W / 2, 0)
-                    stop:Show()
-                else
-                    endSign.level:SetText(o.cap)
-                    endSign:ClearAllPoints()
-                    endSign:SetPoint("TOP", lane, "TOPLEFT", mid, 0)
-                    endSign:Show()
+                local shop = o.shopOn and not step.recipe.vein
+                s.add:SetShown(shop and true or false)
+                if shop then
+                    s.add.steps = { step }
+                    ns.Shopping.Track(s.add, s.add.steps)
                 end
             end
+        else
+            local rankName = item.kind == "rank" and (rankWords:sub(1, 1):upper() .. rankWords:sub(2)) or ""
+            s.name:SetText(item.kind == "wait" and "Pick a way above" or rankName)
         end
-        for i = used + 1, #steps do steps[i]:Hide() end
+        -- The sign: done a gold ring with a tick; yours filled gold; the cap ringed gold; the rest plain.
+        local fillKey, lineKey, tone = "well", "lineStrong", "text"
+        if item.kind == "passed" then
+            fillKey, lineKey = "well", "gold"
+            s.level:SetText("")
+        elseif item.you or item.kind == "rank" then
+            fillKey, lineKey, tone = "gold", "gold", "onGold"
+        elseif item.cap or item.kind == "cap" then
+            lineKey, tone = "gold", "gold"
+        end
+        if item.kind == "cap" then s.level:SetText(o.cap) end
+        if item.kind == "rank" then s.level:SetText(o.rankAt) end
+        if item.kind == "wait" then
+            s.level:SetText("?")
+            tone = "muted"
+        end
+        s.disc:Paint(fillKey, lineKey)
+        s.level:SetTextColor(Style.Color(tone))
+        local quiet = item.kind == "passed" or item.kind == "wait"
+        s.bold:SetText(s.name:GetText() or "")
+        s.name:SetTextColor(Style.Color(quiet and "muted" or "text"))
+        s.name:SetShown(not item.you)
+        s.bold:SetShown(item.you == true)
+        -- The next rank's words under the step that reaches it.
+        s.rankText:SetShown(item.rank ~= nil)
+        s.rankWho:SetShown(item.rank ~= nil)
+        if item.rank then
+            s.rankText:SetText(item.rank == "first" and (rankWords .. " first") or ("then " .. rankWords))
+            s.rankWho.words = o.rankWho .. (o.rankTrainer and " \194\183 map" or "")
+            s.rankWho.text:SetText(o.rankWho .. (o.rankTrainer and (" \194\183 |cff%smap|r"):format(Style.hex.gold) or ""))
+            s.rankWho.go = o.rankTrainer and function() if ns.Trainers then ns.Trainers.Pin(o.rankTrainer) end end or nil
+        end
     end
 
-    -- Lays the road out `y` down the page for the plan's steps: a stop for
-    -- each step after the one in hand, the next rank's training where it
-    -- falls among them (`o.rankAt`, unless `o.ranked` says it's already
-    -- shown above), and the cap at its end when the road gets there
-    -- (`o.capped`). `note` is said at the right of its heading; `o.trainer`
-    -- is who a step learned at a trainer pins. With `o.fork`, `plan` has the way taken (`o.taken`, its place
-    -- in the fork's list) in it, and the fork's ways stand in a pill over the road (DrawFork).
-    local function LayRoad(y, plan, note, o)
-        -- The heading says which way is shown, where there's a choice: "YOUR CHEAPEST ROAD TO 75".
-        local wayWords = (o.way == "profit" and "MOST PROFITABLE ") or (o.way == "cheapest" and "CHEAPEST ") or ""
-        roadHead.title:SetText(("YOUR %sROAD TO %d"):format(wayWords, o.cap))
-        roadHead.note:SetText(note)
-        roadHead.note:ClearAllPoints()
-        wayBar:SetShown(o.way ~= nil)
-        if o.way then
-            wayBar:Pick(o.way)
-            roadHead.note:SetPoint("RIGHT", wayBar, "LEFT", -12, -2)
+    -- How wide a stop's column must be for all it says, SPARE beside each line; a name on two lines at most.
+    local function Needs(s, item)
+        local text = (item.you and s.bold or s.name):GetText() or ""
+        local need = MIN_COL
+        if text ~= "" then
+            s.breaks = Breaks(item.you and rulerBold or ruler, text)
+            need = math.max(need, s.breaks.two + SPARE)
         else
-            roadHead.note:SetPoint("RIGHT")
+            s.breaks = nil
         end
-        roadHead:ClearAllPoints()
-        roadHead:SetPoint("TOPLEFT", 0, -y)
-        roadHead:Show()
-        scroll:ClearAllPoints()
-        scroll:SetPoint("TOPLEFT", 0, -(y + 30 + (o.fork and FORK_ROW or 0)))
-        scroll:Show()
-        youText:SetText(tostring(o.skill))
-        local ranked = o.ranked
-        -- The road's places: a stop for each step after the one in hand, the
-        -- next rank's while it's still ahead, and the cap's sign; but a rank
-        -- learned at the cap itself is the road's end, with no sign after it
-        -- saying the same number, and so is a last step that reaches the cap.
-        local ranks = (not ranked and o.ahead) and 1 or 0
-        local last = plan[#plan]
-        local reached = last ~= nil and (last.to or 0) >= o.cap
-        local ends = (o.capped and not (ranks == 1 and o.rankAt >= o.cap) and not reached) and 1 or 0
-        local passed = {}
-        local kept, nextKept = Passed(o.line, o.floor, o.skill, plan[1])
-        for _, kept in ipairs(kept) do
-            local recipe = RecipeOf(o.line, kept.spell)
-            if recipe then passed[#passed + 1] = { from = kept.from, to = kept.to, crafts = kept.crafts, recipe = recipe } end
+        -- How many, its chip and the +, in a row; "you are here" or "done" after them, or on a row of its own under
+        -- them where the column is too narrow for both (s.chips with it, s.short without).
+        local chips = (s.count:GetText() ~= "" and Measure(ruler, s.count:GetText()) or 0)
+        if s.tag:IsShown() then chips = chips + (chips > 0 and 6 or 0) + s.tag.wide end
+        if s.add:IsShown() then chips = chips + (chips > 0 and 6 or 0) + PLUS end
+        s.short = chips
+        s.chips = chips + (s.mark:IsShown() and ((chips > 0 and 6 or 0) + s.mark.wide) or 0)
+        need = math.max(need, chips + SPARE, (s.mark:IsShown() and s.mark.wide or 0) + SPARE)
+        if s.whereShort then need = math.max(need, Measure(ruler12, s.whereShort) + SPARE) end
+        if item.rank then
+            need = math.max(need, Measure(ruler12, s.rankText:GetText()) + SPARE)
+            s.who = Breaks(ruler12, s.rankWho.words)
+            local word = 0
+            for each in s.rankWho.words:gmatch("%S+") do word = math.max(word, Measure(ruler12, each)) end
+            need = math.max(need, word + SPARE)
         end
-        local fork = o.fork
-        local places = math.max(1, #passed + #plan + ranks + ends)
-        -- Six or more stand a PITCH apart, and the wheel moves along them.
-        -- Fewer are spread evenly from you to the page's right edge, so a
-        -- short road still runs from here to there. Where place k's middle is:
-        local function Middle(k)
-            if places >= ACROSS then return FIRST_X + k * PITCH + STOP_W / 2 end
-            return YOU_X + (k + 1) * (width - STOP_W / 2 - YOU_X) / places
+        return need
+    end
+
+    -- Lays a stop out in its column, `col` wide, `top` down the lane.
+    local function Lay(s, item, col, x, tall, marks)
+        s:SetSize(col, tall)
+        s:ClearAllPoints()
+        s:SetPoint("TOPLEFT", x, 0)
+        s:Show()
+        local room = col - SPARE
+        local lines = s.breaks and math.min(2, s.breaks.Lines(room)) or 1
+        for _, t in ipairs({ s.name, s.bold }) do
+            t:SetWidth(room)
+            t:SetWordWrap(lines > 1)
+            t:SetHeight(lines * LINE13)
         end
-        -- The road's places in order: a stop for each step after the one in hand, the next
-        -- rank's where it falls among them, and the cap's sign. Only those near what's in view
-        -- are painted (PaintRoadView), as on the Training Planner's road.
+        -- How many and the chips, in a row in the middle, under the name.
+        local y = DOT + 8 + lines * LINE13 + 4
+        local apart = s.chips + SPARE > col
+        local at = (col - (apart and s.short or s.chips)) / 2
+        s.count:ClearAllPoints()
+        s.count:SetPoint("TOPLEFT", at, -(y + 3))
+        if s.count:GetText() ~= "" then at = at + Measure(ruler, s.count:GetText()) + 6 end
+        if s.tag:IsShown() then
+            s.tag:ClearAllPoints()
+            s.tag:SetPoint("TOPLEFT", at, -(y + 2))
+            at = at + s.tag.wide + 6
+        end
+        s.add:ClearAllPoints()
+        s.add:SetPoint("TOPLEFT", at, -y)
+        if s.add:IsShown() then at = at + PLUS + 6 end
+        if s.mark:IsShown() then
+            s.mark:ClearAllPoints()
+            if apart then
+                s.mark:SetPoint("TOP", 0, -(y + PLUS + 4))
+            else
+                s.mark:SetPoint("TOPLEFT", at, -(y + 2))
+            end
+        end
+        y = y + PLUS + 4 + (marks and (MARK_H + 2) or 0)
+        -- Where its pattern is got: the whole line where it fits, else its short form and the whole in the tooltip.
+        local where = s.whereFull
+        if where and Measure(ruler12, where) + SPARE > col then
+            where = s.whereShort
+            if s.facts then
+                s.facts[#s.facts + 1] = { s.whereFull, tone = "muted" }
+                if Style.Retip then Style.Retip(s) end
+            end
+        end
+        s.where:SetShown(where ~= nil)
+        s.where:SetText(where or "")
+        s.where:SetWidth(room)
+        s.where:ClearAllPoints()
+        s.where:SetPoint("TOP", 0, -y)
+        y = y + LINE12 + 2
+        if item.rank then
+            s.rankText:SetWidth(room)
+            s.rankText:ClearAllPoints()
+            s.rankText:SetPoint("TOP", 0, -y)
+            local whoLines = math.min(3, s.who.Lines(room))
+            s.rankWho:ClearAllPoints()
+            s.rankWho:SetPoint("TOP", 0, -(y + LINE12))
+            s.rankWho:SetSize(room, whoLines * LINE12)
+            s.rankWho.text:SetWidth(room)
+            s.rankWho.text:SetWordWrap(whoLines > 1)
+            s.rankWho.text:SetHeight(whoLines * LINE12)
+        end
+    end
+
+    -- `o`: the profession (line), your skill, its cap, the rank's first point (floor), the next rank (rank,
+    -- rankIndex, rankAt; `ranked` where it's trained now, in DO THIS NOW; `ahead` while it's still to come), the
+    -- steps, whether the road ends at the cap (`capped`), the fork (with the way `taken`, or `waits` until one is),
+    -- `shopOn`. Returns the card's height.
+    function v.Paint(o)
+        title:SetText(("LEVELING PATH \194\183 %d TO %d"):format(o.skill, o.cap))
+        -- At its right, how to read it; or, where the road stops short of the cap, why.
+        note:SetText(o.why or "Point at a step for its cost and where the pattern is sold")
+        local plan = o.steps
         local items = {}
-        local function Add(kind, step) items[#items + 1] = { kind = kind, step = step, k = #items } end
-        for _, step in ipairs(passed) do Add("passed", step) end
-        for i = 1, #plan do
-            local step = plan[i]
-            if not ranked and o.rankAt and step.from >= o.rankAt then
-                Add("rank")
-                ranked = true
+        -- The last step behind you, done.
+        local kept = Passed(o.line, o.floor, o.skill, plan[1])
+        local last = kept[#kept]
+        local recipe = last and RecipeOf(o.line, last.spell)
+        if recipe then items[1] = { kind = "passed", step = { from = last.from, to = last.to, crafts = last.crafts, recipe = recipe } } end
+        for i, step in ipairs(plan) do items[#items + 1] = { kind = "step", step = step, you = i == 1 } end
+        local reached = plan[#plan] ~= nil and plan[#plan].to >= o.cap
+        -- The next rank, still to come: said under the step it follows.
+        local rankWords
+        o.rankTrainer, o.rankWho = nil, nil
+        local rankAhead = not o.ranked and o.ahead
+        if rankAhead then
+            rankWords, o.rankTrainer, o.rankWho = Road.RankWords(o.line, o.rank, o.rankIndex, o.rankAt)
+            local host
+            for _, item in ipairs(items) do
+                if item.kind == "step" and item.step.from >= o.rankAt then break end
+                host = item
             end
-            Add("step", step)
+            if host then
+                host.rank = true
+            elseif items[1] then
+                items[1].rank = "first"
+            else
+                items[1] = { kind = "rank" }
+            end
         end
-        if not ranked and o.ahead then Add("rank") end
-        if ends == 1 then Add("cap") end
-        -- A last step that reaches the cap is the cap's sign too: ringed in gold, as the cap's own
-        -- is, until the next rank (Artisan, at 200) raises the cap past it.
+        -- The cap's own sign, where no step reaches it; a rank learned at the cap is the road's end.
+        if o.capped and not reached and not (rankAhead and o.rankAt >= o.cap) then items[#items + 1] = { kind = "cap" } end
+        if o.waits then items[#items + 1] = { kind = "wait" } end
         if reached then
             for i = #items, 1, -1 do
                 if items[i].kind == "step" then items[i].cap = true break end
             end
         end
-        road = { items = items, Middle = Middle, o = o, spread = places < ACROSS, view = road and road.view }
-        -- You: between the sign behind you (or the road's start, the rank's first point) and
-        -- the next, by your skill between their numbers; clear of both signs.
-        local P = #passed
-        local nextItem = items[P + 1]
-        local nextAt = nextItem and ((nextItem.kind == "step" and nextItem.step.to) or (nextItem.kind == "rank" and o.rankAt) or o.cap)
-        -- The road's start: the rank's first point, or lower where your skill is (a rank can be
-        -- learned before its first point), from where the step in hand began.
-        local backAt = P > 0 and passed[P].to or math.min(o.floor, nextKept and nextKept.from or o.skill, o.skill)
-        local backX = P > 0 and (Middle(P - 1) + SIGN / 2 + 10) or 10
-        local aheadX = nextItem and (Middle(P) - SIGN / 2 - 10) or backX
-        local along = nextAt and math.max(0, math.min(1, (o.skill - backAt) / math.max(1, nextAt - backAt))) or 1
-        local youX = backX + along * math.max(0, aheadX - backX)
-        PaintYou(youX)
-        youText:ClearAllPoints()
-        youText:SetPoint("TOP", band, "BOTTOMLEFT", math.max(YOU_X, youX), -8)
-        floorText:SetText(backAt)
-        floorText:SetShown(P == 0 and youX > 60)
-        -- The road is as long as its stops.
-        local long = places >= ACROSS and math.max(width, FIRST_X + (places - 1) * PITCH + STOP_W + 2) or width
-        lane:SetWidth(long)
-        band:SetWidth(long)
-        -- As tall as its stops with the room for the quiet line under one whose pattern is got past a trainer and a
-        -- coin vendor, always, so the road (and what's under it) doesn't move when a way without one is picked.
-        local tall = Road.ACROSS_H + Road.WHERE_H + 4
-        scroll:SetHeight(tall)
-        lane:SetHeight(tall)
-        -- The fork's pill, over the road.
-        if fork then DrawFork(fork, fork.ways, o.taken, o.line) end
-        most = long - width
+        local n = math.max(1, #items)
+        local need = 0
+        for i, item in ipairs(items) do
+            local s = Stop(i)
+            Fill(s, item, o, rankWords)
+            need = math.max(need, Needs(s, item))
+        end
+        for i = #items + 1, #stops do stops[i]:Hide() end
+        -- The columns share the card; where a stop needs more, the row runs past it at that width.
+        local col = math.max(inner / n, need)
+        local laneW = need > inner / n and math.ceil(col * n) or inner
+        local fork = o.fork
+        local top = fork and FORK_H or 0
+        scroll:ClearAllPoints()
+        scroll:SetPoint("TOPLEFT", PAD, -(PAD + 14 + 14 + top))
+        local anyRank = rankAhead and items[1] and items[1].kind ~= "rank"
+        -- As tall as its longest name needs; at a fork, always room for two lines, so a way picked moves nothing.
+        local lines = fork and 2 or 1
+        for i in ipairs(items) do
+            local b = stops[i].breaks
+            if b then lines = math.max(lines, math.min(2, b.Lines(col - SPARE))) end
+        end
+        -- A row more where a stop's "you are here" or "done" goes under its chips.
+        -- And the next rank's lines, as many as its trainer's words take in the column.
+        local marks, rankLines = false, 0
+        for i, item in ipairs(items) do
+            if stops[i].mark:IsShown() and stops[i].chips + SPARE > col then marks = true end
+            if item.rank and stops[i].who then rankLines = math.max(rankLines, 1 + math.min(3, stops[i].who.Lines(col - SPARE))) end
+        end
+        local tall = DOT + 8 + lines * LINE13 + 4 + PLUS + 4 + LINE12 + 2 + (anyRank and (rankLines * LINE12 + 2) or 0) + (marks and (MARK_H + 2) or 0)
+        local you
+        for i, item in ipairs(items) do
+            Lay(stops[i], item, col, (i - 1) * col, tall, marks)
+            if item.you then you = i end
+        end
+        -- The line through the signs, gold up to yours.
+        track:SetShown(n > 1)
+        track:ClearAllPoints()
+        track:SetPoint("TOPLEFT", lane, "TOPLEFT", col / 2, -(DOT / 2 - 1))
+        track:SetWidth(math.max(1, laneW - col))
+        gold:SetShown(you ~= nil and you > 1)
+        gold:ClearAllPoints()
+        gold:SetPoint("TOPLEFT", lane, "TOPLEFT", col / 2, -(DOT / 2 - 1))
+        gold:SetWidth(math.max(1, ((you or 1) - 1) * col))
+        if fork then
+            local first, final
+            for i, item in ipairs(items) do
+                if (item.step and item.kind == "step" and item.step.from >= fork.from) or item.kind == "wait" then
+                    first, final = first or i, i
+                end
+            end
+            first, final = first or n, final or n
+            forkLane:SetSize(math.max(inner, laneW), FORK_H)
+            forkScroll:SetSize(inner, FORK_H)
+            forkScroll:UpdateScrollChildRect()
+            forkScroll:Show()
+            DrawFork(o, (first - 1) * col + 10, final * col - 10, math.max(inner, laneW))
+        else
+            HideFork()
+        end
+        lane:SetSize(math.max(inner, laneW), tall)
+        scroll:SetSize(inner, tall)
         scroll:UpdateScrollChildRect()
-        local view = o.line .. ":" .. P
-        if view ~= road.view then
-            scroll:SetHorizontalScroll(math.max(0, backX - FIRST_X))
-            road.view = view
+        most = math.max(0, laneW - inner)
+        -- Opened where you are, the stop behind you in view.
+        local view = o.line .. ":" .. tostring(plan[1] and plan[1].to) .. ":" .. math.floor(col)
+        if view ~= v.view then
+            scroll:SetHorizontalScroll(math.max(0, ((you or 1) - 2) * col))
+            v.view = view
         end
-        PlaceRoad()
-        PaintRoadView(true)
-        legend:SetText("Point at a step for what it costs and where its pattern is sold."
-            .. (most > 0 and "  The mouse wheel moves along the road." or ""))
-        legend:Show()
-        -- Where the road's stops end, down the page.
-        return y + 30 + (o.fork and FORK_ROW or 0) + tall
+        PlaceThumb()
+        return PAD + 14 + 14 + top + tall + (most > 0 and 8 or 0) + PAD - 4
+    end
+    function v.Hide()
+        card:Hide()
+        thumb:Hide()
+    end
+    return v
+end
+
+---------------------------------------------------------------------------
+-- Everything the road takes to the cap, by where it comes from: EVERYTHING TO 300 · BY WHERE IT COMES FROM with the
+-- gold "Add the path to my shopping list" at its right, then a column a source: Gather it (what a gathering
+-- profession of yours gets: ore and the bars you smelt with Mining, leather with Skinning), Make it yourself (with
+-- what it's made from), Vendor (with the nearest vendor and "map") and Auction house. Each material: its name,
+-- have / need, and a thin bar of the share you have. A source with more than its column holds takes a free column
+-- beside it; past that, how many more, all in the breakdown.
+---------------------------------------------------------------------------
+local MINING, SKINNING = 186, 393
+-- The ores a vein gives, by item: what Mining gets.
+local ORES = { [2770] = true, [2771] = true, [2772] = true, [3858] = true, [10620] = true }
+
+local function BuildSources(page, width)
+    local v = {}
+    local inner = width - PAD * 2
+    local colW = math.floor((inner - (SRC_COLS - 1) * SRC_GAP) / SRC_COLS)
+    local card = CreateFrame("Frame", nil, page)
+    card:SetWidth(width)
+    Style.Box(card, 6, "well", "cardLine")
+    v.card = card
+    local title = Style.Text(card, 11, "gold", nil, true)
+    title:SetPoint("TOPLEFT", PAD, -(PAD + 7))
+    title:SetWordWrap(false)
+    v.title = title
+    -- The road's crafts onto the shopping list: the page's one gold action; once there, said plainly.
+    local add = Style.Button(card, "Add the path to my shopping list", "primary")
+    add:SetSize(math.ceil(Style.Wide(add.label, 220)) + 28, 28)
+    add:SetPoint("TOPRIGHT", -PAD, -(PAD - 2))
+    function add:SetListed(on)
+        self.listed = on and true or false
+        self:SetLabel(on and "The path is on your shopping list" or "Add the path to my shopping list")
+        self:SetKind(on and "plain" or "primary")
+        self:SetSize(math.ceil(Style.Wide(self.label, 220)) + 28, 28)
+    end
+    add:SetScript("OnClick", Guard(function(self) if self.steps and ns.Shopping then ns.Shopping.TopUp(self.steps) end end))
+    v.add = add
+    local heads, rows, foots = {}, {}, {}
+    local function Head(i)
+        if heads[i] then return heads[i] end
+        local h = CreateFrame("Frame", nil, card)
+        h:SetSize(colW, SRC_HEAD)
+        h.title = Style.Text(h, 13, "text", nil, true)
+        h.title:SetPoint("TOPLEFT")
+        h.title:SetWordWrap(false)
+        h.note = Style.Text(h, 12, "muted")
+        h.note:SetPoint("BOTTOMLEFT", h.title, "BOTTOMRIGHT", 6, 0)
+        h.note:SetWordWrap(false)
+        heads[i] = h
+        return h
+    end
+    local function Row(i)
+        if rows[i] then return rows[i] end
+        local r = CreateFrame("Frame", nil, card)
+        r:SetWidth(colW)
+        r.name = Style.Text(r, 13, "text")
+        r.name:SetPoint("TOPLEFT", 0, -2)
+        r.count = Style.Text(r, 12, "muted")
+        r.count:SetPoint("TOPRIGHT", 0, -3)
+        r.count:SetJustifyH("RIGHT")
+        r.count:SetWordWrap(false)
+        r.track = r:CreateTexture(nil, "ARTWORK")
+        r.track:SetColorTexture(Style.Color("line"))
+        r.track:SetHeight(3)
+        r.fill = r:CreateTexture(nil, "OVERLAY")
+        r.fill:SetHeight(3)
+        Style.ItemTip(r, Road.Needs, nil, 0)
+        rows[i] = r
+        return r
+    end
+    local function Foot(i)
+        if foots[i] then return foots[i] end
+        local f = CreateFrame("Frame", nil, card)
+        f:SetSize(colW, LINE12)
+        f.text = Style.Text(f, 12, "muted")
+        f.text:SetPoint("TOPLEFT")
+        f.text:SetWordWrap(false)
+        f.map = Link(f, 12, "map")
+        foots[i] = f
+        return f
     end
 
-    -- Money in a receipt's line: the "~" muted, then the sum.
-    local function Sum(c)
-        local words = Road.About(c)
-        return ("|cff%s%s|r%s"):format(Style.hex.muted, words:sub(1, 1), words:sub(2))
-    end
-    -- The road's foot, `y` down the page, for the road shown: `r` is what the page kept of it (its sums, worked out
-    -- once a change with the road, never at a draw: Professions.Bill). The receipt's line: FOOT_H at most, and
-    -- drawn higher where the page ends sooner, so all of it is always inside the page. What the breakdown shows is
-    -- kept for it (`shown`), with its words.
-    local function LayReceipt(y, r)
-        local bill, o = r.bill, r.o
-        local to = o.waits and ("to %d, the fork"):format(o.at) or ("to %d"):format(o.at)
-        local top = (o.way == "profit" and "Most profit, " or "Cheapest way, ") .. to
-        receipt.top:SetText(top .. ((o.way == "profit" and o.same) and ", same as Cheapest" or ""))
-        receipt.matsLabel:SetText("Cost")
-        receipt.mats:SetText(Sum(bill.spent))
-        -- What you already hold isn't in the cost: its worth said after it, muted, where the line has the room.
-        local heldWords = bill.held > 0 and ("plus %s of mats you already have"):format(Road.About(bill.held):sub(2)) or nil
-        receipt.held:SetText(heldWords or "")
-        receipt.backLabel:SetText(r.auction and "Return" or "Return from a vendor")
-        receipt.back:SetText(Sum(bill.back))
-        local net = bill.back - bill.spent
-        local tone = net > 0 and "green" or (net < 0 and "red" or "text")
-        receipt.endLabel:SetText(net < 0 and "Loss" or "Profit")
-        receipt.endLabel:SetTextColor(Style.Color(tone))
-        receipt.ends:SetText(("|cff%s%s|r"):format(Style.hex.muted, "~") .. ("|cff%s%s|r"):format(Style.hex[tone] or Style.hex.text, Road.About(net):sub(2)))
-        -- From its right end leftwards: each part, and the room before it.
-        local d = receipt.dots
-        local parts = { { receipt.link, 0 }, { receipt.ends, 16 }, { receipt.endLabel, 5 }, { d[1], 8 }, { receipt.back, 8 },
-                        { receipt.backLabel, 5 }, { d[2], 8 }, { receipt.held, 8 }, { d[3], 8 }, { receipt.mats, 8 },
-                        { receipt.matsLabel, 5 }, { d[4], 8 }, { receipt.top, 8 } }
-        local function Across(skip)
-            local sum = 0
-            for _, part in ipairs(parts) do
-                if not skip[part[1]] then sum = sum + part[2] + Style.Wide(part[1], #(part[1]:GetText() or "") * 6) end
+    -- Where each material comes from, by your professions: { gather, make, vendor, auction }, and the gathering
+    -- skills that apply, in words.
+    local function Sort(o)
+        local lines = {}
+        for _, p in ipairs(Professions.Mine and Professions.Mine() or {}) do lines[p.line] = p end
+        for _, p in ipairs(Professions.Gathering and Professions.Gathering() or {}) do lines[p.line] = p end
+        local groups = { gather = {}, make = {}, vendor = {}, auction = {} }
+        local skills, from, makers = {}, {}, {}
+        local MadeBy = Professions.MadeBy
+        local gathered = ns.ProfessionData and ns.ProfessionData.gathered or {}
+        for _, e in ipairs(o.all) do
+            local mine = lines[MINING] and (ORES[e.item] or (MadeBy and MadeBy(MINING, e.item) ~= nil))
+            local skin = lines[SKINNING] and gathered[e.item]
+            local vendor = Professions.IsVendor and Professions.IsVendor(e.item)
+            local maker
+            if not (mine or skin or vendor) and MadeBy then
+                for line in pairs(lines) do
+                    local recipe = line ~= MINING and MadeBy(line, e.item)
+                    if recipe and (not Professions.HasTools or Professions.HasTools(recipe)) then maker = recipe break end
+                end
             end
-            return sum
-        end
-        local skip = {}
-        if not heldWords or Across(skip) + SPARE > width then skip[receipt.held], skip[d[3]] = true, true end
-        local after
-        for _, part in ipairs(parts) do
-            local text = part[1]
-            text:SetShown(not skip[text])
-            if not skip[text] then
-                text:ClearAllPoints()
-                if after then text:SetPoint("RIGHT", after, "LEFT", -part[2], 0) else text:SetPoint("RIGHT", 0, 0) end
-                after = text
+            if mine or skin then
+                local p = lines[mine and MINING or SKINNING]
+                skills[p.line] = ("%s %d"):format(p.name, p.skill)
+                groups.gather[#groups.gather + 1] = e
+            elseif maker then
+                groups.make[#groups.make + 1] = e
+                makers[#makers + 1] = maker
+            elseif vendor then
+                groups.vendor[#groups.vendor + 1] = e
+            else
+                groups.auction[#groups.auction + 1] = e
             end
         end
-        receipt:SetWidth(math.ceil(Across(skip)))
-        receipt.heldShown = not skip[receipt.held]
-        y = math.min(y, height - FOOT_H)
-        -- Under it where there's room, the legend's line too.
-        legend:SetShown(height - y >= FOOT_H + LEGEND_H)
-        receipt:ClearAllPoints()
-        receipt:SetPoint("TOPRIGHT", page, "TOPLEFT", width, -(y + 2))
-        receipt:Show()
-        -- The breakdown's words: how many crafts from where and the way taken at the fork; what the return is
-        -- after; where the prices came from.
-        local note = ("%d craft%s from %d"):format(bill.crafts, bill.crafts == 1 and "" or "s", o.skill)
-        if o.waits then
-            note = note .. ", up to the fork"
-        elseif o.wayName then
-            note = note .. (", the %s way"):format(o.wayName)
+        local said = {}
+        for _, words in pairs(skills) do said[#said + 1] = words end
+        table.sort(said)
+        -- What the made ones are made from, each named once.
+        local seen = {}
+        for _, recipe in ipairs(makers) do
+            for _, reagent in ipairs(recipe.reagents or {}) do
+                if not seen[reagent.item] then
+                    seen[reagent.item] = true
+                    from[#from + 1] = Compat.ItemName(reagent.item) or "..."
+                end
+            end
         end
-        if o.way == "profit" and o.same then note = note .. ", same as Cheapest" end
-        local cut = r.auction and ("Return is after the auction house's %d%% cut"):format(math.floor(((ns.ItemPrices and ns.ItemPrices.CUT) or 0) * 100 + 0.5)) or nil
-        shown = { bill = bill, line = o.line, way = o.way, sells = r.sells, auction = r.auction, title = top, note = note,
-                  cut = cut, prices = r.prices, heldWords = heldWords }
+        return groups, table.concat(said, ", "), from
     end
 
-    local function PlaceNow(region, y)
-        region:ClearAllPoints()
-        region:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -(bodyY + y))
-        region:Show()
+    -- `o`: the materials ({ item, need, have }, most still to get first), the cap or the fork they run to, the
+    -- road's crafting steps and whether the list is on. `room`: the height it may take. Returns its height.
+    function v.Paint(o, room)
+        title:SetText((o.waits and ("EVERYTHING TO THE FORK AT %d") or "EVERYTHING TO %d"):format(o.at) .. " \194\183 BY WHERE IT COMES FROM")
+        add:SetShown(o.shopOn and #o.crafting > 0)
+        if o.shopOn and #o.crafting > 0 then
+            add.steps = o.crafting
+            ns.Shopping.Track(add, o.crafting)
+        end
+        local groups, skills, from = Sort(o)
+        local order = {}
+        for _, key in ipairs({ "gather", "make", "vendor", "auction" }) do
+            if #groups[key] > 0 then order[#order + 1] = key end
+        end
+        local top = PAD + HEAD_LINE + 12
+        -- Room for a line at a column's foot only where one has a line to say there.
+        local footed = #groups.make > 0 or #groups.vendor > 0
+        local rowsBase = room - top - SRC_HEAD - PAD
+        local fit = math.max(1, math.floor((rowsBase - (footed and (LINE12 + 4) or 0)) / SRC_ROW))
+        -- Columns a source: one each, and a free one to the source that most needs it, while any are free.
+        local cols = {}
+        for _, key in ipairs(order) do cols[key] = 1 end
+        local free = SRC_COLS - #order
+        while free > 0 do
+            local most, pick = 0, nil
+            for _, key in ipairs(order) do
+                local over = #groups[key] - cols[key] * fit
+                if over > most then most, pick = over, key end
+            end
+            if not pick then break end
+            cols[pick], free = cols[pick] + 1, free - 1
+        end
+        local TITLES = { gather = "Gather it", make = "Make it yourself", vendor = "Vendor", auction = "Auction house" }
+        local slot, used, h, deepest = 0, 0, 0, 0
+        for _, key in ipairs(order) do
+            local list = groups[key]
+            local x0 = PAD + slot * (colW + SRC_GAP)
+            h = h + 1
+            local head = Head(h)
+            head:ClearAllPoints()
+            head:SetPoint("TOPLEFT", card, "TOPLEFT", x0, -top)
+            head.title:SetText(TITLES[key])
+            head.note:SetText(key == "gather" and skills ~= "" and ("\194\183 " .. skills) or "")
+            head:Show()
+            -- At its foot (worked out first, as its rows have the room it leaves): what the made ones are made from; who
+            -- sells the vendor's.
+            local f = Foot(h)
+            local footTall = 0
+            f.map:Hide()
+            local words
+            if key == "make" and #from > 0 then
+                words = "From " .. (#from <= 2 and table.concat(from, " and ") or (from[1] .. (" and %d more"):format(#from - 1)))
+            elseif key == "vendor" and ns.Shopping and ns.Shopping.Vendor then
+                local items = {}
+                for _, e in ipairs(list) do items[#items + 1] = e.item end
+                local shop = ns.Shopping.Vendor(items)
+                if shop then
+                    local place = ns.Trainers and ns.Trainers.Zone(shop)
+                    words = shop.name .. (place and (", " .. place) or "") .. " \194\183"
+                    f.map.go = function() if ns.Trainers then ns.Trainers.Pin(shop) end end
+                    f.map:Show()
+                end
+            end
+            f:SetShown(words ~= nil)
+            if words then
+                local spanW = cols[key] * colW + (cols[key] - 1) * SRC_GAP
+                -- Shorter words where the line wouldn't fit with SPARE to its side: the place gives way whole, then
+                -- the name alone; what it's made from, the first and how many more; never cut.
+                local mapW = f.map:IsShown() and (f.map.wide + 4) or 0
+                local lineRoom = spanW - mapW - SPARE
+                local tries = { words }
+                if key == "vendor" then
+                    tries[2] = words:match("^([^,]+)") .. " \194\183"
+                elseif #from > 1 then
+                    tries[2] = "From " .. from[1] .. (" and %d more"):format(#from - 1)
+                end
+                for _, try in ipairs(tries) do
+                    f.text:SetWidth(0)
+                    f.text:SetText(try)
+                    if Style.Wide(f.text, #try * 6) <= lineRoom then break end
+                end
+                footTall = Wrap(f.text, f.text:GetText(), lineRoom, LINE12)
+                f:SetHeight(footTall)
+                f.map:ClearAllPoints()
+                f.map:SetPoint("LEFT", f.text, "RIGHT", 4, 0)
+            end
+            -- Its rows have the room the foot leaves.
+            local rowsRoom = rowsBase - (footTall > 0 and (footTall + 4) or 0)
+            -- Its rows, down a column and on into the next it has; where the last can't hold the rest, how many more.
+            local c, y, i, gy = 0, 0, 1, 0
+            while i <= #list do
+                local e = list[i]
+                local r = Row(used + 1)
+                r.count:SetText(("|cff%s%d|r / %d"):format(e.have >= e.need and Style.hex.green or Style.hex.red, e.have, e.need))
+                local tall = Wrap(r.name, Compat.ItemName(e.item) or "...", colW - Style.Wide(r.count, 50) - SPARE, LINE13)
+                local rowH = SRC_ROW + tall - LINE13
+                local lastCol = c + 1 >= cols[key]
+                local after = (#list > i and lastCol) and SRC_ROW or 0
+                if y + rowH + after > rowsRoom and not lastCol then
+                    c, y = c + 1, 0
+                else
+                    used = used + 1
+                    r:ClearAllPoints()
+                    r:SetPoint("TOPLEFT", card, "TOPLEFT", x0 + c * (colW + SRC_GAP), -(top + SRC_HEAD + y))
+                    r:Show()
+                    if y + rowH + after > rowsRoom then
+                        r.item, r.note = nil, nil
+                        r.count:SetText("")
+                        Wrap(r.name, ("and %d more, all in the breakdown"):format(#list - i + 1), colW, LINE13)
+                        r.name:SetTextColor(Style.Color("muted"))
+                        r.track:Hide()
+                        r.fill:Hide()
+                        r:SetHeight(SRC_ROW)
+                        y = y + SRC_ROW
+                        gy = math.max(gy, y)
+                        break
+                    end
+                    r.item, r.spell = e.item, nil
+                    r.note = ("You have %d of %d."):format(e.have, e.need)
+                    r.name:SetTextColor(Style.Color("text"))
+                    r.track:ClearAllPoints()
+                    r.track:SetPoint("TOPLEFT", 0, -(tall + 3))
+                    r.track:SetWidth(colW)
+                    r.track:Show()
+                    local share = math.max(0, math.min(1, e.have / math.max(1, e.need)))
+                    r.fill:SetColorTexture(Style.Color(share >= 1 and "green" or "muted"))
+                    r.fill:ClearAllPoints()
+                    r.fill:SetPoint("TOPLEFT", r.track, "TOPLEFT")
+                    r.fill:SetWidth(math.max(1, colW * share))
+                    r.fill:SetShown(share > 0)
+                    r:SetHeight(rowH)
+                    if Style.Retip then Style.Retip(r) end
+                    y = y + rowH
+                    gy = math.max(gy, y)
+                    i = i + 1
+                end
+            end
+            if footTall > 0 then
+                f:ClearAllPoints()
+                f:SetPoint("TOPLEFT", card, "TOPLEFT", x0, -(top + SRC_HEAD + gy + 4))
+                gy = gy + 4 + footTall
+            end
+            deepest = math.max(deepest, gy)
+            slot = slot + cols[key]
+        end
+        for i = h + 1, #heads do heads[i]:Hide() end
+        for i = h + 1, #foots do foots[i]:Hide() end
+        for i = used + 1, #rows do rows[i]:Hide() end
+        return top + SRC_HEAD + deepest + PAD
     end
-    local function PlaceRight(region, y)
-        region:ClearAllPoints()
-        region:SetPoint("TOPLEFT", page, "TOPLEFT", rightX, -(bodyY + y))
-        region:Show()
-    end
+    return v
+end
 
-    ---------------------------------------------------------------------
-    -- Guild crafters: a card beside your professions. Who makes what has a
-    -- window of its own now, Guild Crafts, with the guild's orders beside it;
-    -- the card stays here, where it's been looked for, and opens that window
-    -- on its Crafters tab.
-    ---------------------------------------------------------------------
-    local guildCard = CreateFrame("Button", nil, page)
-    guildCard:SetHeight(TILE_H)
-    guildCard.edges = { Style.Box(guildCard, 6, "well", "cardLine").line }
-    local guildIcon = guildCard:CreateTexture(nil, "ARTWORK")
-    guildIcon:SetSize(28, 28)
-    guildIcon:SetPoint("LEFT", 12, 0)
-    guildIcon:SetTexture("Interface\\AddOns\\jsalUI\\Media\\Icons\\guild")
-    local guildName = Style.Text(guildCard, 12, "text", nil, true)
-    guildName:SetPoint("TOPLEFT", guildIcon, "TOPRIGHT", 8, 2)
-    guildName:SetText("Guild crafters")
-    local guildSub = Style.Text(guildCard, 11, "muted")
-    guildSub:SetPoint("TOPLEFT", guildName, "BOTTOMLEFT", 0, -2)
-    guildSub:SetText("who makes what")
+---------------------------------------------------------------------------
+-- The line under the last card: the nearest trainer for your rank with "show on map", and at its right "bank
+-- checked N days ago" where what's counted from your bank is more than a day old.
+---------------------------------------------------------------------------
+local function BuildFoot(page, width)
+    local v = {}
+    local where = Style.Text(page, 12, "muted")
+    where:SetWordWrap(false)
+    local pin = Link(page, 12, "show on map")
+    local bank = Style.Text(page, 12, "muted")
+    bank:SetJustifyH("RIGHT")
+    bank:SetWordWrap(false)
+    v.where, v.bank = where, bank
+    -- `trainer` to name, whether materials are counted (`counted`), `y` down the page.
+    function v.Paint(trainer, counted, y)
+        local seen = type(ns.char.bankSeen) == "number" and ns.char.bankSeen or nil
+        local age = seen and (Now() - seen) or 0
+        bank:SetShown(counted and seen ~= nil and age > DAY)
+        local bankW = 0
+        if bank:IsShown() then
+            bank:SetText("bank checked " .. Compat.DaysAgo(math.floor(age / DAY)))
+            bank:ClearAllPoints()
+            bank:SetPoint("TOPRIGHT", page, "TOPLEFT", width, -y)
+            bankW = Style.Wide(bank, 150) + SPARE
+        end
+        where:SetShown(trainer ~= nil)
+        pin:SetShown(trainer ~= nil)
+        if trainer then
+            local place = ns.Trainers.Zone(trainer)
+            where:SetText(("Nearest trainer: |cff%s%s|r%s \194\183"):format(Style.hex.text, trainer.name, place and (", " .. place) or ""))
+            where:SetWidth(math.min(Style.Wide(where, 300), width - bankW - pin.wide - 4 - SPARE))
+            where:ClearAllPoints()
+            where:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -y)
+            pin.go = function() ns.Trainers.Pin(trainer) end
+            pin:ClearAllPoints()
+            pin:SetPoint("LEFT", where, "RIGHT", 4, 0)
+        end
+    end
+    function v.Hide()
+        where:Hide()
+        pin:Hide()
+        bank:Hide()
+    end
+    return v
+end
+
+Window.Page("professions", function(page)
+    local width = Window.fullWidth
+    local selected
+    local leftW = math.floor(width * NOW_SHARE)
+    local rightW = width - leftW - CARDS_GAP
+    local TimedPaint
+    local top = BuildTop(page, width, function(line)
+        selected = line
+        TimedPaint()
+    end)
+    local now = BuildNow(page, leftW)
+    local money = BuildMoney(page, rightW, function(key)
+        if selected then Professions.SetWay(selected, key) end
+    end, function()
+        if Style.Sheet.IsOpen(SHEET_KEY) then
+            Style.Sheet.Close()
+        else
+            Style.Sheet.Open(page, SHEET_W, FillBill, SHEET_KEY)
+        end
+    end)
+    local road = BuildRoad(page, width)
+    local sources = BuildSources(page, width)
+    local foot = BuildFoot(page, width)
 
     -- Fishing's own cards and road, made the first time it's chosen.
     local fishView
-    -- Everything of the road, out of sight, before each painting of it.
-    local function HideRoad(bar)
+    -- Everything of the road, out of sight, before each painting of it; the two cards stay up while a crafting
+    -- profession is drawn again, so the money card's Sell box keeps the cursor.
+    local function HideAll(crafting)
         if fishView then fishView:Hide() end
-        for _, s in ipairs(steps) do s:Hide() end
-        for _, r in ipairs(needs) do r:Hide() end
-        for _, m in ipairs(card.mats) do m:Hide() end
-        for _, region in ipairs({ nowHead, card, rankNow, message, needHead, needBox, where, pin, roadHead, scroll, rankStop, endSign,
-                                  thumb, legend, forkRow, forkWords, noPrices, receipt }) do
-            region:Hide()
+        if not crafting then
+            now:Hide()
+            money:Hide()
         end
-        -- Nothing for the breakdown until a receipt is drawn.
+        sources.card:Hide()
+        road.Hide()
+        foot.Hide()
+        -- Nothing for the breakdown until a bill is drawn.
         shown = nil
-        if bar then
-            points:Hide()
-        end
     end
 
-    -- Each profession's road as last worked out, kept while nothing it's worked out from has
-    -- changed: your skill and cap, the recipes you know, what's in your bags, and the prices. A
-    -- name the game loads redraws the page, and so does every switch between professions,
-    -- and neither works the road out again. `bags` moves when the game says your bags changed; the page then asks
-    -- Professions.OneRoad again, which keeps one answer for the page and the panel alike and works it out again
-    -- only where the change touched an item the road reads.
+    -- Each profession's road as last worked out, kept while nothing it's worked out from has changed: your skill
+    -- and cap, the recipes you know, what's in your bags, and the prices. A name the game loads redraws the page,
+    -- and so does every switch between professions, and neither works the road out again. `bags` moves when the
+    -- game says your bags changed; the page then asks Professions.OneRoad again, which keeps one answer for the page
+    -- and the panel alike and works it out again only where the change touched an item the road reads.
     local plans, bags = {}, 0
     local Paint
     -- Where the road's auction prices came from and how old the oldest is, in a line, worked out with the road:
     -- each material its steps would buy at auction (a vendor's price is no auction price) and each craft it
-    -- counts at an auction price. "Some prices are old" once one is older than ItemPrices.OLD. Nil where it
-    -- uses none: a road of vendors' materials and vendors' sales needs no line.
+    -- counts at an auction price. "some prices are old" once one is older than ItemPrices.OLD. Nil where it uses
+    -- none: a road of vendors' materials and vendors' sales needs no line.
     local function PricesLine(steps)
         local prices = ns.ItemPrices
         if not (prices and prices.Auction) then return nil end
@@ -1229,95 +1991,25 @@ Window.Page("professions", function(page)
         end
         Compat.After(0, Step)
     end
-    local function TimedPaint()
+    function TimedPaint()
         local started = debugprofilestop and debugprofilestop()
         xpcall(Paint, ns.Report)
         -- The breakdown, open, follows: another way, the switch flipped, the number sold, a name loaded; it closes
-        -- where the road shown has no receipt.
+        -- where the road shown has no bill.
         if Style.Sheet.IsOpen(SHEET_KEY) then Style.Sheet.Refresh() end
         if started and ns.Timed then ns.Timed("Professions page, drawn", started) end
     end
 
-    function Paint()
-        local mine = Professions.Mine()
-        -- Fishing after the crafts, when you have it: a tile like theirs.
-        local fish = ns.Fishing and ns.Fishing.Mine()
-        if fish then
-            local all = {}
-            for i, p in ipairs(mine) do all[i] = p end
-            all[#all + 1] = fish
-            mine = all
-        end
-        none:SetShown(#mine == 0)
-        none:SetText("No crafting professions yet. Learn one at a trainer, and its road shows here.")
-        local guildOn = ns.Crafters ~= nil and ns.Crafters.running == true and ns.GuildCrafts ~= nil
-        local listed = false
-        for _, p in ipairs(mine) do if p.line == selected then listed = true end end
-        if not selected or not listed or not (Professions.Name(selected) or (fish and selected == fish.line)) then
-            selected = mine[1] and mine[1].line or nil
-        end
-        -- The row of professions, with the guild's crafters last in it.
-        local tiles = #mine + (guildOn and 1 or 0)
-        local tileW = tiles > 0 and math.min(TILE_W, math.floor((width - (tiles - 1) * TILE_GAP) / tiles)) or TILE_W
-        local tilesY = #mine > 0 and TILES_Y or (TILES_Y + none:GetStringHeight() + 12)
-        guildCard:SetShown(guildOn)
-        if guildOn then
-            guildCard:ClearAllPoints()
-            guildCard:SetSize(tileW, TILE_H)
-            guildCard:SetPoint("TOPLEFT", #mine * (tileW + TILE_GAP), -tilesY)
-            guildCard:SetScript("OnClick", Guard(function() ns.GuildCrafts.Show("crafters") end))
-        end
-        local current
-        for i, p in ipairs(mine) do
-            local c = Card(i)
-            c:ClearAllPoints()
-            c:SetSize(tileW, TILE_H)
-            c:SetPoint("TOPLEFT", (i - 1) * (tileW + TILE_GAP), -TILES_Y)
-            c:Show()
-            c.icon:SetTexture(p.icon)
-            c.name:SetText(p.name)
-            c.sub:SetText(("%d of %d"):format(p.skill, p.cap))
-            Style.SetBorder(c.edges, p.line == selected and "gold" or "cardLine")
-            c:SetScript("OnClick", Guard(function()
-                selected = p.line
-                TimedPaint()
-            end))
-            if p.line == selected then current = p end
-        end
-        for i = #mine + 1, #cards do cards[i]:Hide() end
-
-        HideRoad(true)
-        if not current then
-            title:SetText("Professions")
-            sub:SetText("What to craft, and how many, to reach each profession's next rank")
-            return
-        end
-        if fish and current == fish then
-            title:SetText(fish.name)
-            sub:SetText(Professions.Rank(fish.cap).name)
-            points:SetText(fish.skill)
-            points:Show()
-            fishView = fishView or ns.FishingPage.Build(page, { width = width, bodyY = bodyY, cardW = CARD_W, rightX = rightX, points = points })
-            fishView:Paint(fish)
-            return
-        end
-
-        -- Where you stand.
+    -- The road worked out for `current` (or kept from the last paint), with what the page shows of it.
+    local function Worked(current)
         local skill, cap, line = current.skill, current.cap, current.line
         local rank = Professions.Rank(cap)
         -- The skill its next rank is learned at: the usual, or the profession's own.
         local rankAt = Professions.At(line, rank)
         local rankIndex = 1
         for i, r in ipairs(Professions.RANKS) do if r == rank then rankIndex = i end end
-        local floor = rankIndex > 1 and Professions.RANKS[rankIndex - 1].cap or 0
-        title:SetText(current.name)
-        points:SetText(skill)
-        points:Show()
-        sub:SetText(rank.name)
-        local ahead = rankAt ~= nil and skill < rankAt
-
-        -- What you know: as last seen in its window, else (and for a skill a beta pretends) every
-        -- trainer recipe up to your skill.
+        -- What you know: as last seen in its window, else (and for a skill a beta pretends) every trainer recipe up
+        -- to your skill.
         local seen = not current.pretend and Professions.Remembered(line)
         local set = seen and seen.known
         if not set then
@@ -1327,205 +2019,199 @@ Window.Page("professions", function(page)
             end
         end
         local function known(spell) return set[spell] end
-        -- The road runs to the rank's cap, with a break where the next rank
-        -- is learned, as the profession panel's does.
         local prices = ns.ItemPrices
         local knownCount = 0
         for _ in pairs(set) do knownCount = knownCount + 1 end
         -- The way shown: the cheapest, or Most profit where the switch is on it; a gathering profession has no
-        -- crafts to sell, so no switch and no receipt.
+        -- crafts to sell, so no switch and no bill.
         local way = not Professions.IsGathering(line) and Professions.Way(line) or nil
         local key = table.concat({ skill, cap, tostring(rankAt), seen and "seen" or "trainer", knownCount, tostring(Professions.Priced and Professions.Priced()),
             prices and prices.seen or 0, prices and prices.scans or 0, tostring(prices and prices.useAuctionator), bags, tostring(Professions.Plan), tostring(Professions.OneRoad),
             tostring(Compat.Faction()), Professions.RoadKey(line) }, ";")
         local kept = plans[line]
         if not (kept and kept.key == key) then
-            local road = Professions.OneRoad(line, skill, cap, known, rankAt, { profit = way == "profit", copies = Professions.Copies() })
-            -- The receipt's sums, worked out once here, with the road: whether anything sells at auction, whether
-            -- anything could, and the prices' line.
+            local one = Professions.OneRoad(line, skill, cap, known, rankAt, { profit = way == "profit", copies = Professions.Copies() })
+            -- Whether anything sells at auction, whether anything could, and the prices' line, once here.
             local auction, sells = false, false
-            for _, step in ipairs(road.steps) do
+            for _, step in ipairs(one.steps) do
                 if step.auction then auction = true end
                 if step.net then sells = true end
             end
-            -- At a fork, the rows the materials' box has room for: the most any way there can need, on this road
-            -- and on the other way's (Cheapest | Most profit) where it's worked out, so a click on a way or on
-            -- the switch leaves the road and its pills where they were.
-            local rows
-            if road.fork then
-                rows = 0
-                local function Room(one)
-                    local f = one.fork
-                    if not f then
-                        local n = 0
-                        for _ in pairs(one.totals) do n = n + 1 end
-                        rows = math.max(rows, math.ceil(math.min(n, MAX_NEEDS) / 2))
-                        return
-                    end
-                    for i = 1, #f.ways do
-                        rows = math.max(rows, math.ceil(math.min(Professions.ForkMaterials(line, f, i), MAX_NEEDS) / 2))
-                    end
-                end
-                Room(road)
-                local other = Professions.OneRoad(line, skill, cap, known, rankAt,
-                    { profit = way ~= "profit", copies = Professions.Copies(), peek = true })
-                if other then Room(other) end
-            end
             -- And the receipt taken apart, with what you already hold off its cost (Professions.Bill).
-            kept = { key = key, one = road, auction = auction, sells = sells, prices = PricesLine(road.steps), rows = rows,
-                     bill = Professions.Bill and Professions.Bill(road) or nil }
+            kept = { key = key, one = one, auction = auction, sells = sells, prices = PricesLine(one.steps),
+                     bill = Professions.Bill and Professions.Bill(one) or nil }
             plans[line] = kept
         end
         if way then Warm(line, skill, cap, known, rankAt, way ~= "profit") end
+        kept.rank, kept.rankAt, kept.rankIndex, kept.way, kept.seen = rank, rankAt, rankIndex, way, seen
+        kept.floor = rankIndex > 1 and Professions.RANKS[rankIndex - 1].cap or 0
+        return kept
+    end
+
+    -- The money card's words, and what the breakdown shows (`shown`), for the road worked out.
+    local function MoneyWords(current, kept, crafts, unit)
+        local one, way = kept.one, kept.way
+        local skill, cap = current.skill, current.cap
+        local m = { cap = cap, way = way, fork = one.waits and one.fork and one.fork.from or nil }
+        local receipted = way ~= nil and one.sale ~= nil and #one.steps > 0 and kept.bill ~= nil
+        if not receipted then
+            if Professions.IsGathering(current.line) then
+                m.words = crafts > 0 and ("Nothing to buy: about %d %ss to %d, on the path below."):format(crafts, unit, one.stuck or cap)
+                    or "Nothing to buy."
+            elseif skill >= cap and not kept.rankAt then
+                m.words = ("Nothing left to make: %s is at %d."):format(current.name, cap)
+            elseif one.waits and #one.steps == 0 then
+                m.words = "Pick your way over the path below to see what it costs."
+            else
+                m.words = "Nothing on this path has a price to count yet."
+            end
+            return m
+        end
+        local bill, o = kept.bill, { at = one.stuck or one.at or cap }
+        m.bill, m.auction, m.sells = bill, kept.auction, kept.sells
+        m.heldWords = bill.held > 0 and ("plus %s of mats you already have"):format(Road.About(bill.held):sub(2)) or nil
+        local cutShare = math.floor(((ns.ItemPrices and ns.ItemPrices.CUT) or 0) * 100 + 0.5)
+        local small = { ("About %d craft%s"):format(crafts, crafts == 1 and "" or "s") }
+        local prices = kept.prices
+        local unseen = one.sale and not one.sale.seen and next(one.sale.missing or {}) ~= nil
+        if prices then
+            small[#small + 1] = (prices:sub(1, 1):lower() .. prices:sub(2)):gsub("%. Search", ": search")
+        elseif unseen then
+            small[#small + 1] = "no auction prices yet: search the auction house to price this path"
+        end
+        if kept.auction then small[#small + 1] = ("return is after the %d%% auction cut"):format(cutShare) end
+        m.small = table.concat(small, " \194\183 ")
+        -- The breakdown's words: which way and how far, how many crafts from where and the way taken at the fork,
+        -- what the return is after, where the prices came from.
+        local fork, taken = one.fork, one.taken
+        local wayName = fork and taken and fork.ways[taken] and Road.WayWords(fork.ways[taken]).name or nil
+        local to = one.waits and ("to %d, the fork"):format(o.at) or ("to %d"):format(o.at)
+        local title = (way == "profit" and "Most profit, " or "Cheapest way, ") .. to
+        local note = ("%d craft%s from %d"):format(bill.crafts, bill.crafts == 1 and "" or "s", skill)
+        if one.waits then
+            note = note .. ", up to the fork"
+        elseif wayName then
+            note = note .. (", the %s way"):format(wayName)
+        end
+        if way == "profit" and one.same then note = note .. ", same as Cheapest" end
+        local cut = kept.auction and ("Return is after the auction house's %d%% cut"):format(cutShare) or nil
+        shown = { bill = bill, line = current.line, way = way, sells = kept.sells, auction = kept.auction, title = title,
+                  note = note, cut = cut, prices = prices, heldWords = m.heldWords }
+        return m
+    end
+
+    function Paint()
+        local mine = Professions.Mine()
+        -- Fishing after the crafts, when you have it: a button like theirs.
+        local fish = ns.Fishing and ns.Fishing.Mine()
+        if fish then
+            local all = {}
+            for i, p in ipairs(mine) do all[i] = p end
+            all[#all + 1] = fish
+            mine = all
+        end
+        local guildOn = ns.Crafters ~= nil and ns.Crafters.running == true and ns.GuildCrafts ~= nil
+        local current
+        for _, p in ipairs(mine) do if p.line == selected then current = p end end
+        if not (current and (Professions.Name(selected) or (fish and selected == fish.line))) then
+            current = mine[1]
+            selected = current and current.line or nil
+        end
+        top.Paint(mine, current, guildOn)
+        HideAll(current ~= nil and not (fish and current == fish))
+        if not current then return end
+        if fish and current == fish then
+            fishView = fishView or ns.FishingPage.Build(page, { width = width, bodyY = BODY_Y, cardW = FISH_CARD_W,
+                rightX = width - FISH_CARD_W, points = top.points })
+            fishView:Paint(fish)
+            return
+        end
+
+        local line, skill, cap = current.line, current.skill, current.cap
+        local kept = Worked(current)
         local one = kept.one
-        -- The one road: the cheapest way up to a fork, then the way you picked there; until you pick one, it
-        -- stops at the fork, and its crafts and what it needs run to there.
-        local road, totals, stuck, fork, taken, waits = one.steps, one.totals, one.stuck, one.fork, one.taken, one.waits
+        local steps, fork, waits = one.steps, one.fork, one.waits
+        local rank, rankAt, rankIndex = kept.rank, kept.rankAt, kept.rankIndex
         local crafts = 0
-        for _, step in ipairs(road) do
+        for _, step in ipairs(steps) do
             if not step.bought then crafts = crafts + step.crafts end
         end
         local unit = Professions.IsGathering(line) and "vein" or "craft"
+        local ahead = rankAt ~= nil and skill < rankAt
+        local ranked = rankAt ~= nil and skill >= rankAt
+        -- The nearest trainer for your rank, or the next one once you're ready for it.
+        local trainer = ns.Trainers and ns.Trainers.Nearest("skill" .. line, ranked and rankIndex + 1 or rankIndex, skill)
 
-        -- The nearest trainer for your rank, or the next one once you're
-        -- ready for it: a step that's learned at a trainer pins them, and so
-        -- does the line under the right card.
-        local needed = (rankAt and skill >= rankAt) and rankIndex + 1 or rankIndex
-        local trainer = ns.Trainers and ns.Trainers.Nearest("skill" .. line, needed, skill)
-
-        -- The left card, down from its top: `at`.
-        local at = 0
-        if not seen and not Professions.IsGathering(line) then
-            message:SetText(("Open your %s window once so this uses the recipes you know."):format(current.name))
-            PlaceNow(message, at)
-            at = at + message:GetStringHeight() + 12
-        end
-
-        -- The step in hand.
-        local first = road[1]
+        -- DO THIS NOW.
+        local first = steps[1]
         local last
-        if stuck then
-            last = ("Past %d, only patterns you'd have to find give skill."):format(stuck)
+        if one.stuck then
+            last = ("Past %d, only patterns you'd have to find give skill."):format(one.stuck)
         elseif skill >= cap and not rankAt then
             last = "That's as far as it goes."
         end
-        if waits and not first then
-            last = ("The road forks at %d: choose your way below."):format(fork.from)
-        end
-        nowHead.title:SetText(first and "DO THIS NOW" or (waits and "CHOOSE YOUR WAY" or (skill >= cap and "AT THE CAP" or "NOTHING TO MAKE YET")))
-        nowHead.note:SetText(first and Road.Span(first, " → ") or (last or ""))
-        PlaceNow(nowHead, at)
-        at = at + 28
-        local ranked = false
-        if rankAt and skill >= rankAt then
-            Road.PaintRank(rankNow, line, rank, rankIndex, rankAt, skill)
-            PlaceNow(rankNow, at)
-            at = at + RANK_H + 4
-            ranked = true
-        end
-        if first then
-            local recipe = first.recipe
-            Road.PaintNow(card, line, first, skill, Road.TrainerFor(line, first))
-            PlaceNow(card, at)
-            at = at + card.tall
-            -- The step's crafts onto the shopping list, from the card's foot.
-            local shop = ns.Shopping and ns.Shopping.running and not recipe.vein
-            card.add:SetShown(shop and true or false)
-            card.add:SetScript("OnClick", Guard(function() ns.Shopping.TopUp({ first }) end))
-            if shop then ns.Shopping.Track(card.add, { first }) end
-        end
+        if waits and not first then last = ("The path forks at %d: pick your way on it below."):format(fork.from) end
+        local nowH = PaintNow(now, {
+            head = first and "DO THIS NOW" or (waits and "CHOOSE YOUR WAY" or (skill >= cap and "AT THE CAP" or "NOTHING TO MAKE YET")),
+            note = first and Road.Span(first, " \226\134\146 ") or nil,
+            rank = ranked and rank or nil, rankIndex = rankIndex, rankAt = rankAt,
+            first = first, second = steps[2], skill = skill, line = line, trainer = first and Road.TrainerFor(line, first) or nil,
+            words = not first and last or nil,
+            message = (not kept.seen and not Professions.IsGathering(line))
+                and ("Open your %s window once so this uses the recipes you know."):format(current.name) or nil,
+        })
+        local moneyH = PaintMoney(money, MoneyWords(current, kept, crafts, unit))
+        local row = math.max(nowH, moneyH)
+        now:SetHeight(row)
+        money:SetHeight(row)
+        now:ClearAllPoints()
+        now:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -BODY_Y)
+        now:Show()
+        money:ClearAllPoints()
+        money:SetPoint("TOPLEFT", page, "TOPLEFT", leftW + CARDS_GAP, -BODY_Y)
+        money:Show()
+        local y = BODY_Y + row + GAP
 
-        -- The right card: everything the road needs, the biggest shortfall
-        -- first, two across; how much is still to get; the shopping list.
-        local all, short = {}, 0
-        for item, need in pairs(totals) do
-            local have = Compat.ItemCount(item, true)
-            all[#all + 1] = { item = item, need = need, have = have }
-            if have < need then short = short + 1 end
-        end
-        table.sort(all, function(a, b)
-            local sa, sb = a.need - a.have, b.need - b.have
-            if sa ~= sb then return sa > sb end
-            return a.item < b.item
-        end)
-        local crafting = {}
-        for _, step in ipairs(road) do
-            if not step.recipe.vein then crafting[#crafting + 1] = step end
-        end
-        local ry = 0
-        if #all > 0 then
-            needHead.title:SetText(waits and ("EVERYTHING TO THE FORK AT %d"):format(fork.from) or ("EVERYTHING TO %d"):format(cap))
-            PlaceRight(needHead, ry)
-            ry = ry + 28
-            -- At a fork the road lies lower (the ways' pill is over it), so the box keeps to the rows that leave
-            -- the receipt's compact form (and the Sell line at its left) inside the page: the materials past
-            -- them are counted in "more not listed". The roomiest road has the stops' quiet line.
-            local fits = MAX_NEEDS
-            local noPricesLine = one.sale and not one.sale.seen and next(one.sale.missing or {}) ~= nil
-            if fork then
-                local below = bodyY + 28 + 7 + 7 + 34 + (trainer and 28 or 0) + (noPricesLine and 26 or 0) + 22 + 30 + FORK_ROW
-                    + Road.ACROSS_H + Road.WHERE_H + 4 + RECEIPT_AIR + FOOT_H
-                fits = math.max(MIN_NEED_ROWS * 2, math.floor((height - below) / NEED_H) * 2)
+        -- The road, where there's one: a last step still has a road, and so does a fork waiting on your pick.
+        local shopOn = ns.Shopping ~= nil and ns.Shopping.running == true
+        local counted = false
+        if #steps > 0 or ahead or fork then
+            local roadH = road.Paint({ line = line, skill = skill, cap = cap, floor = kept.floor, rank = rank, rankIndex = rankIndex,
+                rankAt = rankAt, ranked = ranked, ahead = ahead and not waits, capped = not one.stuck and not waits and skill < cap,
+                fork = fork, taken = one.taken, waits = waits, steps = steps, shopOn = shopOn,
+                why = (one.stuck and last) or (Professions.IsGathering(line) and "Point at a step for how surely it gives a point") or nil })
+            road.card:SetHeight(roadH)
+            road.card:ClearAllPoints()
+            road.card:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -y)
+            road.card:Show()
+            y = y + roadH + GAP
+            -- Everything the road takes, by where it comes from, most still to get first.
+            local all = {}
+            for item, need in pairs(one.totals) do
+                all[#all + 1] = { item = item, need = need, have = Compat.ItemCount(item, true) }
             end
-            local shown = math.min(#all, MAX_NEEDS, fits)
-            for i = 1, shown do
-                local entry, r = all[i], Need(i)
-                r:Show()
-                r.item = entry.item
-                r.name:SetText(Compat.ItemName(entry.item) or "...")
-                r.count:SetText(("|cff%s%d|r / %d"):format(entry.have >= entry.need and Style.hex.green or Style.hex.red, entry.have, entry.need))
-            end
-            needSum:SetText((short == 0 and "Everything's in hand" or ("%d still to get"):format(short))
-                .. (#all > shown and (", %d more not listed"):format(#all - shown) or ""))
-            local shop = ns.Shopping and ns.Shopping.running and #crafting > 0
-            addRoad:SetShown(shop and true or false)
-            addRoad:SetScript("OnClick", Guard(function()
-                ns.Shopping.TopUp(crafting)
-            end))
-            if shop then ns.Shopping.Track(addRoad, crafting) end
-            local tall = 7 + math.max(math.ceil(shown / 2), math.min(kept.rows or 0, fits / 2)) * NEED_H + 7 + 34
-            needBox:SetHeight(tall)
-            PlaceRight(needBox, ry)
-            ry = ry + tall
-            -- With no auction price for any of it (no Auctionator, no searches yet), the road is the cheapest by
-            -- what a vendor sells and how many of the rest it takes: say how to price it.
-            if noPricesLine then
-                noPrices:SetText("No auction prices yet: search the auction house to price this road")
-                PlaceRight(noPrices, ry + 6)
-                ry = ry + 6 + noPrices:GetStringHeight()
+            table.sort(all, function(a, b)
+                local sa, sb = a.need - a.have, b.need - b.have
+                if sa ~= sb then return sa > sb end
+                return a.item < b.item
+            end)
+            if #all > 0 then
+                local crafting = {}
+                for _, step in ipairs(steps) do
+                    if not step.recipe.vein then crafting[#crafting + 1] = step end
+                end
+                local srcH = sources.Paint({ all = all, at = waits and fork.from or cap, waits = waits, crafting = crafting, shopOn = shopOn },
+                    Window.contentHeight - y - FOOT_LINE)
+                sources.card:SetHeight(srcH)
+                sources.card:ClearAllPoints()
+                sources.card:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -y)
+                sources.card:Show()
+                y = y + srcH
+                counted = true
             end
         end
-        -- That trainer, with a quiet way to show them on the map.
-        if trainer then
-            local place = ns.Trainers.Zone(trainer)
-            where:SetText(("Nearest trainer: |cffece6d6%s|r%s"):format(trainer.name, place and (", " .. place) or ""))
-            PlaceRight(where, ry + 10)
-            pin:SetScript("OnClick", Guard(function() ns.Trainers.Pin(trainer) end))
-            pin:ClearAllPoints()
-            pin:SetPoint("TOPRIGHT", page, "TOPLEFT", width, -(bodyY + ry + 8))
-            pin:Show()
-            ry = ry + 28
-        end
-
-        -- The road, under the taller of the two. The step in hand is its first sign, so a last
-        -- step still has a road: the steps you've passed behind you, and that step at its end.
-        -- Waiting at a fork, the road ends there, with the ways over it.
-        if #road == 0 and not ahead and not fork then return end
-        -- The crafts are beside the heading; with the receipt, how far the road's sums run is in it ("to 75", "to 50,
-        -- the fork").
-        local receipted = way ~= nil and one.sale ~= nil and #road > 0
-        local runs = one.stuck or one.at or cap
-        local note = last
-            or (crafts > 0 and ("about %d %s%s%s"):format(crafts, unit, crafts == 1 and "" or "s", (waits and not receipted) and " to the fork" or "") or "")
-        local o = { line = line, rank = rank, rankIndex = rankIndex, rankAt = rankAt, skill = skill, cap = cap, floor = floor,
-                    ranked = ranked, ahead = ahead and not waits, capped = not stuck and not waits and skill < cap, trainer = trainer,
-                    fork = fork, taken = taken, way = way }
-        local bottom = LayRoad(bodyY + math.max(at, ry) + 22, road, note, o)
-        if receipted and kept.bill then
-            local wayName = fork and taken and fork.ways[taken] and Road.WayWords(fork.ways[taken]).name or nil
-            LayReceipt(bottom + RECEIPT_AIR, { bill = kept.bill, auction = kept.auction, sells = kept.sells, prices = kept.prices,
-                o = { way = way, waits = waits, at = runs, same = one.same, skill = skill, line = line, wayName = wayName } })
-        end
+        foot.Paint(trainer, counted, y + 6)
+        page.tall = y + 6 + LINE12
     end
 
     page.Refresh = TimedPaint
