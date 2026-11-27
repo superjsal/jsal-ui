@@ -37,6 +37,17 @@ end
 function Gear.Named(id)
     return id ~= nil and named[id] ~= nil
 end
+-- An item's link as the game gives it (kept by Gear.ItemInfo, else read now), nil while it hasn't
+-- sent it; asks for nothing. Forever's stats for a bare "item:12952" can come back empty where the
+-- game's own link gives them all (Gyth's Skull: 509 armor, 20 Stamina, 9 Defense).
+local function LinkOf(id)
+    local had = named[id]
+    if had and had[2] then return had[2] end
+    local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    if not get then return nil end
+    local _, link = get(id)
+    return link
+end
 
 ---------------------------------------------------------------------------
 -- What each class wears and wields, shared with the dungeon guide. Weapons
@@ -285,41 +296,74 @@ local tries = {}
 -- counts as a try only when nothing asked for has come since the one before. While the game is still
 -- sending, an item not come yet is in its queue, not refused: at /jsal pretend 60 on a low character
 -- the page asks for a thousand items or so at once, five asks went by while they came, and most of
--- them were given up on, so their slots said "Nothing better yet".
-local askedAt = {}
+-- them were given up on, so their slots said "Nothing better yet". That holds for BUSY_MOST seconds
+-- from an item's first ask: after that each ask counts whatever came meanwhile, so one the game never
+-- sends is given up on in the end however busy it is. (While one item's answer kept moving the count,
+-- no other ask was ever counted, and a slot with a piece never sent said "Checking..." for good.)
+local askedAt, firstAsked = {}, {}
+local BUSY_MOST = 20
 -- Gear.arrived counts the items that came after being asked for here: a plan waiting on items
 -- is worth making again once it has moved on. `cameAt` is where that count stood as each came,
 -- so one waiting on a few items can tell whether one of its own has (Gear.CameAfter).
 Gear.arrived = 0
 local cameAt = {}
 -- Whether an item's last ask was counted as a try (see Mark), and the items the game has said it
--- has none such of (until one comes after all).
+-- has none such of (until one comes after all): { n = how many times, at = when last }.
 local counted, refused = {}, {}
+-- Whether the game has the item now, where it can say (C_Item.IsItemDataCachedByID).
+local function GameHas(id)
+    local has = C_Item and C_Item.IsItemDataCachedByID
+    return (has and id and has(id)) and true or false
+end
+-- How many times each item's coming has moved the count of arrivals. The game answers an ask for an
+-- item it has too: one that came and still gives no stats (Stats), asked for again, comes again with
+-- nothing new. Past TRIES such comings it moves the count no more, and its tries stand, so it's given
+-- up on as one never sent is.
+local cameTimes = {}
 -- `ok`: the event's second value, false when the game answers that it has no such item. That answer
 -- isn't an arrival: it's a try, counted whatever else came since the ask, so an item the game
 -- refuses is given up on after five asks, as one it never answers is. Taken as come, such an item
 -- was asked for again for good, and At 60 said "Checking 30 pieces the game hasn't sent yet..."
--- for as long as it was open.
+-- for as long as it was open. A "no" for an item the game has after all is taken as its coming.
 function Gear.Arrived(id, ok)
     if not id then return end
-    if ok == false then
-        refused[id] = true
+    if ok == false and not GameHas(id) then
+        -- Both events say it at once: counted once a moment.
+        local now = GetTime and GetTime() or 0
+        local r = refused[id] or { n = 0 }
+        if r.at ~= now then r.n, r.at = r.n + 1, now end
+        refused[id] = r
         if tries[id] and not counted[id] then tries[id], counted[id] = tries[id] + 1, true end
         return
     end
     refused[id] = nil
     -- Asked for here: still marked, or past its mark or given up on (it has tries) and come at last. One
     -- that came after its two seconds were up wasn't counted, and a plan that had given it up was never
-    -- made again.
-    if loading[id] or tries[id] then
+    -- made again. One whose stats are in and whose coming was counted already brings nothing new:
+    -- counted again, every plan waiting on items was made again for it, and the page drawn again.
+    if (loading[id] or tries[id]) and not (statsOf[id] and cameAt[id]) then
+        if (cameTimes[id] or 0) >= TRIES then
+            loading[id] = nil
+            return
+        end
+        cameTimes[id] = (cameTimes[id] or 0) + 1
         Gear.arrived = Gear.arrived + 1
         cameAt[id] = Gear.arrived
     end
-    loading[id], tries[id], askedAt[id], counted[id] = nil, nil, nil, nil
+    loading[id], tries[id], askedAt[id], counted[id], firstAsked[id] = nil, nil, nil, nil, nil
 end
--- Whether the game has said it has no such item: a slot's list leaves it out.
+-- Whether the game has said it has no such item, every time it was asked (TRIES times at least),
+-- and doesn't have it now: a slot's list leaves it out. One "no" alone isn't that: the game says it
+-- while busy too, and a piece it said it once of was left out of its slot's list for good, with
+-- not even "..." to show it was there (Gyth's Skull under Head, at /jsal pretend 60).
 function Gear.Refused(id)
-    return refused[id] == true
+    local r = refused[id]
+    if not (r and r.n >= TRIES) then return false end
+    if GameHas(id) then
+        refused[id] = nil
+        return false
+    end
+    return true
 end
 -- Whether an item asked for here came after the count of arrivals stood at `mark`.
 function Gear.CameAfter(id, mark)
@@ -348,7 +392,8 @@ function Gear.ReaskGivenUp(plans)
                 later = true
                 if now - r.at >= REASK_EVERY and sent < REASK_MOST then
                     r.n, r.at, sent = r.n + 1, now, sent + 1
-                    ask(id)
+                    -- One the game has by now (it may say nothing more of an item it has) has come.
+                    if GameHas(id) then Gear.Arrived(id, true) else ask(id) end
                 end
             end
         end
@@ -367,8 +412,11 @@ end
 local function Mark(id)
     -- Only while the module runs: its event is what clears the mark early.
     if Gear.running then
-        loading[id] = GetTime and (GetTime() + RETRY) or true
-        counted[id] = not tries[id] or askedAt[id] == Gear.arrived
+        local now = GetTime and GetTime()
+        loading[id] = now and (now + RETRY) or true
+        if not tries[id] then firstAsked[id] = now end
+        local long = now and firstAsked[id] and now - firstAsked[id] >= BUSY_MOST
+        counted[id] = not tries[id] or askedAt[id] == Gear.arrived or long or false
         if counted[id] then tries[id] = (tries[id] or 0) + 1 end
         askedAt[id] = Gear.arrived
     end
@@ -424,15 +472,30 @@ Gear.Block = Block
 -- `quiet`: never ask the game to load the item (for a tooltip, which shows
 -- only what's loaded).
 local function Stats(item, quiet)
-    if type(item) == "number" and (statsOf[item] or Waiting(item) or Gear.GivenUp(item)) then return statsOf[item] end
+    -- One given up on is read again once the game has it, and not asked for.
+    local gaveUp = type(item) == "number" and Gear.GivenUp(item)
+    if type(item) == "number" and (statsOf[item] or Waiting(item) or (gaveUp and not GameHas(item))) then return statsOf[item] end
     local get = (C_Item and C_Item.GetItemStats) or GetItemStats
     if not get then return nil end
     local link = type(item) == "string" and item or ("item:" .. item)
     local ok, stats = pcall(get, link)
-    -- A piece whose only stat is a percent comes back empty: once the game has it, that's all.
+    -- A bare "item:ID" that comes back empty is read again by the game's own link (see LinkOf): that
+    -- link's answer is the piece's.
+    local full = type(item) == "string" and item or nil
+    if not full and ok and stats and next(stats) == nil then
+        full = LinkOf(item)
+        if full then ok, stats = pcall(get, full) end
+    end
+    -- A piece the game has whose stats, read by its own link, come back empty (a trinket whose only
+    -- line is "Use:", one whose only stat is a percent) has no more to give: that is its answer, kept
+    -- (Gear.NoStats), and it isn't asked for again. Asked again, it was answered each time, and
+    -- Trinket 2, Main hand and Ranged said "Checking..." for good (see Gear.Arrived and Mark). An empty
+    -- bare "item:ID" with no link yet isn't an answer. Where the game can't say what it has, a piece
+    -- with a percent is taken as in.
     local id = type(item) == "number" and item or tonumber(link:match("item:(%d+)"))
     local extra = Pct(id)
-    local loaded = extra and (not (C_Item and C_Item.IsItemDataCachedByID) or C_Item.IsItemDataCachedByID(id))
+    local loaded
+    if C_Item and C_Item.IsItemDataCachedByID then loaded = full ~= nil and GameHas(id) else loaded = extra ~= nil end
     if ok and stats and (next(stats) or loaded) then
         local out = {}
         for key, value in pairs(stats) do
@@ -444,13 +507,19 @@ local function Stats(item, quiet)
         if type(item) == "number" then statsOf[item] = out end
         return out
     end
-    if not quiet and type(item) == "number" and C_Item and C_Item.RequestLoadItemDataByID then
+    if not quiet and not gaveUp and type(item) == "number" and C_Item and C_Item.RequestLoadItemDataByID then
         Mark(item)
         C_Item.RequestLoadItemDataByID(item)
     end
     return nil
 end
 Gear.Stats = Stats
+-- Whether the game has answered for an item that it lists no stats for (none by its own link): its
+-- slot's list shows it, "stats unknown", rather than weighing it as nothing.
+function Gear.NoStats(id)
+    local stats = id and statsOf[id]
+    return stats ~= nil and next(stats) == nil
+end
 
 -- What one of a stat is worth to a spec: its weight; weapon damage per second for where it goes;
 -- a percent crit or hit (Pct) at the weight of its kind's rating, but only for the kind the spec
@@ -1829,15 +1898,21 @@ function Gear.Plan(slot, spec, only)
             local s0 = debugprofilestop()
             local stats = Stats(c.id)
             asking = asking + debugprofilestop() - s0
-            if not stats then
+            -- One the game lists no stats for (Gear.NoStats) can't be weighed: listed as not in, its stats
+            -- unknown, not weighed as nothing and dropped.
+            local unknown = stats ~= nil and next(stats) == nil and not c.added
+            c.noStats = unknown or nil
+            if not stats or unknown then
                 -- One the game never sent, given up on, isn't waited for, but kept (`gaveUp`): should it
                 -- come after all, the plan is made again (Due).
-                if Gear.GivenUp(c.id) then gaveUp[#gaveUp + 1] = c.id else waiting = waiting + 1 end
+                if not unknown then
+                    if Gear.GivenUp(c.id) then gaveUp[#gaveUp + 1] = c.id else waiting = waiting + 1 end
+                end
                 -- Still a piece for the slot, by GearData (its level and where it's from): listed, with no
                 -- gain, its name "..." till it's in. Left out, a piece whose stats the game was slow to
                 -- send was missing from the slot's list with nothing to say it was there.
                 -- One the game says it has none of isn't one to get.
-                if not Gear.Refused(c.id) then
+                if unknown or not Gear.Refused(c.id) then
                     c.unloaded = true
                     c.soon = (c.req or 0) > level
                     c.starred = stars[c.id] == true
