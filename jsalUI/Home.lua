@@ -1035,6 +1035,16 @@ local function Hero(page, width)
             end
             used = Takes(Plural(visit.count, "spell") .. (info.visit and "" or (" at " .. visit.level)))
             if need > room - before - used then used = Takes(info.visit and "" or ("at " .. visit.level)) end
+            -- Still too little, though the name would fit with no visit at all: the price and the
+            -- tick go, then the tile. The name stays whole.
+            if need > room - before - used and need <= room - before then
+                for _, region in ipairs({ soon.enough, soon.cost, soon.spells }) do region:Hide() end
+                used = 24 + 8
+                if need > room - before - used then
+                    soon.tile:Hide()
+                    used = 0
+                end
+            end
         end
         soon.name:SetWidth(math.max(40, math.min(need, room - before - used)))
     end
