@@ -527,6 +527,7 @@ local GAP, PAD = 16, 16
 local HERO_H, READY_H, IDLE_H, PLAN_H, LOW_H = 148, 100, 44, 208, 140
 local WHO_W, PAL_W = 252, 242
 local REST_MIN = 2   -- the least width, in pixels, a rested bar has to be to get its key
+local NAME_LEAST = 15   -- the smallest a long name in the top card steps down to before it's cut
 local MEDIA = "Interface\\AddOns\\jsalUI\\Media\\"
 local UNKNOWN = "Interface\\Icons\\INV_Misc_QuestionMark"
 
@@ -651,6 +652,7 @@ local function Hero(page, width)
     name:SetPoint("TOPLEFT", face, "TOPRIGHT", 14, 3)
     name:SetWidth(WHO_W - 20 - 66 - 14 - 6)
     name:SetWordWrap(false)
+    name.size = select(2, name:GetFont())
     local who = Style.Text(hero, 13, "secondary")
     who:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -2)
     local money = Style.Text(hero, 13, "text", nil, true)
@@ -953,7 +955,16 @@ local function Hero(page, width)
         end
         if SetPortraitTexture then SetPortraitTexture(face.picture, "player") end
         -- The whole name, as the Journal and the guild pages give it, not the first name alone.
+        -- A name too long for its room (two words, say) steps down in size until it fits, and is cut
+        -- only below NAME_LEAST.
+        local path, _, flags = name:GetFont()
+        local size = name.size
+        if path and size then name:SetFont(path, size, flags or "") end
         name:SetText(Compat.MyName and Compat.MyName() or UnitName("player") or "")
+        while path and size and size > NAME_LEAST and Style.Wide(name, 0) > name:GetWidth() do
+            size = size - 1
+            name:SetFont(path, size, flags or "")
+        end
         who:SetText(("Level %d %s"):format(ns.Pretend and ns.Pretend.Level() or UnitLevel("player") or 0, UnitClass("player") or ""))
         money:SetText(Compat.Money(GetMoney and GetMoney() or 0))
         day:SetText(DateText())

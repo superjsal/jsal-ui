@@ -28,6 +28,13 @@ local function Counted(n, word)
     return Count(n) .. " " .. word .. (math.floor(n or 0) == 1 and "" or "s")
 end
 
+-- A guild's name in a Story note, in angle brackets as the game writes it: "<Made-up Band>". A saved
+-- note may carry "the guild " before it, or the brackets already.
+local function GuildNamed(g)
+    g = g:gsub("^the guild ", "")
+    return g:find("^<.*>$") and g or "<" .. g .. ">"
+end
+
 -- The raid skull: on each death on the road, and beside a count of deaths in a line of words.
 local SKULL = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 local SKULL_TEXT = "|T" .. SKULL .. ":12|t"
@@ -2604,9 +2611,11 @@ Window.Page("journal", function(page)
             else
                 local text, more = e.s or "", nil
                 -- Notes saved in older words are read in the newer ones.
-                if e.k == "guild" then text = text:gsub("^Joined (.+)$", function(g)
-                    return g:find("^the guild ") and "Joined " .. g or "Joined the guild " .. g
-                end) end
+                -- A guild's name is shown the game's way, in angle brackets, so it doesn't run into the words.
+                if e.k == "guild" then
+                    text = text:gsub("^Joined (.+)$", function(g) return "Joined the guild " .. GuildNamed(g) end)
+                    text = text:gsub("^Left (.+)$", function(g) return "Left " .. GuildNamed(g) end)
+                end
                 if e.k == "start" then text = text:gsub("^This journal begins, at level", "This Journal begins at level") end
                 if e.k == "pet" then
                     local first, rest = text:match("^(.-[%.!]) (.+)$")

@@ -22,6 +22,18 @@ local GREEN = Style.Tint("green")
 -- The game's check, before a standing or a rank a piece asks that you have (tinted green).
 local CHECK = "Interface\\Buttons\\UI-CheckBox-Check"
 
+-- A list of stats ("+24 Block Value, +13 Defense") set in its room: one that runs past it gives up its last
+-- stats whole, so it never ends in a word cut short. The item's own tooltip has them all.
+local function Fitted(text, stats, room)
+    text:SetText(stats)
+    while Style.Wide(text, #stats * 6) > room do
+        local shorter = stats:match("^(.*), [^,]*$")
+        if not shorter then return end
+        stats = shorter
+        text:SetText(stats)
+    end
+end
+
 -- Through the plan's own (Gear.ItemInfo), which keeps a name once the game has given it: a name the
 -- game let go read "..." till it was sent again. The game's own where the plan's isn't there.
 local function ItemInfo(id)
@@ -785,8 +797,8 @@ Window.Page("gear", function(page)
         r.adds:SetJustifyH("RIGHT")
         function r:Adds(share, stats)
             local both = share ~= nil and stats ~= ""
-            self.gain:SetText(share or stats)
-            self.adds:SetText(both and stats or "")
+            if share then self.gain:SetText(share) else Fitted(self.gain, stats, GAIN_W - 6) end
+            Fitted(self.adds, both and stats or "", GAIN_W - 6)
             self.gain:ClearAllPoints()
             self.gain:SetPoint("RIGHT", self.star, "LEFT", -12, both and 8 or 0)
         end
