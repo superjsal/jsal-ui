@@ -2566,8 +2566,8 @@ Window.Page("journal", function(page)
     S.Clock = Clock
 
     -- What the page lists, from the moments newest first: a heading where a
-    -- day starts, then a row a moment. The same words again in a day join
-    -- the row that already has them. A pal's moment of two sentences has its
+    -- day starts, then a row a moment. The same words again between two
+    -- level rows of a day join the row that already has them. A pal's moment of two sentences has its
     -- second on a line of its own. A heading knows its day's name and how
     -- many moments the day has, for the column's list of days.
     function S.Items(list)
@@ -2576,8 +2576,11 @@ Window.Page("journal", function(page)
         for _, e in ipairs(list) do
             local t = e.till or e.t or 0
             local d = date("%Y%m%d", t)
+            -- A level row ends a fold: the same words below it happened at
+            -- another level and are a row of their own.
+            if d ~= day or e.k == "level" then byText = {} end
             if d ~= day then
-                day, head, byText = d, S.DayHead(t), {}
+                day, head = d, S.DayHead(t)
                 top = { head = head, name = S.DayName(t), moments = 0, h = S.HEAD_H }
                 items[#items + 1] = top
             end
