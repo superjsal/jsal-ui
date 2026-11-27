@@ -273,6 +273,11 @@ local PER_PERCENT = {
     ITEM_MOD_HASTE_RATING_SHORT = 10, ITEM_MOD_EXPERTISE_RATING_SHORT = 10,
 }
 Gear.PER_PERCENT = PER_PERCENT
+-- What a caster's piece gives, one of each: a spec weighs these if any is a main stat (Gear.Plan).
+local CASTS = {
+    ITEM_MOD_INTELLECT_SHORT = 1, ITEM_MOD_SPIRIT_SHORT = 1, ITEM_MOD_SPELL_POWER_SHORT = 1,
+    ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = 1, ITEM_MOD_SPELL_HEALING_DONE_SHORT = 1,
+}
 -- An item's stats by its ID, kept once the game has given them: they never
 -- change, and a redraw asked the game for about 2,000 items' stats every time.
 -- Nothing changes a stats table once it's made. Stats by link (what you wear,
@@ -2032,6 +2037,41 @@ function Gear.Plan(slot, spec, only)
         end
     end
     t = Spent("your bags and added items", t)
+    -- Any piece that scores more than what you wear is an upgrade, however little; its gain says
+    -- how much ("+24% for you"), so a hair-thin one reads as one. Still left out, once anything
+    -- adds what your spec wants most: a piece that only wins on Stamina or on what your spec barely
+    -- values (Spell Power for a hunter). A main stat is one your spec weighs at least as much as
+    -- Stamina and more than a twentieth of its top stat, or weapon damage. The top stat is a
+    -- point's: crit, hit and the like are weighed per 1%, a dozen times a point's, and set the bar
+    -- so high that a hunter's Attack Power wasn't a main stat.
+    -- A tank's top stat is Stamina itself (Protection's weights): then Stamina is a main stat and
+    -- the bar is a twentieth of it, so Defense, Block Value, Agility and armor count too. Held to
+    -- the bar above, a tank's only main stats would be crit, dodge and the other ratings, and a
+    -- Stamina, armor and Defense helm (Gyth's Skull) would be left out once another helm had dodge.
+    local staWeight = weights and weights.stats.ITEM_MOD_STAMINA_SHORT or 0
+    local top = 0
+    for key, v in pairs(weights and weights.stats or {}) do
+        if not PER_PERCENT[key] then top = math.max(top, v) end
+    end
+    local tank = staWeight > 0 and staWeight >= top
+    local floor = tank and top * 0.05 or math.max(staWeight, top * 0.05)
+    local function Main(stats)
+        if not weights then return true end
+        for key, value in pairs(stats) do
+            if value > 0 and (tank or key ~= "ITEM_MOD_STAMINA_SHORT") then
+                if key == "ITEM_MOD_DAMAGE_PER_SECOND_SHORT" then
+                    if slot.dps and (weights.dps[slot.dps] or 0) > 0 then return true end
+                elseif Weight(key, weights) >= floor and Weight(key, weights) > 0 then
+                    return true
+                end
+            end
+        end
+        return false
+    end
+    -- Whether the spec weighs what a held-in-off-hand piece (an orb, a scepter) is for: Intellect,
+    -- Spirit or spell power, as a main stat. One the game lists no stats for can't be weighed, so
+    -- it's offered only to a spec that does; to the rest only when starred or in your bags.
+    local casts = Main(CASTS)
     local asking = 0
     local changesFrom = { worn = worn.stats, weights = weights, dps = slot.dps }
     for _, c in ipairs(candidates) do
@@ -2048,17 +2088,20 @@ function Gear.Plan(slot, spec, only)
             -- unknown, not weighed as nothing and dropped.
             local unknown = stats ~= nil and next(stats) == nil and not c.added
             c.noStats = unknown or nil
+            -- One the game never sent, given up on, isn't waited for, but kept (`gaveUp`): should it
+            -- come after all, the plan is made again (Due). Its row says the game hasn't sent it.
+            c.gaveUp = (not stats and Gear.GivenUp(c.id)) or nil
             if not stats or unknown then
-                -- One the game never sent, given up on, isn't waited for, but kept (`gaveUp`): should it
-                -- come after all, the plan is made again (Due).
                 if not unknown then
-                    if Gear.GivenUp(c.id) then gaveUp[#gaveUp + 1] = c.id else waiting = waiting + 1 end
+                    if c.gaveUp then gaveUp[#gaveUp + 1] = c.id else waiting = waiting + 1 end
                 end
                 -- Still a piece for the slot, by GearData (its level and where it's from): listed, with no
                 -- gain, its name "..." till it's in. Left out, a piece whose stats the game was slow to
                 -- send was missing from the slot's list with nothing to say it was there.
-                -- One the game says it has none of isn't one to get.
-                if unknown or not Gear.Refused(c.id) then
+                -- One the game says it has none of isn't one to get, nor one with no stats held in the
+                -- off hand for a spec that doesn't cast (see `casts`).
+                local offered = not unknown or casts or c.slotType ~= 23 or stars[c.id] or held[c.id]
+                if offered and (unknown or not Gear.Refused(c.id)) then
                     c.unloaded = true
                     c.soon = (c.req or 0) > level
                     c.starred = stars[c.id] == true
@@ -2085,32 +2128,6 @@ function Gear.Plan(slot, spec, only)
     end
     Gear.spent["item stats"] = (Gear.spent["item stats"] or 0) + asking
     t = Spent("scoring", t + asking)
-    -- Any piece that scores more than what you wear is an upgrade, however little; its gain says
-    -- how much ("+24% for you"), so a hair-thin one reads as one. Still left out, once anything
-    -- adds what your spec wants most: a piece that only wins on Stamina or on what your spec barely
-    -- values (Spell Power for a hunter). A main stat is one your spec weighs at least as much as
-    -- Stamina and more than a twentieth of its top stat, or weapon damage. The top stat is a
-    -- point's: crit, hit and the like are weighed per 1%, a dozen times a point's, and set the bar
-    -- so high that a hunter's Attack Power wasn't a main stat.
-    local staWeight = weights and weights.stats.ITEM_MOD_STAMINA_SHORT or 0
-    local top = 0
-    for key, v in pairs(weights and weights.stats or {}) do
-        if not PER_PERCENT[key] then top = math.max(top, v) end
-    end
-    local floor = math.max(staWeight, top * 0.05)
-    local function Main(stats)
-        if not weights then return true end
-        for key, value in pairs(stats) do
-            if value > 0 and key ~= "ITEM_MOD_STAMINA_SHORT" then
-                if key == "ITEM_MOD_DAMAGE_PER_SECOND_SHORT" then
-                    if slot.dps and (weights.dps[slot.dps] or 0) > 0 then return true end
-                elseif Weight(key, weights) >= floor and Weight(key, weights) > 0 then
-                    return true
-                end
-            end
-        end
-        return false
-    end
     local anyMain = false
     -- How much better each is, as a share of all you wear's score: what the dungeon guide calls
     -- "+16% for you". None for a piece that isn't better (one you added), or when nothing you wear
