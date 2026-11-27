@@ -63,8 +63,8 @@ local SHORT = {
     gear = "The best upgrade for each slot",
     geargoal = "Your gear for 60, and where to get it",
     dungeons = "Bosses, loot and quests",
-    nextlevel = "What your next level brings",
-    levelup = "What's new on each level",
+    nextlevel = "On Home: what the next level gives you",
+    levelup = "A note each time you level up",
     journal = "Your story, stats and characters",
     questtags = "A quest's chain, and how long it takes",
     -- These two shipped in 0.3.43 with no line here, and their cards showed the start of the

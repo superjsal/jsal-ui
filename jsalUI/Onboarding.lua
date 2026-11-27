@@ -462,7 +462,7 @@ BUILD.welcome = function(page)
     lead:SetPoint("TOPLEFT", 0, -77)
     lead:SetWidth(INNER)
     lead:SetWordWrap(false)
-    lead:SetText("Training, talents, gear, dungeons and professions in one window, with a journal and daily games for your guild.")
+    lead:SetText("Training, talents, gear, dungeons and professions, with a journal and daily games for your guild.")
 
     local gap, rowH, cardsY = 14, 44, 112
     local cardW = math.floor((INNER - gap * 2) / 3)

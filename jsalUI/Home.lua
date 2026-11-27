@@ -492,6 +492,8 @@ local function Ready()
         Add({
             icon = "training", title = "Trainer visit",
             sub = Plural(count, "spell") .. " · " .. (nearest and (nearest.name .. (place and (", " .. place) or "")) or "no trainer found nearby"),
+            -- Where the place doesn't fit beside the trainer, it's left out whole rather than cut short.
+            short = nearest and place and (Plural(count, "spell") .. " · " .. nearest.name) or nil,
             value = cost > 0 and Compat.Money(cost) or nil,
             button = nearest and "Show on map" or "Open Training", primary = true,
             click = function()
@@ -528,6 +530,8 @@ local HERO_H, READY_H, IDLE_H, PLAN_H, LOW_H = 148, 100, 44, 208, 140
 local WHO_W, PAL_W = 252, 242
 local REST_MIN = 2   -- the least width, in pixels, a rested bar has to be to get its key
 local NAME_LEAST = 15   -- the smallest a long name in the top card steps down to before it's cut
+-- A profession's skill on Home, widest first: the plain words, then the tinted ones shown.
+local SKILL_FORMS = { { "%d / %d", "%d |cff9a9688/ %d|r" }, { "%d/%d", "%d|cff9a9688/%d|r" }, { "%d", "%d" } }
 local MEDIA = "Interface\\AddOns\\jsalUI\\Media\\"
 local UNKNOWN = "Interface\\Icons\\INV_Misc_QuestionMark"
 
@@ -1202,6 +1206,7 @@ local function ReadyCards(page, width)
             else
                 c.sub:SetPoint("TOPLEFT", 66, -38)
                 c.sub:SetWidth(cardW - 66 - PAD)
+                if item.short and Style.Wide(c.sub, #(item.sub or "") * 6) > cardW - 66 - PAD then c.sub:SetText(item.short) end
             end
             c.action:SetShown(not item.primary)
             c.button:SetShown(item.primary == true)
@@ -1364,6 +1369,10 @@ local function ProfessionsCard(parent, width)
         local mine = P and (P.Cards and P.Cards() or P.Mine()) or {}
         local level = UnitLevel("player") or 1
         c.empty:SetText(#mine == 0 and "No professions yet. Learn one and how to level it shows here." or "")
+        -- The names are written whole and the counts give way to them, all in one form so the card
+        -- reads alike: "158 / 225" on every line, else "158/225", else the skill alone, whose share of
+        -- the cap the bar under it shows.
+        local rooms = {}
         for i, l in ipairs(c.lines) do
             local p = mine[i]
             for _, region in ipairs({ l.icon, l.name, l.count, l.meter, l.train }) do region:SetShown(p ~= nil) end
@@ -1375,18 +1384,29 @@ local function ProfessionsCard(parent, width)
                 local open = rank ~= nil and rank.next ~= nil and level >= (rank.level or 0)
                     and p.skill >= (P.At and P.At(p.line, rank) or p.cap)
                 l.train:SetShown(open)
-                -- The name is written whole and the count gives way to it:
-                -- "158 / 225", then "158/225", then the skill alone, whose
-                -- share of the cap the bar under it shows.
                 l.name:SetWidth(0)
-                local room = barW - l.name:GetStringWidth() - 8
-                local right, words = open and l.train:GetWidth() or 0, ""
-                if not open then
-                    for _, form in ipairs({ { "%d / %d", "%d |cff9a9688/ %d|r" }, { "%d/%d", "%d|cff9a9688/%d|r" }, { "%d", "%d" } }) do
-                        l.count:SetText(form[1]:format(p.skill, p.cap))
-                        right, words = l.count:GetStringWidth(), form[2]:format(p.skill, p.cap)
-                        if right <= room then break end
-                    end
+                rooms[i] = not open and (barW - l.name:GetStringWidth() - 8) or nil
+            end
+        end
+        local chosen = SKILL_FORMS[#SKILL_FORMS]
+        for _, form in ipairs(SKILL_FORMS) do
+            local fits = true
+            for i, l in ipairs(c.lines) do
+                local p = mine[i]
+                if p and rooms[i] then
+                    l.count:SetText(form[1]:format(p.skill, p.cap))
+                    if l.count:GetStringWidth() > rooms[i] then fits = false end
+                end
+            end
+            if fits then chosen = form break end
+        end
+        for i, l in ipairs(c.lines) do
+            local p = mine[i]
+            if p then
+                local right, words = l.train:GetWidth(), ""
+                if rooms[i] then
+                    l.count:SetText(chosen[1]:format(p.skill, p.cap))
+                    right, words = l.count:GetStringWidth(), chosen[2]:format(p.skill, p.cap)
                 end
                 l.count:SetText(words)
                 l.name:SetWidth(math.max(40, barW - right - 8))

@@ -6,10 +6,10 @@ local _, ns = ...
 local Style = ns.Style
 
 local SharedFonts = ns.NewModule("sharedFonts", {
-    title = "Outfit in other addons",
+    title = "jsal.ui's font in other addons",
     note = "Adds Outfit, jsal.ui's font, to the font lists of addons that share fonts, such as EllesmereUI.",
     options = {
-        { key = "restedxp", title = "Use Outfit in RestedXP Guides", default = false,
+        { key = "restedxp", title = "Use jsal.ui's font in RestedXP Guides", default = false,
           note = "The guide's steps and title in Outfit instead of the game's font." },
     },
 })

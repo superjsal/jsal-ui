@@ -11,7 +11,7 @@ local Guard = ns.Guard or function(fn) return fn end
 local Style, Window, Tree, Compat = ns.Style, ns.Window, ns.TalentTree, ns.Compat
 
 local LIST_W, GUTTER = 196, 22
-local LIST_FORMS = { true, "more", "few" }   -- a list row's line, longest first, till one fits
+local LIST_FORMS = { true, "split" }   -- a list row's line, longest first, till one fits
 local ICON, LABEL = 32, 13          -- a talent's icon, and its rank under it
 local LEVELS = 80                   -- the editor's level-by-level section
 local CLASSES_TOP = 32
@@ -161,8 +161,8 @@ Window.Page("build", function(page)
 
     -- A build's line under its name, and after it in the title: its main tree and points (`short`:
     -- just its points; `every`: each tree that has points, "Balance 36 · Restoration 15", when more
-    -- than one does; "more": the main tree's points and how many trees besides, "Survival 25 · 2 more
-    -- trees"; "few": the same without the word "trees"). Whether it's followed is the list's tag.
+    -- than one does; "split": every tree's points in the game's tree order, as players write a split,
+    -- the main tree's in the text colour: "16/10/25"). Whether it's followed is the list's tag.
     local function Summary(b, short, every)
         if not data then return "" end
         local order, _, treePoints = Tree.Replay(data, b.order or {})
@@ -177,10 +177,13 @@ Window.Page("build", function(page)
                     if a.points ~= c.points then return a.points > c.points end
                     return a.at < c.at
                 end)
-                if #used > 1 and (every == "more" or every == "few") then
-                    local others = #used - 1
-                    return ("%s %d · %d more%s"):format(used[1].name, used[1].points, others,
-                        every == "few" and "" or (others == 1 and " tree" or " trees"))
+                if #used > 1 and every == "split" then
+                    local parts = {}
+                    for i in ipairs(data.trees) do
+                        local n = treePoints[i] or 0
+                        parts[i] = i == used[1].at and (Style.Tint("text") .. n .. "|r") or tostring(n)
+                    end
+                    return table.concat(parts, "/")
                 elseif #used > 1 then
                     local parts = {}
                     for _, u in ipairs(used) do parts[#parts + 1] = ("%s %d"):format(u.name, u.points) end
@@ -969,8 +972,8 @@ Window.Page("build", function(page)
             y = y + ROW_H
             row.build = b
             row.name:SetText(b.name)
-            -- Every tree with points where the line has room for it, else the main tree and how many
-            -- more, so a split plan never reads as all in one tree.
+            -- Every tree with points where the line has room for it, else the split ("16/10/25"), so a
+            -- plan over several trees never reads as all in one.
             row.sub:SetWidth(LIST_W - 20)
             local fits = false
             for _, how in ipairs(LIST_FORMS) do
