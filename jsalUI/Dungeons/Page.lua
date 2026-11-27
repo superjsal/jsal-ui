@@ -914,7 +914,7 @@ Window.Page("dungeons", function(page)
             if D.KillCount(b[2], game, b[3]) > 0 then killed = killed + 1 end
         end
         local bits = Facts(d, true)
-        bits[#bits + 1] = ("%d of %d bosses killed"):format(killed, #d.bosses)
+        bits[#bits + 1] = ("You've killed %d of %d bosses"):format(killed, #d.bosses)
         meta:SetText(table.concat(bits, " · "))
 
         for _, pool in ipairs({ Q.lines, Q.heads, Q.priors, Q.cards, Q.steps }) do

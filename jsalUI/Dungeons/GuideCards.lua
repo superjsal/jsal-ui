@@ -22,6 +22,15 @@ local TAGS = {
     prof = { "your profession" },
 }
 
+-- The slot words jsal.ui says itself, in sentence case like the Gear plan's; any slot not here says the game's word.
+local SLOT_WORDS = {
+    INVTYPE_WEAPON = "One-hand",
+    INVTYPE_2HWEAPON = "Two-hand",
+    INVTYPE_WEAPONMAINHAND = "Main hand",
+    INVTYPE_WEAPONOFFHAND = "Off hand",
+    INVTYPE_HOLDABLE = "Held in off hand",
+}
+
 ns.DungeonGuide = ns.DungeonGuide or {}
 
 -- Made once, as the guide is built: puts the cards' own parts on `guide.B` (B.Row, B.TrashHead, B.Model,
@@ -564,14 +573,17 @@ function ns.DungeonGuide.Cards(guide, Kit)
             -- The gold star always; the grey one only on the line under the pointer, which a repaint keeps.
             it.star:SetShown(entry.starred or (entry.canStar and B.hover == it) or false)
             it.name:SetWidth(0)
-            it.name:SetText(("|cff%s%s|r"):format(Style.Quality(q), name or entry.item.n or "..."))
+            -- Where "your profession" is said, a recipe's "Pattern: " is too: dropped from the name, so a long one fits.
+            local shownName = name or entry.item.n or "..."
+            if entry.recipe and entry.prof then shownName = shownName:gsub("^[^:]+: ", "", 1) end
+            it.name:SetText(("|cff%s%s|r"):format(Style.Quality(q), shownName))
             it.line:SetColorTexture(Hex3(Style.Quality(q)))
             it.wide = it.name.GetStringWidth and it.name:GetStringWidth()
             Fit(it)
             local slot = equipLoc and equipLoc ~= "" and _G[equipLoc] or nil
             local parts = {}
             -- Recipes and other things you don't wear have a blank slot name.
-            if slot and slot ~= "" then parts[#parts + 1] = slot end
+            if slot and slot ~= "" then parts[#parts + 1] = SLOT_WORDS[equipLoc] or slot end
             -- Armour's Miscellaneous (a ring, a neck, a trinket) says nothing the slot doesn't: by its IDs, which every
             -- client language shares, and by the English word.
             local misc = (classID == 4 and subclassID == 0) or subclass == "Miscellaneous"

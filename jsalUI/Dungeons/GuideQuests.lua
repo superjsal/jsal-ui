@@ -256,12 +256,14 @@ function ns.DungeonGuide.Quests(guide, Kit)
 
     -- Who gives a quest: on a quest's own line the place is its heading, so
     -- it's the giver and the spot; on a step, the place is said too.
-    function Q.Giver(s, place)
+    function Q.Giver(s, place, here)
         if not (s and s[2]) then return "" end
         if s[3] == 3 then return Starts.Where(s) or "" end
         local zone, kind = Starts.Place(s)
         local spot = (s[5] ~= 0 and s[6] and s[6] > 0) and ("%.0f, %.0f"):format(s[6], s[7] or 0) or nil
         if not place then return spot and (s[2] .. "  ·  " .. spot) or s[2] end
+        -- Under a heading that already names the place, a step says only who and where in it.
+        if here and Starts.Place(s) == here then return spot and (s[2] .. "  ·  " .. spot) or s[2] end
         if kind == 2 then return s[2] .. "  ·  " .. (zone:gsub("^Inside ", "inside ")) end
         if kind ~= 1 then return s[2] end
         return s[2] .. "  ·  " .. zone .. (spot and (" " .. spot) or "")
@@ -461,7 +463,7 @@ function ns.DungeonGuide.Quests(guide, Kit)
         -- A run of three or more steps of one name, none of them the
         -- dungeon's own, is one line: "2-7  The True Masters, six parts",
         -- with the places it takes you through.
-        local function Folded(chain, offset)
+        local function Folded(chain, offset, here)
             offset = offset or 0
             local shown, i = {}, 1
             while i <= #chain do
@@ -481,7 +483,7 @@ function ns.DungeonGuide.Quests(guide, Kit)
                         done = done == count, first = chain[i + done] or chain[i] }
                 else
                     j = i
-                    shown[#shown + 1] = { number = tostring(i + offset), name = chain[i].name, who = Q.Giver(chain[i].s, true), done = chain[i].done,
+                    shown[#shown + 1] = { number = tostring(i + offset), name = chain[i].name, who = Q.Giver(chain[i].s, true, here), done = chain[i].done,
                         own = chain[i].own, first = chain[i] }
                 end
                 i = j + 1
@@ -491,19 +493,19 @@ function ns.DungeonGuide.Quests(guide, Kit)
         -- A block is what a card or a line shows: one of the dungeon's quests,
         -- or several whose chains share the steps that lead up to them
         -- (`lead`, with each one's own steps after it in `tails`).
-        local function PaintCard(block)
+        local function PaintCard(block, here)
             cards = cards + 1
             local c = Q.Card(cards)
             local e, count = block.list[1], 0
             local shown
             if block.tails then
-                shown = Folded(block.lead)
+                shown = Folded(block.lead, nil, here)
                 for _, tail in ipairs(block.tails) do
-                    for _, step in ipairs(Folded(tail, #block.lead)) do shown[#shown + 1] = step end
+                    for _, step in ipairs(Folded(tail, #block.lead, here)) do shown[#shown + 1] = step end
                     count = math.max(count, #block.lead + #tail)
                 end
             else
-                shown, count = Folded(block.chain), #block.chain
+                shown, count = Folded(block.chain, nil, here), #block.chain
             end
             local names = {}
             for i, entry in ipairs(block.list) do names[i] = entry.q[2] end
@@ -685,8 +687,18 @@ function ns.DungeonGuide.Quests(guide, Kit)
                     if spot then spots[#spots + 1] = spot end
                 end
             end
-            local count = ("%d quest%s"):format(place.quests, place.quests == 1 and "" or "s")
-            if chains > 0 then count = count .. ("  ·  %d chain%s"):format(chains, chains == 1 and "" or "s") end
+            -- A chain is counted as a chain, with its steps, not as a quest beside it.
+            local alone, steps = place.quests, 0
+            for _, block in ipairs(place.blocks) do
+                if block.chain then
+                    alone = alone - #block.list
+                    steps = steps + #block.chain
+                end
+            end
+            local count = alone > 0 and ("%d quest%s"):format(alone, alone == 1 and "" or "s") or ""
+            if chains > 0 then
+                count = count .. (count ~= "" and "  ·  " or "") .. ("%d chain%s, %d step%s"):format(chains, chains == 1 and "" or "s", steps, steps == 1 and "" or "s")
+            end
             h.count:SetText(count)
             h.stops = Starts.Stops(spots)
             -- A different place under this bar starts again at its first stop.
@@ -700,7 +712,7 @@ function ns.DungeonGuide.Quests(guide, Kit)
             lineWho = nil
             for _, block in ipairs(place.blocks) do
                 if block.chain then
-                    PaintCard(block)
+                    PaintCard(block, place.name)
                     lineWho = nil
                 else
                     PaintLine(block.list[1])
