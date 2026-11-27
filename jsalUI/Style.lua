@@ -1527,17 +1527,21 @@ local function BuildSheet(owner)
     f.count:SetWordWrap(false)
     f.close = Style.CloseButton(f, 32, function() Sheet.Close() end)
     f.close:SetPoint("TOPRIGHT", -12, -12)
-    f.line = CreateFrame("Frame", nil, f)
-    f.line:SetPoint("TOPLEFT", SHEET_PAD, -SHEET_HEAD)
-    f.line:SetPoint("TOPRIGHT", -SHEET_PAD, -SHEET_HEAD)
-    f.line:SetHeight(SHEET_LINE - 8)
-    -- A sentence too long for one line beside the caller's button takes two, and the line grows.
-    f.note = Style.Text(f.line, 13, "muted")
-    f.note:SetPoint("LEFT")
-    f.note:SetWordWrap(true)
     f.scroll, f.list = Style.Scroller(f, 400, 400, nil, 12)
-    -- A key's body and foot (f.body, f.foot while it's open): made the first time it opens.
-    f.bodies, f.feet = {}, {}
+    -- A key's line, body and foot (f.line with its f.note, f.body, f.foot while it's open): made the first
+    -- time it opens, so what a caller puts on one (a button on its line) is on its own sheet only.
+    f.lines, f.bodies, f.feet = {}, {}, {}
+    function f:MakeLine()
+        local line = CreateFrame("Frame", nil, self)
+        line:SetPoint("TOPLEFT", SHEET_PAD, -SHEET_HEAD)
+        line:SetPoint("TOPRIGHT", -SHEET_PAD, -SHEET_HEAD)
+        line:SetHeight(SHEET_LINE - 8)
+        -- A sentence too long for one line beside the caller's button takes two, and the line grows.
+        line.note = Style.Text(line, 13, "muted")
+        line.note:SetPoint("LEFT")
+        line.note:SetWordWrap(true)
+        return line
+    end
     function f:Body()
         local b = CreateFrame("Frame", nil, self.list)
         b:SetPoint("TOPLEFT")
@@ -1608,16 +1612,20 @@ function Sheet.Open(owner, width, fill, key)
     sheet:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -px, px)
     sheet:SetWidth(width)
     sheet.width, sheet.bodyWidth = width, width - SHEET_PAD * 2
-    sheet.line:SetWidth(sheet.bodyWidth)
-    sheet.note:SetWidth(sheet.bodyWidth)
-    -- This key's own body and foot; another key's are hidden with what's in them.
+    -- This key's own line, body and foot; another key's are hidden with what's on them.
     local own = key or ""
-    for k, part in pairs(sheet.bodies) do if k ~= own then part:Hide() end end
-    for k, part in pairs(sheet.feet) do if k ~= own then part:Hide() end end
+    for _, parts in ipairs({ sheet.lines, sheet.bodies, sheet.feet }) do
+        for k, part in pairs(parts) do if k ~= own then part:Hide() end end
+    end
+    sheet.lines[own] = sheet.lines[own] or sheet:MakeLine()
     sheet.bodies[own] = sheet.bodies[own] or sheet:Body()
     sheet.feet[own] = sheet.feet[own] or sheet:MakeFoot()
-    sheet.body, sheet.foot = sheet.bodies[own], sheet.feet[own]
+    sheet.line, sheet.body, sheet.foot = sheet.lines[own], sheet.bodies[own], sheet.feet[own]
+    sheet.note = sheet.line.note
+    sheet.line:Show()
     sheet.body:Show()
+    sheet.line:SetWidth(sheet.bodyWidth)
+    sheet.note:SetWidth(sheet.bodyWidth)
     sheetOpen = { owner = owner, host = host, fill = fill, key = key, px = px }
     sheetOpen.swapped = SwapEscape(host:GetName(), SHEET_NAME)
     -- Its page hidden (another page chosen, the window closed) closes it.

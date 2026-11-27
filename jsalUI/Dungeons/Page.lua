@@ -123,12 +123,15 @@ end
 
 -- The place a quest starts in, for grouping the list by where you pick
 -- them up, and how such a place sorts: 1 a zone, 2 inside the dungeon,
--- 3 anything else (an item, or nothing known).
+-- 3 anything else (an item, or nothing known). A giver the data names but
+-- doesn't place (Anthion Harmon, Bodley) is with the quests whose start
+-- isn't known: the row under it still names who.
+local UNKNOWN = "Where it starts isn't known yet"
 function Starts.Place(s)
-    if not (s and s[2]) then return "Where it starts isn't known yet", 3 end
+    if not (s and s[2]) then return UNKNOWN, 3 end
     if s[3] == 3 then return "From an item", 3 end
     local zone = Starts.Area(s[4])
-    if not zone then return "Place not known", 3 end
+    if not zone then return UNKNOWN, 3 end
     if s[5] == 0 then return "Inside " .. zone, 2 end
     return zone, 1
 end
