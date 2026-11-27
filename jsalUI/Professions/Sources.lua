@@ -63,6 +63,51 @@ function Sources.EventName(id)
     return calendarNames[id] or (data and data.events and data.events[id]) or nil
 end
 
+-- Whether a holiday is on now, by the game's ID for it: today's events on the game's calendar, read at most once a
+-- minute. Today is found by its month, as the calendar may be turned to another, and on a holiday's first and last
+-- days by its hours. False where the calendar has nothing for today (not sent yet, or no calendar), so what is
+-- offered only during a holiday is left out rather than offered out of season.
+local onToday, todayRead = {}, nil
+local function Stamp(t)
+    if type(t) ~= "table" then return nil end
+    local y, m, d = Compat.Plain(t.year), Compat.Plain(t.month), Compat.Plain(t.monthDay)
+    if type(y) ~= "number" or type(m) ~= "number" or type(d) ~= "number" then return nil end
+    local hour, minute = tonumber(Compat.Plain(t.hour)) or 0, tonumber(Compat.Plain(t.minute)) or 0
+    return ((y * 100 + m) * 100 + d) * 10000 + hour * 100 + minute
+end
+local function ReadToday()
+    onToday = {}
+    local C, D = C_Calendar, C_DateAndTime
+    if not (C and C.GetNumDayEvents and C.GetDayEvent and C.GetMonthInfo and D and D.GetCurrentCalendarTime) then return end
+    if not calendarOpened and C.OpenCalendar then
+        calendarOpened = true
+        pcall(C.OpenCalendar)
+    end
+    local okNow, today = pcall(D.GetCurrentCalendarTime)
+    local now = okNow and Stamp(today) or nil
+    local okShown, shown = pcall(C.GetMonthInfo, 0)
+    if not (now and okShown and type(shown) == "table" and type(shown.year) == "number" and type(shown.month) == "number") then return end
+    local offset, day = (today.year - shown.year) * 12 + today.month - shown.month, today.monthDay
+    local ok, count = pcall(C.GetNumDayEvents, offset, day)
+    count = ok and Compat.Plain(count) or 0
+    for i = 1, type(count) == "number" and count or 0 do
+        local got, event = pcall(C.GetDayEvent, offset, day, i)
+        if got and type(event) == "table" and Compat.Plain(event.calendarType) == "HOLIDAY" then
+            local id, from, to = Compat.Plain(event.eventID), Stamp(event.startTime), Stamp(event.endTime)
+            if type(id) == "number" and (not from or from <= now) and (not to or now <= to) then onToday[id] = true end
+        end
+    end
+end
+function Sources.HolidayOn(id)
+    if not id then return false end
+    local now = GetTime and GetTime() or 0
+    if not todayRead or now - todayRead >= 60 then
+        todayRead = now
+        ReadToday()
+    end
+    return onToday[id] == true
+end
+
 -- The holiday a recipe is had during alone, by its name ("Winter Veil"), or nil.
 function Sources.Holiday(spell)
     local data = Data()

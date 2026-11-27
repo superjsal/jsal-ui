@@ -11,7 +11,7 @@
 -- the Dungeons page's tabs are), saying the standing it asks; until you pick one the road stops
 -- at the fork. The way taken is the raised one, its words gold, and a click on another takes it instead (kept per
 -- character and profession up to the cap). The road itself is one road, through the way taken. At the right end of
--- the road's heading a switch, "Most profit | Cheapest", shows the cheapest road or the one counting what its crafts
+-- the road's heading a switch, "Cheapest | Most profit", shows the cheapest road or the one counting what its crafts
 -- sell for (kept per character and profession, Cheapest to start), and the heading says which ("YOUR CHEAPEST ROAD
 -- TO 75"). At the road's foot a receipt, one line, says what it comes to, to the cap or to the fork it waits at: the
 -- cost of its materials, what they return sold, and the profit or the loss; at its left how many of each craft sell
@@ -167,7 +167,7 @@ Window.Page("professions", function(page)
     -- At the right end of the road's heading, the switch between the cheapest road and the one counting what its
     -- crafts sell for, a pill as the Dungeons page's tabs are, with how far the road's sums run left of it. A
     -- flip is the one message (Professions.SetWay) the page and the profession panel both draw again from.
-    local wayBar = Style.Tabs(roadHead, { { "profit", "Most profit" }, { "cheapest", "Cheapest" } }, function(key)
+    local wayBar = Style.Tabs(roadHead, { { "cheapest", "Cheapest" }, { "profit", "Most profit" } }, function(key)
         if selected then Professions.SetWay(selected, key) end
     end, nil, true)
     wayBar:SetPoint("RIGHT", roadHead, "RIGHT", 0, 2)
@@ -966,7 +966,7 @@ Window.Page("professions", function(page)
                 if step.net then sells = true end
             end
             -- At a fork, the rows the materials' box has room for: the most any way there can need, on this road
-            -- and on the other way's (Most profit | Cheapest) where it's worked out, so a click on a way or on
+            -- and on the other way's (Cheapest | Most profit) where it's worked out, so a click on a way or on
             -- the switch leaves the road and its pills where they were.
             local rows
             if road.fork then

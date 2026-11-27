@@ -2210,7 +2210,7 @@ function Professions.PickKey(line)
     return tostring(pick.key) .. "/" .. tostring(pick.way or pick.taken)
 end
 
--- What's heard when the road shown changes by your hand: the Most profit | Cheapest switch flipped, a fork's way
+-- What's heard when the road shown changes by your hand: the Cheapest | Most profit switch flipped, a fork's way
 -- picked, the number sold at auction typed. One message, and the Professions page and the profession panel both
 -- listen: one that's open draws its road again there and then; a closed one reads the choice when it opens.
 -- `line` is the profession it's for, nil for every one.

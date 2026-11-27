@@ -257,6 +257,19 @@ _classes = ROOT / "data" / "dungeons" / "quest-classes.json"
 _read = json.loads(_classes.read_text(encoding="utf-8")) if _classes.exists() else {}
 QUEST_CLASSES = {**_read.get("rewards", {}), **_read.get("pfquest", {}), **_read.get("classes", {})}
 
+# Quests offered only while a holiday is on, by quest ID: the game's own ID for the holiday (its Holidays table, as
+# data/professions/holidays.json's events have them; 327 is the Lunar Festival). Wowhead lists the Lunar Festival's
+# Elders on the dungeons they stand in, level 60 and offered from level 1, so without this mark they read as quests
+# to pick up now all year. The addon lists one only while the game's calendar says its holiday is on.
+HOLIDAY_QUESTS = {
+    8619: 327,  # Morndeep the Elder, Blackrock Depths
+    8635: 327,  # Splitrock the Elder, Maraudon
+    8644: 327,  # Stonefort the Elder, Lower and Upper Blackrock Spire
+    8676: 327,  # Wildmane the Elder, Zul'Farrak
+    8713: 327,  # Starsong the Elder, Sunken Temple
+    8727: 327,  # Farwhisper the Elder, Stratholme
+}
+
 
 def build_starts(renamed=None):
     """Where each dungeon quest starts, and the quest before it in its chain, from
@@ -390,6 +403,7 @@ def build_loot(rows):
                 if listed is not None and not any(row[0] == q["row"][0] for row in listed):
                     listed.append(q["row"])
     loot_lines, quest_lines, trash_lines = [], [], []
+    holiday_names = {}
     items = quests = trashed = 0
     unmatched, unread, empty = [], [], []
     for raid, level, name, lfg_id, map_id, zone, faction, bosses in rows:
@@ -436,12 +450,18 @@ def build_loot(rows):
                 continue
             seen.add((q[1], side, classes))
             qs.append([q[0], q[1], q[2], q[3], side, classes])
+            if q[0] in HOLIDAY_QUESTS:
+                holiday_names[q[0]] = q[1]
         if qs:
             text = ",\n".join(
                 f"        {{ {q[0]}, {lua_string(q[1])}, {q[2]}, {q[3] or q[2]}, {q[4] or 3}" + (f", {q[5]}" if q[5] else "") + " }"
                 for q in qs)
             quest_lines.append(f"    [{lfg_id}] = {{ -- {name}\n{text},\n    }},")
             quests += len(qs)
+    missing = sorted(set(HOLIDAY_QUESTS) - set(holiday_names))
+    if missing:
+        sys.exit("HOLIDAY_QUESTS names quests no dungeon lists: " + ", ".join(str(i) for i in missing))
+    holiday_lines = [f"    [{i}] = {HOLIDAY_QUESTS[i]}, -- {holiday_names[i]}" for i in sorted(HOLIDAY_QUESTS)]
     lines = [
         "-- Each boss's loot and each dungeon's quests, from Wowhead Forever (read on "
         f"{wowhead['fetched']}).",
@@ -461,6 +481,11 @@ def build_loot(rows):
         "-- By dungeon: { quest ID, name, level, the level it's offered from, side (1 Alliance, 2 Horde, 3 both) }.",
         "ns.DungeonQuests = {",
         *quest_lines,
+        "}",
+        "",
+        "-- By quest ID: the holiday a quest is offered during alone, by the game's ID for it (327 the Lunar Festival).",
+        "ns.DungeonQuestHolidays = {",
+        *holiday_lines,
         "}",
         *build_starts(renamed),
     ]

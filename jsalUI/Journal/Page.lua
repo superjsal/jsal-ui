@@ -3106,7 +3106,7 @@ Window.Page("journal", function(page)
                 -- A ten: "+" to open or "–" to close, its levels, and the
                 -- same sums across as a level has.
                 local ten = it.group.ten
-                local label = ten == 0 and "1–9" or (ten >= 60 and "60" or (ten .. "–" .. (ten + 9)))
+                local label = ten == 0 and "1 to 9" or (ten >= 60 and "60" or (ten .. " to " .. (ten + 9)))
                 rate = L.Fill(r.cells, Style.Tint("gold") .. (it.open and "–" or "+") .. "|r  " .. label, it.group.sum, "text")
                 r.band:Show()
                 r.band:SetAlpha(1)
