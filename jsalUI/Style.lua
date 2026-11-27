@@ -1459,7 +1459,8 @@ end
 -- window open; a second Escape closes the window, as ever), when its page is hidden (another page
 -- chosen, the window closed) and when another sheet opens. Nothing here is a protected call, so
 -- it is safe in a fight. Its frame and parts are made the first time one opens, then reused; what
--- a caller puts in its body is the caller's to make once and reuse.
+-- a caller puts in its body is the caller's to make once and reuse. Each key has a body and a foot
+-- of its own, shown only while that key is open, so one page's rows never show on another's sheet.
 --
 --   Style.Sheet.Open(owner, width, fill, key)  opens it, `width` wide, over the window that
 --       `owner` (the page it belongs to) is in. fill(sheet) lays out the body in sheet.body,
@@ -1473,7 +1474,7 @@ local Sheet = {}
 Style.Sheet = Sheet
 local SHEET_NAME = "jsalUISheet"
 local SHEET_PAD, SHEET_HEAD, SHEET_LINE, SHEET_SHADE = 24, 54, 34, 18
-local sheet, sheetOpen   -- the frame, and what's open in it: { owner, host, fill, key, swapped }
+local sheet, sheetOpen   -- the frame, and what's open in it: { owner, host, fill, key, swapped, px }
 local hookedOwners = setmetatable({}, { __mode = "k" })
 
 -- The game closes every shown window named in UISpecialFrames on one Escape. While the sheet is
@@ -1526,20 +1527,34 @@ local function BuildSheet(owner)
     f.count:SetWordWrap(false)
     f.close = Style.CloseButton(f, 32, function() Sheet.Close() end)
     f.close:SetPoint("TOPRIGHT", -12, -12)
-    f.line = CreateFrame("Frame", nil, f)
-    f.line:SetPoint("TOPLEFT", SHEET_PAD, -SHEET_HEAD)
-    f.line:SetPoint("TOPRIGHT", -SHEET_PAD, -SHEET_HEAD)
-    f.line:SetHeight(SHEET_LINE - 8)
-    -- A sentence too long for one line beside the caller's button takes two, and the line grows.
-    f.note = Style.Text(f.line, 13, "muted")
-    f.note:SetPoint("LEFT")
-    f.note:SetWordWrap(true)
-    f.scroll, f.body = Style.Scroller(f, 400, 400, nil, 12)
-    f.foot = CreateFrame("Frame", nil, f)
-    f.foot:SetPoint("BOTTOMLEFT", 1, 1)
-    f.foot:SetPoint("BOTTOMRIGHT", -1, 1)
-    Style.Rule(f.foot, "TOP", "line")
-    f.foot:Hide()
+    f.scroll, f.list = Style.Scroller(f, 400, 400, nil, 12)
+    -- A key's line, body and foot (f.line with its f.note, f.body, f.foot while it's open): made the first
+    -- time it opens, so what a caller puts on one (a button on its line) is on its own sheet only.
+    f.lines, f.bodies, f.feet = {}, {}, {}
+    function f:MakeLine()
+        local line = CreateFrame("Frame", nil, self)
+        line:SetPoint("TOPLEFT", SHEET_PAD, -SHEET_HEAD)
+        line:SetPoint("TOPRIGHT", -SHEET_PAD, -SHEET_HEAD)
+        line:SetHeight(SHEET_LINE - 8)
+        -- A sentence too long for one line beside the caller's button takes two, and the line grows.
+        line.note = Style.Text(line, 13, "muted")
+        line.note:SetPoint("LEFT")
+        line.note:SetWordWrap(true)
+        return line
+    end
+    function f:Body()
+        local b = CreateFrame("Frame", nil, self.list)
+        b:SetPoint("TOPLEFT")
+        return b
+    end
+    function f:MakeFoot()
+        local foot = CreateFrame("Frame", nil, self)
+        foot:SetPoint("BOTTOMLEFT", 1, 1)
+        foot:SetPoint("BOTTOMRIGHT", -1, 1)
+        Style.Rule(foot, "TOP", "line")
+        foot:Hide()
+        return foot
+    end
     function f:Title(words, count)
         self.title:SetText(words or "")
         self.count:SetText(count and ("  ·  " .. count) or "")
@@ -1570,9 +1585,12 @@ function Sheet.Refresh()
     local top = SHEET_HEAD + (sheet.line:IsShown() and (lineH + 8) or 0)
     sheet.scroll:ClearAllPoints()
     sheet.scroll:SetPoint("TOPLEFT", SHEET_PAD, -top)
-    -- Its height said outright, from the window's: a list sized by its anchors alone can be
-    -- measured before they settle.
+    -- Its height said outright, from the window's as it is now (a window that fits its height to
+    -- what it shows may have changed since the sheet opened): a list sized by its anchors alone can
+    -- be measured before they settle.
+    sheet.high = (open.host:GetHeight() or 0) - open.host.jsalBar - open.px * 2
     sheet.scroll:SetSize(sheet.bodyWidth, math.max(40, sheet.high - top - (sheet.footHigh or 0) - 12))
+    sheet.list:SetSize(sheet.bodyWidth, math.max(1, high))
     sheet.body:SetWidth(sheet.bodyWidth)
     sheet.body:SetHeight(math.max(1, high))
     sheet.scroll:UpdateScrollChildRect()
@@ -1593,11 +1611,22 @@ function Sheet.Open(owner, width, fill, key)
     sheet:SetPoint("TOPRIGHT", host, "TOPRIGHT", -px, -host.jsalBar)
     sheet:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -px, px)
     sheet:SetWidth(width)
-    sheet.high = (host:GetHeight() or 0) - host.jsalBar - px * 2
     sheet.width, sheet.bodyWidth = width, width - SHEET_PAD * 2
+    -- This key's own line, body and foot; another key's are hidden with what's on them.
+    local own = key or ""
+    for _, parts in ipairs({ sheet.lines, sheet.bodies, sheet.feet }) do
+        for k, part in pairs(parts) do if k ~= own then part:Hide() end end
+    end
+    sheet.lines[own] = sheet.lines[own] or sheet:MakeLine()
+    sheet.bodies[own] = sheet.bodies[own] or sheet:Body()
+    sheet.feet[own] = sheet.feet[own] or sheet:MakeFoot()
+    sheet.line, sheet.body, sheet.foot = sheet.lines[own], sheet.bodies[own], sheet.feet[own]
+    sheet.note = sheet.line.note
+    sheet.line:Show()
+    sheet.body:Show()
     sheet.line:SetWidth(sheet.bodyWidth)
     sheet.note:SetWidth(sheet.bodyWidth)
-    sheetOpen = { owner = owner, host = host, fill = fill, key = key }
+    sheetOpen = { owner = owner, host = host, fill = fill, key = key, px = px }
     sheetOpen.swapped = SwapEscape(host:GetName(), SHEET_NAME)
     -- Its page hidden (another page chosen, the window closed) closes it.
     if not hookedOwners[owner] then
