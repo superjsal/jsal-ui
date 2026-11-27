@@ -279,10 +279,11 @@ local DEPTH = 2
 -- What one of an item costs you, in copper: the least of buying it and
 -- making it from `makers` (item -> a known recipe that makes it). Returns
 -- the cost, how ("vendor", "auction" or "craft") and the age of the oldest
--- price behind it; or nil and the item nobody has a price for.
+-- price behind it, and the recipe where it's made; or nil and the item nobody has a price for.
 local Cost
 local function ItemCost(item, makers, depth)
     local best, how, age = ns.ItemPrices.Of(item)
+    local maker
     -- Every known recipe that makes it is tried, and the cheapest counts. Not one that waits on a long
     -- cooldown (the one road's rule, Professions.LongWait): an Arcanite Bar comes once in two days, so
     -- the three an Arcanite Rod takes, and every rod after, are bought.
@@ -291,12 +292,12 @@ local function ItemCost(item, makers, depth)
             local made, missing, madeAge = Cost(recipe, makers, depth + 1)
             if not missing then
                 made = made / math.max(1, recipe.makes or 1)
-                if not best or made < best then best, how, age = made, "craft", madeAge end
+                if not best or made < best then best, how, age, maker = made, "craft", madeAge, recipe end
             end
         end
     end
     if not best then return nil, item end
-    return best, how, age or 0
+    return best, how, age or 0, how == "craft" and maker or nil
 end
 
 -- What a craft's materials cost, the first material with no price, and the
@@ -387,12 +388,14 @@ function CraftProfit.CraftPrice(recipe)
 end
 
 -- What goes into one craft, for a row's tooltip: each material, how many, what one costs and how
--- ("vendor", "auction" or "craft"), by the same reckoning as the row.
-function CraftProfit.Parts(recipe)
+-- ("vendor", "auction" or "craft"), by the same reckoning as the row; for one that's made, the recipe it's
+-- made with (`made`). `depth` is how many makings deep the craft already is (0 when left out): the parts of
+-- what one made material is made from are Parts(made, 1), priced as that material's own price was.
+function CraftProfit.Parts(recipe, depth)
     local makers, parts = PriceMakers(), {}
     for _, reagent in ipairs(recipe.reagents) do
-        local each, how = ItemCost(reagent.item, makers, 0)
-        parts[#parts + 1] = { item = reagent.item, count = reagent.count, each = each, how = each and how or nil }
+        local each, how, _, made = ItemCost(reagent.item, makers, depth or 0)
+        parts[#parts + 1] = { item = reagent.item, count = reagent.count, each = each, how = each and how or nil, made = made }
     end
     return parts
 end

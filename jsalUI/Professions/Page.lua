@@ -14,9 +14,10 @@
 -- the road's heading a switch, "Cheapest | Most profit", shows the cheapest road or the one counting what its crafts
 -- sell for (kept per character and profession, Cheapest to start), and the heading says which ("YOUR CHEAPEST ROAD
 -- TO 75"). At the road's foot a receipt, one line, says what it comes to, to the cap or to the fork it waits at: the
--- cost of its materials, what they return sold, and the profit or the loss; at its left how many of each craft sell
--- at auction, and under it where the prices came from. A flip of the switch, a way picked and that number are one
--- message (Professions.RoadChanged) the profession panel hears too. The recipes you know are the
+-- gold still to spend on its materials and patterns (what you already hold isn't counted), what its crafts return
+-- sold, and the profit or the loss, then "Breakdown ›": a click anywhere on the line opens its breakdown in the side
+-- sheet, with how many of each craft sell at auction and where the prices came from. A flip of the switch, a way
+-- picked and that number are one message (Professions.RoadChanged) the profession panel hears too. The recipes you know are the
 -- ones seen the last time its profession window was open. Fishing, which has
 -- no crafts, has a tile in the row too, and its own cards and road
 -- (FishingPage.lua).
@@ -45,11 +46,416 @@ local SIGN, ROAD_H = Road.SIGN, Road.ACROSS_H + 4
 -- the road FORK_ROW lower than its usual 10 px under the heading.
 local FORK_AIR, PILL_H = 16, 46
 local FORK_ROW = (FORK_AIR - 10) + PILL_H + FORK_AIR
--- The road's foot, RECEIPT_AIR under its stops: the receipt, one line LINE_H tall beside the Sell line, then where
--- its prices came from and what has none, a line each; FOOT_H in all, never more, whatever is above it. The legend's
--- line at the page's foot is LEGEND_H.
+-- The road's foot, RECEIPT_AIR under its stops: the receipt, one line LINE_H tall; FOOT_H in all, never more,
+-- whatever is above it. The rest of what it says is in its breakdown (below). The legend's line at the page's foot
+-- is LEGEND_H.
 local LINE_H, RECEIPT_AIR, LEGEND_H = 26, 12, 22
-local FOOT_H = 2 + LINE_H + 8 + 18 + 18
+local FOOT_H = 2 + LINE_H
+
+---------------------------------------------------------------------------
+-- The receipt's breakdown, in the side sheet (Style.Sheet) its line opens, SHEET_W wide over the page's right side.
+-- Its title says the way and how far ("Cheapest way, to 300"); under it how many crafts from where, and the way
+-- taken at the fork; then the Cheapest | Most profit switch, MATERIALS, PATTERNS and WHAT YOU GET BACK, each
+-- with its total at its heading's right and a line a thing, and pinned at its foot, never scrolling: the Cost, the
+-- Return and the Profit or Loss, what the return is after and where the prices came from. A long road's lines
+-- scroll above the foot. Its numbers are the page's own, worked out with the road (Professions.Bill); a drawing of
+-- the sheet only lays them out. Its parts are made the first time it opens, then reused.
+---------------------------------------------------------------------------
+local SHEET_W, SHEET_KEY = 460, "professions"
+-- A line: its picture, the name (on two lines where it's long, never cut) and its tag, its count and price muted,
+-- its sum at the right, and a quiet line under it. SPARE is the least room between two things on a line.
+local ROW_PAD, ICON, TEXT_X, SPARE, LINE1, HEAD_H, HEAD_AIR = 7, 20, 28, 12, 18, 30, 12
+-- What the sheet shows, set by the page with each drawing of its road: nil where the road has no receipt.
+local shown
+-- The sheet's parts, made at its first opening.
+local bits
+
+-- Copper as the sheet writes it: the game's coins, or a plain 0.
+local function Coins(c)
+    c = math.floor((c or 0) + 0.5)
+    if c <= 0 then return "0" end
+    return Compat.Money(c)
+end
+
+local function MakeRow(body)
+    local r = CreateFrame("Frame", nil, body)
+    r.icon = r:CreateTexture(nil, "ARTWORK")
+    r.icon:SetSize(ICON, ICON)
+    r.icon:SetPoint("TOPLEFT", 0, -ROW_PAD)
+    r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    r.name = Style.Text(r, 13, "text")
+    r.name:SetPoint("TOPLEFT", TEXT_X, -(ROW_PAD + 2))
+    r.name:SetJustifyH("LEFT")
+    r.tag = Style.Tag(r, "", nil, true)
+    r.cost = Style.Text(r, 13, "text")
+    r.cost:SetPoint("TOPRIGHT", 0, -(ROW_PAD + 2))
+    r.cost:SetJustifyH("RIGHT")
+    r.cost:SetWordWrap(false)
+    r.detail = Style.Text(r, 12, "muted")
+    r.detail:SetJustifyH("RIGHT")
+    r.detail:SetWordWrap(false)
+    r.sub = Style.Text(r, 12, "muted")
+    r.sub:SetJustifyH("LEFT")
+    r.sub:SetWordWrap(true)
+    -- "show on map" at the right of the line under, for a pattern a vendor sells: the map pin on them.
+    r.pin = CreateFrame("Button", nil, r)
+    r.pin.text = Style.Text(r.pin, 12, "muted")
+    r.pin.text:SetPoint("RIGHT")
+    r.pin.text:SetText("show on map")
+    r.pin:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
+    r.pin:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("muted")) end))
+    r.pin:SetScript("OnClick", Guard(function(self) if self.go then self.go() end end))
+    Style.ItemTip(r, nil, nil, 0)
+    return r
+end
+
+-- Lays a line out `width` wide, the sums' column `costCol` wide at its right, from `s`: { item or spell, icon,
+-- name, colour (six hex digits, for an item's quality), tag, detail, cost, costTone, sub, pin }. Returns its height.
+local function LayRow(r, width, costCol, s)
+    r:SetWidth(width)
+    r.item, r.spell = s.item, s.spell
+    r.icon:SetTexture(s.icon)
+    r.cost:SetText(s.cost or "")
+    r.cost:SetTextColor(Style.Color(s.costTone or "text"))
+    r.detail:SetText(s.detail or "")
+    r.detail:ClearAllPoints()
+    r.detail:SetPoint("TOPRIGHT", -(costCol + SPARE), -(ROW_PAD + 3))
+    local detailW = s.detail and Style.Wide(r.detail, #s.detail * 6) or 0
+    r.tag:SetShown(s.tag ~= nil)
+    if s.tag then r.tag:Say(s.tag) end
+    local tagW = s.tag and (r.tag.wide + 6) or 0
+    -- The name's room: what the tag, the count and the sum leave, with SPARE clear of each.
+    local room = math.max(60, width - TEXT_X - tagW - (detailW > 0 and (detailW + SPARE) or 0) - costCol - SPARE)
+    r.name:SetWidth(0)
+    r.name:SetHeight(0)
+    r.name:SetWordWrap(false)
+    r.name:SetText(s.colour and ("|cff%s%s|r"):format(s.colour, s.name) or s.name)
+    local wide = Style.Wide(r.name, #s.name * 7)
+    local nameH = LINE1
+    if wide > room then
+        -- On as many lines as it takes, with a line in hand for where the words break, its height said outright so
+        -- the line under it starts below its last line.
+        local tall = r.name:GetStringHeight()
+        nameH = math.max(LINE1 * math.ceil((wide + room / 4) / room), type(tall) == "number" and tall or 0)
+        r.name:SetWidth(room)
+        r.name:SetWordWrap(true)
+        r.name:SetHeight(nameH)
+        wide = room
+    end
+    r.tag:ClearAllPoints()
+    r.tag:SetPoint("TOPLEFT", TEXT_X + wide + 6, -(ROW_PAD + 1))
+    local y = ROW_PAD + 2 + nameH
+    r.pin:SetShown(s.pin ~= nil)
+    r.pin.go = s.pin
+    r.sub:SetShown(s.sub ~= nil)
+    if s.sub then
+        local pinW = 0
+        if s.pin then
+            pinW = Style.Wide(r.pin.text, 76)
+            r.pin:SetSize(pinW, 16)
+            r.pin:ClearAllPoints()
+            r.pin:SetPoint("TOPRIGHT", 0, -(y + 2))
+        end
+        r.sub:ClearAllPoints()
+        r.sub:SetPoint("TOPLEFT", TEXT_X, -(y + 2))
+        -- On as many lines as it takes, as the name is.
+        local subRoom = width - TEXT_X - (s.pin and (pinW + SPARE) or 0) - SPARE
+        r.sub:SetWidth(0)
+        r.sub:SetHeight(0)
+        r.sub:SetText(s.sub)
+        local subWide, tall = Style.Wide(r.sub, #s.sub * 6), r.sub:GetStringHeight()
+        local subH = math.max(16, type(tall) == "number" and tall or 0)
+        if subWide > subRoom then subH = math.max(subH, 16 * math.ceil((subWide + subRoom / 4) / subRoom)) end
+        r.sub:SetWidth(subRoom)
+        r.sub:SetHeight(subH)
+        y = y + 2 + subH
+    end
+    y = y + ROW_PAD
+    r:SetHeight(y)
+    return y
+end
+
+-- The sheet's parts on its body, line and foot: made once.
+local function MakeBits(sheet)
+    bits = { heads = {}, rows = {} }
+    local body, foot = sheet.body, sheet.foot
+    function bits.Head(i)
+        local h = bits.heads[i]
+        if h then return h end
+        h = CreateFrame("Frame", nil, body)
+        h:SetHeight(HEAD_H)
+        h.title = Style.Text(h, 12, "gold", nil, true)
+        h.title:SetPoint("BOTTOMLEFT", 0, 8)
+        h.total = Style.Text(h, 13, "text", nil, true)
+        h.total:SetPoint("BOTTOMRIGHT", 0, 7)
+        h.total:SetJustifyH("RIGHT")
+        h.total:SetWordWrap(false)
+        Style.Rule(h, "BOTTOM", "line")
+        bits.heads[i] = h
+        return h
+    end
+    function bits.Row(i)
+        bits.rows[i] = bits.rows[i] or MakeRow(body)
+        return bits.rows[i]
+    end
+    -- How many of each craft count at the auction price, the rest at a vendor's: the number the road is worked
+    -- out with, typed here. It becomes the number if it's a whole one from 0 to Professions.MOST_COPIES; the road is
+    -- worked out again from it on Enter or on leaving the box, not with each key. The sheet is laid out again as the
+    -- page is (item names loading), and the box is never hidden for it, so a click into it keeps the cursor.
+    local sell = CreateFrame("Frame", nil, body)
+    sell:SetHeight(26)
+    sell.before = Style.Text(sell, 13, "secondary")
+    sell.before:SetPoint("LEFT", 0, 0)
+    sell.before:SetText("Sell")
+    sell.box = Style.Field(sell, 42, true)
+    sell.box.well:SetPoint("LEFT", sell.before, "RIGHT", 10, 0)
+    sell.after = Style.Text(sell, 13, "secondary")
+    sell.after:SetPoint("LEFT", sell.box.well, "RIGHT", 10, 0)
+    sell.after:SetText("of each at auction, the rest to a vendor")
+    local function TakeCopies(text)
+        local digits = tostring(text or ""):match("^%s*(%d+)%s*$")
+        local n = digits and tonumber(digits)
+        if n and n <= Professions.MOST_COPIES then
+            Professions.SetCopies(n)
+        end
+        sell.box:SetText(tostring(Professions.Copies()))
+    end
+    sell.box:SetScript("OnEnterPressed", Guard(function(self)
+        TakeCopies(self:GetText())
+        self:ClearFocus()
+    end))
+    sell.box:SetScript("OnEditFocusLost", Guard(function(self) TakeCopies(self:GetText()) end))
+    bits.sell = sell
+    bits.nothing = Style.Text(body, 12, "muted")
+    bits.nothing:SetText("Nothing on this road sells.")
+    -- The switch, first in the body: the page's own (under the sheet), the same one message.
+    bits.switch = Style.Tabs(body, { { "cheapest", "Cheapest" }, { "profit", "Most profit" } }, function(key)
+        if shown then Professions.SetWay(shown.line, key) end
+    end, nil, true)
+    bits.switch:SetPoint("TOPLEFT", 0, 0)
+    -- The foot: Cost and Return, a rule, the Profit or Loss larger in its colour, then the small print.
+    local function Pair(size, bold)
+        local label = Style.Text(foot, size, "secondary", nil, bold)
+        label:SetWordWrap(false)
+        local value = Style.Text(foot, size, "text", nil, bold)
+        value:SetJustifyH("RIGHT")
+        value:SetWordWrap(false)
+        return label, value
+    end
+    bits.costLabel, bits.cost = Pair(13)
+    bits.costLabel:SetText("Cost")
+    bits.held = Style.Text(foot, 12, "muted")
+    bits.held:SetWordWrap(true)
+    bits.backLabel, bits.back = Pair(13)
+    bits.rule = foot:CreateTexture(nil, "ARTWORK")
+    bits.rule:SetColorTexture(Style.Color("line"))
+    bits.rule:SetHeight(1)
+    bits.netLabel, bits.net = Pair(17, true)
+    bits.cut = Style.Text(foot, 12, "muted")
+    bits.cut:SetWordWrap(true)
+    bits.prices = Style.Text(foot, 12, "muted")
+    bits.prices:SetWordWrap(true)
+end
+
+-- A material's line: "×374 · 60s", or "×374 · have 120" where you hold some of it, the sum for the rest at the
+-- right; one you make says what from, and what of that you hold.
+local function MatSpec(m)
+    local s = { item = m.item, icon = Compat.ItemIcon(m.item), name = Compat.ItemName(m.item) or "...", tag = m.how == "craft" and "make" or m.how }
+    local need = math.ceil(m.need - 1e-6)
+    if m.have > 0 then
+        s.detail = ("×%d · have %d"):format(need, m.have)
+    elseif m.each then
+        s.detail = ("×%d · %s"):format(need, Coins(m.each))
+    else
+        s.detail = ("×%d"):format(need)
+    end
+    if not m.each then
+        s.tag, s.cost, s.costTone, s.sub = nil, "no price", "muted", "No price seen yet, so not counted"
+    elseif m.have >= m.need then
+        s.cost, s.costTone = "have them all", "muted"
+    else
+        s.cost = Coins(m.cost)
+    end
+    if m.made and #m.made > 0 then
+        local from = {}
+        for _, part in ipairs(m.made) do
+            from[#from + 1] = ("%d %s at ~%s"):format(math.ceil(part.need - 1e-6), Compat.ItemName(part.item) or "...", Coins(part.each))
+                .. (part.have > 0 and (", have %d"):format(part.have) or "")
+        end
+        s.sub = "You make them: " .. table.concat(from, "; ")
+    end
+    return s
+end
+
+-- A pattern's line: the vendor who sells it (and the standing they ask), with "show on map"; one at the auction
+-- house; or one with no price seen, not counted.
+local function PatternSpec(p)
+    local recipe = p.recipe
+    local sources = ns.RecipeSourceText
+    local faction = Compat.Faction() or nil
+    local item = ns.ProfessionData and ns.ProfessionData.patterns and ns.ProfessionData.patterns[recipe.spell]
+    local s = { item = item, spell = not item and recipe.spell or nil, name = "Pattern: " .. Road.RecipeName(recipe),
+                icon = item and Compat.ItemIcon(item) or Road.RecipeIcon(recipe) }
+    local vendor = sources and sources.Vendors and sources.Vendors(recipe.spell, faction)[1]
+    if vendor and (vendor.copper or 0) > 0 then
+        s.tag = "vendor"
+        local least, who
+        if sources.Asks and sources.StandingWord then
+            local asks = { sources.Asks(recipe.spell, faction) }
+            least, who = asks[1], asks[3]
+        end
+        s.sub = (least and who) and ("Sold by %s · needs %s"):format(who.name, sources.StandingWord(least) or "")
+            or ("Sold by " .. vendor.name)
+        local seller, side
+        if sources.Seller then seller, side = sources.Seller(recipe.spell) end
+        if seller then s.pin = function() sources.Pin(recipe.spell, side) end end
+    else
+        s.tag = "auction"
+        s.sub = p.price and "Bought at the auction house" or nil
+    end
+    if p.price then
+        s.cost = Coins(p.price)
+    else
+        s.cost, s.costTone, s.sub = "no price", "muted", "No price seen yet, so not counted"
+    end
+    return s
+end
+
+-- A craft's line: how many, what they bring back, and under it how many at auction and to a vendor.
+local function SoldSpec(sold)
+    local recipe = sold.recipe
+    local quality = recipe.item and C_Item and C_Item.GetItemQualityByID and C_Item.GetItemQualityByID(recipe.item)
+    local s = { item = recipe.item, spell = not recipe.item and recipe.spell or nil, icon = Road.RecipeIcon(recipe),
+                name = Road.RecipeName(recipe) .. ("  ×%d"):format(sold.count), colour = quality and Style.Quality(quality) or nil,
+                cost = Coins(sold.back) }
+    local how = {}
+    if sold.auction > 0 and sold.net then how[#how + 1] = ("%d at auction, ~%s"):format(sold.auction, Coins(sold.net)) end
+    local toVendor = sold.count - sold.kept - sold.auction
+    if toVendor > 0 and sold.vendor > 0 then how[#how + 1] = ("%d to a vendor at %s"):format(toVendor, Coins(sold.vendor)) end
+    if sold.kept > 0 then how[#how + 1] = ("%d used on the road"):format(sold.kept) end
+    s.sub = #how > 0 and table.concat(how, " · ") or nil
+    return s
+end
+
+-- The sheet, from what the page last worked out (`shown`): nil, and it closes, where the road has no receipt.
+local function FillBill(sheet)
+    local s = shown
+    local bill = s and s.bill
+    if not bill then return nil end
+    if not bits then MakeBits(sheet) end
+    sheet:Title(s.title)
+    sheet:Note(s.note)
+    bits.switch:Pick(s.way)
+    local width, heads, rows = sheet.bodyWidth, 0, 0
+    local y = bits.switch:GetHeight() + 6
+    local function Head(title, total)
+        heads = heads + 1
+        local h = bits.Head(heads)
+        h:SetWidth(width)
+        h:ClearAllPoints()
+        h:SetPoint("TOPLEFT", 0, -(y + (y > 0 and HEAD_AIR or 0)))
+        h.title:SetText(title)
+        h.total:SetText(total)
+        h:Show()
+        y = y + (y > 0 and HEAD_AIR or 0) + HEAD_H + 4
+    end
+    -- A section's lines, their sums in one column as wide as the widest.
+    local function Lines(specs)
+        local first, costCol = rows, 0
+        for i, spec in ipairs(specs) do
+            local r = bits.Row(first + i)
+            r.cost:SetText(spec.cost or "")
+            costCol = math.max(costCol, Style.Wide(r.cost, #(spec.cost or "") * 7))
+        end
+        for i, spec in ipairs(specs) do
+            local r = bits.Row(first + i)
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", 0, -y)
+            r:Show()
+            y = y + LayRow(r, width, costCol, spec)
+        end
+        rows = first + #specs
+    end
+    local specs = {}
+    for _, m in ipairs(bill.mats) do specs[#specs + 1] = MatSpec(m) end
+    Head("MATERIALS", Coins(bill.matsCost))
+    Lines(specs)
+    if #bill.patterns > 0 then
+        specs = {}
+        for _, p in ipairs(bill.patterns) do specs[#specs + 1] = PatternSpec(p) end
+        Head("PATTERNS", Coins(bill.patternsCost))
+        Lines(specs)
+    end
+    Head("WHAT YOU GET BACK", Coins(bill.back))
+    bits.sell:SetShown(s.sells == true)
+    if s.sells then
+        local box = bits.sell.box
+        if not box:HasFocus() then box:SetText(tostring(Professions.Copies())) end
+        bits.sell:SetWidth(width)
+        bits.sell:ClearAllPoints()
+        bits.sell:SetPoint("TOPLEFT", 0, -(y + 4))
+        y = y + 4 + 26 + 4
+    end
+    specs = {}
+    for _, sold in ipairs(bill.sold) do specs[#specs + 1] = SoldSpec(sold) end
+    Lines(specs)
+    bits.nothing:SetShown(#specs == 0)
+    if #specs == 0 then
+        bits.nothing:ClearAllPoints()
+        bits.nothing:SetPoint("TOPLEFT", 0, -(y + 6))
+        y = y + 6 + 18
+    end
+    for i = heads + 1, #bits.heads do bits.heads[i]:Hide() end
+    for i = rows + 1, #bits.rows do bits.rows[i]:Hide() end
+    -- The foot, pinned: its lines from its top, `fy` down.
+    local pad, fy = 24, 14
+    local function Place(label, value, size)
+        label:ClearAllPoints()
+        label:SetPoint("TOPLEFT", pad, -fy)
+        value:ClearAllPoints()
+        value:SetPoint("TOPRIGHT", -pad, -fy)
+        fy = fy + size
+    end
+    bits.cost:SetText(Road.About(bill.spent))
+    Place(bits.costLabel, bits.cost, 22)
+    -- What you already hold, said here too, whether or not the page's line had the room for it.
+    bits.held:SetShown(bill.held > 0)
+    if bill.held > 0 then
+        bits.held:ClearAllPoints()
+        bits.held:SetPoint("TOPLEFT", pad, -fy + 2)
+        bits.held:SetWidth(SHEET_W - pad * 2 - SPARE)
+        bits.held:SetText(s.heldWords)
+        fy = fy + 18
+    end
+    bits.backLabel:SetText(s.auction and "Return" or "Return from a vendor")
+    bits.back:SetText(Road.About(bill.back))
+    Place(bits.backLabel, bits.back, 22)
+    bits.rule:ClearAllPoints()
+    bits.rule:SetPoint("TOPLEFT", pad, -(fy + 4))
+    bits.rule:SetPoint("TOPRIGHT", -pad, -(fy + 4))
+    fy = fy + 12
+    local net = bill.back - bill.spent
+    local tone = net > 0 and "green" or (net < 0 and "red" or "text")
+    bits.netLabel:SetText(net < 0 and "Loss" or "Profit")
+    bits.netLabel:SetTextColor(Style.Color(tone))
+    bits.net:SetText(Road.About(net))
+    bits.net:SetTextColor(Style.Color(tone))
+    Place(bits.netLabel, bits.net, 30)
+    for _, part in ipairs({ { bits.cut, s.cut }, { bits.prices, s.prices } }) do
+        local text, words = part[1], part[2]
+        text:SetShown(words ~= nil)
+        if words then
+            text:ClearAllPoints()
+            text:SetPoint("TOPLEFT", pad, -fy)
+            text:SetWidth(SHEET_W - pad * 2 - SPARE)
+            text:SetText(words)
+            local tall = text:GetStringHeight()
+            fy = fy + math.max(16, type(tall) == "number" and tall or 16) + 2
+        end
+    end
+    sheet:Foot(fy + 12)
+    return y + 8
+end
 
 Window.Page("professions", function(page)
     local width, height = Window.fullWidth, Window.contentHeight
@@ -437,71 +843,42 @@ Window.Page("professions", function(page)
     legend:SetJustifyH("LEFT")
     legend:SetWordWrap(false)
 
-    -- The receipt, one line at the road's foot, right of the Sell line: which way and how far ("Cheapest way, to 75";
-    -- at a fork it waits at, "to 50, the fork"), then what the materials (and the patterns, where one has a price)
-    -- cost, what the crafts return sold (at auction, or from a vendor where nothing sells there), and the profit or
-    -- the loss in its colour. Laid from its right end leftwards, so it ends at the page's right edge.
-    local receipt = CreateFrame("Frame", nil, page)
+    -- The receipt, one line at the road's foot, ending at the page's right edge: which way and how far ("Cheapest
+    -- way, to 75"; at a fork it waits at, "to 50, the fork"), then the gold still to spend on its materials and
+    -- patterns (where one has a price), what you already hold of them where it has the room, what the crafts return
+    -- sold (at auction, or from a vendor where nothing sells there), the profit or the loss in its colour, and
+    -- "Breakdown ›" in gold. The whole line is one button: lit under the pointer, a click opens the breakdown in the
+    -- side sheet, or closes it.
+    local receipt = CreateFrame("Button", nil, page)
     receipt:SetSize(width / 2, LINE_H)
-    local function Part(tone, after, gap)
-        local part = Style.Text(receipt, 13, tone, nil, tone == "text")
+    local function Part(tone, bold)
+        local part = Style.Text(receipt, 13, tone, nil, bold)
         part:SetWordWrap(false)
-        if after then part:SetPoint("RIGHT", after, "LEFT", -gap, 0) else part:SetPoint("RIGHT", 0, 0) end
         return part
     end
-    local function Dot(after)
-        local dot = Part("muted", after, 8)
+    local function Dot()
+        local dot = Part("muted")
         dot:SetText("\194\183")
         return dot
     end
-    receipt.ends = Part("text")
-    receipt.endLabel = Part("secondary", receipt.ends, 5)
-    receipt.back = Part("text", Dot(receipt.endLabel), 8)
-    receipt.backLabel = Part("secondary", receipt.back, 5)
-    receipt.mats = Part("text", Dot(receipt.backLabel), 8)
-    receipt.matsLabel = Part("secondary", receipt.mats, 5)
-    receipt.top = Part("muted", Dot(receipt.matsLabel), 8)
-    receipt:Hide()
-    -- At its left: where the road's prices came from and how old they are, how many of each craft sell at auction
-    -- (the rest to a vendor), and what isn't in the numbers for want of a price.
-    local footW = width / 2 - 24
-    local priceLine = Style.Text(page, 11, "muted")
-    priceLine:SetWidth(width - 24)
-    priceLine:SetJustifyH("LEFT")
-    priceLine:SetWordWrap(false)
-    local sell = CreateFrame("Frame", nil, page)
-    sell:SetSize(footW, 26)
-    sell.before = Style.Text(sell, 13, "secondary")
-    sell.before:SetPoint("LEFT", 0, 0)
-    sell.before:SetText("Sell")
-    sell.box = Style.Field(sell, 42, true)
-    sell.box.well:SetPoint("LEFT", sell.before, "RIGHT", 10, 0)
-    sell.after = Style.Text(sell, 13, "secondary")
-    sell.after:SetPoint("LEFT", sell.box.well, "RIGHT", 10, 0)
-    sell.after:SetText("of each at auction, the rest to a vendor")
-    -- What's typed becomes the number, if it's a whole one from 0 to Professions.MOST_COPIES; the road is worked
-    -- out again from it on Enter or on leaving the box, not with each key.
-    local function TakeCopies(text)
-        local digits = tostring(text or ""):match("^%s*(%d+)%s*$")
-        local n = digits and tonumber(digits)
-        if n and n <= Professions.MOST_COPIES then
-            Professions.SetCopies(n)
+    receipt.top, receipt.dots = Part("muted"), { Dot(), Dot(), Dot(), Dot() }
+    receipt.matsLabel, receipt.mats = Part("secondary"), Part("text", true)
+    receipt.held = Part("muted")
+    receipt.backLabel, receipt.back = Part("secondary"), Part("text", true)
+    receipt.endLabel, receipt.ends = Part("secondary"), Part("text", true)
+    receipt.link = Part("gold", true)
+    receipt.link:SetText("Breakdown \226\128\186")
+    receipt:SetScript("OnClick", Guard(function()
+        if Style.Sheet.IsOpen(SHEET_KEY) then
+            Style.Sheet.Close()
+        else
+            Style.Sheet.Open(page, SHEET_W, FillBill, SHEET_KEY)
         end
-        sell.box:SetText(tostring(Professions.Copies()))
-    end
-    sell.box:SetScript("OnEnterPressed", Guard(function(self)
-        TakeCopies(self:GetText())
-        self:ClearFocus()
     end))
-    sell.box:SetScript("OnEditFocusLost", Guard(function(self) TakeCopies(self:GetText()) end))
-    sell:Hide()
-    -- Whether the drawing in hand has laid the line out: one left in place while its box is being typed in,
-    -- and hidden at the end of the drawing if the road no longer has it.
-    local sellLaid = false
-    local unpriced = Style.Text(page, 11, "muted")
-    unpriced:SetWidth(width)
-    unpriced:SetJustifyH("LEFT")
-    unpriced:SetWordWrap(false)
+    receipt:SetScript("OnEnter", Guard(function(self) self.link:SetTextColor(Style.Color("goldHover")) end))
+    receipt:SetScript("OnLeave", Guard(function(self) self.link:SetTextColor(Style.Color("gold")) end))
+    Style.Hover(receipt, 6)
+    receipt:Hide()
 
     -- The road's places near what's in view, one either side: every step to the rank's cap was
     -- painted, a stop with its recipe's picture each, where six show. The wheel paints the next
@@ -682,65 +1059,71 @@ Window.Page("professions", function(page)
         local words = Road.About(c)
         return ("|cff%s%s|r%s"):format(Style.hex.muted, words:sub(1, 1), words:sub(2))
     end
-    -- The road's foot, `y` down the page, for the road shown: `r` is what the page kept of it (its sums and its
-    -- prices' age, worked out once a change, never at a draw). The Sell line and the receipt beside it, then the
-    -- prices' line and what has no price under them: FOOT_H at most, and drawn higher where the page ends sooner,
-    -- so all of it is always inside the page.
+    -- The road's foot, `y` down the page, for the road shown: `r` is what the page kept of it (its sums, worked out
+    -- once a change with the road, never at a draw: Professions.Bill). The receipt's line: FOOT_H at most, and
+    -- drawn higher where the page ends sooner, so all of it is always inside the page. What the breakdown shows is
+    -- kept for it (`shown`), with its words.
     local function LayReceipt(y, r)
-        local sale, o = r.sale, r.o
+        local bill, o = r.bill, r.o
         local to = o.waits and ("to %d, the fork"):format(o.at) or ("to %d"):format(o.at)
         local top = (o.way == "profit" and "Most profit, " or "Cheapest way, ") .. to
-        if o.way == "profit" and o.same then top = top .. ", same as Cheapest" end
-        receipt.top:SetText(top)
+        receipt.top:SetText(top .. ((o.way == "profit" and o.same) and ", same as Cheapest" or ""))
         receipt.matsLabel:SetText("Cost")
-        receipt.mats:SetText(Sum(sale.spent))
+        receipt.mats:SetText(Sum(bill.spent))
+        -- What you already hold isn't in the cost: its worth said after it, muted, where the line has the room.
+        local heldWords = bill.held > 0 and ("plus %s of mats you already have"):format(Road.About(bill.held):sub(2)) or nil
+        receipt.held:SetText(heldWords or "")
         receipt.backLabel:SetText(r.auction and "Return" or "Return from a vendor")
-        receipt.back:SetText(Sum(sale.back))
-        local net = sale.back - sale.spent
+        receipt.back:SetText(Sum(bill.back))
+        local net = bill.back - bill.spent
         local tone = net > 0 and "green" or (net < 0 and "red" or "text")
         receipt.endLabel:SetText(net < 0 and "Loss" or "Profit")
         receipt.endLabel:SetTextColor(Style.Color(tone))
         receipt.ends:SetText(("|cff%s%s|r"):format(Style.hex.muted, "~") .. ("|cff%s%s|r"):format(Style.hex[tone] or Style.hex.text, Road.About(net):sub(2)))
+        -- From its right end leftwards: each part, and the room before it.
+        local d = receipt.dots
+        local parts = { { receipt.link, 0 }, { receipt.ends, 16 }, { receipt.endLabel, 5 }, { d[1], 8 }, { receipt.back, 8 },
+                        { receipt.backLabel, 5 }, { d[2], 8 }, { receipt.held, 8 }, { d[3], 8 }, { receipt.mats, 8 },
+                        { receipt.matsLabel, 5 }, { d[4], 8 }, { receipt.top, 8 } }
+        local function Across(skip)
+            local sum = 0
+            for _, part in ipairs(parts) do
+                if not skip[part[1]] then sum = sum + part[2] + Style.Wide(part[1], #(part[1]:GetText() or "") * 6) end
+            end
+            return sum
+        end
+        local skip = {}
+        if not heldWords or Across(skip) + SPARE > width then skip[receipt.held], skip[d[3]] = true, true end
+        local after
+        for _, part in ipairs(parts) do
+            local text = part[1]
+            text:SetShown(not skip[text])
+            if not skip[text] then
+                text:ClearAllPoints()
+                if after then text:SetPoint("RIGHT", after, "LEFT", -part[2], 0) else text:SetPoint("RIGHT", 0, 0) end
+                after = text
+            end
+        end
+        receipt:SetWidth(math.ceil(Across(skip)))
+        receipt.heldShown = not skip[receipt.held]
         y = math.min(y, height - FOOT_H)
         -- Under it where there's room, the legend's line too.
         legend:SetShown(height - y >= FOOT_H + LEGEND_H)
-        local at = y + 2
         receipt:ClearAllPoints()
-        receipt:SetPoint("TOPLEFT", page, "TOPLEFT", width / 2, -at)
+        receipt:SetPoint("TOPRIGHT", page, "TOPLEFT", width, -(y + 2))
         receipt:Show()
-        if r.sells then
-            if not sell.box:HasFocus() then sell.box:SetText(tostring(Professions.Copies())) end
-            sell:ClearAllPoints()
-            sell:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -at)
-            sell:Show()
-            sellLaid = true
+        -- The breakdown's words: how many crafts from where and the way taken at the fork; what the return is
+        -- after; where the prices came from.
+        local note = ("%d craft%s from %d"):format(bill.crafts, bill.crafts == 1 and "" or "s", o.skill)
+        if o.waits then
+            note = note .. ", up to the fork"
+        elseif o.wayName then
+            note = note .. (", the %s way"):format(o.wayName)
         end
-        at = at + LINE_H + 8
-        -- The return is what's left after the auction house's cut: said under the receipt, where it's read.
-        local cut = r.auction and ("Return is after the auction house's %d%% cut"):format(math.floor(((ns.ItemPrices and ns.ItemPrices.CUT) or 0) * 100 + 0.5))
-        if r.prices or cut then
-            priceLine:SetText(r.prices and cut and (r.prices .. ". " .. cut) or r.prices or cut)
-            priceLine:ClearAllPoints()
-            priceLine:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -at)
-            priceLine:Show()
-            at = at + 18
-        end
-        -- What has no price isn't in the numbers (never a guess): said by name where there's one.
-        local items = {}
-        for item, count in pairs(sale.missing or {}) do items[#items + 1] = { item = item, count = count } end
-        table.sort(items, function(a, b) if a.count ~= b.count then return a.count > b.count end return a.item < b.item end)
-        local words = {}
-        if #items > 0 then
-            words[1] = ("Not in these numbers: %d %s%s, with no price seen yet."):format(math.ceil(items[1].count), Compat.ItemName(items[1].item) or "...",
-                #items > 1 and (" and %d more"):format(#items - 1) or "")
-        end
-        if (sale.unseen or 0) > 0 then words[#words + 1] = "Patterns with no price seen yet are left out too." end
-        if #words > 0 then
-            unpriced:SetText(table.concat(words, " "))
-            unpriced:ClearAllPoints()
-            unpriced:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -at)
-            unpriced:Show()
-        end
+        if o.way == "profit" and o.same then note = note .. ", same as Cheapest" end
+        local cut = r.auction and ("Return is after the auction house's %d%% cut"):format(math.floor(((ns.ItemPrices and ns.ItemPrices.CUT) or 0) * 100 + 0.5)) or nil
+        shown = { bill = bill, line = o.line, way = o.way, sells = r.sells, auction = r.auction, title = top, note = note,
+                  cut = cut, prices = r.prices, heldWords = heldWords }
     end
 
     local function PlaceNow(region, y)
@@ -783,12 +1166,11 @@ Window.Page("professions", function(page)
         for _, r in ipairs(needs) do r:Hide() end
         for _, m in ipairs(card.mats) do m:Hide() end
         for _, region in ipairs({ nowHead, card, rankNow, message, needHead, needBox, where, pin, roadHead, scroll, rankStop, endSign,
-                                  thumb, legend, forkRow, forkWords, noPrices, receipt, priceLine, unpriced }) do
+                                  thumb, legend, forkRow, forkWords, noPrices, receipt }) do
             region:Hide()
         end
-        -- Hiding a box that has the cursor takes the cursor from it: the page is drawn again several times a
-        -- second as item names load, so a click into the number's box was often undone before the release.
-        if not sell.box:HasFocus() then sell:Hide() end
+        -- Nothing for the breakdown until a receipt is drawn.
+        shown = nil
         if bar then
             points:Hide()
         end
@@ -849,9 +1231,10 @@ Window.Page("professions", function(page)
     end
     local function TimedPaint()
         local started = debugprofilestop and debugprofilestop()
-        sellLaid = false
         xpcall(Paint, ns.Report)
-        if not sellLaid then sell:Hide() end
+        -- The breakdown, open, follows: another way, the switch flipped, the number sold, a name loaded; it closes
+        -- where the road shown has no receipt.
+        if Style.Sheet.IsOpen(SHEET_KEY) then Style.Sheet.Refresh() end
         if started and ns.Timed then ns.Timed("Professions page, drawn", started) end
     end
 
@@ -988,7 +1371,9 @@ Window.Page("professions", function(page)
                     { profit = way ~= "profit", copies = Professions.Copies(), peek = true })
                 if other then Room(other) end
             end
-            kept = { key = key, one = road, auction = auction, sells = sells, prices = PricesLine(road.steps), rows = rows }
+            -- And the receipt taken apart, with what you already hold off its cost (Professions.Bill).
+            kept = { key = key, one = road, auction = auction, sells = sells, prices = PricesLine(road.steps), rows = rows,
+                     bill = Professions.Bill and Professions.Bill(road) or nil }
             plans[line] = kept
         end
         if way then Warm(line, skill, cap, known, rankAt, way ~= "profit") end
@@ -1136,9 +1521,10 @@ Window.Page("professions", function(page)
                     ranked = ranked, ahead = ahead and not waits, capped = not stuck and not waits and skill < cap, trainer = trainer,
                     fork = fork, taken = taken, way = way }
         local bottom = LayRoad(bodyY + math.max(at, ry) + 22, road, note, o)
-        if receipted then
-            LayReceipt(bottom + RECEIPT_AIR, { sale = one.sale, auction = kept.auction, sells = kept.sells, prices = kept.prices,
-                o = { way = way, waits = waits, at = runs, same = one.same } })
+        if receipted and kept.bill then
+            local wayName = fork and taken and fork.ways[taken] and Road.WayWords(fork.ways[taken]).name or nil
+            LayReceipt(bottom + RECEIPT_AIR, { bill = kept.bill, auction = kept.auction, sells = kept.sells, prices = kept.prices,
+                o = { way = way, waits = waits, at = runs, same = one.same, skill = skill, line = line, wayName = wayName } })
         end
     end
 
