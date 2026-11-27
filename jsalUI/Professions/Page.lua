@@ -13,9 +13,9 @@
 -- character and profession up to the cap). The road itself is one road, through the way taken. At the right end of
 -- the road's heading a switch, "Most profit | Cheapest", shows the cheapest road or the one counting what its crafts
 -- sell for (kept per character and profession, Cheapest to start), and the heading says which ("YOUR CHEAPEST ROAD
--- TO 75"). Under the road's right end a receipt says what it comes to, to the cap or to the fork it waits at: the
--- cost of its materials, what they return sold, and the profit or the loss; at its left, where the prices came
--- from and how many of each craft sell at auction. A flip of the switch, a way picked and that number are one
+-- TO 75"). At the road's foot a receipt, one line, says what it comes to, to the cap or to the fork it waits at: the
+-- cost of its materials, what they return sold, and the profit or the loss; at its left how many of each craft sell
+-- at auction, and under it where the prices came from. A flip of the switch, a way picked and that number are one
 -- message (Professions.RoadChanged) the profession panel hears too. The recipes you know are the
 -- ones seen the last time its profession window was open. Fishing, which has
 -- no crafts, has a tile in the row too, and its own cards and road
@@ -45,9 +45,11 @@ local SIGN, ROAD_H = Road.SIGN, Road.ACROSS_H + 4
 -- the road FORK_ROW lower than its usual 10 px under the heading.
 local FORK_AIR, PILL_H = 16, 46
 local FORK_ROW = (FORK_AIR - 10) + PILL_H + FORK_AIR
--- The receipt under the road's right end: RECEIPT_W wide and RECEIPT_H tall, its foot strip STRIP_H of that,
--- RECEIPT_AIR under the road's stops; the legend's line at the page's foot is LEGEND_H.
-local RECEIPT_W, RECEIPT_H, STRIP_H, RECEIPT_AIR, LEGEND_H = 460, 156, 28, 12, 22
+-- The road's foot, RECEIPT_AIR under its stops: the receipt, one line LINE_H tall beside the Sell line, then where
+-- its prices came from and what has none, a line each; FOOT_H in all, never more, whatever is above it. The legend's
+-- line at the page's foot is LEGEND_H.
+local LINE_H, RECEIPT_AIR, LEGEND_H = 26, 12, 22
+local FOOT_H = 2 + LINE_H + 8 + 18 + 18
 
 Window.Page("professions", function(page)
     local width, height = Window.fullWidth, Window.contentHeight
@@ -436,48 +438,34 @@ Window.Page("professions", function(page)
     legend:SetJustifyH("LEFT")
     legend:SetWordWrap(false)
 
-    -- The receipt, at the road's right foot: which way and how far ("Cheapest way, to 75"; at a fork it waits at,
-    -- "to 50, the fork"), then his labels: what the materials (and the patterns, where one has a price) cost, what
-    -- the crafts return sold (at auction, or from a vendor where nothing sells there), and the profit or the loss,
-    -- larger; along its foot how many crafts, and that the auction house's cut is already taken off.
+    -- The receipt, one line at the road's foot, right of the Sell line: which way and how far ("Cheapest way, to 75";
+    -- at a fork it waits at, "to 50, the fork"), then what the materials (and the patterns, where one has a price)
+    -- cost, what the crafts return sold (at auction, or from a vendor where nothing sells there), and the profit or
+    -- the loss in its colour. Laid from its right end leftwards, so it ends at the page's right edge.
     local receipt = CreateFrame("Frame", nil, page)
-    receipt:SetSize(RECEIPT_W, RECEIPT_H)
-    Style.Box(receipt, 6, "well", "cardLine")
-    receipt.top = Style.Text(receipt, 11, "muted")
-    receipt.top:SetPoint("TOPLEFT", 16, -12)
-    receipt.top:SetWidth(RECEIPT_W - 32)
-    receipt.top:SetJustifyH("LEFT")
-    receipt.top:SetWordWrap(false)
-    local function ReceiptLine(y, size)
-        local label = Style.Text(receipt, size, size > 13 and "text" or "secondary", nil, size > 13)
-        label:SetPoint("TOPLEFT", 16, -y)
-        local value = Style.Text(receipt, size, "text", nil, true)
-        value:SetPoint("TOPRIGHT", -16, -y)
-        value:SetJustifyH("RIGHT")
-        return label, value
+    receipt:SetSize(width / 2, LINE_H)
+    local function Part(tone, after, gap)
+        local part = Style.Text(receipt, 13, tone, nil, tone == "text")
+        part:SetWordWrap(false)
+        if after then part:SetPoint("RIGHT", after, "LEFT", -gap, 0) else part:SetPoint("RIGHT", 0, 0) end
+        return part
     end
-    receipt.matsLabel, receipt.mats = ReceiptLine(36, 13)
-    receipt.backLabel, receipt.back = ReceiptLine(60, 13)
-    receipt.hair = receipt:CreateTexture(nil, "ARTWORK")
-    receipt.hair:SetColorTexture(Style.Color("line"))
-    receipt.hair:SetPoint("TOPLEFT", 16, -84)
-    receipt.hair:SetSize(RECEIPT_W - 32, Compat.OnePixel(receipt))
-    receipt.endLabel, receipt.ends = ReceiptLine(96, 16)
-    receipt.strip = CreateFrame("Frame", nil, receipt)
-    receipt.strip:SetPoint("BOTTOMLEFT", 1, 1)
-    receipt.strip:SetPoint("BOTTOMRIGHT", -1, 1)
-    receipt.strip:SetHeight(STRIP_H)
-    Style.Cap(receipt.strip, 5, "titleBar", "BOTTOM")
-    Style.Rule(receipt.strip, "TOP", "cardLine")
-    receipt.crafts = Style.Text(receipt.strip, 11, "muted")
-    receipt.crafts:SetPoint("LEFT", 16, 0)
-    receipt.cut = Style.Text(receipt.strip, 11, "muted")
-    receipt.cut:SetPoint("RIGHT", -14, 0)
-    receipt.cut:SetJustifyH("RIGHT")
+    local function Dot(after)
+        local dot = Part("muted", after, 8)
+        dot:SetText("\194\183")
+        return dot
+    end
+    receipt.ends = Part("text")
+    receipt.endLabel = Part("secondary", receipt.ends, 5)
+    receipt.back = Part("text", Dot(receipt.endLabel), 8)
+    receipt.backLabel = Part("secondary", receipt.back, 5)
+    receipt.mats = Part("text", Dot(receipt.backLabel), 8)
+    receipt.matsLabel = Part("secondary", receipt.mats, 5)
+    receipt.top = Part("muted", Dot(receipt.matsLabel), 8)
     receipt:Hide()
     -- At its left: where the road's prices came from and how old they are, how many of each craft sell at auction
     -- (the rest to a vendor), and what isn't in the numbers for want of a price.
-    local footW = width - RECEIPT_W - 32
+    local footW = width / 2 - 24
     local priceLine = Style.Text(page, 11, "muted")
     priceLine:SetWidth(footW)
     priceLine:SetJustifyH("LEFT")
@@ -512,8 +500,9 @@ Window.Page("professions", function(page)
     -- and hidden at the end of the drawing if the road no longer has it.
     local sellLaid = false
     local unpriced = Style.Text(page, 11, "muted")
-    unpriced:SetWidth(footW)
+    unpriced:SetWidth(width)
     unpriced:SetJustifyH("LEFT")
+    unpriced:SetWordWrap(false)
 
     -- The road's places near what's in view, one either side: every step to the rank's cap was
     -- painted, a stop with its recipe's picture each, where six show. The wheel paints the next
@@ -697,52 +686,46 @@ Window.Page("professions", function(page)
         local words = Road.About(c)
         return ("|cff%s%s|r%s"):format(Style.hex.muted, words:sub(1, 1), words:sub(2))
     end
-    -- The receipt and what's at its left, `y` down the page, for the road shown: `r` is what the page kept of it
-    -- (its sums and its prices' age, worked out once a change, never at a draw).
-    local function LayReceipt(y, r, crafts, unit)
+    -- The road's foot, `y` down the page, for the road shown: `r` is what the page kept of it (its sums and its
+    -- prices' age, worked out once a change, never at a draw). The Sell line and the receipt beside it, then the
+    -- prices' line and what has no price under them: FOOT_H at most, and drawn higher where the page ends sooner,
+    -- so all of it is always inside the page.
+    local function LayReceipt(y, r)
         local sale, o = r.sale, r.o
         local to = o.waits and ("to %d, the fork"):format(o.at) or ("to %d"):format(o.at)
         local top = (o.way == "profit" and "Most profit, " or "Cheapest way, ") .. to
         if o.way == "profit" and o.same then top = top .. ": the same road as Cheapest here" end
         receipt.top:SetText(top)
-        receipt.matsLabel:SetText(sale.patterns > 0 and "Cost of mats and patterns:" or "Cost of mats:")
+        receipt.matsLabel:SetText("Cost")
         receipt.mats:SetText(Sum(sale.spent))
-        receipt.backLabel:SetText(r.auction and "Return if sold:" or "Return from a vendor:")
+        receipt.backLabel:SetText(r.auction and "Return" or "Return from a vendor")
         receipt.back:SetText(Sum(sale.back))
         local net = sale.back - sale.spent
         local tone = net > 0 and "green" or (net < 0 and "red" or "text")
-        receipt.endLabel:SetText(net < 0 and "Loss:" or "Profit:")
+        receipt.endLabel:SetText(net < 0 and "Loss" or "Profit")
         receipt.endLabel:SetTextColor(Style.Color(tone))
         receipt.ends:SetText(("|cff%s%s|r"):format(Style.hex.muted, "~") .. ("|cff%s%s|r"):format(Style.hex[tone] or Style.hex.text, Road.About(net):sub(2)))
-        receipt.crafts:SetText(crafts > 0 and ("about %d %s%s"):format(crafts, unit, crafts == 1 and "" or "s") or "")
-        receipt.cut:SetText(r.auction and ("The auction house's %d%% cut is already taken off"):format(math.floor((ns.ItemPrices.CUT or 0) * 100 + 0.5)) or "")
-        -- Under the road where there's room, the legend's line too; where there isn't, the legend gives way, and
-        -- then the receipt's foot (its crafts go to the heading).
-        local room = height - y
-        legend:SetShown(room >= RECEIPT_H + LEGEND_H)
-        local compact = room < RECEIPT_H
-        receipt.strip:SetShown(not compact)
-        receipt:SetHeight(compact and RECEIPT_H - STRIP_H or RECEIPT_H)
-        if compact and crafts > 0 then roadHead.note:SetText(("about %d %s%s"):format(crafts, unit, crafts == 1 and "" or "s")) end
-        receipt:ClearAllPoints()
-        receipt:SetPoint("TOPLEFT", page, "TOPLEFT", width - RECEIPT_W, -y)
-        receipt:Show()
-        -- At its left, down from its top.
+        y = math.min(y, height - FOOT_H)
+        -- Under it where there's room, the legend's line too.
+        legend:SetShown(height - y >= FOOT_H + LEGEND_H)
         local at = y + 2
-        if r.prices then
-            priceLine:SetText(r.prices)
-            priceLine:ClearAllPoints()
-            priceLine:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -at)
-            priceLine:Show()
-            at = at + 26
-        end
+        receipt:ClearAllPoints()
+        receipt:SetPoint("TOPLEFT", page, "TOPLEFT", width / 2, -at)
+        receipt:Show()
         if r.sells then
             if not sell.box:HasFocus() then sell.box:SetText(tostring(Professions.Copies())) end
             sell:ClearAllPoints()
             sell:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -at)
             sell:Show()
             sellLaid = true
-            at = at + 38
+        end
+        at = at + LINE_H + 8
+        if r.prices then
+            priceLine:SetText(r.prices)
+            priceLine:ClearAllPoints()
+            priceLine:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -at)
+            priceLine:Show()
+            at = at + 18
         end
         -- What has no price isn't in the numbers (never a guess): said by name where there's one.
         local items = {}
@@ -1098,7 +1081,7 @@ Window.Page("professions", function(page)
             local noPricesLine = one.sale and not one.sale.seen and next(one.sale.missing or {}) ~= nil
             if fork then
                 local below = bodyY + 28 + 7 + 7 + 34 + (trainer and 28 or 0) + (noPricesLine and 26 or 0) + 22 + 30 + FORK_ROW
-                    + Road.ACROSS_H + Road.WHERE_H + 4 + RECEIPT_AIR + (RECEIPT_H - STRIP_H)
+                    + Road.ACROSS_H + Road.WHERE_H + 4 + RECEIPT_AIR + FOOT_H
                 fits = math.max(MIN_NEED_ROWS * 2, math.floor((height - below) / NEED_H) * 2)
             end
             local shown = math.min(#all, MAX_NEEDS, fits)
@@ -1145,19 +1128,19 @@ Window.Page("professions", function(page)
         -- step still has a road: the steps you've passed behind you, and that step at its end.
         -- Waiting at a fork, the road ends there, with the ways over it.
         if #road == 0 and not ahead and not fork then return end
-        -- With the receipt, how far the road's sums run is beside the switch ("to 75") and its crafts are in the
-        -- receipt's foot; without one, the crafts are beside the heading, as they were.
+        -- The crafts are beside the heading; with the receipt, how far the road's sums run is in it ("to 75", "to 50,
+        -- the fork").
         local receipted = way ~= nil and one.sale ~= nil and #road > 0
         local runs = one.stuck or one.at or cap
-        local note = last or (receipted and ("to %d"):format(runs))
-            or (crafts > 0 and ("about %d %s%s%s"):format(crafts, unit, crafts == 1 and "" or "s", waits and " to the fork" or "") or "")
+        local note = last
+            or (crafts > 0 and ("about %d %s%s%s"):format(crafts, unit, crafts == 1 and "" or "s", (waits and not receipted) and " to the fork" or "") or "")
         local o = { line = line, rank = rank, rankIndex = rankIndex, rankAt = rankAt, skill = skill, cap = cap, floor = floor,
                     ranked = ranked, ahead = ahead and not waits, capped = not stuck and not waits and skill < cap, trainer = trainer,
                     fork = fork, taken = taken, way = way }
         local bottom = LayRoad(bodyY + math.max(at, ry) + 22, road, note, o)
         if receipted then
             LayReceipt(bottom + RECEIPT_AIR, { sale = one.sale, auction = kept.auction, sells = kept.sells, prices = kept.prices,
-                o = { way = way, waits = waits, at = runs, same = one.same } }, crafts, unit)
+                o = { way = way, waits = waits, at = runs, same = one.same } })
         end
     end
 
