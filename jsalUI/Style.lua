@@ -84,9 +84,11 @@ Style.font = FONTS .. "Outfit-Regular.ttf"
 Style.boldFont = FONTS .. "Outfit-SemiBold.ttf"
 -- The small lines (notes, footers, hints, the grey line under a name) are
 -- Figtree Regular, whose open letters read more clearly than Outfit's at
--- that size; anything larger or bold (names, titles, headings) stays Outfit.
--- Style.Text is the one place that chooses: a text not bold, asked for at
--- SMALL_MOST or less (before the dashboard's step up), is drawn in it.
+-- that size; anything larger or bold (names, titles, headings) and any
+-- number stays Outfit. Style.Text is the one place that chooses: a text not
+-- bold, asked for at SMALL_MOST or less (before the dashboard's step up), is
+-- drawn in it while what it shows has words, and in Outfit while it shows a
+-- number alone (see OnlyNumber).
 Style.smallFont = FONTS .. "Figtree-Regular.ttf"
 local SMALL_MOST = 12
 -- The wordmark keeps jsal.io's own: Inter Bold.
@@ -112,6 +114,60 @@ local DASHBOARD_STEP = 1
 -- icon, which has no room to grow).
 local SMALLEST = 12
 
+-- Signs that aren't letters, though written in more than one byte: the
+-- middle dot, times, the dashes, minus and the ellipsis.
+local SIGNS = { "\194\183", "\195\151", "\226\128\147", "\226\128\148", "\226\136\146", "\226\128\166" }
+
+-- Whether a text shows a number alone: "45+", "221 / 300", "32%", a clock as
+-- "1h 33m", money as its coin pictures or "51g 20s". Colours, pictures and
+-- atlas icons are left out first; a unit letter straight after a digit
+-- (h, m, s, d, g, c) counts with the number. nil when it holds no digit at
+-- all (empty, or a dash alone), so the font stays as it was.
+local function OnlyNumber(s)
+    s = tostring(s or "")
+    if s:find("|", 1, true) then
+        s = s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|T.-|t", ""):gsub("|A.-|a", ""):gsub("|n", " ")
+    end
+    if not s:find("%d") then return nil end
+    if s:find("[\128-\255]") then
+        for _, sign in ipairs(SIGNS) do s = s:gsub(sign, " ") end
+    end
+    s = s:gsub("(%d)[hmsdgc]%f[^%a]", "%1")
+    return not s:find("[%a\128-\255]")
+end
+
+local function SameFile(a, b)
+    return type(a) == "string" and a:lower():gsub("/", "\\") == b:lower():gsub("/", "\\")
+end
+
+-- A small text's font as it is set: Outfit for a number alone, Figtree for
+-- words. SetFont only when that changes, from the font this set last; a
+-- page that has set a font of its own since keeps it, and the text stops
+-- choosing.
+local rawSetText, rawSetFormattedText
+local function Choose(self, s)
+    local number = OnlyNumber(s)
+    if number == nil or number == self.jsalNumber then return end
+    local file, size, flags = self:GetFont()
+    if not (size and SameFile(file, self.jsalNumber and Style.font or Style.smallFont)) then
+        self.jsalPick = nil
+        return
+    end
+    self:SetFont(number and Style.font or Style.smallFont, size, flags or "")
+    self.jsalNumber = number
+end
+local function SetTextPicking(self, s, ...)
+    if self.jsalPick then Choose(self, s) end
+    return rawSetText(self, s, ...)
+end
+local function SetFormattedTextPicking(self, form, ...)
+    if self.jsalPick then
+        local ok, s = pcall(string.format, form, ...)
+        if ok then Choose(self, s) end
+    end
+    return rawSetFormattedText(self, form, ...)
+end
+
 function Style.Text(parent, size, colorKey, layer, bold, exact)
     local text = parent:CreateFontString(nil, layer or "OVERLAY")
     size = size or 13
@@ -130,6 +186,13 @@ function Style.Text(parent, size, colorKey, layer, bold, exact)
     end
     if not text:GetFont() then
         text:SetFont(STANDARD_TEXT_FONT, size, "")
+    end
+    if file == Style.smallFont and SameFile(text:GetFont(), Style.smallFont) then
+        rawSetText = rawSetText or text.SetText
+        rawSetFormattedText = rawSetFormattedText or text.SetFormattedText
+        text.jsalPick, text.jsalNumber = true, false
+        text.SetText = SetTextPicking
+        if rawSetFormattedText then text.SetFormattedText = SetFormattedTextPicking end
     end
     text:SetTextColor(Style.Color(colorKey or "text"))
     text:SetJustifyH("LEFT")
