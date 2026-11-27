@@ -1090,7 +1090,7 @@ local function Hero(page, width)
         now.rest:SetShown((rested or 0) > 0 and part < 1)
         now.xp:SetText(("%s |cff9a9688of %s XP|r"):format(Thousands(xp), Thousands(most)))
         local rate = Today.Pace()
-        now.pace:SetText(rate and ("about %s to %d at your pace"):format(Took((most - xp) / rate), mine + 1) or "")
+        now.pace:SetText(rate and ("about %s to %d at your recent pace"):format(Took((most - xp) / rate), mine + 1) or "")
     end
 end
 
