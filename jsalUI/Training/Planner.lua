@@ -1488,8 +1488,8 @@ Window.Page("training", function(page)
     ui.legend:SetPoint("LEFT", 14, 0)
     ui.legend:SetWidth(width - 28)
     ui.legend:SetWordWrap(false)
-    ui.legend:SetText("A gold frame is a spell new to you; the number is its rank. Point at a spell to see what it does or to skip it."
-        .. " Skipped spells stay on the road, dimmed, and out of every total.")
+    ui.legend:SetText("A gold frame means new to you, the number is its rank. Point at a spell to see it or skip it."
+        .. " Skipped spells stay on the road, dimmed, out of every total.")
 
     page.Refresh = function() Paint() end
     local events = CreateFrame("Frame")
