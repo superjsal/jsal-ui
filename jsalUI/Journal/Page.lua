@@ -2798,7 +2798,7 @@ Window.Page("journal", function(page)
     -----------------------------------------------------------------
     local levels = View("levels")
     local L = { rows = {}, records = {}, open = {}, offset = 0, ROW_H = 30, GROUP_H = 36, GROUP_GAP = 12, TOP = 104, BAR_W = 66, TIME_W = 66,
-                GOLD = 34, RECORD_H = 64 }
+                GAP = 4, RECORD_H = 64 }
     -- Where each column ends; the level's, and each bar's, is where it starts.
     L.X = { level = 12, time = 166, timeBar = 176, xp = 338, bar = 348, rate = 500, earned = 604, spent = 708,
             net = 812, foes = 882, quests = 952, deaths = width - 8 }
@@ -2819,8 +2819,12 @@ Window.Page("journal", function(page)
         cells.level:SetPoint("LEFT", L.X.level, 0)
         cells.time, cells.xp, cells.rate = Right(L.X.time), Right(L.X.xp), Right(L.X.rate)
         for _, key in ipairs({ "earned", "spent", "net" }) do
-            cells[key .. "Gold"] = Right(L.X[key] - L.GOLD)
             cells[key] = Right(L.X[key])
+            -- The gold ends a space's width before the silver's first digit, so "7g 61s" reads as one
+            -- amount; the silver is two digits whenever there's gold, so the gold still lines up.
+            cells[key .. "Gold"] = Right(L.X[key])
+            cells[key .. "Gold"]:ClearAllPoints()
+            cells[key .. "Gold"]:SetPoint("RIGHT", cells[key], "LEFT", -L.GAP, 0)
         end
         cells.foes, cells.quests, cells.deaths = Right(L.X.foes), Right(L.X.quests), Right(L.X.deaths)
         return cells
