@@ -207,8 +207,9 @@ end
 -- every gain the plan shows. The one that adds most, with its name, quality, slot, the place it goes
 -- (for a ring or trinket, the weaker one's, which the plan weighs it against) and its gain. Nil with
 -- the Gear plan off or nothing better carried. Only the slots a carried piece goes in are looked at,
--- and only their plans as the Gear plan keeps them: one not kept yet is made after the paint.
-function Today.Upgrade()
+-- and only their plans as the Gear plan keeps them: one not kept yet is made after the paint. A slot in
+-- `skip` (its key: true) is left out: at 60, one your set has a piece for (Today.SetUpgrade).
+function Today.Upgrade(skip)
     local G = ns.Gear
     if not (G and G.running and G.BagsWearable and G.SlotPlan and G.Info and G.SlotOf and G.INVTYPE) then return nil end
     local level = UnitLevel("player") or 1
@@ -236,7 +237,7 @@ function Today.Upgrade()
         seen[id] = true
         local slot = info and G.SlotOf(G.INVTYPE[info.equipLoc or ""] or 0)
         -- The game won't put on a piece above your level, whatever level a beta pretends.
-        if slot and (info.req or 0) <= level then
+        if slot and (info.req or 0) <= level and not (skip and skip[slot.key]) then
             local plan = G.KeptPlan and G.KeptPlan(slot)
             if plan or not G.KeptPlan then
                 Weigh(id, info, slot, plan or G.SlotPlan(slot, true))
@@ -347,6 +348,96 @@ local LAST_LEVEL = 60
 function Today.DungeonLevels(d)
     local top = math.min(d.level + 5, LAST_LEVEL)
     return top > d.level and ("%d to %d"):format(d.level, top) or tostring(d.level), top
+end
+
+-- Whether you're at the last level, or pretending to be: there Home's cards switch.
+local function AtCap()
+    return (ns.Pretend and ns.Pretend.Level() or UnitLevel("player") or 0) >= LAST_LEVEL
+end
+
+-- Where your pre-raid set stands (GearGoal.Summary, or its made-up one while pretending to be 60): the
+-- pieces you don't wear yet (`rows`), the places with a piece (`places`), and the runs for them. Nil with
+-- the gear goal off or no set for your tree.
+function Today.Goal()
+    local ok, s = pcall(function()
+        if ns.Pretend then return ns.Pretend.GoalSummary() end
+        local Goal = ns.GearGoal
+        return Goal and Goal.running and Goal.Summary and Goal.Summary() or nil
+    end)
+    if not ok then ns.Report(s) end
+    return ok and s or nil
+end
+
+-- At 60's own row for a piece of your set at its place, as the Gear plan last worked it out (Goal.KeptRead:
+-- its `share`, and WoWSims' own piece as `base`). Nil where At 60 hasn't worked it out: nothing is worked
+-- out for Home.
+function Today.KeptRow(equip, id)
+    local Goal = ns.GearGoal
+    if not (Goal and Goal.running and Goal.KeptRead) then return nil end
+    local ok, read = pcall(Goal.KeptRead)
+    if not ok then ns.Report(read) end
+    local stage = ok and read and read[Goal.BEFORE]
+    for _, row in ipairs(stage and stage.rows or {}) do
+        if row.equip == equip and row.goal and row.goal.id == id then return row end
+    end
+    return nil
+end
+
+-- At the last level, the Equip card follows your set: a piece of it in your bags that you don't wear yet,
+-- the one that adds most by At 60's share (Today.KeptRow), in its own place. Also the slots your set has
+-- a piece for, which the Gear plan's upgrades near your level then leave alone (Today.Upgrade's `skip`);
+-- a slot your set leaves empty is offered as below 60. Nil and nil with the Gear plan off or no set.
+function Today.SetUpgrade()
+    local G, s = ns.Gear, Today.Goal()
+    if not (G and G.running and G.Info and G.SLOTS and G.BagsWearable and s) then return nil, nil end
+    local skip, places = {}, s.places or {}
+    for _, slot in ipairs(G.SLOTS) do
+        for _, equip in ipairs(slot.equip) do
+            if places[equip] then skip[slot.key] = true end
+        end
+    end
+    -- What's in your bags, as the Gear plan reads them.
+    local carried = {}
+    for word in G.BagsWearable():gmatch("%d+") do carried[tonumber(word)] = true end
+    local level, best = UnitLevel("player") or 1, nil
+    for _, row in ipairs(s.rows or {}) do
+        local id = row.goal and row.goal.id
+        local info = id and carried[id] and G.Info(id) or nil
+        -- The game won't put on a piece above your level, whatever level a beta pretends.
+        if info and (info.req or 0) <= level then
+            local kept = Today.KeptRow(row.equip, id)
+            local share = kept and kept.share or nil
+            if not best or (share or 0) > (best.share or 0) then
+                best = { id = id, name = info.name, quality = info.quality, slot = row.slot, place = row.equip, share = share, set = true }
+            end
+        end
+    end
+    return best, skip
+end
+
+-- A long cooldown's profession by its skill line, where the game doesn't name it.
+local COOLDOWN_SKILL = { [171] = "Alchemy", [202] = "Engineering", [165] = "Leatherworking", [197] = "Tailoring" }
+
+-- This character's long profession cooldowns that are ready to use again (Lockouts, over CooldownData), in
+-- CooldownData's order: each with its name, its profession's name, and how often it comes round in days.
+-- Another character's can't be used from this one, so it isn't here. Empty with the Journal off.
+function Today.Cooldowns()
+    local J = ns.Journal
+    if not (J and J.running and J.Characters and ns.CooldownData and Compat.ServerTime) then return {} end
+    local P = ns.Pretend
+    local all = P and P.on and P.Characters() or J.Characters()
+    local mine = all and all[Compat.MyName() or ""]
+    local saved = mine and type(mine.cooldowns) == "table" and mine.cooldowns or {}
+    local now, out = Compat.ServerTime(), {}
+    for _, cd in ipairs(ns.CooldownData) do
+        local ends = tonumber(saved[cd.name])
+        if ends and ends <= now then
+            local name = Compat.ProfessionName and Compat.ProfessionName(cd.skill)
+            out[#out + 1] = { name = cd.name, profession = name or COOLDOWN_SKILL[cd.skill] or "Profession",
+                              days = math.max(1, math.floor((cd.seconds or 0) / 86400 + 0.5)) }
+        end
+    end
+    return out
 end
 
 -- Spells at an odd level are trained on the next even one, as the Training
@@ -648,6 +739,21 @@ local function Ready()
     local rows = {}
     local function Add(row) rows[#rows + 1] = row end
     local function Try(fn) xpcall(fn, ns.Report) end
+    -- At the last level: a long profession cooldown that's ready comes first, a guild order before the piece
+    -- to put on, and none of them is the page's one main action, so no card has the gold button.
+    local cap = AtCap()
+
+    if cap then
+        Try(function()
+            for _, cd in ipairs(Today.Cooldowns()) do
+                Add({
+                    icon = "professions", title = cd.name .. " ready",
+                    sub = cd.profession .. " \194\183 " .. (cd.days == 1 and "every day" or ("every %d days"):format(cd.days)),
+                    short = cd.profession, button = "Open Endgame", click = function() Window.Open("endgame") end,
+                })
+            end
+        end)
+    end
 
     Try(function()
         local points, node, rank = Today.Talents()
@@ -661,21 +767,24 @@ local function Ready()
     end)
 
     -- A better piece in your bags: a click puts it on, in the place the Gear plan weighed it against.
-    -- In a fight, where the game won't, it opens the Gear plan.
-    Try(function()
-        local up = Today.Upgrade()
+    -- In a fight, where the game won't, it opens the Gear plan. At 60, a piece of your set first.
+    local function Equip()
+        local up, skip
+        if cap then up, skip = Today.SetUpgrade() end
+        up = up or Today.Upgrade(skip)
         if not up then return end
         local share = ns.Gear.ShareText and ns.Gear.ShareText(up.share)
         Add({
             icon = "gear", title = ("Equip |cff%s%s|r"):format(Style.Quality(up.quality or 1), up.name or ""),
-            sub = up.slot.label .. (share and (" \194\183 " .. share .. " for you") or ""),
-            tip = "In your bags, and better than what you wear by your Gear plan",
+            sub = up.slot.label .. (share and (" \194\183 " .. share .. " for you") or (up.set and " \194\183 piece of your set" or "")),
+            tip = up.set and "In your bags, and a piece of your set for 60" or "In your bags, and better than what you wear by your Gear plan",
             button = "Put it on",
             click = function()
                 if Compat.InCombat() or not (Compat.EquipItem and Compat.EquipItem(up.id, up.place)) then Window.Open("gear") end
             end,
         })
-    end)
+    end
+    if not cap then Try(Equip) end
 
     Try(function()
         local count, cost = Today.Training()
@@ -733,6 +842,7 @@ local function Ready()
         Add({ icon = "crafts", title = title, sub = sub, button = "Open Guild Crafts",
             click = function() Window.Open("guildcrafts") end })
     end)
+    if cap then Try(Equip) end
 
     Try(function()
         local waiting = Today.Chess()
@@ -751,6 +861,9 @@ local function Ready()
             button = "Open Install", click = function() Window.Open("install") end,
         })
     end)
+    if cap then
+        for _, row in ipairs(rows) do row.primary = nil end
+    end
     return rows
 end
 
@@ -2128,11 +2241,195 @@ local function News(page, width, onAway)
 end
 
 ---------------------------------------------------------------------------
+-- RAID NIGHT, in your build's place at the last level: Endgame's card folded for Home. How many to get and
+-- what they cost, FOR ONE NIGHT / GET / COSTS with a line for each one short, what you have enough of as
+-- dimmed pictures, and whether it's on your shopping list; the nights and Simple or Max DPS at its heading's
+-- right. Its lines and prices are the Endgame card's own (RaidNight.Lines, EndgameNightCost). With nothing
+-- short it says so in one line. A click opens Endgame, where it's changed.
+---------------------------------------------------------------------------
+-- A line, and one whose name takes two; the GET and COSTS columns' widths; the most pictures of what you
+-- have enough of.
+local NIGHT = { row = 30, tall = 46, get = 40, cost = 72, enough = 10 }
+
+local function RaidCard(parent, width, height)
+    local c = PageCard(parent, "endgame", "RAID NIGHT", "endgame", width, height)
+    local inner = width - PAD * 2
+    local nameW = inner - 28 - NIGHT.get - 6 - NIGHT.cost
+    -- "4 to get" with the total at its right, or the one line that says nothing is short.
+    c.get = Style.Text(c, 15, "text")
+    c.get:SetPoint("TOPLEFT", PAD, -46)
+    c.get:SetWordWrap(false)
+    c.total = Style.Text(c, 15, "text", nil, true)
+    c.total:SetPoint("TOPRIGHT", -PAD, -46)
+    c.total:SetJustifyH("RIGHT")
+    c.heads = { Caps(c, "FOR ONE NIGHT", "muted"), Caps(c, "GET", "muted"), Caps(c, "COSTS", "muted") }
+    c.heads[1]:SetPoint("TOPLEFT", PAD, -80)
+    c.heads[2]:SetPoint("TOP", c, "TOPRIGHT", -(PAD + NIGHT.cost + 6 + NIGHT.get / 2), -80)
+    c.heads[3]:SetPoint("TOPRIGHT", -PAD, -80)
+    -- A line each one short, made as it's first shown: its picture, its name (on two lines where one won't hold
+    -- it), how many to get and what that costs.
+    c.rows = {}
+    local function Row(i)
+        if c.rows[i] then return c.rows[i] end
+        local r = CreateFrame("Frame", nil, c)
+        r:SetWidth(inner)
+        r.icon = r:CreateTexture(nil, "ARTWORK")
+        r.icon:SetSize(20, 20)
+        r.icon:SetPoint("LEFT")
+        r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        r.name = Style.Text(r, 13, "text")
+        r.name:SetPoint("LEFT", 28, 0)
+        r.name:SetJustifyH("LEFT")
+        r.get = Style.Text(r, 13, "text")
+        r.get:SetPoint("CENTER", r, "RIGHT", -(NIGHT.cost + 6 + NIGHT.get / 2), 0)
+        r.cost = Style.Text(r, 12, "text")
+        r.cost:SetPoint("RIGHT")
+        r.cost:SetJustifyH("RIGHT")
+        r.cost:SetWidth(NIGHT.cost)
+        r.cost:SetWordWrap(false)
+        c.rows[i] = r
+        return r
+    end
+    c.more = Style.Text(c, 12, "muted")
+    c.enoughLabel = Style.Text(c, 12, "muted")
+    c.enoughLabel:SetText("You have enough of")
+    c.enough = {}
+    local function Enough(i)
+        if c.enough[i] then return c.enough[i] end
+        local t = c:CreateTexture(nil, "ARTWORK")
+        t:SetSize(18, 18)
+        t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        t:SetAlpha(0.45)
+        c.enough[i] = t
+        return t
+    end
+    c.enoughMore = Style.Text(c, 12, "muted")
+    -- At its foot, whether it's on your shopping list.
+    c.footRule = c:CreateTexture(nil, "ARTWORK")
+    c.footRule:SetColorTexture(Style.Color("line"))
+    c.footRule:SetHeight(1)
+    c.footRule:SetPoint("BOTTOMLEFT", PAD, 44)
+    c.footRule:SetPoint("BOTTOMRIGHT", -PAD, 44)
+    c.tick = c:CreateTexture(nil, "ARTWORK")
+    c.tick:SetTexture(CHECK_YES)
+    c.tick:SetSize(14, 14)
+    c.tick:SetPoint("BOTTOMLEFT", PAD, 15)
+    c.listed = Style.Text(c, 12, "text")
+
+    -- At `y` from the card's top.
+    local function At(region, x, y)
+        region:ClearAllPoints()
+        region:SetPoint("TOPLEFT", PAD + x, -y)
+    end
+    return c, function()
+        local RN = ns.RaidNight
+        local high = c.high or height
+        local list
+        if RN then list = select(2, RN.Spec()) end
+        local saved = RN and RN.Saved()
+        local lines = list and RN.Lines() or {}
+        local short, full = {}, {}
+        for _, line in ipairs(lines) do
+            if line.short > 0 then short[#short + 1] = line else full[#full + 1] = line end
+        end
+        local open = list ~= nil and #lines > 0
+        c.empty:SetText(not RN and "" or (not list and "WoWSims has no raid consumables for your spec yet.")
+            or (#lines == 0 and "You've taken every line off. Endgame puts them back.") or "")
+        c.note:SetText(open and ("%d night%s \194\183 %s"):format(saved.nights, saved.nights == 1 and "" or "s", saved.max and "Max DPS" or "Simple") or "")
+        -- The shopping list's line at its foot, where the card has room for it under the count.
+        local foot = open and high >= 120
+        c.get:SetShown(open)
+        c.footRule:SetShown(foot)
+        c.listed:SetShown(foot)
+        c.total:SetShown(open and #short > 0)
+
+        -- The lines short, as many as fit over the foot, then "and N more" where that fits; what you have
+        -- enough of only in the room they leave. The count and the total are all of them.
+        local toGet, total, unpriced, shown = 0, 0, 0, 0
+        local y = 98
+        local bottom = foot and high - 50 or high - 8
+        for i, line in ipairs(short) do
+            toGet = toGet + line.short
+            local words, cost = ns.EndgameNightCost(line)
+            -- Each cost as its line writes it, then added, as Endgame's total is.
+            if cost then total = total + ns.EndgameNightRounded(cost) else unpriced = unpriced + 1 end
+            if shown == i - 1 then
+                local r = Row(i)
+                local name = ns.EndgameItemName(line.item) or "..."
+                r.name:SetWidth(0)
+                r.name:SetText(name)
+                local two = Style.Wide(r.name, #name * 7) > nameW
+                r.name:SetWidth(nameW)
+                r.name:SetWordWrap(two)
+                local h = two and NIGHT.tall or NIGHT.row
+                if y + h + (i < #short and 22 or 0) <= bottom then
+                    r:SetHeight(h)
+                    r.icon:SetTexture(Compat.ItemIcon(line.item))
+                    r.get:SetText(line.short)
+                    r.cost:SetText(words)
+                    At(r, 0, y)
+                    r:Show()
+                    shown, y = i, y + h
+                end
+            end
+        end
+        for i = shown + 1, #c.rows do c.rows[i]:Hide() end
+        local more = open and shown < #short and y + 22 <= bottom
+        c.more:SetShown(more)
+        if more then
+            c.more:SetText(("and %d more"):format(#short - shown))
+            At(c.more, 0, y + 4)
+            y = y + 22
+        end
+        -- The columns' heads only over lines: a card too short for one has the count and the total alone.
+        local heads = open and (shown > 0 or more)
+        for _, head in ipairs(c.heads) do head:SetShown(heads) end
+        local nights = saved and saved.nights or 1
+        if #short > 0 then
+            c.get:SetText(("%s%d|r to get"):format(Style.Tint("gold"), toGet))
+            c.total:SetText(total > 0 and Compat.Money(total) or (unpriced > 0 and (Style.Tint("muted") .. "not priced|r")) or "")
+            c.heads[1]:SetText(nights == 1 and "FOR ONE NIGHT" or ("FOR %d NIGHTS"):format(nights))
+        else
+            c.get:SetText(nights == 1 and "You hold all of it for one night" or ("You hold all of it for %d nights"):format(nights))
+        end
+        if not heads then y = 80 end
+
+        -- What you have enough of, where there's room: as many pictures as fit after the words, then "+N".
+        local enough = open and #full > 0 and y + 30 <= bottom
+        c.enoughLabel:SetShown(enough)
+        local start = math.floor(Style.Wide(c.enoughLabel, 112) + 10)
+        local fits = enough and math.max(1, math.min(NIGHT.enough, math.floor((inner - start - 28) / 22))) or 0
+        local pictures = math.min(#full, fits)
+        for i = 1, pictures do
+            local t = Enough(i)
+            t:SetTexture(Compat.ItemIcon(full[i].item))
+            At(t, start + (i - 1) * 22, y + 8)
+            t:Show()
+        end
+        for i = pictures + 1, #c.enough do c.enough[i]:Hide() end
+        c.enoughMore:SetShown(enough and #full > pictures)
+        if enough then
+            At(c.enoughLabel, 0, y + 11)
+            c.enoughMore:SetText(("+%d"):format(#full - pictures))
+            At(c.enoughMore, start + pictures * 22, y + 11)
+        end
+
+        local listed = foot and RN.Listed()
+        c.tick:SetShown(listed)
+        c.listed:SetText(listed and "On your shopping list" or "Not on your shopping list")
+        c.listed:SetTextColor(Style.Color(listed and "text" or "muted"))
+        c.listed:ClearAllPoints()
+        c.listed:SetPoint("BOTTOMLEFT", PAD + (listed and 20 or 0), 16)
+    end
+end
+
+---------------------------------------------------------------------------
 -- RUN NEXT: the dungeon the Gear plan's Run next sends you to for your upgrades,
 -- its levels, the best of them there (its picture, name and +N%) and how many
 -- more; then the next two dungeons with how many each holds for you; your empty
 -- slots in red at the foot. A click opens the Gear plan on Run next; a
--- dungeon's name opens it in the Dungeon guide.
+-- dungeon's name opens it in the Dungeon guide. At the last level it reads
+-- the At 60 plan for your set, and a click opens At 60.
 ---------------------------------------------------------------------------
 -- The Dungeon guide on a dungeon, its bosses and loot.
 local function OpenDungeon(d)
@@ -2168,8 +2465,12 @@ local PIECE_ROW, ALSO_ROW, PIECES_MOST = 30, 26, 4
 local function RunCard(parent, width)
     local c = PageCard(parent, "gear", "RUN NEXT", "dungeons", width, LOW_H)
     c:SetScript("OnClick", Guard(function()
-        -- On Near your level's Run next, whatever was shown last.
-        if ns.Gear then ns.Gear.openAt60, ns.Gear.openNear, ns.Gear.openPlace = nil, true, false end
+        -- At 60, on At 60; below it, on Near your level's Run next, whatever was shown last.
+        if ns.Gear and c.at60 then
+            ns.Gear.openAt60, ns.Gear.openNear = true, nil
+        elseif ns.Gear then
+            ns.Gear.openAt60, ns.Gear.openNear, ns.Gear.openPlace = nil, true, false
+        end
         Window.Open("gear")
     end))
     c.name = DungeonLink(c, 17, true)
@@ -2203,13 +2504,19 @@ local function RunCard(parent, width)
         l.chance:SetJustifyH("RIGHT")
         l:SetScript("OnClick", Guard(function(self)
             if not ns.Gear then return end
-            ns.Gear.openAt60, ns.Gear.openNear, ns.Gear.openPlace = nil, true, self.place
+            -- At 60, At 60 on the piece's place; below it, Near your level on it.
+            if c.at60 then
+                ns.Gear.openAt60, ns.Gear.openNear = self.place, nil
+            else
+                ns.Gear.openAt60, ns.Gear.openNear, ns.Gear.openPlace = nil, true, self.place
+            end
             Window.Open("gear")
         end))
         l:SetScript("OnEnter", Guard(function(self)
             if not self.item then return end
             GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
             GameTooltip:SetItemByID(self.item)
+            if self.sims then GameTooltip:AddLine("WoWSims tested this piece in full. Stat weights can't measure what it does.", Style.Color("muted")) end
             GameTooltip:Show()
         end))
         l:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
@@ -2235,9 +2542,30 @@ local function RunCard(parent, width)
 
     -- "3 pieces", "1 piece".
     local function Pieces(n) return n == 1 and "1 piece" or (n .. " pieces") end
+    -- What a piece adds, and whether it's WoWSims' pick: below 60 its row's own share. At 60, At 60's for it as
+    -- the Gear plan last worked it out (Today.KeptRow), "sims' pick" for WoWSims' own piece the weights can't
+    -- rank, and nothing where At 60 hasn't worked it out yet.
+    local function Gain(p, at60)
+        local G = ns.Gear
+        if not at60 then return G.ShareText and G.ShareText(p.row.share) or "", false end
+        local kept = Today.KeptRow(p.row.equip, p.row.goal.id)
+        local share = kept and G.ShareText and G.ShareText(kept.share)
+        if share then return share, false end
+        if kept and not kept.estimate and kept.base and kept.base.id == p.row.goal.id then return "sims' pick", true end
+        return "", false
+    end
 
     return c, function()
-        local result, checking = Today.Runs()
+        -- At the last level with a set, its runs as the At 60 plan has them (Today.Goal); else the Gear
+        -- plan's Run next for your level.
+        local s = AtCap() and Today.Goal() or nil
+        local result, checking
+        if s then
+            result = { runs = s.runs or {} }
+        else
+            result, checking = Today.Runs()
+        end
+        c.at60 = s ~= nil
         local runs = result and result.runs or {}
         local run = runs[1]
         -- Still checking: looked at again in a couple of seconds while Home shows, as the Gear plan does, once
@@ -2249,10 +2577,16 @@ local function RunCard(parent, width)
                 if Window.IsOpen("home") then Window.Refresh() end
             end)
         end
-        c.empty:SetText((not ns.Gear or not ns.Gear.running) and "Turned off. Switch the Gear plan on in Settings."
-            or (checking and "Checking your gear plan...") or (not run and "Nothing to chase in dungeons at your level.") or "")
+        if s then
+            c.empty:SetText((s.empty and "Choose your set's pieces in the Gear plan.")
+                or ((s.of or 0) > 0 and (s.at or 0) >= s.of and "Your set is done.")
+                or (not run and "Nothing left for your set in dungeons.") or "")
+        else
+            c.empty:SetText((not ns.Gear or not ns.Gear.running) and "Turned off. Switch the Gear plan on in Settings."
+                or (checking and "Checking your gear plan...") or (not run and "Nothing to chase in dungeons at your level.") or "")
+        end
         for _, region in ipairs({ c.name, c.levels, c.odds }) do region:SetShown(run ~= nil) end
-        c.note:SetText(run and ("for level %d"):format(UnitLevel("player") or 1) or "")
+        c.note:SetText(run and (s and "for your set" or ("for level %d"):format(UnitLevel("player") or 1)) or "")
         local room = width - PAD * 2
         local slots = Today.Slots()
         local empty = Today.Gear()
@@ -2279,7 +2613,10 @@ local function RunCard(parent, width)
                 local hex = Style.Quality(quality or 1)
                 for _, edge in ipairs(l.icon.edges) do edge:SetColorTexture(Parts(hex)) end
                 l.name:SetText(name and ("|cff%s%s|r"):format(hex, name) or (p.row.label .. " upgrade"))
-                l.gain:SetText(ns.Gear.ShareText and ns.Gear.ShareText(p.row.share) or "")
+                local gain, sims = Gain(p, s ~= nil)
+                l.gain:SetText(gain)
+                l.gain:SetTextColor(Style.Color(sims and "muted" or "green"))
+                l.sims = sims
                 l.boss:SetText(p.boss or "")
                 l.chance:SetText(p.chance and ("%d%%"):format(math.max(1, math.floor(p.chance + 0.5))) or "")
                 -- The name whole where it can be; the boss gives way first.
@@ -2496,7 +2833,22 @@ Window.Page("home", function(page)
     local run, paintRun = RunCard(plans, width - lowW - GAP)
     run:SetPoint("TOPLEFT", lowW + GAP, 0)
     planCards[1], planCards[2] = build, run
-    paints[#paints + 1] = paintBuild
+    -- At the last level RAID NIGHT takes your build's place: made the first time it shows, so a character
+    -- below it never has it.
+    local raid, paintRaid
+    paints[#paints + 1] = function()
+        local cap = AtCap()
+        if cap and not raid then
+            raid, paintRaid = RaidCard(plans, lowW, LOW_H)
+            raid:SetPoint("TOPLEFT")
+            raid:SetHeight(build.high or LOW_H)
+            raid.high = build.high
+            planCards[#planCards + 1] = raid
+        end
+        build:SetShown(not cap)
+        if raid then raid:SetShown(cap) end
+        if cap then paintRaid() else paintBuild() end
+    end
     paints[#paints + 1] = paintRun
 
     -- The side sheet: its cards are made the first time it opens, and painted only while it's open.
