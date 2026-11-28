@@ -137,7 +137,6 @@ function Gear.GoalPlace(from, stage)
         return first .. (#others > 0 and (" +" .. #others) or "")
     end
     if from.kind == "zone" then return from.text:match(" · (.*)$") or from.text end
-    if from.kind == "raid" then return from.raid end
     return SHORT[from.kind] or ""
 end
 
@@ -156,6 +155,9 @@ function Gear.ShortSource(text, e, room, cut)
     elseif from.kind == "zone" then
         kind = "Zone drop"
         place = from.text ~= "Drop" and (from.text:match(" \194\183 (.*)$") or from.text) or kind
+    elseif from.kind == "raid" then
+        -- A piece of a raid not open yet (a set may keep one): its raid, as a raid's drop says its raid.
+        place, kind = from.raid, "Raid"
     else
         place = KIND_WORD[from.kind]
         kind = place
