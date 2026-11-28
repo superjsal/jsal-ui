@@ -204,13 +204,14 @@ local LACKS = { standing = "Better needs reputation", rank = "Better needs a PvP
                 both = "Better needs reputation or a PvP rank", skill = "Better needs more profession skill",
                 more = "Better needs more than you have yet" }
 -- On a slot's line, from the left: what you wear's picture, a small arrow, the upgrade's picture
--- and its name; what it adds stands in a column that ends this far from the right, a quiet ›
--- after it.
+-- and its name.
 local WORN_X, ARROW_X, UP_X, UP_NAME_X = 78, 110, 130, 164
--- The same columns as At 60's lines, so the two tabs line up.
-local LINE_GAIN_R, LINE_GAIN_W = 30, 60
+-- At its right, from the line's right edge: what it adds (+N%) in a column that ends this far in, then a short
+-- green bar just left of it, as long as the share is (a pixel a percent) and no longer than its column.
+local LINE_GAIN_R, LINE_GAIN_W = 8, 52
+local LINE_BAR_W = 44
 -- Where the upgrade is from, in a column of its own whose right edge is this far from the line's.
-local LINE_SOURCE_R = LINE_GAIN_R + LINE_GAIN_W + 8
+local LINE_SOURCE_R = LINE_GAIN_R + LINE_GAIN_W + 6 + LINE_BAR_W + 10
 
 -- Where an item comes from, in two parts: how it's got (crafted, a quest, who drops it), and
 -- where or from whom. Profession gear says who can wear it, in red when you can't (yet). And
@@ -243,39 +244,71 @@ local function Where(o)
     return how, place, level, short ~= place and short or nil
 end
 
--- Near your level's card at the top, as At 60's: how many slots can be better, big in gold, a
--- pip a slot (lit for one that can be), and at the right who it's for and from what levels.
+-- Near your level's card at the top, taller than At 60's for its BIGGEST WINS. At the left how many slots can be
+-- better, big in gold, "of N slots can be better", a pip a slot (lit for one that can be), and under them who it's
+-- for and from what levels, in one muted line; at the right the three slots whose best upgrade adds the most.
+local NEAR_HERO_H = 136
+local WIN_TOP, WIN_H = 38, 28
 local function NearHero(view, width, P)
     local card = CreateFrame("Frame", nil, view)
-    card:SetSize(width, P.HERO_H)
+    card:SetSize(width, NEAR_HERO_H)
     card:SetPoint("TOPLEFT")
     Style.Box(card, 6, "well", "cardLine")
     Style.Edge(card, 6)
+    -- The two halves, the right a little wider, as the card is drawn.
+    local leftW = math.floor((width - 40 - 28) / 2.1)
+    local rightX = 20 + leftW + 28
+    local rightW = width - rightX - 20
     card.count = Style.Text(card, 26, "gold", nil, true)
-    card.count:SetPoint("TOPLEFT", 22, -15)
+    card.count:SetPoint("TOPLEFT", 22, -30)
     card.label = Style.Text(card, 15, "secondary")
     card.pips = {}
     for i = 1, P.PLACES do
         local t = card:CreateTexture(nil, "ARTWORK")
         t:SetSize(12, 12)
-        t:SetPoint("TOPLEFT", 22 + (i - 1) * 16, -54)
+        t:SetPoint("TOPLEFT", 22 + (i - 1) * 16, -72)
         card.pips[i] = t
     end
-    card.who = Style.Text(card, 13, "text")
-    card.who:SetPoint("TOPRIGHT", -20, -20)
-    card.who:SetJustifyH("RIGHT")
-    card.range = Style.Text(card, 12, "muted")
-    card.range:SetPoint("TOPRIGHT", card.who, "BOTTOMRIGHT", 0, -8)
-    card.range:SetJustifyH("RIGHT")
+    card.who = Style.Text(card, 12, "muted")
+    card.who:SetPoint("TOPLEFT", 22, -96)
+    card.who:SetJustifyH("LEFT")
+    card.who:SetWordWrap(false)
+    card.winsHead = Style.Text(card, 11, "gold", nil, true)
+    card.winsHead:SetPoint("TOPLEFT", rightX, -18)
+    card.winsHead:SetText("BIGGEST WINS")
+    card.wins = {}
+    for i = 1, 3 do
+        local line = CreateFrame("Frame", nil, card)
+        line:SetSize(rightW, WIN_H)
+        line:SetPoint("TOPLEFT", rightX, -(WIN_TOP + (i - 1) * WIN_H))
+        line.box = P.IconBox(line, 22)
+        line.box:SetPoint("LEFT", 0, 0)
+        line.name = Style.Text(line, 14, "text")
+        line.name:SetPoint("LEFT", 32, 0)
+        line.name:SetJustifyH("LEFT")
+        line.name:SetWordWrap(false)
+        line.sub = Style.Text(line, 12, "muted")
+        line.sub:SetPoint("LEFT", line.name, "RIGHT", 10, 0)
+        line.sub:SetJustifyH("LEFT")
+        line.sub:SetWordWrap(false)
+        line.pct = Style.Text(line, 13, "green", nil, true)
+        line.pct:SetPoint("RIGHT", 0, 0)
+        line.pct:SetJustifyH("RIGHT")
+        -- The piece's own tooltip, on its picture and name.
+        line.hot = Style.HotArea(line, PieceTip)
+        line.hot:SetPoint("LEFT")
+        line.hot:SetHeight(WIN_H)
+        card.wins[i] = line
+    end
     -- `better` of `slots` can be; with none, what the page is waiting on or that there's none.
     function card:Paint(better, slots, checking)
         self.count:SetText(better > 0 and better or "")
         self.label:ClearAllPoints()
         if better > 0 then
             self.label:SetPoint("BOTTOMLEFT", self.count, "BOTTOMRIGHT", 10, 3)
-            self.label:SetText(better == 1 and "slot can be better" or "slots can be better")
+            self.label:SetText(("of %d slot%s can be better"):format(slots, slots == 1 and "" or "s"))
         else
-            self.label:SetPoint("TOPLEFT", 22, -20)
+            self.label:SetPoint("TOPLEFT", 22, -36)
             self.label:SetText(checking and "Checking the items near your level..." or "Nothing better near your level yet")
         end
         for i, t in ipairs(self.pips) do
@@ -283,13 +316,84 @@ local function NearHero(view, width, P)
             t:SetColorTexture(Style.Color(i <= better and "gold" or "lineStrong"))
         end
     end
+    -- Who it's for and from what levels, one line: it gives way whole from its end where it won't fit (`parts`,
+    -- the first always kept); `mark` (your own weights) stays at its end.
+    function card:Who(parts, mark)
+        local n = #parts
+        while true do
+            local text = table.concat(parts, "", 1, n) .. (mark or "")
+            self.who:SetText(text)
+            if n <= 1 or Style.Wide(self.who, #text * 6) <= leftW then return end
+            n = n - 1
+        end
+    end
+    -- The biggest wins (`wins`, from Wins below): each upgrade's picture and name in its quality's colour, its slot
+    -- and where it's from, and the +N% the slot's line shows. None: the half is empty.
+    function card:Wins(wins)
+        self.winsHead:SetShown(#wins > 0)
+        for i, line in ipairs(self.wins) do
+            local win = wins[i]
+            line:SetShown(win ~= nil)
+            if win then
+                local top = win.top
+                local name, _, quality, texture = ItemInfo(top.id)
+                line.box.icon:SetTexture(texture or Compat.ItemIcon(top.id))
+                line.name:SetText(Colored(name, quality or top.quality))
+                line.pct:SetText(ns.Gear.ShareText(top.share) or "")
+                line.hot.item = top.id
+                local pctW = Style.Wide(line.pct, 40)
+                line.name:SetWidth(0)
+                local room = rightW - 32 - pctW - 16
+                local named = Style.Wide(line.name, 150)
+                if named > room then
+                    line.name:SetWidth(math.max(1, room))
+                    named = room
+                end
+                -- "<Slot> · <where>": the dungeon or zone, else the kind (Gear.ShortSource), else the slot alone;
+                -- nothing where even that won't fit.
+                local subRoom = room - named - 10
+                local lead = win.label .. " \194\183 "
+                line.sub:SetText(lead)
+                ns.Gear.ShortSource(line.sub, top, subRoom - Style.Wide(line.sub, #lead * 6))
+                local words = line.sub:GetText() or ""
+                line.sub:SetText(words ~= "" and (lead .. words) or win.label)
+                if Style.Wide(line.sub, #(line.sub:GetText() or "") * 6) > subRoom then line.sub:SetText("") end
+                line.hot:SetWidth(32 + named)
+            end
+        end
+    end
     return card
+end
+
+-- The three slots whose best upgrade adds the most, most first: each slot's upgrade as its line shows it
+-- (Gear.Tops), with the same +N%. A piece that is the best of two places (one ring for both fingers) is listed
+-- once, by its slot's name without the number.
+local function Wins(slotRows, plans, tops)
+    local list, at = {}, {}
+    for _, row in ipairs(slotRows) do
+        local plan, top = plans[row.key], tops[row.key]
+        if top and plan and not plan.twoHand then
+            if at[top.id] then
+                at[top.id].label = row.slot.label
+            else
+                at[top.id] = { top = top, label = row.label, equip = row.equip }
+                list[#list + 1] = at[top.id]
+            end
+        end
+    end
+    table.sort(list, function(a, b)
+        local sa, sb = a.top.share or 0, b.top.share or 0
+        if sa ~= sb then return sa > sb end
+        return a.equip < b.equip
+    end)
+    for i = #list, 4, -1 do list[i] = nil end
+    return list
 end
 
 -- A slot's line, led by pictures: what you wear's picture (with its own tooltip), a small arrow,
 -- the upgrade's picture and name (with the upgrade's tooltip), where it's from in a word or two,
--- what it adds at the right, and a quiet ›. The whole source is on the right: where to go, or the
--- slot's upgrades once picked.
+-- and at the right a short green bar and what it adds. The whole source is on the right: where to
+-- go, or the slot's upgrades once picked.
 local function NearLineParts(lines)
     for _, r in ipairs(lines.rows) do
         r.worn = Style.HotArea(r, PieceTip)
@@ -309,6 +413,14 @@ local function NearLineParts(lines)
         r.gain:ClearAllPoints()
         r.gain:SetPoint("RIGHT", -LINE_GAIN_R, 0)
         r.gain:SetJustifyH("RIGHT")
+        r.share = r:CreateTexture(nil, "ARTWORK")
+        r.share:SetHeight(4)
+        r.share:SetPoint("RIGHT", r.gain, "LEFT", -6, 0)
+        r.share:SetColorTexture(Style.Color("green"))
+        r.share:SetAlpha(0.7)
+        r.share:Hide()
+        -- A click anywhere on the line picks its slot; its light says so, with no mark of its own.
+        r.picks:Hide()
         r.source = Style.Text(r, 12, "muted")
         r.source:SetPoint("RIGHT", -LINE_SOURCE_R, 0)
         r.source:SetJustifyH("RIGHT")
@@ -326,12 +438,11 @@ end
 
 -- Paints the slots' lines: what you wear and each slot's best upgrade (the most it adds), with
 -- where it's from and what it adds; the chosen one lit. Gives how many can be better, of how many slots, and whether
--- any is still waiting on the game.
-local function PaintNearLines(lines, slotRows, plans, chosen, P)
+-- any is still waiting on the game. `tops` and `taken` are each place's upgrade (Gear.Tops): a ring or trinket worn
+-- only once is the upgrade of one place of a pair.
+local function PaintNearLines(lines, slotRows, plans, chosen, P, tops, taken)
     local G = ns.Gear
     local better, slots, checking, counts = 0, 0, false, {}
-    -- Each place's upgrade; a ring or trinket worn only once is the upgrade of one place of a pair.
-    local tops, taken = G.Tops(slotRows, plans)
     taken = taken or {}
     for i, r in ipairs(lines.rows) do
         local row = slotRows[i]
@@ -355,10 +466,9 @@ local function PaintNearLines(lines, slotRows, plans, chosen, P)
             r.bar:SetShown(on)
             r.slot:SetText(row.label:upper())
             r.slot:SetTextColor(Style.Color(on and "gold" or "muted"))
-            r.picks:SetTextColor(Style.Color(on and "gold" or "muted"))
-            r.picks:SetText(#plan.options > 0 and "\226\128\186" or "")
             r.item, r.equip, r.adds, r.lines = nil, nil, nil, nil
             r.gain:SetText("")
+            r.share:Hide()
             -- What you wear: its picture, or the game's own picture of the empty place, dimmed,
             -- where nothing is; under a two-hander, the two-hander's, greyed.
             local worn = plan.worn
@@ -389,12 +499,17 @@ local function PaintNearLines(lines, slotRows, plans, chosen, P)
             r.name:ClearAllPoints()
             r.name:SetPoint("LEFT", up and UP_NAME_X or (WORN_X + 36), 0)
             -- The name's room: up to the column of what it adds.
-            local room = P.LEFT_W - LINE_GAIN_R - LINE_GAIN_W - 10 - (up and UP_NAME_X or (WORN_X + 36))
+            local room = P.LEFT_W - LINE_GAIN_R - LINE_GAIN_W - 6 - LINE_BAR_W - 10 - (up and UP_NAME_X or (WORN_X + 36))
             if up then
                 local name, _, quality, texture = ItemInfo(top.id)
                 r.box.icon:SetTexture(texture or Compat.ItemIcon(top.id))
                 r.name:SetText(Colored(name, quality or top.quality))
                 r.gain:SetText(G.ShareText(top.share) or "")
+                -- The bar reads as the share it is: a pixel a percent, held to its column.
+                if top.share and top.share > 0 then
+                    r.share:SetWidth(math.max(1, math.min(LINE_BAR_W, top.share * 100)))
+                    r.share:Show()
+                end
                 r.item, r.adds = top.id, top.gains
             elseif both then
                 r.name:SetText(MUTED .. "Taken by your two-hander|r")
@@ -428,11 +543,11 @@ local function PaintNearLines(lines, slotRows, plans, chosen, P)
     return better, slots, checking
 end
 
--- Run next's rows for Near your level: each slot's best upgrade, in the shape At 60's are.
-local function NearRuns(slotRows, plans)
-    local G, Goal = ns.Gear, ns.GearGoal
+-- Where to get them, for Near your level: each slot's best upgrade (`tops`, Gear.Tops), in the shape At 60's
+-- rows are, and their runs.
+local function NearRuns(slotRows, plans, tops)
+    local Goal = ns.GearGoal
     local rows = {}
-    local tops = G.Tops(slotRows, plans)
     for _, row in ipairs(slotRows) do
         local plan = plans[row.key]
         local top = plan and not plan.twoHand and tops[row.key]
@@ -673,7 +788,7 @@ Window.Page("gear", function(page)
     view:SetPoint("TOPLEFT", page.heading, "BOTTOMLEFT", 0, -P.TOP)
     view:SetSize(width, height - P.TOP)
     local hero = NearHero(view, width, P)
-    local bodyH = height - P.TOP - P.HERO_H - P.HERO_GAP - P.FOOT
+    local bodyH = height - P.TOP - NEAR_HERO_H - P.HERO_GAP - P.FOOT
     local rowH = math.max(28, math.min(38, math.floor((bodyH - 3 * P.HEAD_H) / P.PLACES)))
     -- A line for every place an item goes: both rings and both trinkets get their own,
     -- numbered, as the character pane shows them.
@@ -697,15 +812,18 @@ Window.Page("gear", function(page)
         chosen = chosen ~= key and key or nil
         Paint()
     end, true)
+    -- Under Near's own card, taller than At 60's.
+    lines:ClearAllPoints()
+    lines:SetPoint("TOPLEFT", 0, -(NEAR_HERO_H + P.HERO_GAP))
     NearLineParts(lines)
     local rightW = width - P.LEFT_W - P.COL_GAP
-    local runs = P.Runs(view, rightW, bodyH, nil, nil, function() chosen = nil Paint() end, "most upgrades for you first")
+    local runs = P.NearWhere(view, rightW, bodyH, NEAR_HERO_H + P.HERO_GAP)
 
     -- The picked slot: its heading with the way back, the chips that choose which kinds of
     -- source show, its upgrades in a card that scrolls, and the box to add one.
     local list = CreateFrame("Frame", nil, view)
     list:SetSize(rightW, bodyH)
-    list:SetPoint("TOPLEFT", P.LEFT_W + P.COL_GAP, -(P.HERO_H + P.HERO_GAP))
+    list:SetPoint("TOPLEFT", P.LEFT_W + P.COL_GAP, -(NEAR_HERO_H + P.HERO_GAP))
     local listHead = Style.Section(list, rightW)
     listHead:SetPoint("TOPLEFT")
     local back = P.Words(list, "\226\128\185 BACK", function() chosen = nil Paint() end)
@@ -1166,13 +1284,17 @@ Window.Page("gear", function(page)
             local worn = plan.worn and plan.worn.link and tonumber(plan.worn.link:match("item:(%d+)"))
             if worn then seen[worn] = true end
         end
-        local better, slots, checking = PaintNearLines(lines, slotRows, showing, chosen, P)
+        -- Each place's upgrade, worked out once a paint for the lines, the card and where to get them.
+        local tops, taken = G.Tops(slotRows, showing)
+        local better, slots, checking = PaintNearLines(lines, slotRows, showing, chosen, P, tops, taken)
         hero:Paint(better, slots, checking)
+        hero:Wins(Wins(slotRows, showing, tops))
         local className = UnitClass("player") or ""
-        hero.who:SetText(("%s %s, level %d"):format(trees[spec].name, className:lower(), level)
-            .. (G.CustomWeights(spec) and "  ·  |cffe3b04byour weights|r" or ""))
-        hero.range:SetText(("Upgrades you can wear at levels %d to %d, by your stat weights"):format(math.max(1, level - G.BELOW),
-            math.min(level + G.ABOVE, ns.GearGoal and ns.GearGoal.LEVEL or 60)))
+        hero:Who({ ("%s %s, level %d"):format(trees[spec].name, className:lower(), level),
+                   (" · upgrades you can wear at levels %d to %d"):format(math.max(1, level - G.BELOW),
+                       math.min(level + G.ABOVE, ns.GearGoal and ns.GearGoal.LEVEL or 60)),
+                   ", by your stat weights" },
+            G.CustomWeights(spec) and "  ·  |cffe3b04byour weights|r" or nil)
         -- Still checking: look again in a couple of seconds by itself. An item asked for again
         -- after two seconds had nothing to repaint the page, which said "checking..." until a
         -- /reload. Once at a time; stops when nothing is waited on.
@@ -1195,7 +1317,7 @@ Window.Page("gear", function(page)
         if chosen then
             if stay then starMoved = true else PaintList(plans) end
         else
-            runs:Paint(NearRuns(slotRows, showing), ns.GearGoal.BEFORE, nil)
+            runs:Paint(NearRuns(slotRows, showing, tops))
         end
     end
     page.Refresh = function() Paint() end
