@@ -1320,6 +1320,11 @@ function Goal.Summary()
             row.share = ((Gear.Score(stats, weights, row.slot.dps) or 0) - worn.score) / total
         elseif not stats and not Gear.GivenUp(id) then
             waiting = true
+            -- Home and Endgame paint again when it comes (Home's Unnamed, Endgame's EndgameMissing), so
+            -- the runs' order doesn't wait for something else to repaint them.
+            out.waitingIds = out.waitingIds or {}
+            out.waitingIds[#out.waitingIds + 1] = id
+            if ns.EndgameMissing then ns.EndgameMissing[id] = true end
         end
     end
     out.runs, out.other, out.unknown = Goal.Runs(out.rows, Goal.BEFORE, Share)

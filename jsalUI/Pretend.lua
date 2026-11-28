@@ -132,7 +132,7 @@ function Pretend.GoalSummary()
     local left = made and #runs[1].pieces or 1
     return { at = math.max(0, math.min(of - left, math.floor(of * 9 / 16 + 0.5))), of = of,
              name = real and real.name or "Pre-raid", own = real and real.own or nil, rows = real and real.rows or {},
-             places = real and real.places or nil,
+             places = real and real.places or nil, waitingIds = real and real.waitingIds or nil,
              runs = runs, other = other, unknown = unknown }
 end
 

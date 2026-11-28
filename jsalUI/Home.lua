@@ -2574,7 +2574,8 @@ local function RunCard(parent, width)
         local G = ns.Gear
         if not at60 then return G.ShareText and G.ShareText(p.row.share) or "", false end
         local kept = Today.KeptRow(p.row.equip, p.row.goal.id)
-        local share = kept and G.ShareText and G.ShareText(kept.share)
+        -- At 60's own where it's worked out, else the summary's (the same measure, worked out without it).
+        local share = G.ShareText and G.ShareText(kept and kept.share or p.row.share)
         if share then return share, false end
         if kept and not kept.estimate and kept.base and kept.base.id == p.row.goal.id then return "sims' pick", true end
         return "", false
@@ -2591,6 +2592,8 @@ local function RunCard(parent, width)
             result, checking = Today.Runs()
         end
         c.at60 = s ~= nil
+        -- Set pieces whose stats the game hasn't sent: their worth orders the runs, so Home paints again then.
+        for _, id in ipairs(s and s.waitingIds or {}) do Unnamed(id) end
         local runs = result and result.runs or {}
         local run = runs[1]
         -- Still checking: looked at again in a couple of seconds while Home shows, as the Gear plan does, once
