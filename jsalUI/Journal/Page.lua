@@ -3168,7 +3168,9 @@ Window.Page("journal", function(page)
     -- (a test character, or one made and left), unless it's the one you're on.
     local C = { cards = {}, GAP = 16, H = 200, HEAD = 30, FOOT = 30, PROFS = 3, REP = 56, ACROSS = 3, X_W = 30,
                 CLASSES = "Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES",
-                FORGETS = "Its card, raids and cooldowns, and its recipes in Crafting profit. It comes back if you log in on it." }
+                -- What forgetting takes, a short line each: one long line wrapped to the
+                -- width of "Forget <name>" stood a word or two a line.
+                FORGETS = { "Its card, raids and cooldowns,", "and its recipes in Crafting profit.", "It comes back if you log in on it." } }
     C.W = math.floor((width - 2 * C.GAP) / 3)
     C.ROOM = height - 52
     -- How many there are and their gold between them, at the right of the tab row.
@@ -3267,7 +3269,7 @@ Window.Page("journal", function(page)
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
             GameTooltip:SetText("Forget " .. (c.who or ""), Style.Color("text"))
             local r, g, b = Style.Color("muted")
-            GameTooltip:AddLine(C.FORGETS, r, g, b, true)
+            for _, line in ipairs(C.FORGETS) do GameTooltip:AddLine(line, r, g, b) end
             GameTooltip:Show()
         end))
         c.x:SetScript("OnLeave", Guard(function(self)
