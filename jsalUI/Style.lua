@@ -1492,8 +1492,9 @@ end
 --   Style.Sheet.Open(owner, width, fill, key)  opens it, `width` wide, over the window that
 --       `owner` (the page it belongs to) is in. fill(sheet) lays out the body in sheet.body,
 --       sheet.bodyWidth wide, and returns the body's height, or nil when there is nothing left to
---       show (the sheet then closes). It names the sheet with sheet:Title(words, count) and may
---       call sheet:Note(words) (nil: no line) and sheet:Foot(height) (0: no foot).
+--       show (the sheet then closes). It names the sheet with sheet:Title(words, count, after) (a
+--       count after a dot, or muted words after it: "Your plans and the Journal") and may call
+--       sheet:Note(words) (nil: no line) and sheet:Foot(height) (0: no foot).
 --   Style.Sheet.Close()        closes it.
 --   Style.Sheet.IsOpen(key)    whether it's open; for `key`, when given.
 --   Style.Sheet.Refresh()      runs the open sheet's fill again, once what it shows has changed.
@@ -1582,9 +1583,9 @@ local function BuildSheet(owner)
         foot:Hide()
         return foot
     end
-    function f:Title(words, count)
+    function f:Title(words, count, after)
         self.title:SetText(words or "")
-        self.count:SetText(count and ("  ·  " .. count) or "")
+        self.count:SetText(count and ("  ·  " .. count) or (after and (" " .. after)) or "")
     end
     function f:Note(words)
         self.note:SetText(words or "")
