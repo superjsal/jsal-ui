@@ -2506,7 +2506,7 @@ local function RunCard(parent, width)
             if not ns.Gear then return end
             -- At 60, At 60 on the piece's place; below it, Near your level on it.
             if c.at60 then
-                ns.Gear.openAt60, ns.Gear.openNear = self.place, nil
+                ns.Gear.openAt60, ns.Gear.openNear = self.place or true, nil
             else
                 ns.Gear.openAt60, ns.Gear.openNear, ns.Gear.openPlace = nil, true, self.place
             end
