@@ -852,6 +852,28 @@ local function PieceRow(parent, width)
     return r
 end
 
+-- A dungeon's "Open guide" (`self` is its button, with the dungeon and its pieces): the dungeon's page in the
+-- guide. The first piece of the card, in the order shown, that drops from a creature of the dungeon that isn't a
+-- boss: the guide says so above its cards, as from Endgame's goal card. A boss's piece has no such line.
+local function OpenGuide(self)
+    if not (ns.Dungeons and self.dungeon) then return end
+    ns.Dungeons.want = self.dungeon
+    for _, piece in ipairs(ns.EndgameGoalWhy and self.pieces or {}) do
+        local e = piece.row.goal.e
+        local at
+        for _, r in ipairs(Goal.From(e).runs or {}) do
+            if r.dungeon == self.dungeon and (not at or (r.boss == piece.boss and at.boss ~= piece.boss)) then at = r end
+        end
+        local why = at and ns.EndgameGoalWhy({ id = piece.row.goal.id, e = e }, self.dungeon, at.boss, at.encounter)
+        if why then
+            ns.Dungeons.wantTab = "bosses"
+            ns.Dungeons.wantFrom = why
+            break
+        end
+    end
+    Window.Open("dungeons")
+end
+
 -- A dungeon's card: its name, where it is, how many pieces and the share of runs that bring
 -- one, and a way to its page in the dungeon guide.
 local function RunCard(parent, width)
@@ -864,26 +886,7 @@ local function RunCard(parent, width)
     card.tag = Style.Tag(card, "best run now", "gold", true)
     card.tag:SetPoint("LEFT", card.name, "RIGHT", 10, 0)
     card.zone = Style.Text(card, 12, "muted")
-    card.open = Words(card, "Open guide", function(self)
-        if not (ns.Dungeons and self.dungeon) then return end
-        ns.Dungeons.want = self.dungeon
-        -- The first piece of the card, in the order shown, that drops from a creature of the dungeon that isn't a
-        -- boss: the guide says so above its cards, as from Endgame's goal card. A boss's piece has no such line.
-        for _, piece in ipairs(ns.EndgameGoalWhy and self.pieces or {}) do
-            local e = piece.row.goal.e
-            local at
-            for _, r in ipairs(Goal.From(e).runs or {}) do
-                if r.dungeon == self.dungeon and (not at or (r.boss == piece.boss and at.boss ~= piece.boss)) then at = r end
-            end
-            local why = at and ns.EndgameGoalWhy({ id = piece.row.goal.id, e = e }, self.dungeon, at.boss, at.encounter)
-            if why then
-                ns.Dungeons.wantTab = "bosses"
-                ns.Dungeons.wantFrom = why
-                break
-            end
-        end
-        Window.Open("dungeons")
-    end)
+    card.open = Words(card, "Open guide", OpenGuide)
     card.open:SetPoint("TOPRIGHT", -14, -10)
     card.share = Style.Text(card, 12, "muted")
     card.count = Style.Text(card, 14, "text", nil, true)
@@ -1154,10 +1157,407 @@ local function Runs(view, width, height, onUse, onAdd, onBack, note)
     return col
 end
 
+---------------------------------------------------------------------------
+-- Near your level's right column with no slot picked: where to get each
+-- slot's best upgrade, by kind. The dungeons first, most upgrades first: the
+-- first as At 60's card, the rest two across, smaller. Then QUESTS, then
+-- CRAFTED, WORLD DROPS and VENDORS two across, each only where it has a piece,
+-- then how many have no known source. At 60 keeps its own column (Runs).
+---------------------------------------------------------------------------
+local TWICE = "\195\1512"               -- "x2", for a piece that is the upgrade of two places
+local SMALL_HEAD = 36                   -- a small dungeon card's name line
+local FOOT_LINE = 18                    -- a muted line at a card's foot
+
+-- A piece's line in one of Near's cards: its picture and name (its tooltip on them), "x2" where it is the upgrade
+-- of two places, muted words beside the name (`beside`: who drops it) and at the right (`right`: the quest, the
+-- vendor, the zone). The name keeps its room first, then the words at the right, cut by the game ("...") past
+-- what's left; the words beside the name give way whole, never cut.
+local function NearLine(parent)
+    local r = CreateFrame("Frame", nil, parent)
+    r:SetHeight(PIECE_H)
+    r:SetFrameLevel(parent:GetFrameLevel() + 3)
+    r.rule = Style.Rule(r, "TOP", "line")
+    r.box = IconBox(r, 22)
+    r.box:SetPoint("LEFT", 14, 0)
+    r.name = Style.Text(r, 14, "text")
+    r.name:SetPoint("LEFT", 46, 0)
+    r.name:SetWordWrap(false)
+    r.twice = Style.Tag(r, TWICE, "plain", true)
+    r.twice:SetPoint("LEFT", r.name, "RIGHT", 8, 0)
+    r.beside = Style.Text(r, 12, "muted")
+    r.beside:SetJustifyH("LEFT")
+    r.beside:SetWordWrap(false)
+    r.right = Style.Text(r, 12, "muted")
+    r.right:SetPoint("RIGHT", -14, 0)
+    r.right:SetJustifyH("RIGHT")
+    r.right:SetWordWrap(false)
+    Tipped(r, 46)
+    -- `piece` is { row, n }: the slot's row whose upgrade it is, and how many places it fills.
+    function r:Set(piece, width, beside, right)
+        local row = piece.row
+        self:SetWidth(width)
+        local name, quality, texture = ItemInfo(row.goal.id)
+        self.box.icon:SetTexture(texture)
+        self.name:SetText(Colored(name, quality or row.goal.e.quality))
+        self.item, self.adds, self.lines = row.goal.id, row.gains, Gear.GoalSources(Goal.From(row.goal.e), Goal.BEFORE)
+        local avail = width - 46 - 14
+        local twice = piece.n > 1
+        self.twice:SetShown(twice)
+        local tagW = twice and ((self.twice.wide or 30) + 8) or 0
+        right = right or ""
+        self.right:SetWidth(0)
+        self.right:SetText(right)
+        self.name:SetWidth(0)
+        local named = Style.Wide(self.name, 150)
+        local rightW = right ~= "" and Style.Wide(self.right, #right * 6) or 0
+        if rightW > 0 then
+            rightW = math.min(rightW, math.max(avail - tagW - named - 16, math.floor(avail * 0.4)))
+            self.right:SetWidth(rightW)
+        end
+        local room = avail - tagW - (rightW > 0 and (rightW + 16) or 0)
+        if named > room then
+            self.name:SetWidth(math.max(1, room))
+            named = room
+        end
+        beside = beside or ""
+        self.beside:ClearAllPoints()
+        self.beside:SetPoint("LEFT", twice and self.twice or self.name, "RIGHT", twice and 8 or 10, 0)
+        self.beside:SetText(beside)
+        local besideRoom = room - named - 10
+        if beside ~= "" and Style.Wide(self.beside, #beside * 6) > besideRoom then self.beside:SetText("") end
+        self:Fit()
+    end
+    return r
+end
+
+-- A dungeon after the first, half the column wide: its name, the share of runs that bring a piece at the right
+-- ("chance not known yet" where none is counted), a line a piece with who drops it, and Open guide at its foot.
+local function SmallRunCard(parent, width)
+    local card = CreateFrame("Frame", nil, parent)
+    card:SetWidth(width)
+    Style.Box(card, 6, "well", "cardLine")
+    card.name = Style.Text(card, 14, "text", nil, true)
+    card.name:SetPoint("TOPLEFT", 14, -12)
+    card.name:SetWordWrap(false)
+    card.share = Style.Text(card, 12, "muted")
+    card.share:SetPoint("TOPRIGHT", -14, -13)
+    card.share:SetJustifyH("RIGHT")
+    card.open = Words(card, "Open guide", OpenGuide)
+    card.open:SetPoint("BOTTOMLEFT", 14, 8)
+    card.lines = {}
+    -- `pieces` are the run's, a line each: { row, n, who }. Gives the card's height.
+    function card:Set(run, pieces)
+        self.name:SetText(run.name)
+        local pct = run.any and math.max(1, math.floor(run.any * 100 + 0.5))
+        self.share:SetText(pct and ("%d%% a run"):format(pct) or "chance not known yet")
+        self.name:SetWidth(0)
+        local room = width - 28 - Style.Wide(self.share, 110) - 10
+        if Style.Wide(self.name, 120) > room then self.name:SetWidth(math.max(1, room)) end
+        for k, piece in ipairs(pieces) do
+            local r = self.lines[k] or NearLine(self)
+            self.lines[k] = r
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", 0, -(SMALL_HEAD + (k - 1) * PIECE_H))
+            r.rule:SetShown(k > 1)
+            r:Set(piece, width, piece.who, nil)
+            r:Show()
+        end
+        for k = #pieces + 1, #self.lines do self.lines[k]:Hide() end
+        local guide = run.dungeon and ns.Dungeons and ns.Dungeons.running and true or false
+        self.open.dungeon, self.open.pieces = run.dungeon, run.pieces
+        self.open:SetShown(guide)
+        local h = SMALL_HEAD + #pieces * PIECE_H + (guide and 32 or 8)
+        self:SetHeight(h)
+        return h
+    end
+    return card
+end
+
+-- One kind's group: its heading (a note, or "Order from your guild", at its right), a card with a line a piece,
+-- and muted lines at the card's foot.
+local function KindGroup(parent)
+    local g = {}
+    g.head = Style.Section(parent, 100)
+    g.card = CreateFrame("Frame", nil, parent)
+    Style.Box(g.card, 6, "well", "cardLine")
+    g.act = Words(parent, "Order from your guild", function() Window.Open("guildcrafts") end)
+    g.act:SetPoint("RIGHT", g.head, "RIGHT", 0, 0)
+    g.lines, g.feet = {}, {}
+    -- At `x`, `y` in the column, `width` across: `entries` a line each ({ piece, right }), `feet` the muted lines
+    -- under them. Gives its height.
+    function g:Set(x, y, width, title, note, entries, feet, act)
+        self.head:ClearAllPoints()
+        self.head:SetPoint("TOPLEFT", x, -y)
+        self.head:SetWidth(width)
+        self.head.title:SetText(title)
+        self.head.note:SetText(act and "" or note or "")
+        self.act:SetShown(act and true or false)
+        self.card:ClearAllPoints()
+        self.card:SetPoint("TOPLEFT", x, -(y + HEAD_H + 2))
+        self.card:SetWidth(width)
+        for k, entry in ipairs(entries) do
+            local r = self.lines[k] or NearLine(self.card)
+            self.lines[k] = r
+            r:ClearAllPoints()
+            r:SetPoint("TOPLEFT", 0, -(4 + (k - 1) * PIECE_H))
+            r.rule:SetShown(k > 1)
+            r:Set(entry.piece, width, nil, entry.right)
+            r:Show()
+        end
+        for k = #entries + 1, #self.lines do self.lines[k]:Hide() end
+        local h = 4 + #entries * PIECE_H
+        for k, words in ipairs(feet) do
+            local t = self.feet[k]
+            if not t then
+                t = Style.Text(self.card, 12, "muted")
+                t:SetJustifyH("LEFT")
+                t:SetWordWrap(false)
+                self.feet[k] = t
+            end
+            t:ClearAllPoints()
+            t:SetPoint("TOPLEFT", 14, -(h + 2 + (k - 1) * FOOT_LINE))
+            t:SetWidth(width - 28)
+            t:SetText(words)
+            t:Show()
+        end
+        for k = #feet + 1, #self.feet do self.feet[k]:Hide() end
+        h = h + (#feet > 0 and (#feet * FOOT_LINE + 6) or 4)
+        self.card:SetHeight(h)
+        self.head:Show()
+        self.card:Show()
+        return HEAD_H + 2 + h
+    end
+    function g:Hide()
+        self.head:Hide()
+        self.card:Hide()
+        self.act:Hide()
+    end
+    return g
+end
+
+-- The profession and skill a crafted piece's recipe is learned at, from the recipes' own data (a recipe's
+-- item made and its skill): { line, name, skill }, the lowest skill where several make it. Kept a piece.
+local craftOf = {}
+local function CraftOf(id)
+    local had = craftOf[id]
+    if had ~= nil then return had or nil end
+    local found = false
+    for line, source in pairs(ns.ProfessionData or {}) do
+        if type(line) == "number" and type(source) == "table" and type(source.recipes) == "table" then
+            for _, r in ipairs(source.recipes) do
+                if r[6] == id and r[2] then
+                    if not found or r[2] < found.skill or (r[2] == found.skill and line < found.line) then
+                        found = { line = line, name = source.name, skill = r[2] }
+                    end
+                end
+            end
+        end
+    end
+    craftOf[id] = found
+    return found or nil
+end
+
+-- The crafted pieces' foot: a line a profession, "Blacksmithing 95 · you're at 25", the most skill its pieces
+-- ask; the first part alone where you don't have it.
+local function CraftFeet(entries)
+    local by, order = {}, {}
+    for _, entry in ipairs(entries) do
+        local craft = CraftOf(entry.piece.row.goal.id)
+        if craft then
+            local had = by[craft.line]
+            if not had then
+                had = { line = craft.line, name = craft.name, skill = craft.skill }
+                by[craft.line] = had
+                order[#order + 1] = had
+            end
+            had.skill = math.max(had.skill, craft.skill)
+        end
+    end
+    if #order == 0 then return {} end
+    local mine = {}
+    local P = ns.Professions
+    local ok, list = false, nil
+    if P and P.Mine then ok, list = pcall(P.Mine) end
+    for _, p in ipairs(ok and type(list) == "table" and list or {}) do
+        if p.line then mine[p.line] = p.skill end
+    end
+    local feet = {}
+    for _, p in ipairs(order) do
+        feet[#feet + 1] = ("%s %d"):format(p.name, p.skill) .. (mine[p.line] and (" \194\183 you're at %d"):format(mine[p.line]) or "")
+    end
+    return feet
+end
+
+-- A vendor's piece's words at the right of its line: the vendor and where ("Creeg Bothunk · The Barrens"), the
+-- city it's sold in where Wowhead names no vendor, as Endgame's goal card says it; a PvP piece, "PvP".
+local function VendorWords(e, from)
+    if from.kind == "pvp" then return from.text end
+    local place = e.place or ""
+    if place ~= "" then return place end
+    local F = ns.EndgameGoalFacts
+    local city = F and F.SoldCity and F.SoldCity(e)
+    return city and ("A vendor in " .. city) or (F and F.NO_VENDOR) or "A vendor, place not known"
+end
+
+local function NearWhere(view, width, height, top)
+    local col = CreateFrame("Frame", nil, view)
+    col:SetSize(width, height)
+    col:SetPoint("TOPLEFT", LEFT_W + COL_GAP, -top)
+    local head = Style.Section(col, width)
+    head:SetPoint("TOPLEFT")
+    local inner = width - 10
+    local half = math.floor((inner - CARD_GAP) / 2)
+    local scroll, child = Style.Scroller(col, width, height - HEAD_H - 4, inner, 0)
+    scroll:SetPoint("TOPLEFT", 0, -(HEAD_H + 4))
+    local first = RunCard(child, inner)
+    local pieces, smalls = {}, {}
+    local groups = { quest = KindGroup(child), crafted = KindGroup(child), world = KindGroup(child), vendor = KindGroup(child) }
+    local more = Style.Text(child, 13, "muted")
+    local empty = Style.Text(col, 14, "muted")
+    empty:SetPoint("TOPLEFT", 0, -(HEAD_H + 16))
+    empty:SetWidth(width)
+    empty:SetJustifyH("LEFT")
+    empty:SetText("Nothing to go and get that we know of yet.")
+    -- Each piece once, in the order given, with how many places it fills.
+    local function Once(list, Row)
+        local out, at = {}, {}
+        for _, item in ipairs(list) do
+            local row = Row(item)
+            local id = row.goal.id
+            if at[id] then
+                at[id].n = at[id].n + 1
+            else
+                at[id] = { row = row, n = 1, item = item }
+                out[#out + 1] = at[id]
+            end
+        end
+        return out
+    end
+    -- `s` is Near's rows, their runs, the rows got another way and how many have no known source (NearRuns).
+    function col:Paint(s)
+        local runs = s.runs
+        head.title:SetText(#runs > 0 and "WHERE TO GET THEM \194\183 DUNGEONS" or "WHERE TO GET THEM")
+        head.note:SetText(#runs > 0 and "most upgrades first" or "")
+        local y, used = 0, 0
+        first:SetShown(runs[1] ~= nil)
+        if runs[1] then
+            first:Set(runs[1], true)
+            first:ClearAllPoints()
+            first:SetPoint("TOPLEFT", 0, 0)
+            for k, piece in ipairs(runs[1].pieces) do
+                used = used + 1
+                local r = pieces[used] or PieceRow(child, inner)
+                pieces[used] = r
+                local who = piece.boss and (piece.boss .. (piece.more > 0 and (" +" .. piece.more) or "")) or nil
+                r:Set(piece.row, Goal.BEFORE, piece.row.label .. (who and (" \194\183 " .. who) or ""), piece.chance or false)
+                r.rule:Show()
+                r:ClearAllPoints()
+                r:SetPoint("TOPLEFT", 0, -(RUN_HEAD + (k - 1) * PIECE_H))
+                r:Show()
+            end
+            y = RUN_HEAD + #runs[1].pieces * PIECE_H + 4 + CARD_GAP
+        end
+        for i = used + 1, #pieces do pieces[i]:Hide() end
+        -- The rest two across, a row as tall as its taller card.
+        local rowH = 0
+        for i = 2, #runs do
+            local k = i - 1
+            local card = smalls[k] or SmallRunCard(child, half)
+            smalls[k] = card
+            local list = Once(runs[i].pieces, function(piece) return piece.row end)
+            for _, piece in ipairs(list) do
+                local p = piece.item
+                piece.who = p.boss and (p.boss .. (p.more > 0 and (" +" .. p.more) or "")) or ""
+            end
+            rowH = math.max(rowH, card:Set(runs[i], list))
+            card:ClearAllPoints()
+            card:SetPoint("TOPLEFT", (k % 2 == 1) and 0 or (half + CARD_GAP), -y)
+            card:Show()
+            if k % 2 == 0 or i == #runs then
+                y = y + rowH + CARD_GAP
+                rowH = 0
+            end
+        end
+        for k = math.max(1, #runs), #smalls do smalls[k]:Hide() end
+        -- The rest by how they're got.
+        local by = { quest = {}, crafted = {}, world = {}, vendor = {} }
+        for _, row in ipairs(s.other) do
+            local kind = Goal.From(row.goal.e).kind
+            kind = (kind == "zone" and "world") or (kind == "pvp" and "vendor") or kind
+            if by[kind] then by[kind][#by[kind] + 1] = row end
+        end
+        local function Same(row) return row end
+        local quests, crafted = Once(by.quest, Same), Once(by.crafted, Same)
+        local world, vendors = Once(by.world, Same), Once(by.vendor, Same)
+        local entries = { quest = {}, crafted = {}, world = {}, vendor = {} }
+        local anywhere, order = false, false
+        local orders = ns.Orders and ns.Orders.running
+        for kind, list in pairs({ quest = quests, crafted = crafted, world = world, vendor = vendors }) do
+            for _, piece in ipairs(list) do
+                local e = piece.row.goal.e
+                local from = Goal.From(e)
+                local right
+                if kind == "quest" then
+                    right = e.place
+                elseif kind == "vendor" then
+                    right = VendorWords(e, from)
+                elseif kind == "world" then
+                    if from.kind == "zone" then right = from.text:match(" \194\183 (.*)$") or from.text else anywhere = true end
+                elseif kind == "crafted" then
+                    -- A craft that binds when made can't be ordered: it would bind to the guildmate who makes it.
+                    if orders and not from.bound then order = true end
+                end
+                entries[kind][#entries[kind] + 1] = { piece = piece, right = right }
+            end
+        end
+        if #quests > 0 then
+            y = y + (y > 0 and 6 or 0)
+            -- How many quests: the pieces' places, each once (a piece with none counts as one).
+            local named, count = {}, 0
+            for _, piece in ipairs(quests) do
+                local place = piece.row.goal.e.place or ""
+                if place == "" or not named[place] then count = count + 1 end
+                named[place] = true
+            end
+            y = y + groups.quest:Set(0, y, inner, "QUESTS", count == 1 and "1 quest" or (count .. " quests"), entries.quest, {}) + CARD_GAP
+        else
+            groups.quest:Hide()
+        end
+        -- Crafted, world drops and vendors, two across; one alone in its row has the width.
+        local across = {}
+        if #crafted > 0 then across[#across + 1] = { groups.crafted, "CRAFTED", entries.crafted, CraftFeet(entries.crafted), order } else groups.crafted:Hide() end
+        if #world > 0 then across[#across + 1] = { groups.world, "WORLD DROPS", entries.world, anywhere and { "Anywhere around your level" } or {} } else groups.world:Hide() end
+        if #vendors > 0 then across[#across + 1] = { groups.vendor, "VENDORS", entries.vendor, {} } else groups.vendor:Hide() end
+        if #across > 0 then y = y + (y > 0 and 6 or 0) end
+        local i = 1
+        while i <= #across do
+            local a, b = across[i], across[i + 1]
+            local w = b and half or inner
+            local h = a[1]:Set(0, y, w, a[2], nil, a[3], a[4], a[5])
+            if b then h = math.max(h, b[1]:Set(half + CARD_GAP, y, w, b[2], nil, b[3], b[4], b[5])) end
+            y = y + h + CARD_GAP
+            i = i + 2
+        end
+        -- What has no known source is its count: the pieces are in the slots' list.
+        more:SetShown(s.unknown > 0)
+        if s.unknown > 0 then
+            more:ClearAllPoints()
+            more:SetPoint("TOPLEFT", 14, -y)
+            more:SetText(("+ %d more"):format(s.unknown))
+            y = y + 24
+        end
+        empty:SetShown(y == 0)
+        child:SetHeight(math.max(1, y))
+        scroll:UpdateScrollChildRect()
+        scroll:Place()
+    end
+    return col
+end
+
 -- At 60's pieces and sizes, for Near your level, laid out the same way: its slots' lines down
 -- the left, and Run next at the right.
 Gear.GoalParts = {
-    SlotList = SlotList, Runs = Runs, Words = Words, IconBox = IconBox,
+    SlotList = SlotList, Runs = Runs, Words = Words, IconBox = IconBox, NearWhere = NearWhere,
     TOP = TOP, HERO_H = HERO_H, HERO_GAP = HERO_GAP, LEFT_W = LEFT_W, COL_GAP = COL_GAP, HEAD_H = HEAD_H,
     FOOT = FOOT, NAME_X = NAME_X, ICON_X = ICON_X, PLACES = PLACES,
 }
