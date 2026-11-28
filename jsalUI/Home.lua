@@ -250,7 +250,8 @@ function Today.Upgrade()
 end
 -- Where to go for your upgrades: the Gear plan's own Run next (Gear.NearRuns over the plans it keeps
 -- for each place, Gear.PlaceRows), the dungeon with the most upgrades for you first. Nil with the
--- Gear plan off; nil and true while plans it hasn't kept yet are made after the paint.
+-- Gear plan off; nil and true while plans it hasn't kept yet are made after the paint; true beside an
+-- empty Run next while items are still on their way.
 function Today.Runs()
     local G = ns.Gear
     if not (G and G.running and G.NearRuns and G.PlaceRows and G.KeptPlan and G.Pending and ns.GearGoal) then return nil end
@@ -264,7 +265,10 @@ function Today.Runs()
         if PlanLater(later) then return nil, true end
         for _, row in ipairs(rows) do plans[row.key] = G.SlotPlan(row.slot, true, row.equip) end
     end
-    return G.NearRuns(rows, plans)
+    -- With none yet while the game is still sending items, it's still checking, not empty.
+    local result, waiting = G.NearRuns(rows, plans), false
+    for _, plan in pairs(plans) do waiting = waiting or (plan.waiting or 0) > 0 end
+    return result, waiting and #(result.runs or {}) == 0
 end
 
 -- Your professions whose next rank you can learn now: at the skill it's learned at and the level it
