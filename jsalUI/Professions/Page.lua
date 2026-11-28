@@ -2243,6 +2243,8 @@ Window.Page("professions", function(page)
     -- A profession at its cap: RECIPES TO FIND, FOR ENDGAME and WORTH MAKING (AtCapPage.lua), made the first time
     -- one is drawn.
     local capView
+    -- The recipes counted as known at the cap while a beta pretends a skill: { key, set }, made once a skill.
+    local pretendKnown
     -- Everything of the road, out of sight, before each painting of it; the two cards stay up while a crafting
     -- profession is drawn again, so the money card's Sell box keeps the cursor.
     local function HideAll(crafting)
@@ -2461,9 +2463,22 @@ Window.Page("professions", function(page)
             money:Hide()
             capView = capView or ns.AtCapPage.Build(page, width)
             local seen = not current.pretend and Professions.Remembered(line)
+            local known = seen and seen.known or nil
+            -- A skill a beta pretends has no window to have seen: every trainer recipe up to it counts as known,
+            -- as the road below the cap counts them, made once a profession and skill so the cards' keys hold.
+            if current.pretend then
+                local key = line .. ":" .. skill
+                if not (pretendKnown and pretendKnown.key == key) then
+                    pretendKnown = { key = key, set = {} }
+                    for _, recipe in ipairs(Professions.Recipes(line) or {}) do
+                        if recipe.how == 1 and recipe.learn <= skill then pretendKnown.set[recipe.spell] = true end
+                    end
+                end
+                known = pretendKnown.set
+            end
             local trainer = ns.Trainers and ns.Trainers.Nearest("skill" .. line, #Professions.RANKS, skill)
             -- The cards end where the foot line under them keeps 12 of the page spare.
-            local y = capView.Paint({ line = line, name = current.name, known = seen and seen.known or nil, trainer = trainer, y = BODY_Y,
+            local y = capView.Paint({ line = line, name = current.name, known = known, trainer = trainer, y = BODY_Y,
                 bottom = Window.contentHeight - 6 - LINE12 - SPARE })
             foot.Paint(trainer, false, y + 6, ns.AtCapPage.SOURCES)
             page.tall = y + 6 + LINE12
