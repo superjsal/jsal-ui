@@ -796,15 +796,15 @@ end
 -- DO THIS NOW, the left card, with the gold edge: the step in hand large ("Craft Runecloth Cuffs") with how many
 -- in gold at its right, what to do first under it with "show on map", then what it takes as a table with muted
 -- column headings, MATERIAL · BAGS · BANK · NEED · SHORT: a row a material, its name with a small tag for where it
--- comes from (Source), what's in your bags and in your bank (bright where not 0), what the step needs, and "32
--- short" in red with the round "+" that puts what's short on the shopping list (a green tick once it's there),
--- "enough" in green where your bags hold it, "enough · bank" where your bags and bank do. A long name wraps in its
--- column and its row grows. A step with nothing to take (a tool you buy) says what comes after it: "Then: craft
--- ...". The next rank, ready to train, is a row of its own over the step.
+-- comes from (Source), what's in your bags and in your bank (bright where not 0), what the step needs, and under
+-- SHORT how many it's short in red ("32") with the round "+" that puts them on the shopping list (a green tick once
+-- they're there), "enough" in green where your bags hold it, "enough · bank" where your bags and bank do. A long name
+-- wraps in its column, its tag after its last line, and its row grows. A step with nothing to take (a tool you buy)
+-- says what comes after it: "Then: craft ...". The next rank, ready to train, is a row of its own over the step.
 ---------------------------------------------------------------------------
 -- The table: its heading row, a material's row of one line (taller where its name takes two), the room between
--- its number columns, the least a number column is, and its "+".
-local MAT_HEAD, MAT_ROW, MAT_GAP, MAT_NUM, MAT_PLUS = 22, LINE13 + 3, 14, 36, 18
+-- its number columns, the least a number column is, its "+", and the card's room under its last row.
+local MAT_HEAD, MAT_ROW, MAT_GAP, MAT_NUM, MAT_PLUS, MAT_END = 20, LINE13 + 1, 14, 36, 18, 10
 local MAT_HEADS = { "MATERIAL", "BAGS", "BANK", "NEED", "SHORT" }
 
 local function BuildNow(page, width)
@@ -852,7 +852,6 @@ local function BuildNow(page, width)
     card.headRule:SetColorTexture(Style.Color("line"))
     card.headRule:SetHeight(1)
     card.after = Style.Text(card, 13, "text")
-    card.message = Style.Text(card, 12, "muted")
     -- Hidden too, for measuring a material's tag.
     card.tagRuler = Style.Tag(card, "", nil, true)
     card.tagRuler:Hide()
@@ -866,7 +865,7 @@ local function BuildNow(page, width)
         m = CreateFrame("Frame", nil, card)
         m:SetWidth(inner)
         m.name = Style.Text(m, 13, "text")
-        m.name:SetPoint("TOPLEFT", 0, -2)
+        m.name:SetPoint("TOPLEFT", 0, -1)
         m.tag = Style.Tag(m, "", nil, true)
         for _, key in ipairs({ "bags", "bank", "need", "short" }) do
             m[key] = Style.Text(m, 13, "muted")
@@ -887,15 +886,15 @@ local function BuildNow(page, width)
 end
 
 -- What a material's row says for `crafts` of a step: what's in your bags and in your bank, what the step needs, how
--- many it's short, and SHORT's words: "32 short" in red, "enough" in green where your bags hold it, "enough · bank"
--- where your bags and bank do.
+-- many it's short, and SHORT's words: that number in red ("32", the heading says what it is), "enough" in green
+-- where your bags hold it, "enough · bank" where your bags and bank do.
 local function MatFacts(reagent, crafts)
     local need = reagent.count * crafts
     local have = Compat.ItemCount(reagent.item, true) or 0
     local bags = math.min(have, Compat.ItemCount(reagent.item, false) or 0)
     local f = { need = need, have = have, bags = bags, bank = have - bags, short = math.max(0, need - have) }
     if f.short > 0 then
-        f.words = ("|cff%s%d short|r"):format(Style.hex.red, f.short)
+        f.words = ("|cff%s%d|r"):format(Style.hex.red, f.short)
     elseif bags >= need then
         f.words = ("|cff%senough|r"):format(Style.hex.green)
     else
@@ -927,19 +926,40 @@ local function MatColumns(card, facts, shopOn)
     return cols
 end
 
+-- A name in `room`, broken word by word as the game breaks it: how many lines it takes, and how wide its last line is
+-- (where a material's tag goes after it).
+local function NameLayout(ruler, name, room)
+    local whole = Measure(ruler, name)
+    if whole <= room then return 1, whole end
+    local space = math.max(1, Measure(ruler, "a b") - Measure(ruler, "ab"))
+    local n, at = 1, 0
+    for word in name:gmatch("%S+") do
+        local w = Measure(ruler, word)
+        if at == 0 then
+            at = w
+        elseif at + space + w <= room then
+            at = at + space + w
+        else
+            n, at = n + 1, w
+        end
+    end
+    return n, at
+end
+
 -- How many lines a material's name takes in MATERIAL's room, its tag after it.
 local function NameLines(card, name, source, cols)
     card.tagRuler:Say(source)
-    return WrapLines(Measure(card.ruler, name), cols.name - card.tagRuler.wide - 6)
+    return (NameLayout(card.ruler, name, cols.name - card.tagRuler.wide - 6))
 end
 
--- How tall a step's table is in DO THIS NOW, its headings and its rows; `guessed` where a name isn't loaded yet
--- (taken as one line). `lines`, `gathered`: SourceLines'.
+-- How tall a step's table is in DO THIS NOW, its headings and its rows, less what the card's foot under it gives up
+-- (MAT_END in place of PAD); `guessed` where a name isn't loaded yet (taken as one line). `lines`, `gathered`:
+-- SourceLines'.
 local function MatsTall(card, reagents, crafts, shopOn, lines, gathered)
     local facts = {}
     for i, reagent in ipairs(reagents) do facts[i] = MatFacts(reagent, crafts) end
     local cols = MatColumns(card, facts, shopOn)
-    local total, guessed = MAT_HEAD, false
+    local total, guessed = MAT_HEAD + MAT_END - PAD, false
     for _, reagent in ipairs(reagents) do
         local name = Compat.ItemName(reagent.item)
         local n = 1
@@ -999,7 +1019,7 @@ local function PaintMat(card, i, reagent, f, cols, source, line, shopOn, y, last
         text:SetText(tostring(f[key]))
         text:SetTextColor(Style.Color((key ~= "need" and f[key] > 0) and "text" or "muted"))
         text:ClearAllPoints()
-        text:SetPoint("TOPRIGHT", m, "TOPLEFT", cols[key], -2)
+        text:SetPoint("TOPRIGHT", m, "TOPLEFT", cols[key], -1)
     end
     -- What's short onto the shopping list: only what the list doesn't hold of it yet (as an item, or as this
     -- step's crafts); then a tick.
@@ -1009,7 +1029,7 @@ local function PaintMat(card, i, reagent, f, cols, source, line, shopOn, y, last
         local listed = ns.Shopping.ItemListed and ns.Shopping.ItemListed(reagent.item) or 0
         local onList = listed >= f.short or (ns.Shopping.Listed and card.step and ns.Shopping.Listed({ card.step })) or false
         m.add:SetListed(onList)
-        m.add.tip = ("Add %d to shopping list"):format(math.max(0, f.short - listed))
+        m.add.tip = ("Add %d to your shopping list"):format(math.max(0, f.short - listed))
         m.add.go = nil
         if not onList then
             m.add.go = function()
@@ -1023,13 +1043,18 @@ local function PaintMat(card, i, reagent, f, cols, source, line, shopOn, y, last
     end
     m.short:SetText(f.words)
     m.short:ClearAllPoints()
-    m.short:SetPoint("TOPRIGHT", m, "TOPLEFT", cols.short - (plus and (MAT_PLUS + 6) or 0), -2)
-    -- The name in MATERIAL's room with its tag after it, on two lines where it's long, never cut.
+    m.short:SetPoint("TOPRIGHT", m, "TOPLEFT", cols.short - (plus and (MAT_PLUS + 6) or 0), -1)
+    -- The name in MATERIAL's room, on two lines where it's long, never cut, and its tag right after its last line.
     m.tag:Say(source)
-    local tall, wide = Wrap(m.name, Compat.ItemName(reagent.item) or "...", cols.name - m.tag.wide - 6, LINE13)
+    local name, room = Compat.ItemName(reagent.item) or "...", cols.name - m.tag.wide - 6
+    local n, lastW = NameLayout(card.ruler, name, room)
+    m.name:SetText(name)
+    m.name:SetWordWrap(n > 1)
+    m.name:SetWidth(n > 1 and room or 0)
+    m.name:SetHeight(n > 1 and n * LINE13 or 0)
     m.tag:ClearAllPoints()
-    m.tag:SetPoint("TOPLEFT", wide + 6, -2)
-    local h = MAT_ROW + tall - LINE13
+    m.tag:SetPoint("TOPLEFT", lastW + 6, -(1 + (n - 1) * LINE13))
+    local h = MAT_ROW + (n - 1) * LINE13
     m.rule:SetShown(not last)
     m:SetHeight(h)
     m:ClearAllPoints()
@@ -1040,14 +1065,15 @@ local function PaintMat(card, i, reagent, f, cols, source, line, shopOn, y, last
 end
 
 -- `o`: head, note, the next rank to train now (rank, rankIndex, rankAt), the step in hand (first) and the one after
--- it (second), your skill, the profession (line), its trainer, `words` for a card with no step, `message` at its
--- foot, and `matsRoom`, the most any step on the road takes for its materials (MatsRoom), kept under the rule
--- whatever the step in hand takes. Returns its height.
+-- it (second), your skill, the profession (line), its trainer, `words` for a card with no step, and `matsRoom`, the
+-- most any step on the road takes for its materials (MatsRoom), kept under the rule whatever the step in hand takes.
+-- Returns its height.
 local function PaintNow(card, o)
     local inner = card.width - PAD * 2
     card.head:SetText(o.head)
     card.note:SetText(o.note or "")
     local y = PAD + 14 + 12
+    local bottom
     card.rankRow:SetShown(o.rank ~= nil)
     if o.rank then
         Road.PaintRank(card.rankRow, o.line, o.rank, o.rankIndex, o.rankAt, o.skill)
@@ -1086,8 +1112,8 @@ local function PaintNow(card, o)
         card.map:SetShown(words.pin ~= nil)
         card.map:ClearAllPoints()
         card.map:SetPoint("TOPLEFT", card, "TOPLEFT", PAD + dw + 6, -(y - 1))
-        y = y + dh + 10
         local reagents = not recipe.vein and recipe.reagents or {}
+        y = y + dh + (#reagents > 0 and 6 or 10)
         local matsTop = y
         if #reagents > 0 or o.second then
             card.rule:ClearAllPoints()
@@ -1105,9 +1131,9 @@ local function PaintNow(card, o)
                 local h = card.heads[i]
                 h:ClearAllPoints()
                 if i == 1 then
-                    h:SetPoint("TOPLEFT", PAD, -(y + 6))
+                    h:SetPoint("TOPLEFT", PAD, -(y + 4))
                 else
-                    h:SetPoint("TOPRIGHT", card, "TOPLEFT", PAD + cols[key], -(y + 6))
+                    h:SetPoint("TOPRIGHT", card, "TOPLEFT", PAD + cols[key], -(y + 4))
                 end
                 h:Show()
             end
@@ -1121,6 +1147,7 @@ local function PaintNow(card, o)
                 local source = Source(reagent.item, lines, gathered)
                 y = y + PaintMat(card, i, reagent, facts[i], cols, source, o.line, shopOn, y, i == #reagents)
             end
+            bottom = y + MAT_END
         elseif o.second then
             y = y + 5
         end
@@ -1138,7 +1165,8 @@ local function PaintNow(card, o)
             card.after:Show()
             y = y + 6 + h
         end
-        if (o.matsRoom or 0) > 0 then y = math.max(y, matsTop + o.matsRoom) end
+        bottom = bottom or (y + PAD)
+        if (o.matsRoom or 0) > 0 then bottom = math.max(bottom, matsTop + o.matsRoom + PAD) end
     elseif o.words then
         local h = Wrap(card.detail, o.words, inner, LINE13 + 1)
         card.detail:ClearAllPoints()
@@ -1146,15 +1174,8 @@ local function PaintNow(card, o)
         card.detail:Show()
         y = y + h
     end
-    card.message:SetShown(o.message ~= nil)
-    if o.message then
-        local h = Wrap(card.message, o.message, inner, LINE12 + 1)
-        card.message:ClearAllPoints()
-        card.message:SetPoint("TOPLEFT", PAD, -(y + 8))
-        y = y + 8 + h
-    end
     if Style.Retip then Style.Retip(card) end
-    return y + PAD
+    return bottom or (y + PAD)
 end
 
 ---------------------------------------------------------------------------
@@ -2088,8 +2109,9 @@ local function BuildSources(page, width)
 end
 
 ---------------------------------------------------------------------------
--- The line under the last card: the nearest trainer for your rank with "show on map", and at its right "bank
--- checked N days ago" where what's counted from your bank is more than a day old.
+-- The line under the last card: the nearest trainer for your rank with "show on map", and at its right "Open your
+-- Tailoring window once so this uses the recipes you know." until that window has been seen, then "bank checked N
+-- days ago" where what's counted from your bank is more than a day old.
 ---------------------------------------------------------------------------
 local function BuildFoot(page, width)
     local v = {}
@@ -2099,9 +2121,13 @@ local function BuildFoot(page, width)
     local bank = Style.Text(page, 12, "muted")
     bank:SetJustifyH("RIGHT")
     bank:SetWordWrap(false)
-    v.where, v.bank = where, bank
-    -- `trainer` to name, whether materials are counted (`counted`), `y` down the page.
-    function v.Paint(trainer, counted, y)
+    local note = Style.Text(page, 12, "muted")
+    note:SetJustifyH("RIGHT")
+    note:SetWordWrap(false)
+    v.where, v.bank, v.note = where, bank, note
+    -- `trainer` to name, whether materials are counted (`counted`), `y` down the page, and `message`, nil or the words
+    -- for the right of the line.
+    function v.Paint(trainer, counted, y, message)
         local seen = type(ns.char.bankSeen) == "number" and ns.char.bankSeen or nil
         local age = seen and (Now() - seen) or 0
         bank:SetShown(counted and seen ~= nil and age > DAY)
@@ -2111,6 +2137,13 @@ local function BuildFoot(page, width)
             bank:ClearAllPoints()
             bank:SetPoint("TOPRIGHT", page, "TOPLEFT", width, -y)
             bankW = Style.Wide(bank, 150) + SPARE
+        end
+        note:SetShown(message ~= nil)
+        if message then
+            note:SetText(message)
+            note:ClearAllPoints()
+            note:SetPoint("TOPRIGHT", page, "TOPLEFT", width - bankW, -y)
+            bankW = bankW + Style.Wide(note, #message * 6) + SPARE
         end
         where:SetShown(trainer ~= nil)
         pin:SetShown(trainer ~= nil)
@@ -2129,6 +2162,7 @@ local function BuildFoot(page, width)
         where:Hide()
         pin:Hide()
         bank:Hide()
+        note:Hide()
     end
     return v
 end
@@ -2433,8 +2467,6 @@ Window.Page("professions", function(page)
             rank = ranked and rank or nil, rankIndex = rankIndex, rankAt = rankAt,
             first = first, second = steps[2], skill = skill, line = line, trainer = first and Road.TrainerFor(line, first) or nil,
             words = not first and last or nil, matsRoom = kept.matsRoom,
-            message = (not kept.seen and not Professions.IsGathering(line))
-                and ("Open your %s window once so this uses the recipes you know."):format(current.name) or nil,
         }
         local nowH = PaintNow(now, nowWords)
         local topRoom = Window.contentHeight - BODY_Y - GAP - (hasRoad and (roadH + GAP) or 0) - least - FOOT_LINE
@@ -2463,9 +2495,10 @@ Window.Page("professions", function(page)
             y = y + roadH + GAP
             if src then
                 local srcH = sources.Paint(src, Window.contentHeight - y - FOOT_LINE)
-                -- Where even that runs past the window, fewer rows a column, down to one, and "and N more".
+                -- Where even that runs past the window, fewer rows a column, down to none (a column's heading and "and N
+                -- more, all in the breakdown" alone), and "and N more".
                 local fewer = SRC_LEAST
-                while fewer > 1 and y + srcH + 6 + LINE12 > Window.contentHeight do
+                while fewer > 0 and y + srcH + 6 + LINE12 > Window.contentHeight do
                     fewer = fewer - 1
                     srcH = sources.Paint(src, Window.contentHeight - y - FOOT_LINE, fewer)
                 end
@@ -2477,7 +2510,10 @@ Window.Page("professions", function(page)
                 counted = true
             end
         end
-        foot.Paint(trainer, counted, y + 6)
+        -- Until its window has been seen, the road is from every trainer recipe to your skill: the foot line says so.
+        local message = (not kept.seen and not Professions.IsGathering(line))
+            and ("Open your %s window once so this uses the recipes you know."):format(current.name) or nil
+        foot.Paint(trainer, counted, y + 6, message)
         page.tall = y + 6 + LINE12
     end
 
