@@ -861,12 +861,17 @@ end
 
 -- A slot's other choices: the weights' best for the slot in a stage (before raids by
 -- default), leaving out the goal's own pieces and anything of their names, up to `n`, each
--- with how it stands against the slot's goal by your weights (`against`, a share: -0.02 is
--- 2% under it).
+-- with what it adds over what you wear there, as the slot's own line has it (`against`, a share
+-- of your gear's total by your weights: 0.05 is +5%). Not against the slot's pick: a pick the
+-- weights barely count (a tank's bow) made every other piece read as hundreds of percent.
 function Goal.Others(read, row, n, stage)
     stage = stage or Goal.BEFORE
     local out = {}
     local pick = row and (row.pick or row.goal)
+    local total, worn = read.ctx and read.ctx.total, row and row.worn
+    local function Against(c)
+        if pick and total and total > 0 and worn and worn.score then return (c.score - worn.score) / total end
+    end
     local list
     if pick or (row and row.open) then
         list = read.ctx and ListOf(read.ctx, row.slot, stage) or (read.lists and read.lists[row.slot.key])
@@ -888,14 +893,14 @@ function Goal.Others(read, row, n, stage)
         skip[base.id] = true
         local name = get and get(base.id)
         if name then names[name] = true end
-        out[1] = { piece = base, base = true, estimate = row.baseEstimate, against = pick and pick.score > 0 and (base.score - pick.score) / pick.score or nil }
+        out[1] = { piece = base, base = true, estimate = row.baseEstimate, against = Against(base) }
     end
     local first = #out
     for _, c in ipairs(list.list) do
         local name = get and get(c.id)
         if c.stage <= stage and not c.unknown and not skip[c.id] and not (name and names[name]) then
             if name then names[name] = true end
-            out[#out + 1] = { piece = c, against = pick and pick.score > 0 and (c.score - pick.score) / pick.score or nil }
+            out[#out + 1] = { piece = c, against = Against(c) }
             if #out - first >= (n or 3) then break end
         end
     end
@@ -1194,8 +1199,9 @@ function Goal.Summary()
                                tostring(keptChoice.cheap) }, ":")
     if summaryKey == key then return summary end
     summaryKey, summary = key, nil
-    local ids, name = Goal.ChosenSet()
+    local ids, name, estimated = Goal.ChosenSet()
     if not ids then return nil end
+    estimated = estimated or {}
     -- The cards drawn from this open At 60 on this set: its pieces are asked of the game ahead, as Near
     -- your level asks them (Goal.AskOwn, once a set), so At 60 opened from a card has its names in.
     if Goal.AskOwn then Goal.AskOwn(Gear.Spec(), keptChoice.build or keptChoice.base, keptChoice.cheap) end
@@ -1210,7 +1216,7 @@ function Goal.Summary()
     local mainEntry = main > 0 and Gear.Lookup(main) or nil
     local twoHand = loc == "INVTYPE_2HWEAPON" or (mainEntry and mainEntry.slotType == 17) or false
     local out = { at = 0, of = 0, name = name, own = own, rows = {}, places = {} }
-    local pieces = 0
+    local pieces, waiting = 0, false
     for i, equip in ipairs(SET_EQUIP) do
         local slot, id = slotOf[equip], ids[i] or 0
         local pair = #slot.equip > 1
@@ -1230,14 +1236,19 @@ function Goal.Summary()
                 out.rows[#out.rows + 1] = { equip = equip, slot = slot, label = label,
                     goal = { id = id, e = Gear.Lookup(id) or { id = id, ilvl = 0, kind = "", place = "" } } }
             end
-        elseif own and not (equip == 17 and twoHand) then
+        elseif (own or estimated[i]) and not (equip == 17 and twoHand) then
+            -- A set of yours' empty place, or a stand-in still waiting on the game: a place all the same,
+            -- as At 60 counts it.
             out.of = out.of + 1
+            if estimated[i] then waiting = true end
         end
     end
     out.empty = pieces == 0
     out.chosen = pieces
     out.runs, out.other, out.unknown = Goal.Runs(out.rows, Goal.BEFORE)
     summary = out
+    -- A stand-in still waiting is worked out again when next asked, once its slot's pieces are in.
+    if waiting then summaryKey = nil end
     return out
 end
 
