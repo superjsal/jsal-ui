@@ -261,10 +261,28 @@ local function Needs()
     return need, making, buying
 end
 
--- A unit price for an item: the vendor's if a vendor sells it, else its
--- auction price, else none. ItemPrices is the one way jsal.ui prices items.
+-- A recipe's pattern put on the list as an item of its own (from the Professions page at a profession's
+-- cap): the vendors who sell it to your side, from the recipe sources, the cheapest first. Nil for any other
+-- item, and for a pattern no vendor of your side sells.
+local function PatternVendors(item)
+    if not List().items[item] then return nil end
+    local spell = Professions.PaperSpell and Professions.PaperSpell(item)
+    local S = spell and ns.RecipeSourceText
+    if not (S and S.Vendors) then return nil end
+    local mine = S.Vendors(spell, Compat.Faction() or nil)
+    return mine[1] and mine or nil
+end
+
+-- A unit price for an item: the vendor's if a vendor sells it (a pattern's
+-- from the recipe sources), else its auction price, else none. ItemPrices is
+-- the one way jsal.ui prices items.
 local function PriceOf(item)
-    return ns.ItemPrices.Of(item)
+    local price, where = ns.ItemPrices.Of(item)
+    if where ~= "vendor" then
+        local sellers = PatternVendors(item)
+        if sellers and (sellers[1].copper or 0) > 0 then return sellers[1].copper, "vendor" end
+    end
+    return price, where
 end
 
 -- What vendors charged this character, by vendor and item, where it wasn't
@@ -316,7 +334,13 @@ end
 function Shopping.VendorPrice(item, npc)
     local seen = npc and Charged()[npc]
     local unit = type(seen) == "table" and tonumber(seen[item])
-    return unit or Professions.IsVendor(item)
+    if unit or Professions.IsVendor(item) then return unit or Professions.IsVendor(item) end
+    -- A pattern: what that vendor asks for it, else the cheapest.
+    local sellers = PatternVendors(item) or {}
+    for _, v in ipairs(sellers) do
+        if v.id == npc and (v.copper or 0) > 0 then return v.copper end
+    end
+    return sellers[1] and sellers[1].copper or nil
 end
 
 ---------------------------------------------------------------------------
@@ -741,7 +765,7 @@ local function Build()
         b.text:SetJustifyH("LEFT")
         b.text:SetWordWrap(false)
         b:SetScript("OnClick", Guard(function(self)
-            if self.shop and ns.Trainers then ns.Trainers.Pin(self.shop) end
+            if self.shop and (self.shop.map or 0) > 0 and ns.Trainers then ns.Trainers.Pin(self.shop) end
         end))
         b:SetScript("OnEnter", Guard(function(self) self.link:SetTextColor(Style.Color("goldHover")) end))
         b:SetScript("OnLeave", Guard(function(self) self.link:SetTextColor(Style.Color("gold")) end))
@@ -864,6 +888,10 @@ function Shopping.Vendor(items)
     local faction = Compat.Faction()
     local mine = faction == "Alliance" and 1 or faction == "Horde" and 2 or nil
     local has = {}
+    -- A pattern's vendors, as shops: the recipe sources give their spot 0 to 100, and their zone; one whose spot
+    -- isn't known (inside a dungeon) is named with its zone, and has no pin.
+    local shops = setmetatable({}, { __index = data.shops })
+    local S = ns.RecipeSourceText
     for _, item in ipairs(items) do
         for npc in (data.sellers[item] or ""):gmatch("%d+") do
             npc = tonumber(npc)
@@ -873,30 +901,37 @@ function Shopping.Vendor(items)
                 has[npc][item] = true
             end
         end
+        for _, v in ipairs(PatternVendors(item) or {}) do
+            local spot = v.map and v.map > 0 and v.x and v.y
+            shops[v.id] = shops[v.id] or { v.name, spot and v.map or 0, spot and v.x / 100 or 0, spot and v.y / 100 or 0, 0,
+                zone = S and S.Area and S.Area(v.area) or nil }
+            has[v.id] = has[v.id] or {}
+            has[v.id][item] = true
+        end
     end
     local best, bestCount, bestFar
     for npc, sells in pairs(has) do
         local count = 0
         for _ in pairs(sells) do count = count + 1 end
-        local shop = data.shops[npc]
-        local far = ns.Trainers and ns.Trainers.Distance({ map = shop[2], x = shop[3], y = shop[4] }) or 1e9
+        local shop = shops[npc]
+        local far = (shop[2] or 0) > 0 and ns.Trainers and ns.Trainers.Distance({ map = shop[2], x = shop[3], y = shop[4] }) or 1e9
         if not best or count > bestCount or (count == bestCount and (far < bestFar or (far == bestFar and npc < best))) then
             best, bestCount, bestFar = npc, count, far
         end
     end
     if not best then return nil end
-    local shop, rest = data.shops[best], {}
+    local shop, rest = shops[best], {}
     for _, item in ipairs(items) do
         if not has[best][item] then rest[#rest + 1] = item end
     end
-    return { name = shop[1], map = shop[2], x = shop[3], y = shop[4], npc = best, sells = has[best] }, bestCount, rest
+    return { name = shop[1], map = shop[2], x = shop[3], y = shop[4], npc = best, sells = has[best], zone = shop.zone }, bestCount, rest
 end
 
 -- The lines for a list of items still to buy from a vendor: each { text, shop }, two at most.
 function Shopping.WhereToBuy(items)
     local lines = {}
     local function At(shop)
-        local zone = ns.Trainers and ns.Trainers.Zone(shop)
+        local zone = shop.zone or (ns.Trainers and ns.Trainers.Zone(shop))
         return shop.name .. (zone and (", " .. zone) or "")
     end
     local shop, count, rest = Shopping.Vendor(items)

@@ -503,20 +503,20 @@ Professions.AUCTION_COPIES = 10
 -- What a vendor pays for each item a recipe makes (`Data.sells`, in copper) and the ones that can't go
 -- to the auction house (`Data.bound`) ship as one string, `Data.sellsPacked`, and become those two
 -- tables the first time either is read; the dropped recipes' pattern items (`Data.patternsPacked`) become
--- `patterns` the same way. Only a road that counts or adds up what its crafts sell for, or takes a dropped
+-- `patterns` the same way, and every other recipe's pattern item (`Data.papersPacked`) `papers`. Only a road that counts or adds up what its crafts sell for, or takes a dropped
 -- pattern, reads them, so until one is worked out they cost that string and no table. By item ID, each entry is the step from the item before in base
 -- 36, then "." and the price in base 36 where a vendor pays anything, then "!" for one that's bound.
 local function Unpack(data, key)
-    if key == "patterns" then
-        local packed = rawget(data, "patternsPacked")
+    if key == "patterns" or key == "papers" then
+        local packed = rawget(data, key .. "Packed")
         if type(packed) ~= "string" then return nil end
         local patterns, spell = {}, 0
         for step, item in packed:gmatch("(%w+)%.(%w+)") do
             spell = spell + tonumber(step, 36)
             patterns[spell] = tonumber(item, 36)
         end
-        rawset(data, "patterns", patterns)
-        rawset(data, "patternsPacked", nil)
+        rawset(data, key, patterns)
+        rawset(data, key .. "Packed", nil)
         return patterns
     end
     if key ~= "sells" and key ~= "bound" then return nil end
@@ -1079,6 +1079,26 @@ end
 
 function Professions.IsVendor(item)
     return Data.vendor[item]
+end
+
+-- The item that teaches a recipe (its pattern, formula, plans...), by its spell: a dropped one's that can go
+-- to the auction house, else any other's. Nil for a trainer's.
+function Professions.Paper(spell)
+    if not (Data and spell) then return nil end
+    return (Data.patterns and Data.patterns[spell]) or (Data.papers and Data.papers[spell]) or nil
+end
+
+-- The recipe a pattern item teaches, by the item: made the first time it's asked.
+local taughtBy
+function Professions.PaperSpell(item)
+    if not (Data and item) then return nil end
+    if not taughtBy then
+        taughtBy = {}
+        for _, key in ipairs({ "papers", "patterns" }) do
+            for spell, paper in pairs(Data[key] or {}) do taughtBy[paper] = spell end
+        end
+    end
+    return taughtBy[item]
 end
 
 -- Whether a recipe is had during a holiday alone (Winter Veil's Gingerbread Cookie, the Lunar Festival's Festival

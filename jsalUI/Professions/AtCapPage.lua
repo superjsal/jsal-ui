@@ -9,6 +9,11 @@
 --   whole lists in the side sheet. Where long names would take the page past its foot, fewer of these rows show.
 --   WORTH MAKING: four of the crafts you know that earn most at auction, what's in your bags for them, and "~ +42s"
 --   a craft, the heading's note saying once what that number is; "Open Crafting profit ›" for the rest.
+-- While the shopping list is on, a row has the page's round "+" at its right where there's something to put on it:
+-- a craft worth making (one a click, five with Shift, as Crafting profit's "+"); a Gear plan craft you know (one);
+-- a raid-night craft you know (as many crafts as raid night still wants of it); a recipe a vendor of your side sells
+-- for gold, in the cards and the sheets (its pattern, as an item). Each but WORTH MAKING's turns to a green tick
+-- once the list holds it, and back after a Clear (the page is drawn again at each change to the list).
 -- Every part is made the first time a profession at its cap is drawn and used again after; the lists are AtCap's,
 -- worked out once for what they're worked out from. Names wrap onto more lines, never cut.
 local _, ns = ...
@@ -38,6 +43,10 @@ local ROW_H, PLAN_ROWS, WORTH_ROWS = 28, 3, 4
 local FEWER = { { PLAN_ROWS, WORTH_ROWS }, { 2, WORTH_ROWS }, { 2, 3 }, { 1, 3 }, { 1, 2 } }
 -- The side sheet's width, its rows' room above and under, and a group's heading.
 local SHEET_W, SROW_PAD, SHEAD_H, SHEAD_AIR = 460, 7, 26, 14
+-- A row's "+" (the Professions page's own, ns.ProfessionsPlus), and the room it takes at the row's right, the
+-- words left of it 12 clear.
+local PLUS = 18
+local PLUS_ROOM = PLUS + SPARE
 
 local function Plain(words) return ((words or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 
@@ -110,6 +119,83 @@ local function Tipped(frame, recipe)
     local paper = patterns and patterns[recipe.spell]
     frame.item = recipe.item or paper
     frame.spell = not frame.item and recipe.spell or nil
+end
+
+---------------------------------------------------------------------------
+-- What a row's "+" puts on the shopping list: { tip, listed, go }, or nil for no "+".
+---------------------------------------------------------------------------
+-- The shopping list while it's on; nil while it's off.
+local function List()
+    local S = ns.Shopping
+    return (S and S.running == true and S.AddCraft and S.AddItem) and S or nil
+end
+
+-- `count` of a craft at a click, listed once the list holds that many crafts of it (or `held`: raid night's own
+-- stock on the list has the item).
+local function CraftAdd(recipe, count, tip, held)
+    local S = List()
+    if not (S and recipe.spell and count > 0) then return nil end
+    local listed = (S.Listed and S.Listed({ { recipe = recipe, crafts = count } })) or held == true
+    return { tip = tip, listed = listed, go = function() S.AddCraft(recipe.spell, count) end }
+end
+
+-- A recipe's pattern as an item of its own, one a click, so the list says which vendor sells it; listed once the
+-- list holds it. Only for one a vendor of your side sells for gold (`p`, AtCap.Place's) whose pattern is known.
+local function PaperAdd(p, line)
+    local S = List()
+    if not (S and p and p.key == "vendor" and p.vendor and p.price) then return nil end
+    local paper = ns.Professions.Paper and ns.Professions.Paper(p.recipe.spell)
+    if not paper then return nil end
+    return { tip = ("Add the %s to your shopping list"):format(ns.AtCap.Paper(line)), listed = (S.ItemListed(paper) or 0) > 0,
+             go = function() S.AddItem(paper, 1) end }
+end
+
+-- A Gear plan line's: the craft once, where you know it; its pattern where a vendor sells it.
+local function PlanAdd(e, line)
+    if e.learn == "know" then return CraftAdd(e.recipe, 1, "Add one to your shopping list") end
+    if e.learn == "find" then return PaperAdd(e.place, line) end
+end
+
+-- A raid-night line's: where you know it, the crafts for what raid night still wants of it (the Endgame page's own
+-- count: what's short, over how many a craft makes); none once you hold enough. Its pattern where a vendor sells it.
+local function NightAdd(e, line)
+    if e.learn == "know" then
+        local count = math.ceil((e.short or 0) / math.max(1, e.recipe.makes or 1))
+        local S, RN = List(), ns.RaidNight
+        local stock = S and RN and RN.STOCK and S.Stocked and S.Stocked(RN.STOCK)
+        return CraftAdd(e.recipe, count, ("Add %d to your shopping list"):format(count), stock ~= nil and stock[e.item] ~= nil)
+    end
+    if e.learn == "find" then return PaperAdd(e.place, line) end
+end
+
+-- A craft worth making: one a click, five with Shift, each click adding again, so never a tick.
+local function WorthAdd(recipe)
+    local S = List()
+    if not (S and recipe.spell) then return nil end
+    return { tip = "Add one to your shopping list (Shift: five)", listed = false, again = true,
+             go = function() S.AddCraft(recipe.spell, IsShiftKeyDown and IsShiftKeyDown() and 5 or 1) end }
+end
+
+-- Sets a row's "+" from `add` (nil hides it) at its right, `y` down; returns the room it takes there.
+local function SetAdd(b, add, y)
+    b:SetShown(add ~= nil)
+    if not add then return 0 end
+    b.tip = add.tip
+    b:SetListed(add.listed)
+    b.go = nil
+    if not add.listed then
+        b.go = function()
+            add.go()
+            -- A craft worth making adds again at each click; the rest are on the list now.
+            if not add.again then
+                b:SetListed(true)
+                b.go = nil
+            end
+        end
+    end
+    b:ClearAllPoints()
+    b:SetPoint("TOPRIGHT", 0, -y)
+    return PLUS_ROOM
 end
 
 local function StandingTone(n)
@@ -206,6 +292,7 @@ local function BuildFind(page, width, onAll)
         c.note:SetText(ns.AtCap.RAIDS_WORDS)
         Style.ItemTip(c.hit, nil, nil, 4, true)
         c.where = Style.Text(c, 12, "muted")
+        c.add = ns.ProfessionsPlus(c, PLUS)
         card.cells[i] = c
     end
     for i = 1, COLS - 1 do
@@ -234,7 +321,8 @@ local function PaintCell(c, g, ctx, open)
     c.icon:SetAlpha(shut and 0.5 or 1)
     Tipped(c.hit, p.recipe)
     c.name:SetTextColor(Style.Color(shut and "muted" or "text"))
-    local nameRoom = room - TEXT_X - SPARE
+    local plusW = SetAdd(c.add, g.key == "vendor" and PaperAdd(p, ctx.line) or nil, LINE13 + 5)
+    local nameRoom = room - TEXT_X - SPARE - plusW
     local nameH = Wrap(c.name, ns.Road.RecipeName(p.recipe), nameRoom, LINE13)
     c.hit:SetHeight(nameH)
     c.where:ClearAllPoints()
@@ -380,6 +468,7 @@ local function MakeRow(parent, width)
     r.side:SetJustifyH("RIGHT")
     r.side:SetWordWrap(false)
     r.tag = Style.Tag(r, "", nil, true)
+    r.add = ns.ProfessionsPlus(r, PLUS)
     r.rule = Rule(r)
     r.rule:SetHeight(1)
     r.rule:SetPoint("BOTTOMLEFT")
@@ -388,19 +477,19 @@ local function MakeRow(parent, width)
     return r
 end
 
--- Lays a row out: `s` { recipe, side (muted words), sideTone, tag, tagTone }. Returns its height.
+-- Lays a row out: `s` { recipe, side (muted words), sideTone, tag, tagTone, add (its "+") }. Returns its height.
 local function LayRow(r, s, last)
     local width = r:GetWidth()
     r.icon:SetTexture(Icon(s.recipe))
     Tipped(r, s.recipe)
-    local right = 0
+    local right = SetAdd(r.add, s.add, 5)
     r.tag:SetShown(s.tag ~= nil)
     if s.tag then
         r.tag:Say(s.tag)
         r.tag:Tone(s.tagTone)
         r.tag:ClearAllPoints()
-        r.tag:SetPoint("TOPRIGHT", 0, -6)
-        right = r.tag.wide + 6
+        r.tag:SetPoint("TOPRIGHT", -right, -6)
+        right = right + r.tag.wide + 6
     end
     r.side:SetShown(s.side ~= nil)
     if s.side then
@@ -419,7 +508,7 @@ end
 
 -- What a Gear plan line's tag says: "you know it", "at a trainer", "formula to find".
 local function PlanSpec(e, line)
-    local s = { recipe = e.recipe, side = e.slot }
+    local s = { recipe = e.recipe, side = e.slot, add = PlanAdd(e, line) }
     if not e.learn then
         return s
     elseif e.learn == "know" then
@@ -435,7 +524,7 @@ end
 -- What a raid-night line says at its right: "you know it, mats for 4"; "needs Honored with Zandalar Tribe" in red
 -- while you're short; else how it's had.
 local function NightSpec(e, line)
-    local s = { recipe = e.recipe }
+    local s = { recipe = e.recipe, add = NightAdd(e, line) }
     if not e.learn then
         return s
     elseif e.learn == "know" then
@@ -544,9 +633,9 @@ local function BuildWorth(page, width)
         r.mats = Style.Text(r, 12, "muted")
         r.mats:SetPoint("TOPLEFT", card.noteX, -7)
         r.money = Style.Text(r, 13, "green")
-        r.money:SetPoint("TOPRIGHT", 0, -6)
         r.money:SetJustifyH("RIGHT")
         r.money:SetWordWrap(false)
+        r.add = ns.ProfessionsPlus(r, PLUS)
         r.rule = Rule(r)
         r.rule:SetHeight(1)
         r.rule:SetPoint("BOTTOMLEFT")
@@ -612,7 +701,10 @@ local function PaintWorth(card, ctx, most)
         local quality = recipe.item and C_Item and C_Item.GetItemQualityByID and C_Item.GetItemQualityByID(recipe.item)
         local name = ns.Road.RecipeName(recipe)
         r.money:SetText("~ +" .. Compat.Money(w.profit))
-        local moneyW = Style.Wide(r.money, 60)
+        local plusW = SetAdd(r.add, WorthAdd(recipe), 5)
+        r.money:ClearAllPoints()
+        r.money:SetPoint("TOPRIGHT", -plusW, -6)
+        local moneyW = Style.Wide(r.money, 60) + plusW
         local n, short, missing = ns.AtCap.MatsFor(recipe)
         -- What's short, by its name; left out until the game has the name (the page is drawn again as it comes).
         local shortName = short and Compat.ItemName(short)
@@ -666,7 +758,6 @@ local function SheetParts(body)
         r.name = Style.Text(r, 13, "text")
         r.name:SetPoint("TOPLEFT", 30, -(SROW_PAD + 2))
         r.price = Style.Text(r, 13, "text")
-        r.price:SetPoint("TOPRIGHT", 0, -(SROW_PAD + 2))
         r.price:SetJustifyH("RIGHT")
         r.price:SetWordWrap(false)
         r.need = Style.Text(r, 12, "muted")
@@ -674,6 +765,7 @@ local function SheetParts(body)
         r.need:SetWordWrap(false)
         r.tag = Style.Tag(r, "", nil, true)
         r.sub = Style.Text(r, 12, "muted")
+        r.add = ns.ProfessionsPlus(r, PLUS)
         Style.ItemTip(r, nil, nil, 0, true)
         parts.rows[i] = r
         return r
@@ -727,7 +819,7 @@ local function Layout(parts, width)
         h:Show()
         lay.y = lay.y + SHEAD_H
     end
-    -- A row: { recipe, name, dim, sub, need, needTone, price, tag, tagTone }.
+    -- A row: { recipe, name, dim, sub, need, needTone, price, tag, tagTone, add (its "+") }.
     function lay.Row(s)
         lay.rows = lay.rows + 1
         local r = parts.Row(lay.rows)
@@ -736,16 +828,20 @@ local function Layout(parts, width)
         r.icon:SetDesaturated(s.dim == true)
         r.icon:SetAlpha(s.dim and 0.5 or 1)
         Tipped(r, s.recipe)
+        -- The "+" at the right takes its room and the 12 before it: what's left of it starts there.
+        local plusW = SetAdd(r.add, s.add, SROW_PAD + 1)
         local right = 0
         r.price:SetText(s.price or "")
         r.price:SetShown(s.price ~= nil)
+        r.price:ClearAllPoints()
+        r.price:SetPoint("TOPRIGHT", -plusW, -(SROW_PAD + 2))
         if s.price then right = Style.Wide(r.price, #Plain(s.price) * 7) end
         r.tag:SetShown(s.tag ~= nil)
         if s.tag then
             r.tag:Say(s.tag)
             r.tag:Tone(s.tagTone)
             r.tag:ClearAllPoints()
-            r.tag:SetPoint("TOPRIGHT", -(right > 0 and right + 8 or 0), -(SROW_PAD + 1))
+            r.tag:SetPoint("TOPRIGHT", -(plusW + (right > 0 and right + 8 or 0)), -(SROW_PAD + 1))
             right = right + (right > 0 and 8 or 0) + r.tag.wide
         end
         r.need:SetShown(s.need ~= nil)
@@ -753,9 +849,10 @@ local function Layout(parts, width)
             r.need:SetText(s.need)
             r.need:SetTextColor(Style.Color(s.needTone or "muted"))
             r.need:ClearAllPoints()
-            r.need:SetPoint("TOPRIGHT", -(right > 0 and right + 8 or 0), -(SROW_PAD + 3))
+            r.need:SetPoint("TOPRIGHT", -(plusW + (right > 0 and right + 8 or 0)), -(SROW_PAD + 3))
             right = right + (right > 0 and 8 or 0) + Style.Wide(r.need, #s.need * 6)
         end
+        right = right + plusW
         r.name:SetTextColor(Style.Color(s.dim and "muted" or "text"))
         local nameH = Wrap(r.name, s.name or ns.Road.RecipeName(s.recipe), width - 30 - (right > 0 and (right + SPARE) or SPARE), LINE13 + 1)
         local h = SROW_PAD + 2 + nameH
@@ -895,7 +992,8 @@ local function FillFind(sheet, state)
                     local need, tone
                     if p.asks then need, tone = Asks(p, true) end
                     if p.notGold then need, tone = "not for gold", "muted" end
-                    lay.Row({ recipe = p.recipe, need = need, needTone = tone, price = p.price and Compat.Money(p.price) or nil })
+                    lay.Row({ recipe = p.recipe, need = need, needTone = tone, price = p.price and Compat.Money(p.price) or nil,
+                              add = PaperAdd(p, state.line) })
                 end
             end
         else
@@ -922,13 +1020,13 @@ local function FillEndgame(sheet, state)
     end
     for _, e in ipairs(plan or {}) do
         local s = PlanSpec(e, state.line)
-        lay.Row({ recipe = e.recipe, sub = e.slot, tag = s.tag, tagTone = s.tagTone })
+        lay.Row({ recipe = e.recipe, sub = e.slot, tag = s.tag, tagTone = s.tagTone, add = s.add })
     end
     lay.Head("RAID NIGHT", #night, nil)
     if #night == 0 then lay.Line(("Nothing on your raid-night list is made with %s."):format(state.name)) end
     for _, e in ipairs(night) do
         local s = NightSpec(e, state.line)
-        lay.Row({ recipe = e.recipe, need = s.side, needTone = s.sideTone })
+        lay.Row({ recipe = e.recipe, need = s.side, needTone = s.sideTone, add = s.add })
     end
     return lay.Done()
 end
