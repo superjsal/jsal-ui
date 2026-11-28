@@ -559,7 +559,7 @@ local function ChoiceTile(parent)
 end
 
 BUILD.plan = function(page)
-    Heading(page, "Plan", "Your road to 60, a page for each part. You choose a build; jsal.ui sets up the rest from your character.")
+    Heading(page, "Plan", "Your road to 60, a page per part. Pick a build and jsal.ui sets up the rest.")
 
     -- Build, with the gold edge: it's the one that waits on the player.
     local build = Box(page, INNER, 124, 6, "well", "cardLine")
@@ -588,7 +588,7 @@ BUILD.plan = function(page)
     end
     local none = Style.Text(build, 13, "muted")
     none:SetPoint("TOPLEFT", 18, -72)
-    none:SetText("jsal.ui hasn't seen your talents yet. Choose a build on the Build page later.")
+    none:SetText("No talents seen yet. Pick a build on the Build page later.")
 
     local tiles = {}
     local Paint
@@ -658,7 +658,7 @@ end
 BUILD.craft = function(page)
     Heading(page, "Craft", "Your professions, and your guild's. Each is on; switch off any you don't want.")
     local cards = Grid(page, {
-        { "professions", "Professions", "The cheapest road to your next rank: what to craft, how many, and where each recipe is learned." },
+        { "professions", "Professions", "Cheapest route to your next rank: crafts, counts and where to learn them." },
         { "crafts", "Guild Crafts", "Who in your guild makes what, and orders between guildmates, from asked to received." },
         { "shop", "Shopping list", "What to craft and buy, with prices. One click adds a whole road to it." },
         { "profit", "Crafting profit", "What each recipe you know costs to make and sells for at the auction house." },
@@ -680,10 +680,10 @@ end
 BUILD.play = function(page)
     Heading(page, "Play", "Your story, a puzzle a day, your guild, and a pal of your own. Switch off any you don't want.")
     local cards = Grid(page, {
-        { "journal", "Journal", "Your levels, deaths, loot and time on each level, written as you play." },
+        { "journal", "Journal", "Your levels, deaths, loot and time per level, logged as you play." },
         { "games", "Games", "Daily Word, Icon Guess and Pal run: one of each a day, the same for everyone." },
         { "guild", "Guild games", "Your guild's results beside yours on Games, and a Guild Word your officers set." },
-        { "pals", "Jsal's Pals", "Hatch an egg, name what comes out and look after it. Your questing pays for its keep." },
+        { "pals", "Jsal's Pals", "Hatch an egg, name it, raise it. Your questing feeds it." },
     })
     page.Refresh = function()
         PartSetting(cards[1], "journal", "Keep a journal")
@@ -742,7 +742,7 @@ local function ExtraRow(parent, width)
 end
 
 BUILD.you = function(page)
-    local title = Heading(page, "", "Nothing to fill in. jsal.ui read your class, level and professions, and your plans are ready.")
+    local title = Heading(page, "", "Nothing to fill in. Plans are built from your class, level and professions.")
 
     -- The plans, in a card with the gold edge: they're yours.
     local card = Box(page, PLAN_W, 40, 6, "well", "cardLine")
@@ -872,7 +872,7 @@ local function BarPicture(parent)
 end
 
 BUILD.screen = function(page)
-    Heading(page, "Look", "What jsal.ui adds to your screen. Switch off what you don't want. To move things, press Unlock at the top of the dashboard.")
+    Heading(page, "Look", "What jsal.ui adds to your screen. Switch off what you don't want. To move things, hit Unlock on the dashboard.")
 
     -- A piece of screen, with the bar and the minimap button on it.
     local leftW = INNER - SIDE_W - 28

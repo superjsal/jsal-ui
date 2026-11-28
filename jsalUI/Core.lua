@@ -304,7 +304,7 @@ local function Stop(module, err)
     if type(module.OnDisable) == "function" then
         pcall(module.OnDisable, module)
     end
-    ns.Print(module.title .. " hit an error and turned itself off until the next reload.")
+    ns.Print(module.title .. " errored and is off until /reload.")
 end
 
 -- jsal.ui's slow moments since the last reload: anything that took 10 ms or
@@ -569,7 +569,7 @@ end))
 function ns.OpenAfterCombat(key, what, open, quiet)
     if afterFight.failed then
         if quiet then return end
-        return ns.Print(what .. " can't open in combat. Try again once combat ends.")
+        return ns.Print(what .. " can't open in combat. Try again after.")
     end
     afterFight.asked = { key = key, what = what, open = open }
     afterFight.frame:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -939,7 +939,7 @@ end
 ns.OnLogin(function()
     if not ns.needsRestart then return end
     Compat.After(4, function()
-        ns.Print(("jsal.ui was updated to %s. Restart the game (exit and start it again, not just /reload) to finish: this update adds new files."):format(ns.codeVersion))
+        ns.Print(("jsal.ui updated to %s. It adds new files, so restart the game (a /reload won't do)."):format(ns.codeVersion))
         if UIErrorsFrame then UIErrorsFrame:AddMessage("jsal.ui: restart the game to finish updating", 1, 0.82, 0) end
     end)
 end)

@@ -623,7 +623,7 @@ local function PaintYours()
         end
         for _, o in ipairs(mine.unconfirmed) do
             local id = o.id
-            Done(list, o, "sent by", (o.c or "a guildmate") .. DOT .. "over a week, never marked received", "unconfirmed",
+            Done(list, o, "sent by", (o.c or "a guildmate") .. DOT .. "over a week, not marked received", "unconfirmed",
                 { "Mark received", function() Do(O.GotIt, id) end })
         end
     end
@@ -632,7 +632,7 @@ local function PaintYours()
         for _, o in ipairs(mine.done) do Done(list, o, "made by", o.c) end
     end
     if open + #mine.unconfirmed + #mine.done == 0 then
-        Note(list, "You haven't ordered anything yet. Type what you need above, say whether you have the materials, and post it: guildmates who can make it are told.")
+        Note(list, "No orders yet. Type what you need above, say if you have the mats, and post it. Guildmates who can make it are told.")
     end
     Close(list)
     C.foot:SetText("Mark an order received once you have it. An order nobody accepts closes by itself after 7 days.")

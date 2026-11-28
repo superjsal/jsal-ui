@@ -55,9 +55,9 @@ end
 -- Where a spell no class trainer sells comes from: its words on a line, and
 -- its tooltip line.
 local VIA = {
-    quest = { card = "Class quest", tag = "Quest", hint = "Learned from a class quest, not a trainer" },
-    book = { card = "Book", tag = "Book", hint = "Learned from a book that drops, not a trainer" },
-    portal = { card = "Portal trainer", tag = "Portal", hint = "Taught by a mage portal trainer, in a capital city" },
+    quest = { card = "Class quest", tag = "Quest", hint = "From a class quest" },
+    book = { card = "Book", tag = "Book", hint = "From a book drop" },
+    portal = { card = "Portal trainer", tag = "Portal", hint = "Mage portal trainer, in a capital" },
 }
 
 local function ViaHint(lines, spell)
@@ -86,9 +86,9 @@ local PET_WORDS = {
     ready = { "Teach it from your Beast Training" },
     points = { "In your Beast Training" },
     level = { "In your Beast Training" },
-    trainer = { "Buy it, then teach it from your Beast Training" },
+    trainer = { "Buy it, then teach it in Beast Training" },
     tame = { "Not in your Beast Training yet", "Tame a beast that has it to learn it" },
-    unchecked = { "Open Beast Training once so jsal.ui can see what's in it" },
+    unchecked = { "Open Beast Training once to check it" },
 }
 
 -- A hunter's pet ability's tooltip, a line a fact, the same on its picture under YOUR PET and on
@@ -632,7 +632,7 @@ local function CardFor(kind, list, m)
         spec.name, spec.place = ClassHead(m)
         spec.pin = m.classTrainer
         if m.guess then
-            needs[#needs + 1] = ("Costs are about until you've visited a %s trainer."):format((m.className or "class"):lower())
+            needs[#needs + 1] = ("Costs are rough until you visit a %s trainer."):format((m.className or "class"):lower())
         end
         local unknown = 0
         for _, spell in ipairs(list) do if not spell.cost then unknown = unknown + 1 end end
@@ -781,12 +781,12 @@ local function PaintLeft(m, tight)
             spec.name, spec.place = ClassHead(m)
             spec.total = sum > 0 and Sum(sum, m.guess, missing) or ""
             if sum > 0 then
-                spec.note = m.money >= sum and "You'll have enough at today's gold."
-                    or ("You'd be short by %s at today's gold."):format(Compat.Money(sum - m.money))
+                spec.note = m.money >= sum and "You can afford it all."
+                    or ("You're short %s."):format(Compat.Money(sum - m.money))
             end
             Put(spec)
         else
-            Put({ name = "Nothing left to train", note = "Every spell on the way to 60 is learned or skipped." })
+            Put({ name = "Nothing left to train", note = "Everything to 60 is learned or skipped." })
         end
     end
     Done(ui.cards)
@@ -963,7 +963,7 @@ local function PaintWeapons(data, width)
         if w.at then
             for who in (w.at .. " or "):gmatch("(.-) or ") do hint[#hint + 1] = { (who:gsub(" in ", ", ", 1)) } end
         else
-            hint[#hint + 1] = { "No weapon master seen with it yet. Visit one and jsal.ui will remember." }
+            hint[#hint + 1] = { "No weapon master seen for it yet. Visit one." }
         end
         SkipLine(hint, w, master)
         list[k] = { id = w.id, icon = w.icon, skipped = w.skipped, fresh = false, pin = master, hint = hint }
@@ -1438,7 +1438,7 @@ Window.Page("training", function(page)
     ui.roadNote:SetWordWrap(false)
     ui.roadEmpty = Style.Text(ui.roadCard, 13, "muted")
     ui.roadEmpty:SetPoint("TOPLEFT", SIDE_PAD, -ROAD_HEAD)
-    ui.roadEmpty:SetText("Nothing left to learn on the way to 60.")
+    ui.roadEmpty:SetText("Nothing left to learn to 60.")
     ui.band = CreateFrame("Frame", nil, ui.roadCard)
     ui.band:SetHeight(BAND_H)
     Style.PillBox(ui.band, "titleBar", "lineStrong")
@@ -1470,8 +1470,7 @@ Window.Page("training", function(page)
     ui.legend:SetPoint("LEFT", 14, 0)
     ui.legend:SetWidth(width - 28)
     ui.legend:SetWordWrap(false)
-    ui.legend:SetText("New spells have a gold border and the number is the rank. Right-click a spell to skip it."
-        .. " Skipped spells are greyed out and not counted.")
+    ui.legend:SetText("Gold border = new spell, number = rank. Right-click to skip; skipped spells are greyed and not counted.")
 
     page.Refresh = function() Paint() end
     local events = CreateFrame("Frame")

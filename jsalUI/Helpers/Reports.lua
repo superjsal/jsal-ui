@@ -300,7 +300,7 @@ function Reports.Discord()
         note:SetPoint("TOPLEFT", 16, -44)
         note:SetWidth(WIDTH - 32)
         note:SetJustifyH("LEFT")
-        note:SetText("Bugs, ideas and questions. Press Ctrl+C to copy the link, then paste it into your browser.")
+        note:SetText("Bugs, ideas, questions. Hit Ctrl+C to copy the link, then paste it in your browser.")
         local well = CreateFrame("Frame", nil, invite)
         well:SetPoint("TOPLEFT", 16, -80)
         well:SetSize(WIDTH - 32, 28)
@@ -409,7 +409,7 @@ Window.Page("report", function(page)
     other:SetPoint("TOPLEFT", added, "BOTTOMLEFT", 0, -18)
     other:SetWidth(SIDE_W)
     other:SetJustifyH("LEFT")
-    other:SetText("Not in jsal's guild? Press Copy, then Ctrl+C, and post it in bug-reports on jsal.ui's Discord, or email it to "
+    other:SetText("Not in jsal's guild? Hit Copy, then Ctrl+C, and post it in bug-reports on the jsal.ui Discord, or email it to "
         .. EMAIL .. ".")
     local copy = Style.Button(page, "Copy", "plain", 110)
     copy:SetPoint("TOPLEFT", other, "BOTTOMLEFT", 0, -10)
@@ -475,7 +475,7 @@ Window.Page("report", function(page)
         box:SetText(Reports.CopyText(text))
         box:SetFocus()
         box:HighlightText()
-        message = "Selected: press Ctrl+C, then paste it into a post in bug-reports on Discord, or an email to " .. EMAIL .. "."
+        message = "Selected. Hit Ctrl+C, then paste it in bug-reports on Discord, or email " .. EMAIL .. "."
         Paint()
     end))
     page.Refresh = Paint

@@ -556,7 +556,7 @@ local function Milestones(s)
         s.grew = nil
         if s.grewFrom then
             -- Ready, and waiting for you: what it grows into isn't said yet.
-            told[#told + 1] = ("%s is ready to grow! Press Grow in its pen to watch."):format(s.name)
+            told[#told + 1] = ("%s is ready to grow! Hit Grow in its pen."):format(s.name)
         else
             told[#told + 1] = ("%s has grown into a %s!"):format(s.name, form)
             Pet.Sound("fanfare")

@@ -112,7 +112,7 @@ local function PaintForYou()
                 plain = { "Whisper", function() Whisper(by, Roster()) end },
             }) or waiting
         end
-        for _, o in ipairs(me.unconfirmed) do Done(list, o, "sent to", o.by .. DOT .. "over a week, never marked received", "unconfirmed") end
+        for _, o in ipairs(me.unconfirmed) do Done(list, o, "sent to", o.by .. DOT .. "over a week, not marked received", "unconfirmed") end
     end
     if #me.done > 0 then
         Head(list, "done", "RECEIVED", #me.done, "shown for 3 days")

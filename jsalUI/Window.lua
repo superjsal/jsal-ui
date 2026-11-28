@@ -394,7 +394,7 @@ local function BuildPage(page)
         local started = debugprofilestop()
         local ok = xpcall(function() page.build(f) end, ns.Report)
         ns.Timed("Page: " .. page.label .. ", first open", started)
-        if not ok then note = "This page hit an error. BugSack has the details." end
+        if not ok then note = "This page errored. Check BugSack." end
     else
         note = page.label .. " arrives in a later version of jsal.ui."
     end
@@ -461,7 +461,7 @@ local function OpenOwn(page, spent)
         if not built then
             local text = Style.Text(inner, 13, "muted")
             text:SetPoint("TOPLEFT")
-            text:SetText("This window hit an error. BugSack has the details.")
+            text:SetText("This window errored. Check BugSack.")
         end
     end
     Refresh(page)
@@ -857,7 +857,7 @@ if ns.CommandWithWords then ns.CommandWithWords("snap", function(words)
         return ns.Print("Cleared the saved snapshots.")
     end
     local ok, snap = xpcall(function() return Snapshot(words) end, ns.Report)
-    if not ok then return ns.Print("That snapshot hit an error. BugSack has the details.") end
+    if not ok then return ns.Print("That snapshot errored. Check BugSack.") end
     ns.db.snaps = type(ns.db.snaps) == "table" and ns.db.snaps or {}
     local kept = ns.db.snaps
     kept[#kept + 1] = snap

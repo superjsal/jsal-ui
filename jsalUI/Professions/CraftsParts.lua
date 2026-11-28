@@ -422,7 +422,7 @@ local function ShowTip(self, owner)
     GameTooltip:SetOwner(owner or self, "ANCHOR_CURSOR")
     if recipe.item then GameTooltip:SetItemByID(recipe.item) else GameTooltip:SetSpellByID(order.spell) end
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine(order.have and (order.by .. " has the materials:") or (order.by .. " needs the materials too:"), 0.89, 0.69, 0.29)
+    GameTooltip:AddLine(order.have and (order.by .. " has the mats:") or (order.by .. " needs the mats too:"), 0.89, 0.69, 0.29)
     -- Each material with what that many cost, where a price is known, and the lot under them.
     local prices = ns.ItemPrices and ns.ItemPrices.Of
     local total, priced, materials = 0, 0, ns.Orders.Materials(order)

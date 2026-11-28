@@ -91,7 +91,7 @@ function GuildWord.Numbers()
 end
 function GuildWord.Record()
     if not GuildWord.running then return "" end
-    return "When the guild master or an officer sets a word, it shows here for everyone."
+    return "Your GM or an officer can set a word. It shows here."
 end
 function GuildWord.Open()
     if GuildWord.word then ns.DailyWord.OpenGuild(GuildWord.word) end
@@ -109,7 +109,7 @@ function Games.SetWord()
         note:SetPoint("TOPLEFT", 16, -44)
         note:SetWidth(WIDTH - 32)
         note:SetJustifyH("LEFT")
-        note:SetText("One word for the whole guild, five to eight letters. It takes the place of today's.")
+        note:SetText("One guild word, 5 to 8 letters. Replaces today's.")
         local box = Style.Field(setter, WIDTH - 32 - 110)
         box.well:SetPoint("TOPLEFT", 16, -86)
         box:SetMaxLetters(8)
@@ -137,7 +137,7 @@ function Games.SetWord()
         box:SetScript("OnEscapePressed", Guard(function() setter:Hide() end))
         setter.box, setter.said = box, said
     end
-    setter.said:SetText("Guildmates with jsal.ui get it at once. Escape closes this.")
+    setter.said:SetText("Guildmates with jsal.ui get it at once. Esc closes.")
     setter.said:SetTextColor(Style.Color("muted"))
     setter:Show()
     setter.box:SetFocus()
@@ -380,7 +380,7 @@ Window.Page("games", function(page)
     title:SetPoint("TOPLEFT")
     local sub = Style.Text(page, 13, "muted")
     sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
-    sub:SetText("Each day's games are the same for everyone, so you can compare with your guild. They're offered when a flight starts, too.")
+    sub:SetText("Same games for everyone each day, so you can compare with your guild. Also offered when a flight starts.")
 
     -- A card a game: its tile, its name and how today's stands; its record
     -- as numbers; something of its own under those; and its buttons at the foot.
@@ -597,7 +597,7 @@ Window.Page("games", function(page)
         guildHead:SetShown(shown)
         guildCols:SetShown(shown and #list > 0)
         guildNote:SetShown(shown and #list == 0)
-        guildNote:SetText("No one yet. Guildmates show up as they log in with jsal.ui.")
+        guildNote:SetText("No one yet. They show as guildmates log in with jsal.ui.")
         local played = 0
         for i, r in ipairs(guildRows) do
             local e = shown and list[i] or nil
