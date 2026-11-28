@@ -83,7 +83,7 @@ Window.Page("endgame", function(page)
         At(build, 2 * (colW + GAP), 0)
         local right = build.Paint(level) + GAP
         At(biggest, 2 * (colW + GAP), right)
-        local big = biggest.Paint()
+        local big = biggest.Paint(goal.facts)
         if big > 0 then right = right + big + GAP end
         -- The three cards across, under the taller of the two columns.
         local y = math.max(left, right)

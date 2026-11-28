@@ -101,8 +101,8 @@ end
 -- BIGGEST WIN AT 60, `width` wide: the goal's piece you don't wear that adds the most over what you wear, its
 -- picture and name (the item's tooltip; a click goes where it's got, as the goal card's pieces do), its +N% in green
 -- at the right and "<Slot> · <kind>" muted under it. Read from At 60's goal as the Gear plan last worked it out
--- (Goal.KeptRead): nothing is worked out for it. Paint() returns its height, 0 and hidden where there's no such
--- read or no piece adds anything.
+-- (Goal.KeptRead): nothing is worked out for it. Paint(g) returns its height, 0 and hidden where there's no such
+-- read or none of the goal card's pieces (`g`, its facts) adds anything.
 function ns.EndgameBiggest(parent, width)
     local F = ns.EndgameGoalFacts
     local card = CreateFrame("Button", nil, parent)
@@ -137,14 +137,14 @@ function ns.EndgameBiggest(parent, width)
     card:SetScript("OnClick", Guard(function(self) if self.piece then ns.EndgameGoalGo(self.piece) end end))
     Style.Hover(card)
 
-    function card.Paint()
+    function card.Paint(g)
         local Goal = ns.GearGoal
         local read
         if Goal and Goal.running and Goal.KeptRead then
             local ok, got = pcall(Goal.KeptRead)
             if ok then read = got else ns.Report(got) end
         end
-        local p = read and F.Biggest(read)
+        local p = read and g and F.Biggest(read, g)
         card.piece = p
         if not p then
             card:Hide()

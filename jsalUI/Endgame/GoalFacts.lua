@@ -277,6 +277,18 @@ local function VendorGroup(p)
     return Facts.OTHER_VENDORS
 end
 
+-- Which of the three cards' groups a piece goes in: "run", "vendor", "quest", "crafted", "pvp", "drop" (a drop with
+-- a place, a world drop, or what the Gear plan's PlainSource names for a source not otherwise known), or "unknown".
+function Facts.Group(p)
+    local kind = p.from and p.from.kind or "unknown"
+    if kind == "run" or kind == "vendor" or kind == "quest" or kind == "crafted" or kind == "pvp" then return kind end
+    if kind == "unknown" then
+        local plain = ns.Gear and ns.Gear.PlainSource and p.e and ns.Gear.PlainSource(p.e) or ""
+        if plain == "" then return "unknown" end
+    end
+    return "drop"
+end
+
 -- Where the goal's pieces come from, grouped for the three cards under the goal, from the summary `s` and its
 -- goal `g` (Facts.Read): `runs`, a line a piece in the summary's order of dungeons (most pieces first), each
 -- { p, dungeon, chance } with the chance only where counted; `vendors`, a group a vendor { name, pieces },
@@ -300,13 +312,7 @@ function Facts.Sources(s, g)
     end
     local groups, other = {}, nil
     for _, p in ipairs(g.pieces) do
-        local kind = p.from and p.from.kind
-        if seen[p.id] then
-            kind = nil
-        elseif kind == "unknown" then
-            local plain = ns.Gear and ns.Gear.PlainSource and p.e and ns.Gear.PlainSource(p.e) or ""
-            kind = plain ~= "" and "world" or "unknown"
-        end
+        local kind = not seen[p.id] and Facts.Group(p) or nil
         if kind == "run" then
             local run = p.from.runs and p.from.runs[1] or {}
             out.runs[#out.runs + 1] = { p = p, dungeon = run.name or (run.dungeon and run.dungeon.name) }
@@ -327,7 +333,7 @@ function Facts.Sources(s, g)
             out.pvp[#out.pvp + 1] = p
         elseif kind == "unknown" then
             out.unknown = out.unknown + 1
-        elseif kind then
+        elseif kind == "drop" then
             out.drops[#out.drops + 1] = p
         end
     end
@@ -335,20 +341,24 @@ function Facts.Sources(s, g)
     return out
 end
 
--- A piece's kind in a word, for the line under BIGGEST WIN AT 60's piece ("Chest · Vendor").
-local KIND = { run = "Dungeon", quest = "Quest", crafted = "Crafted", vendor = "Vendor", zone = "Drop",
-               world = "World drop", pvp = "PvP" }
+-- A piece's kind in a word, for the line under BIGGEST WIN AT 60's piece ("Chest · Vendor"): the group the three
+-- cards put it in (Facts.Group), so the two never disagree.
+local KIND = { run = "Dungeon", quest = "Quest", crafted = "Crafted", vendor = "Vendor", drop = "Drop", pvp = "PvP" }
 function Facts.Kind(p)
-    return KIND[p.from and p.from.kind or ""] or "Where isn't known"
+    return KIND[Facts.Group(p)] or "Where isn't known"
 end
 
 -- The goal's piece you don't wear that adds the most over what you wear, from At 60's kept read (Goal.KeptRead:
--- its rows' `share`): { id, e, quality, label, equip, from, share }, or nil where none adds anything.
-function Facts.Biggest(read)
+-- its rows' `share`): { id, e, quality, label, equip, from, share }, or nil where none adds anything. Only one of
+-- the pieces the goal card counts (`g`, Facts.Read): never a place At 60 fills with its own estimate (a piece
+-- only the other side can get stands in by your stat weights there), which the card leaves out.
+function Facts.Biggest(read, g)
     local stage = read and read[ns.GearGoal and ns.GearGoal.BEFORE or 1]
+    local counted = {}
+    for _, p in ipairs(g and g.pieces or {}) do counted[p.id] = true end
     local best
     for _, row in ipairs(stage and stage.rows or {}) do
-        local share = row.goal and not row.done and row.goal.id and row.share
+        local share = row.goal and not row.done and not row.estimate and row.goal.id and counted[row.goal.id] and row.share
         if type(share) == "number" and share > 0 and (not best or share > best.share) then
             best = { row = row, share = share }
         end

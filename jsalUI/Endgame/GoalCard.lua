@@ -540,7 +540,7 @@ function ns.EndgameSources(parent, gap)
     -- Pieces' names as one muted line under a heading, wrapping, at most FLOW_LINES rows: those that don't fit end
     -- it as "and N more". Returns where it ends.
     local function Flow(card, inner, list, top)
-        local x, row, shown, last = 0, 0, 0, nil
+        local x, row, shown, placed = 0, 0, 0, {}
         -- Where a word `w` wide goes next: on this row, else the next while there's one; nil with no room.
         local function Spot(w)
             if x > 0 and x + w > inner then
@@ -561,19 +561,20 @@ function ns.EndgameSources(parent, gap)
             b.text:SetWidth(w + 1)
             b:SetSize(w + 1, LINE)
             b:SetPoint("TOPLEFT", card, "TOPLEFT", PAD + bx, -(top + brow * LINE))
-            last = { b = b, x = bx, row = brow }
+            placed[#placed + 1] = { b = b, x = bx, row = brow }
             x, row, shown = bx + w + 1, brow, i
         end
         if shown < #list then
             local more = Words(card, 13, "muted")
             more:SetText(("and %d more"):format(#list - shown))
             local mx, mrow = Spot(Whole(more, 6.6))
-            -- No room for it: the last name gives its place.
-            if not mx and last then
+            -- No room for it: the names give their places, the last first, until it fits whole in the card.
+            while not mx and #placed > 0 do
+                local last = table.remove(placed)
                 last.b:Hide()
                 shown = shown - 1
                 more:SetText(("and %d more"):format(#list - shown))
-                mx, mrow = last.x, last.row
+                if last.x + Whole(more, 6.6) <= inner then mx, mrow = last.x, last.row end
             end
             if mx then
                 more:SetPoint("TOPLEFT", PAD + mx, -(top + mrow * LINE))
