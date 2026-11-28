@@ -3223,6 +3223,7 @@ Window.Page("journal", function(page)
     -- at, shows only when that leaves a line free: the other of Cooking and Fishing first,
     -- then First Aid.
     local SECONDARY = { Cooking = true, Fishing = true, ["First Aid"] = true }
+    -- Primaries in the game's own order (as the card always had them); Cooking or Fishing by skill.
     function C.Pick(list)
         local primary, other, aid = {}, {}, {}
         for i, p in ipairs(list or {}) do
@@ -3235,7 +3236,6 @@ Window.Page("journal", function(page)
             if a.skill ~= b.skill then return a.skill > b.skill end
             return a.at < b.at
         end
-        table.sort(primary, Higher)
         table.sort(other, Higher)
         local out = {}
         for k = 1, math.min(2, #primary) do out[#out + 1] = primary[k].p end
