@@ -378,6 +378,25 @@ local function MakeBits(sheet)
         if shown then Professions.SetWay(shown.line, key) end
     end, nil, true)
     bits.switch:SetPoint("TOPLEFT", 0, 0)
+    -- At the switch's right, "Add all to shopping list" in gold: the crafts of the way shown, as the page's own
+    -- button adds them; once the list has them all, "On your shopping list" in green, and a click does nothing more.
+    local add = CreateFrame("Button", nil, body)
+    add.text = Style.Text(add, 13, "gold", nil, true)
+    add.text:SetPoint("RIGHT")
+    add.text:SetWordWrap(false)
+    function add:SetListed(on)
+        self.listed = on and true or false
+        self.text:SetText(on and "On your shopping list" or "Add all to shopping list")
+        self.text:SetTextColor(Style.Color(on and "green" or "gold"))
+        self:SetSize(math.ceil(Style.Wide(self.text, 150)), 18)
+    end
+    add:SetScript("OnEnter", Guard(function(self) if not self.listed then self.text:SetTextColor(Style.Color("goldHover")) end end))
+    add:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color(self.listed and "green" or "gold")) end))
+    add:SetScript("OnClick", Guard(function(self)
+        if not self.listed and self.steps and ns.Shopping then ns.Shopping.TopUp(self.steps) end
+    end))
+    add:SetPoint("RIGHT", body, "TOPRIGHT", 0, -(bits.switch:GetHeight() / 2))
+    bits.add = add
     -- The foot: Cost and Return, a rule, the Profit or Loss larger in its colour, then the small print.
     local function Pair(size, bold)
         local label = Style.Text(foot, size, "secondary", nil, bold)
@@ -505,6 +524,12 @@ local function FillBill(sheet)
     sheet:Title(s.title)
     sheet:Note(s.note)
     bits.switch:Pick(s.way)
+    local listOn = ns.Shopping ~= nil and ns.Shopping.running == true and s.crafting ~= nil and #s.crafting > 0
+    bits.add:SetShown(listOn)
+    if listOn then
+        bits.add.steps = s.crafting
+        ns.Shopping.Track(bits.add, s.crafting)
+    end
     local width, heads, rows = sheet.bodyWidth, 0, 0
     local y = bits.switch:GetHeight() + 6
     local function Head(title, total)
@@ -2384,8 +2409,13 @@ Window.Page("professions", function(page)
         end
         if way == "profit" and one.same then note = note .. ", same as Cheapest" end
         local cut = kept.auction and ("Return is after the auction house's %d%% cut"):format(cutShare) or nil
+        -- The crafts of the way shown, for the sheet's "Add all to shopping list" (a vein mined is no craft to list).
+        local crafting = {}
+        for _, step in ipairs(one.steps) do
+            if not step.recipe.vein then crafting[#crafting + 1] = step end
+        end
         shown = { bill = bill, line = current.line, way = way, sells = kept.sells, auction = kept.auction, title = title,
-                  note = note, cut = cut, prices = prices, heldWords = m.heldWords }
+                  note = note, cut = cut, prices = prices, heldWords = m.heldWords, crafting = crafting }
         return m
     end
 
