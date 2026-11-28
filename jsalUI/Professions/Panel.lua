@@ -49,6 +49,16 @@ local steps, unlearned = {}, {}
 local showAllUnlearned = false
 local DETAIL_H = 42
 local SOURCE = { [1] = "Trainer", [2] = "Vendor pattern", [3] = "Drop", [4] = "Quest" }
+-- The plain word for where a recipe comes from. A pattern the recipe data calls a vendor's only because nothing else
+-- is known of it reads "Pattern" unless a vendor is known for it.
+local function SourceWord(recipe)
+    if recipe.how == 2 then
+        local data = ns.RecipeSources
+        local entry = data and data.recipes and data.recipes[recipe.spell]
+        if not (entry and entry.v) then return "Pattern" end
+    end
+    return SOURCE[recipe.how] or "Other"
+end
 
 -- The open profession's skill line: by the line the game gives, which is the same in every
 -- client language, then by its name, which is in the client's own language and matches the
@@ -761,7 +771,7 @@ local function PaintGroups(groups, y, skill, sources, faction, favourites)
             for i, recipe in ipairs(groups.harder) do
                 if i > limit then break end
                 Row(recipe, recipe.learn, recipe.learn <= skill and "green" or "muted",
-                    sources.Line(recipe.spell, faction) or SOURCE[recipe.how] or "Other")
+                    sources.Line(recipe.spell, faction) or SourceWord(recipe))
             end
             if all and #groups.harder > limit then
                 More(nil, ("and %d more"):format(#groups.harder - limit))
@@ -1187,11 +1197,11 @@ function Paint()
                 if sources then
                     r.source:SetText(recipe.learn)
                     r.source:SetTextColor(Style.Color(recipe.learn <= skill and "green" or "muted"))
-                    r.where:SetText(sources.Line(recipe.spell, faction) or SOURCE[recipe.how] or "Other")
+                    r.where:SetText(sources.Line(recipe.spell, faction) or SourceWord(recipe))
                     local vendor = sources.Vendors(recipe.spell, faction)[1]
                     r.canPin = vendor and vendor.map and vendor.map > 0 or false
                 else
-                    r.source:SetText(("%s · %d"):format(SOURCE[recipe.how] or "Other", recipe.learn))
+                    r.source:SetText(("%s · %d"):format(SourceWord(recipe), recipe.learn))
                     r.source:SetTextColor(Style.Color("muted"))
                     r.canPin = false
                 end

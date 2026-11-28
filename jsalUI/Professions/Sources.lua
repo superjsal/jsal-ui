@@ -25,6 +25,43 @@ local function With(name, area)
     return zone and (name .. ", " .. zone) or name
 end
 
+-- A drop chance kept in tenths of a percent, as words: "4.1%", "under 0.1%".
+local function Percent(tenths)
+    if tenths < 1 then return "under 0.1%" end
+    return ("%d.%d%%"):format(math.floor(tenths / 10), tenths % 10)
+end
+
+-- A drop from many's creatures, likeliest first, as { name, zone, chance } each: RecipeSources' w gives how it's
+-- worded, then each creature's number in its mobs (every creature kept once, as a name and a zone) and its chance.
+local function Droppers(w)
+    local data, out = Data(), {}
+    local mobs = data and data.mobs or {}
+    for i = 2, #w - 1, 2 do
+        local name = mobs[w[i] * 2 - 1]
+        if name then out[#out + 1] = { name, mobs[w[i] * 2], w[i + 1] } end
+    end
+    return out
+end
+
+-- What a drop from many says, from the chances Wowhead gives (RecipeSources' w): a few creatures by name, bosses,
+-- or many with none at 1%, worded from the likeliest's chance ("each" only where every one shown is under 0.1%). Nil
+-- where no chance is known (w = true). `names` is how many creatures to name.
+local function DropWords(w, names)
+    if type(w) ~= "table" then return nil end
+    local list = Droppers(w)
+    if not list[1] then return nil end
+    if w[1] == 3 then
+        if list[1][3] < 1 then return "Rare drop from many mobs, under 0.1% each" end
+        return ("Rare drop from many mobs, %s at best"):format(Percent(list[1][3]))
+    end
+    local parts = {}
+    for i = 1, math.min(#list, names) do parts[i] = list[i][1] .. " " .. Percent(list[i][3]) end
+    return (w[1] == 2 and "Drops from bosses: " or "Drops from ") .. table.concat(parts, ", ")
+end
+
+-- The same, short, for the line under a recipe: the likeliest two by name. Nil where no chance is known.
+function Sources.DropLine(w) return DropWords(w, 2) end
+
 -- The holidays' names as the game's calendar gives them, in the player's language, by the game's ID for each:
 -- read from the calendar's next twelve months the first time a name is asked for, and again a minute on while one
 -- is missing (the calendar fills in once the game has sent it). Its words are never compared: a holiday is known
@@ -273,7 +310,7 @@ function Where(spell, faction)
     local quest, open = Quest(entry, faction)
     if quest and open then return quest end
     if entry.d then return "Drops from " .. With(entry.d[1], entry.d[2]) end
-    if entry.w then return "World drop" end
+    if entry.w then return DropWords(entry.w, 2) or "World drop" end
     if others > 0 then return ("Sold to the %s only"):format(OtherSide(faction)) end
     if quest then return ("From a %s quest only"):format(OtherSide(faction)) end
     return nil
@@ -346,7 +383,17 @@ function Sources.Tooltip(tooltip, spell, faction)
         Add(("From a %s quest only"):format(OtherSide(faction)), 0.6, 0.59, 0.53)
     end
     if entry.d then Add("Drops from " .. With(entry.d[1], entry.d[2])) end
-    if entry.w then Add("World drop") end
+    local list = type(entry.w) == "table" and Droppers(entry.w) or {}
+    if list[1] then
+        -- Each creature kept, with its zone and chance, under one heading; then that the chances are early.
+        local kind = entry.w[1]
+        Add(kind == 3 and DropWords(entry.w, 0) or (kind == 2 and "Drops from bosses" or "Drops from"))
+        if kind == 3 then Add("Likeliest from", 0.6, 0.59, 0.53) end
+        for _, m in ipairs(list) do Add(With(m[1], m[2]) .. " · " .. Percent(m[3])) end
+        Add("Chances from Wowhead, still early", 0.6, 0.59, 0.53)
+    elseif entry.w then
+        Add("World drop")
+    end
     return added
 end
 

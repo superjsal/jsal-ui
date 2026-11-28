@@ -30,12 +30,15 @@ in with tools/wowhead/merge_places.py --out). Wowhead's recipe lists leave the d
 are many, and give no source at all for some dropped patterns. A recipe with no source of its own whose
 page names one creature drops from it (`d`, the creature's first zone); one whose page names several is
 a drop from many (`w`). A drop from many whose pages name no creature is no drop: `w` comes off (its
-vendors stay).
+vendors stay). A drop from many keeps the chances its pages give (count / kills) for the likeliest three of the
+creatures seen SEEN_AT_LEAST times or more, with how the addon words them, picked by rule from the pages alone
+(drop_chances()); where no creature was seen that often it stays a plain world drop.
 
 Run: python -I tools/build_recipe_sources.py
 """
 
 import csv
+import functools
 import json
 import pathlib
 import re
@@ -66,6 +69,15 @@ SPARSE = ROOT / "data" / "professions" / "ItemSparse.csv"
 SEASON = ROOT / "data" / "professions" / "season-of-discovery.json"
 HOLIDAYS = ROOT / "data" / "professions" / "holidays.json"
 DROPS = ROOT / "data" / "professions" / "wowhead-recipe-drops.json"
+# A creature's drop chance is kept only once Wowhead has seen it killed this many times: fewer, and one drop moves the
+# chance by a point or more (Lost One Cook, 26 of 29).
+SEEN_AT_LEAST = 100
+# How a drop from many is worded, by the shape of its pages: bosses (Wowhead's classification 3, raid and world bosses,
+# drop at least half of it), by name (the likeliest has NAMED_AT chance or more, or the likeliest three drop at least
+# half of it), or many (none that likely, and no clear share).
+BY_NAME, BOSSES, MANY = 1, 2, 3
+# The chance, in tenths of a percent, from which a creature is named: 1%.
+NAMED_AT = 10
 # The factions whose standing a pattern's vendor asks, by the game's ID, in English: the addon asks the game for
 # the name in the player's language and falls back on these. From Wowhead's Forever faction links: the game's
 # tables here carry the ID but not the name.
@@ -221,16 +233,54 @@ def spell_lines():
 
 
 def read_drops():
-    """Each pattern item's droppers as its Wowhead Forever page lists them: {item: [(npc, name, first zone)]},
-    an empty list where the page lists none. An item not read isn't in it."""
+    """Each pattern item's droppers as its Wowhead Forever page lists them: {item: [(npc, name, first zone, how
+    many drops seen, of how many kills, Wowhead's classification)]}, an empty list where the page lists none. An
+    item not read isn't in it."""
     if not DROPS.exists():
         return {}
     out = {}
     for item, v in json.loads(DROPS.read_text(encoding="utf-8"))["items"].items():
         if v.get("missing"):
             continue
-        out[int(item)] = [(n["npc"], n["name"], (n.get("zones") or [0])[0]) for n in v.get("npcs") or []]
+        out[int(item)] = [(n["npc"], n["name"], (n.get("zones") or [0])[0], int(n.get("count") or 0),
+                           int(n.get("outof") or 0), int(n.get("classification") or 0)) for n in v.get("npcs") or []]
     return out
+
+
+def chance(count, outof):
+    """A drop chance in tenths of a percent, rounded half up, in whole numbers (the addon's test works it the same)."""
+    return (count * 2000 + outof) // (2 * outof)
+
+
+def _likelier(a, b):
+    """The likelier of two (npc, row) drops first, by count / kills in whole numbers, then by the creature's ID."""
+    x, y = a[1][2] * b[1][3], b[1][2] * a[1][3]
+    if x != y:
+        return -1 if x > y else 1
+    return (a[0] > b[0]) - (a[0] < b[0])
+
+
+def drop_chances(rows):
+    """What a drop from many says of its creatures, from their pages' rows {npc: (name, zone, count, kills, class)}
+    (its vendors left out): (how it's worded, [(name, zone, chance)] for the likeliest three), or None where no
+    creature was seen SEEN_AT_LEAST times. Bosses where they drop at least half of it, the bosses alone named; by name
+    where the likeliest has NAMED_AT or more, or the likeliest three drop at least half (as bosses where all three
+    are); else many (the addon words it from the likeliest's chance)."""
+    total = sum(r[2] for r in rows.values())
+    seen = sorted(((npc, r) for npc, r in rows.items() if r[3] >= SEEN_AT_LEAST), key=functools.cmp_to_key(_likelier))
+    if not seen:
+        return None
+    bosses = [x for x in seen if x[1][4] == 3]
+    boss_drops = sum(r[2] for r in rows.values() if r[4] == 3)
+
+    def kept(rows_):
+        return [(r[0], r[1], chance(r[2], r[3])) for _npc, r in rows_[:3]]
+    if bosses and boss_drops * 2 >= total:
+        return BOSSES, kept(bosses)
+    if sum(r[2] for _npc, r in seen[:3]) * 2 >= total or chance(seen[0][1][2], seen[0][1][3]) >= NAMED_AT:
+        # Named as bosses where every one named is a boss (the green dragons, Azuregos, Lord Kazzak).
+        return (BOSSES if all(r[4] == 3 for _npc, r in seen[:3]) else BY_NAME), kept(seen)
+    return MANY, kept(seen)
 
 
 def season_items():
@@ -335,8 +385,9 @@ def build():
 
     recipes, used, unmatched = {}, set(), 0
     pooled = {}
-    # Each recipe's pattern items' droppers, for those whose page was read: {spell: {npc: (name, zone)}}.
-    dropped_by = {}
+    # Each recipe's pattern items' droppers, for those whose page was read: {spell: {npc: (name, zone)}}, and their
+    # pages' rows {spell: {npc: (name, zone, count, kills, class)}}, a creature on two pages kept where seen most.
+    dropped_by, odds = {}, {}
     counts = {"vendor": 0, "quest": 0, "mob": 0, "world": 0, "holiday": 0}
     seasonal = []
     for prof, items in data["lists"].items():
@@ -355,7 +406,11 @@ def build():
                 continue
             if item in drops:
                 found = dropped_by.setdefault(spell, {})
-                found.update((npc, (n, zone)) for npc, n, zone in drops[item])
+                found.update((npc, (n, zone)) for npc, n, zone, *_ in drops[item])
+                rows = odds.setdefault(spell, {})
+                for npc, n, zone, count, outof, cls in drops[item]:
+                    if npc not in rows or outof > rows[npc][3]:
+                        rows[npc] = (n, zone, count, outof, cls)
             if item in holiday:
                 holiday_spells[spell] = holiday[item]
             entry = recipes.setdefault(spell, {})
@@ -442,6 +497,20 @@ def build():
             recipes.setdefault(spell, {})["h"] = event
             recipes[spell].pop("w", None)
 
+    # A drop from many keeps its creatures' chances where its pages give them; a vendor of it is no dropper.
+    chances = {"kept": 0, "plain": 0}
+    for spell, entry in recipes.items():
+        if not entry.get("w"):
+            continue
+        sold_by = set(entry.get("v", [])[0::3])
+        rows = {npc: r for npc, r in odds.get(spell, {}).items() if npc not in sold_by}
+        said = drop_chances(rows) if rows else None
+        if said:
+            entry["w"] = said
+            chances["kept"] += 1
+        else:
+            chances["plain"] += 1
+
     for entry in recipes.values():
         for key, label in (("v", "vendor"), ("q", "quest"), ("d", "mob"), ("w", "world"), ("h", "holiday")):
             if key in entry:
@@ -449,7 +518,7 @@ def build():
     return {"data": data, "recipes": recipes, "used": used, "eglink": eglink, "holiday": holiday,
             "holiday_name": holiday_name, "holiday_spells": holiday_spells, "events": events, "counts": counts,
             "unmatched": unmatched, "seasonal": seasonal, "unread": unread, "unmarked": unmarked, "changed": changed,
-            "dropped_by": dropped_by, "drop_counts": drop_counts}
+            "dropped_by": dropped_by, "drop_counts": drop_counts, "chances": chances}
 
 
 def dropped_unsold():
@@ -504,10 +573,17 @@ def main():
         "    -- is enough), s what each vendor asks besides coin (vendor, standing 4 to 7 or",
         "    -- 1 for another currency, the faction of that standing or 0; a vendor not in it",
         "    -- asks coin alone), q its quest, zone and side, d the one mob or chest that",
-        "    -- drops it and its zone, w when it drops from many, h the holiday it is had",
-        "    -- during alone (the game's ID for it: events below).",
+        "    -- drops it and its zone, w when it drops from many (true, or the chances",
+        "    -- Wowhead gives: first how it is worded, 1 by name, 2 bosses, 3 many with none",
+        "    -- at 1%; then the likeliest three, each its number in mobs below and its chance",
+        "    -- in tenths of a percent), h the holiday it is had during alone (the",
+        "    -- game's ID for it: events below).",
         "    recipes = {",
     ]
+    # Each creature a drop from many names, once ({name, zone}), by its place in `mobs`.
+    mobs = sorted({(n, zone) for entry in recipes.values() if entry.get("w") not in (None, True)
+                   for n, zone, _c in entry["w"][1]})
+    mob_at = {mob: i + 1 for i, mob in enumerate(mobs)}
     for spell in sorted(recipes):
         entry, parts = recipes[spell], []
         if "v" in entry:
@@ -520,12 +596,24 @@ def main():
             parts.append(f"q = {{ {lua_string(entry['q'][0])}, {entry['q'][1]}, {entry['q'][2]} }}")
         if "d" in entry:
             parts.append(f"d = {{ {lua_string(entry['d'][0])}, {entry['d'][1]} }}")
-        if "w" in entry:
+        if entry.get("w") is True:
             parts.append("w = true")
+        elif "w" in entry:
+            kind, kept = entry["w"]
+            body = [str(kind)] + [f"{mob_at[(n, zone)]}, {c}" for n, zone, c in kept]
+            parts.append("w = { " + ", ".join(body) + " }")
         if "h" in entry:
             parts.append(f"h = {entry['h']}")
         lines.append(f"        [{spell}] = {{ " + ", ".join(parts) + " },")
     used_factions = sorted({f for entry in recipes.values() for f in entry.get("s", [])[2::3] if f})
+    lines += [
+        "    },",
+        "    -- Each creature a drop from many names, numbered from 1 (w above gives the",
+        "    -- number): its name, and its zone (area ID) as its Wowhead page gives first.",
+        "    mobs = {",
+    ]
+    for i in range(0, len(mobs), 4):
+        lines.append("        " + " ".join(f"{lua_string(n)}, {zone}," for n, zone in mobs[i:i + 4]))
     lines += [
         "    },",
         "    -- A faction a standing is with, by the game's ID: its English name, for when the",
@@ -560,6 +648,9 @@ def main():
     drop_counts = built["drop_counts"]
     print(f"  from the patterns' own pages: {drop_counts['named']} drop from one creature, {drop_counts['many']} from"
           f" several; {drop_counts['unlisted']} drops from many that their pages name no creature for, no longer drops")
+    chances = built["chances"]
+    print(f"  drops from many: {chances['kept']} with their creatures' chances, {chances['plain']} with none seen"
+          f" {SEEN_AT_LEAST} times")
     print(f"  {len(seasonal)} Season of Discovery patterns left out: " + "; ".join(sorted(seasonal)))
     if unread:
         print(f"  {len(unread)} list items from ID 200000 up not in season-of-discovery.json (read their tooltips): "

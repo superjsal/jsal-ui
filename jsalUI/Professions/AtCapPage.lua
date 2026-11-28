@@ -1129,10 +1129,10 @@ local function FillFind(sheet, state)
                     t and function() ns.Trainers.Pin(t) end or nil)
                 for _, p in ipairs(g.list) do lay.Row({ recipe = p.recipe }) end
             elseif g.key == "vendor" then
-                -- A box a vendor, the vendors in the order their best recipe comes (who isn't known comes last).
+                -- A box a vendor, the vendors in the order their best recipe comes.
                 local order, by = {}, {}
                 for _, p in ipairs(g.list) do
-                    local id = p.vendor and p.vendor.id or 0
+                    local id = p.vendor.id
                     if not by[id] then
                         by[id] = {}
                         order[#order + 1] = id
@@ -1143,19 +1143,15 @@ local function FillFind(sheet, state)
                 for _, id in ipairs(order) do
                     local list = by[id]
                     local v = list[1].vendor
-                    if v then
-                        local zone = ns.RecipeSourceText.Area(v.area)
-                        -- What they ask, the first standing any of their recipes needs, with yours.
-                        local standing, notGold
-                        for _, p in ipairs(list) do
-                            if p.asks and p.faction and not standing then standing = p.faction end
-                            if p.notGold then notGold = true end
-                        end
-                        local line = (standing and YourStanding(standing)) or (notGold and "Not bought with gold") or "No standing needed"
-                        lay.Box(zone and (v.name .. ", " .. zone) or v.name, line, VendorPin(v))
-                    else
-                        lay.Box("A vendor not in the lists yet", "Wowhead's lists don't say who sells these", nil)
+                    local zone = ns.RecipeSourceText.Area(v.area)
+                    -- What they ask, the first standing any of their recipes needs, with yours.
+                    local standing, notGold
+                    for _, p in ipairs(list) do
+                        if p.asks and p.faction and not standing then standing = p.faction end
+                        if p.notGold then notGold = true end
                     end
+                    local line = (standing and YourStanding(standing)) or (notGold and "Not bought with gold") or "No standing needed"
+                    lay.Box(zone and (v.name .. ", " .. zone) or v.name, line, VendorPin(v))
                     for _, p in ipairs(list) do
                         local need, tone
                         if p.asks then need, tone = Asks(p, true) end
