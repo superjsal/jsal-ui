@@ -1,6 +1,6 @@
--- The Professions page: the chosen profession's name large with its rank and skill beside it ("Artisan · 268 /
--- 300") and a thin gold bar of the skill under them, "Guild crafters · who makes what" at their right; your
--- professions as a row of buttons; then two cards side by side: DO THIS NOW (the step in hand, how many, what to do
+-- The Professions page: your professions as a row of tabs along the top, each its name, your skill ("268 / 300")
+-- and a thin gold bar of it, the chosen one lit, "Guild crafters · who makes what" at the row's right end; then
+-- two cards side by side: DO THIS NOW (the step in hand, how many, what to do
 -- first, and its materials with what you have of each) and the money card (YOUR LEVELING PATH TO 300, the Most profit
 -- | Cheapest switch, the Cost, the Return and the Loss or Profit, the Sell number, where the prices came from and
 -- "Breakdown ›", which opens the receipt taken apart in the side sheet). Under them the road on one row: a round sign
@@ -24,9 +24,10 @@ local Style, Compat, Window, Professions, Road = ns.Style, ns.Compat, ns.Window,
 ---------------------------------------------------------------------------
 -- A card's inner padding, and the room between the page's blocks.
 local PAD, GAP = 16, 14
--- Down the top: the skill's bar under the name, the professions' buttons, and where the two cards start.
-local BAR_Y, TABS_Y, TAB_H = 34, 48, 32
-local BODY_Y = TABS_Y + TAB_H + GAP
+-- Down the top: the row of your professions (a tab's height, and its skill's bar along its foot), and where the
+-- two cards start under it.
+local TAB_H, TAB_BAR = 40, 3
+local BODY_Y = TAB_H + GAP
 -- The two cards: the left one's share of the width (1.15 to 1), and the room between them.
 local NOW_SHARE, CARDS_GAP = 0.535, 16
 -- Fishing's cards keep their own width.
@@ -643,98 +644,140 @@ local function FillBill(sheet)
 end
 
 ---------------------------------------------------------------------------
--- The top: the profession's name large, its rank and your skill beside it, the skill's thin gold bar under them,
--- "Guild crafters · who makes what" at their right, and your professions as a row of buttons, the chosen one lit
--- in a gold line.
+-- The top is your professions as a row of tabs, the chosen one lit in a gold line: each its name, your skill
+-- ("221 / 225") and a thin gold bar of it along its foot, with its rank's name in its tooltip. "Guild crafters ·
+-- who makes what" sits at the row's right end, and says "Guild crafters" alone where the tabs need its room. With
+-- no profession, the row's place says so and what learning one brings.
 ---------------------------------------------------------------------------
+local GUILD_FULL, GUILD_SHORT = "Guild crafters \194\183 who makes what", "Guild crafters"
 local function BuildTop(page, width, onPick)
     local v = {}
-    local title = Style.Text(page, 23, "text", nil, true)
-    title:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0)
-    title:SetWordWrap(false)
-    local rank = Style.Text(page, 15, "muted")
-    rank:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 14, 2)
-    rank:SetWordWrap(false)
     -- Who in the guild makes what has a window of its own, Guild Crafts; this opens it on its Crafters tab.
-    local guild = Style.Button(page, "Guild crafters \194\183 who makes what", "plain")
-    guild:SetSize(math.ceil(Style.Wide(guild.label, 200)) + 28, 28)
-    guild:SetPoint("TOPRIGHT", page, "TOPLEFT", width, 2)
+    local guild = Style.Button(page, GUILD_FULL, "plain")
+    guild:SetPoint("TOPRIGHT", page, "TOPLEFT", width, -(TAB_H - 28) / 2)
     guild:SetScript("OnClick", Guard(function() if ns.GuildCrafts then ns.GuildCrafts.Show("crafters") end end))
+    -- Cut to its first words, it says them whole when pointed at.
+    guild:HookScript("OnEnter", Guard(function(self)
+        if not self.short then return end
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(GUILD_FULL, Style.Color("text"))
+        GameTooltip:Show()
+    end))
+    guild:HookScript("OnLeave", Guard(function(self) if self.short then GameTooltip:Hide() end end))
     v.guild = guild
-    local track = page:CreateTexture(nil, "ARTWORK")
-    track:SetColorTexture(Style.Color("line"))
-    track:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -BAR_Y)
-    track:SetSize(width, 4)
-    local fill = page:CreateTexture(nil, "OVERLAY")
-    fill:SetColorTexture(Style.Color("gold"))
-    fill:SetPoint("TOPLEFT", track, "TOPLEFT")
-    fill:SetHeight(4)
-    -- Where Fishing says what your pole and lure add: on the name's line, left of the guild's button.
-    v.points = CreateFrame("Frame", nil, page)
-    v.points:SetSize(1, 1)
-    local none = Style.Text(page, 13, "muted")
-    none:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -TABS_Y)
-    none:SetWidth(width)
-    none:SetText("No crafting professions yet. Learn one at a trainer, and its road shows here.")
+    -- Its words, whole or short, and the width they take.
+    local function GuildWords(short)
+        guild.short = short
+        guild:SetLabel(short and GUILD_SHORT or GUILD_FULL)
+        guild:SetSize(math.ceil(Style.Wide(guild.label, short and 100 or 200)) + 28, 28)
+        return guild:GetWidth()
+    end
+    -- With no profession: the row's place says so, and what learning one brings.
+    local none = Style.Text(page, 15, "text", nil, true)
+    none:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -2)
+    none:SetWordWrap(false)
+    none:SetText("No crafting professions yet")
+    local noneNote = Style.Text(page, 13, "muted")
+    noneNote:SetPoint("TOPLEFT", none, "BOTTOMLEFT", 0, -6)
+    noneNote:SetText("Learn one at a trainer to see what to craft, and how many, for each next rank.")
+    v.none, v.noneNote = none, noneNote
+    -- A tab's tooltip: the profession, its rank and your skill; Fishing's adds what your pole and lure give.
+    local function Tip(b)
+        local p = b.prof
+        if not p then return end
+        local r, g, bl = Style.Color("text")
+        GameTooltip:SetOwner(b, "ANCHOR_BOTTOM")
+        GameTooltip:SetText(p.name, r, g, bl)
+        GameTooltip:AddDoubleLine(Professions.Rank(p.cap).name, ("%d / %d"):format(p.skill, p.cap), r, g, bl, r, g, bl)
+        if (tonumber(p.bonus) or 0) ~= 0 and ns.Fishing then
+            local pole, lureOn = ns.Fishing.Held()
+            local gr, gg, gb = Style.Color(p.bonus > 0 and "green" or "red")
+            GameTooltip:AddDoubleLine("From " .. ns.Fishing.BonusWords(p.bonus, pole and pole.bonus or 0, lureOn),
+                ("%+d"):format(p.bonus), r, g, bl, gr, gg, gb)
+        end
+        GameTooltip:Show()
+    end
     local tabs = {}
     local function Tab(i)
         if tabs[i] then return tabs[i] end
         local b = CreateFrame("Button", nil, page)
         b:SetHeight(TAB_H)
         b.box = Style.Box(b, 5, "well", "cardLine")
-        -- Its name, then the skill muted: "Tailoring  268/300".
+        -- Its name, then the skill muted ("Tailoring  268 / 300"), a little over the middle for the bar under them.
         b.label = Style.Text(b, 14, "text")
         b.label:SetWordWrap(false)
         b.nums = Style.Text(b, 14, "muted")
         b.nums:SetPoint("LEFT", b.label, "RIGHT", 6, 0)
         b.nums:SetWordWrap(false)
+        -- The skill's share of its cap: a thin gold bar on a dark track along the tab's foot.
+        b.track = b:CreateTexture(nil, "ARTWORK")
+        b.track:SetColorTexture(Style.Color("line"))
+        b.track:SetHeight(TAB_BAR)
+        b.fill = b:CreateTexture(nil, "OVERLAY")
+        b.fill:SetColorTexture(Style.Color("gold"))
+        b.fill:SetPoint("TOPLEFT", b.track, "TOPLEFT")
+        b.fill:SetHeight(TAB_BAR)
         b:SetScript("OnClick", Guard(function(self) onPick(self.line) end))
-        b:SetScript("OnEnter", Guard(function(self) if not self.chosen then self.box:Paint("wellHover", "cardLine") end end))
-        b:SetScript("OnLeave", Guard(function(self) if not self.chosen then self.box:Paint("well", "cardLine") end end))
+        b:SetScript("OnEnter", Guard(function(self)
+            if not self.chosen then self.box:Paint("wellHover", "cardLine") end
+            Tip(self)
+        end))
+        b:SetScript("OnLeave", Guard(function(self)
+            if not self.chosen then self.box:Paint("well", "cardLine") end
+            GameTooltip:Hide()
+        end))
         tabs[i] = b
         return b
     end
     -- `mine` your professions, `current` the chosen one's, or nil.
     function v.Paint(mine, current, guildOn)
         guild:SetShown(guildOn)
-        v.points:ClearAllPoints()
-        v.points:SetPoint("TOPRIGHT", page, "TOPLEFT", guildOn and (width - guild:GetWidth() - 16) or width, -4)
-        none:SetShown(#mine == 0)
-        -- As wide as their words with the room either side they have; narrower sides where the row would pass the page.
         local words, sum = {}, 0
         for i, p in ipairs(mine) do
             local b = Tab(i)
-            b.line = p.line
+            b.line, b.prof = p.line, p
             b.chosen = p == current
             b.label:SetText(p.name)
-            b.nums:SetText(("%d/%d"):format(p.skill, p.cap))
-            words[i] = math.ceil(Style.Wide(b.label, 100) + 6 + Style.Wide(b.nums, 50))
+            b.nums:SetText(("%d / %d"):format(p.skill, p.cap))
+            words[i] = math.ceil(Style.Wide(b.label, 100) + 6 + Style.Wide(b.nums, 60))
             sum = sum + words[i]
         end
-        local side = math.max(8, math.min(18, math.floor((width - sum - (#mine - 1) * 8) / math.max(1, #mine * 2))))
+        -- The room either side of a tab's words: 18, less where the row would reach the guild's button, down to 8.
+        -- Where the tabs can't keep 10 beside the button's whole words, it says "Guild crafters" alone.
+        local gaps = math.max(0, #mine - 1) * 8
+        local function Side(room) return math.floor((room - sum - gaps) / math.max(1, #mine * 2)) end
+        local room = width
+        if guildOn then
+            room = width - GuildWords(false) - 16
+            if #mine > 0 and Side(room) < 10 then room = width - GuildWords(true) - 16 end
+        end
+        local side = math.max(8, math.min(18, Side(room)))
         local x = 0
-        for i in ipairs(mine) do
+        for i, p in ipairs(mine) do
             local b = tabs[i]
-            b:SetWidth(words[i] + side * 2)
+            local w = words[i] + side * 2
+            b:SetWidth(w)
             b.label:ClearAllPoints()
-            b.label:SetPoint("LEFT", side, 0)
+            b.label:SetPoint("LEFT", side, 2)
+            -- The bar runs under the words, a little in from the tab's sides.
+            local inset = math.max(6, side - 8)
+            b.track:ClearAllPoints()
+            b.track:SetPoint("BOTTOMLEFT", inset, 5)
+            b.track:SetWidth(w - inset * 2)
+            local share = p.cap > 0 and math.max(0, math.min(1, p.skill / p.cap)) or 0
+            b.fill:SetWidth(math.max(1, (w - inset * 2) * share))
+            b.fill:SetShown(share > 0)
             b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", page, "TOPLEFT", x, -TABS_Y)
+            b:SetPoint("TOPLEFT", page, "TOPLEFT", x, 0)
             b.box:Paint(b.chosen and "wellHover" or "well", b.chosen and "gold" or "cardLine")
             b:Show()
-            x = x + words[i] + side * 2 + 8
+            x = x + w + 8
         end
         for i = #mine + 1, #tabs do tabs[i]:Hide() end
-        track:SetShown(current ~= nil)
-        fill:SetShown(current ~= nil and current.skill > 0)
-        if not current then
-            title:SetText("Professions")
-            rank:SetText("What to craft, and how many, to reach each profession's next rank")
-            return
-        end
-        title:SetText(current.name)
-        rank:SetText(("%s \194\183 |cff%s%d|r / %d"):format(Professions.Rank(current.cap).name, Style.hex.text, current.skill, current.cap))
-        fill:SetWidth(math.max(1, width * math.max(0, math.min(1, current.skill / math.max(1, current.cap)))))
+        none:SetShown(#mine == 0)
+        noneNote:SetShown(#mine == 0)
+        none:SetWidth(room)
+        noneNote:SetWidth(room)
     end
     return v
 end
@@ -2452,7 +2495,7 @@ Window.Page("professions", function(page)
         if not current then return end
         if fish and current == fish then
             fishView = fishView or ns.FishingPage.Build(page, { width = width, bodyY = BODY_Y, cardW = FISH_CARD_W,
-                rightX = width - FISH_CARD_W, points = top.points })
+                rightX = width - FISH_CARD_W })
             fishView:Paint(fish)
             return
         end
