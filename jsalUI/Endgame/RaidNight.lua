@@ -137,7 +137,7 @@ function RaidNight.SetListed(on)
     if not ns.Shopping or (ns.Pretend and not ns.Pretend.Listable()) then return end
     if on then
         ns.Shopping.Stock(RaidNight.STOCK, RaidNight.Wants())
-        ns.Shopping.Open()
+        ns.Shopping.Open(true)
     else
         ns.Shopping.Unstock(RaidNight.STOCK)
     end

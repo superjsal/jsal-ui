@@ -110,7 +110,7 @@ function Shopping.AddItem(item, count)
     count = math.max(1, math.floor(tonumber(count) or 1))
     local items = List().items
     items[item] = (items[item] or 0) + count
-    Shopping.Open()
+    Shopping.Open(true)
 end
 
 -- The recipe of one of your professions that makes an item, and that
@@ -822,8 +822,9 @@ end
 -- (beside jsal.ui's profession panel when that's showing), on the same
 -- layer, so it never opens hidden behind them.
 local function PlaceBeside()
-    local panel, game = jsalUIProfessionPanel, ProfessionsFrame
+    local panel, game, dash = jsalUIProfessionPanel, ProfessionsFrame, jsalUIWindow
     local next = (panel and panel:IsShown() and panel) or (game and game:IsShown() and game)
+        or (dash and dash:IsShown() and dash)
     if not next then return false end
     local right, top = next:GetRight(), next:GetTop()
     if not (right and top) then return false end
@@ -833,6 +834,11 @@ local function PlaceBeside()
     -- closes the game can take its place away, and the list would be left
     -- with none to be dragged from.
     local scale = next:GetEffectiveScale() / frame:GetEffectiveScale()
+    -- Beside the dashboard only where the whole list fits on the screen at its right; else where it was last put.
+    local screen = UIParent:GetRight()
+    if next == dash and not (screen and right * scale + 6 + WIDTH <= screen * UIParent:GetEffectiveScale() / frame:GetEffectiveScale()) then
+        return false
+    end
     frame:ClearAllPoints()
     frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", right * scale + 6 + reach, top * scale)
     frame:SetFrameStrata(next:GetFrameStrata())
@@ -1291,8 +1297,8 @@ Paint = function()
     end
 end
 
--- beside: opened by adding from a profession window. A list that's
--- already open stays where the player has it and just comes to the front.
+-- beside: opened by adding from a profession window or the dashboard: it opens at their right
+-- (PlaceBeside). A list that's already open stays where the player has it and just comes to the front.
 function Shopping.Open(beside)
     if not Shopping.running then return end
     if not frame then
