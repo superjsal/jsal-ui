@@ -452,6 +452,13 @@ def build():
             "dropped_by": dropped_by, "drop_counts": drop_counts}
 
 
+def dropped_unsold():
+    """The recipes whose pattern's own Wowhead Forever page names a creature that drops it and that no vendor
+    sells: {spell}. build_professions.py counts them as drops, not as a vendor's patterns."""
+    built = build()
+    return {spell for spell, mobs in built["dropped_by"].items() if mobs and "v" not in built["recipes"].get(spell, {})}
+
+
 def main():
     built = build()
     data, recipes, used, eglink = built["data"], built["recipes"], built["used"], built["eglink"]
