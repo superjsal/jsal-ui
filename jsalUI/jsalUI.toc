@@ -96,6 +96,8 @@ Professions\FishingData.lua
 Professions\Fishing.lua
 Professions\FishingPage.lua
 Professions\Panel.lua
+Professions\AtCap.lua
+Professions\AtCapPage.lua
 Professions\Page.lua
 Professions\Window.lua
 Professions\Favorites.lua

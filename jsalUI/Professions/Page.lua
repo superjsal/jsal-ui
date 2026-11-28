@@ -12,6 +12,8 @@
 -- profit's; a flip of the switch, a way picked and the Sell number are one message (Professions.RoadChanged) the
 -- profession panel hears too. The recipes you know are the ones seen the last time its profession window was open.
 -- Fishing, which has no crafts, has a button in the row too, and its own cards and road (FishingPage.lua).
+-- At a profession's cap, with no rank after it, the cards and the road give way to what's left to do there:
+-- recipes to find, its crafts for endgame and what's worth making (AtCapPage.lua).
 local _, ns = ...
 -- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
 local Guard = ns.Guard or function(fn) return fn end
@@ -2193,10 +2195,14 @@ Window.Page("professions", function(page)
 
     -- Fishing's own cards and road, made the first time it's chosen.
     local fishView
+    -- A profession at its cap: RECIPES TO FIND, FOR ENDGAME and WORTH MAKING (AtCapPage.lua), made the first time
+    -- one is drawn.
+    local capView
     -- Everything of the road, out of sight, before each painting of it; the two cards stay up while a crafting
     -- profession is drawn again, so the money card's Sell box keeps the cursor.
     local function HideAll(crafting)
         if fishView then fishView:Hide() end
+        if capView then capView.Hide() end
         if not crafting then
             now:Hide()
             money:Hide()
@@ -2265,7 +2271,7 @@ Window.Page("professions", function(page)
         xpcall(Paint, ns.Report)
         -- The breakdown, open, follows: another way, the switch flipped, the number sold, a name loaded; it closes
         -- where the road shown has no bill.
-        if Style.Sheet.IsOpen(SHEET_KEY) then Style.Sheet.Refresh() end
+        if Style.Sheet.IsOpen(SHEET_KEY) or (capView and capView.SheetOpen()) then Style.Sheet.Refresh() end
         if started and ns.Timed then ns.Timed("Professions page, drawn", started) end
     end
 
@@ -2397,6 +2403,22 @@ Window.Page("professions", function(page)
         end
 
         local line, skill, cap = current.line, current.skill, current.cap
+        -- At the cap, with no rank to learn after it, the page is what's left to do there: the recipes still to
+        -- find, its crafts for endgame and what's worth making. The road, DO THIS NOW and the money card are for
+        -- getting there.
+        if skill >= cap and not Professions.At(line, Professions.Rank(cap)) and not Professions.IsGathering(line) and ns.AtCapPage then
+            now:Hide()
+            money:Hide()
+            capView = capView or ns.AtCapPage.Build(page, width)
+            local seen = not current.pretend and Professions.Remembered(line)
+            local trainer = ns.Trainers and ns.Trainers.Nearest("skill" .. line, #Professions.RANKS, skill)
+            -- The cards end where the foot line under them keeps 12 of the page spare.
+            local y = capView.Paint({ line = line, name = current.name, known = seen and seen.known or nil, trainer = trainer, y = BODY_Y,
+                bottom = Window.contentHeight - 6 - LINE12 - SPARE })
+            foot.Paint(trainer, false, y + 6, ns.AtCapPage.SOURCES)
+            page.tall = y + 6 + LINE12
+            return
+        end
         local kept = Worked(current)
         local one = kept.one
         local steps, fork, waits = one.steps, one.fork, one.waits
