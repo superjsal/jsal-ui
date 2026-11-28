@@ -4,16 +4,19 @@
 --   it's had ("Qia, Winterspring · no standing needed"); a raid's group dimmed, "opens 9 Dec", until raids open;
 --   "Show all 48 ›" opens the side sheet with every one of them. Until the profession's window has been open once,
 --   it says so in place of counts.
---   FOR ENDGAME: its crafts on your Gear plan ("your chest" and "formula to find", "at a trainer" or "you know it")
---   and on your raid-night list ("you know it, mats for 4", "needs Honored with Zandalar Tribe"), three of each, the
---   whole lists in the side sheet. Where long names would take the page past its foot, fewer of these rows show.
+--   FOR ENDGAME: its crafts on your Gear plan ("your chest" and "you know it" or "at a trainer") and on your
+--   raid-night list ("you know it, mats for 4"), three of each, the whole lists in the side sheet. One you don't know
+--   says under its name where it's had, in the RECIPES TO FIND card's words ("Rin'wosho the Trader, Stranglethorn
+--   Vale · needs Honored with Zandalar Tribe"). Where long names would take the page past its foot, fewer of these
+--   rows show.
 --   WORTH MAKING: four of the crafts you know that earn most at auction, what's in your bags for them, and "~ +42s"
 --   a craft, the heading's note saying once what that number is; "Open Crafting profit ›" for the rest.
 -- While the shopping list is on, a row has the page's round "+" at its right where there's something to put on it:
 -- a craft worth making (one a click, five with Shift, as Crafting profit's "+"); a Gear plan craft you know (one);
 -- a raid-night craft you know (as many crafts as raid night still wants of it); a recipe a vendor of your side sells
--- for gold, in the cards and the sheets (its pattern, as an item). Each but WORTH MAKING's turns to a green tick
--- once the list holds it, and back after a Clear (the page is drawn again at each change to the list).
+-- for gold, in the cards and the sheets (its pattern, as an item). Each turns to a green tick once the list holds
+-- it, and back after a Clear (the page is drawn again at each change to the list).
+-- The RECIPES TO FIND sheet has a search box at its top: it filters the recipes as you type (see SearchBox).
 -- Every part is made the first time a profession at its cap is drawn and used again after; the lists are AtCap's,
 -- worked out once for what they're worked out from. Names wrap onto more lines, never cut.
 local _, ns = ...
@@ -47,6 +50,8 @@ local SHEET_W, SROW_PAD, SHEAD_H, SHEAD_AIR = 460, 7, 26, 14
 -- words left of it 12 clear.
 local PLUS = 18
 local PLUS_ROOM = PLUS + SPARE
+-- The RECIPES TO FIND sheet's search box: its height, as the shopping list's box.
+local SEARCH_H = 26
 
 local function Plain(words) return ((words or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
 
@@ -168,11 +173,13 @@ local function NightAdd(e, line)
     if e.learn == "find" then return PaperAdd(e.place, line) end
 end
 
--- A craft worth making: one a click, five with Shift, each click adding again, so never a tick.
+-- A craft worth making: one a click, five with Shift; a tick while the list holds any of it (how many is changed on
+-- the list itself).
 local function WorthAdd(recipe)
     local S = List()
     if not (S and recipe.spell) then return nil end
-    return { tip = "Add one to your shopping list (Shift: five)", listed = false, again = true,
+    local listed = S.Listed and S.Listed({ { recipe = recipe, crafts = 1 } }) or false
+    return { tip = "Add one to your shopping list (Shift: five)", listed = listed == true,
              go = function() S.AddCraft(recipe.spell, IsShiftKeyDown and IsShiftKeyDown() and 5 or 1) end }
 end
 
@@ -186,11 +193,8 @@ local function SetAdd(b, add, y)
     if not add.listed then
         b.go = function()
             add.go()
-            -- A craft worth making adds again at each click; the rest are on the list now.
-            if not add.again then
-                b:SetListed(true)
-                b.go = nil
-            end
+            b:SetListed(true)
+            b.go = nil
         end
     end
     b:ClearAllPoints()
@@ -236,6 +240,27 @@ local function Where(p, trainer, line, short)
         return who .. " \194\183 " .. (tone == "muted" and words or ("|cff%s%s|r"):format(Style.hex[tone], words))
     end
     return p.where or ""
+end
+
+-- Words under a row's name, `s.where`, or its shorter `s.whereShort` where the whole would take more than a line;
+-- wrapping onto as many lines as they take, never cut. Returns the height.
+local function WrapWhere(text, s, room, lineH)
+    local h = Wrap(text, s.where, room, lineH)
+    if h > lineH and s.whereShort then h = Wrap(text, s.whereShort, room, lineH) end
+    return h
+end
+
+-- For a FOR ENDGAME line whose recipe is still to find: where it's had, in the RECIPES TO FIND card's words (a
+-- vendor and their zone with what they ask, who drops it and where, "from creatures anywhere", the holiday, the
+-- quest), set on `s` as its where and whereShort. False where that isn't known.
+local function Had(s, e, line, trainer)
+    local p = e.place
+    if e.learn ~= "find" or not p then return false end
+    local where = Where(p, trainer, line)
+    if where == "" then return false end
+    s.where = where
+    if p.asks then s.whereShort = Where(p, trainer, line, true) end
+    return true
 end
 
 ---------------------------------------------------------------------------
@@ -292,7 +317,10 @@ local function BuildFind(page, width, onAll)
         c.note:SetText(ns.AtCap.RAIDS_WORDS)
         Style.ItemTip(c.hit, nil, nil, 4, true)
         c.where = Style.Text(c, 12, "muted")
+        -- The "+" sits over the cell's top right, beside the recipe's tooltip frame: that frame stops short of it
+        -- (PaintCell) and the "+" is a level above, so a click on it is its own.
         c.add = ns.ProfessionsPlus(c, PLUS)
+        c.add:SetFrameLevel(c.hit:GetFrameLevel() + 2)
         card.cells[i] = c
     end
     for i = 1, COLS - 1 do
@@ -325,6 +353,7 @@ local function PaintCell(c, g, ctx, open)
     local nameRoom = room - TEXT_X - SPARE - plusW
     local nameH = Wrap(c.name, ns.Road.RecipeName(p.recipe), nameRoom, LINE13)
     c.hit:SetHeight(nameH)
+    c.hit:SetWidth(room - plusW)
     c.where:ClearAllPoints()
     c.where:SetPoint("TOPLEFT", TEXT_X, -(LINE13 + 6 + nameH + 1))
     local where = Where(p, ctx.trainer, ctx.line)
@@ -464,6 +493,7 @@ local function MakeRow(parent, width)
     r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     r.name = Style.Text(r, 13, "text")
     r.name:SetPoint("TOPLEFT", TEXT_X, -6)
+    r.where = Style.Text(r, 12, "muted")
     r.side = Style.Text(r, 12, "muted")
     r.side:SetJustifyH("RIGHT")
     r.side:SetWordWrap(false)
@@ -477,12 +507,14 @@ local function MakeRow(parent, width)
     return r
 end
 
--- Lays a row out: `s` { recipe, side (muted words), sideTone, tag, tagTone, add (its "+") }. Returns its height.
+-- Lays a row out: `s` { recipe, side (muted words), sideTone, tag, tagTone, where (under the name), whereShort, add
+-- (its "+") }. Returns its height.
 local function LayRow(r, s, last)
     local width = r:GetWidth()
     r.icon:SetTexture(Icon(s.recipe))
     Tipped(r, s.recipe)
     local right = SetAdd(r.add, s.add, 5)
+    local plusW = right
     r.tag:SetShown(s.tag ~= nil)
     if s.tag then
         r.tag:Say(s.tag)
@@ -500,14 +532,21 @@ local function LayRow(r, s, last)
         right = right + Style.Wide(r.side, #s.side * 6)
     end
     local h = Wrap(r.name, ns.Road.RecipeName(s.recipe), width - TEXT_X - right - SPARE, LINE13)
+    r.where:SetShown(s.where ~= nil)
+    if s.where then
+        r.where:ClearAllPoints()
+        r.where:SetPoint("TOPLEFT", TEXT_X, -(6 + h + 1))
+        h = h + 1 + WrapWhere(r.where, s, width - TEXT_X - plusW - SPARE, LINE12)
+    end
     local rowH = math.max(ROW_H, h + 11)
     r:SetHeight(rowH)
     r.rule:SetShown(not last)
     return rowH
 end
 
--- What a Gear plan line's tag says: "you know it", "at a trainer", "formula to find".
-local function PlanSpec(e, line)
+-- What a Gear plan line's tag says: "you know it", "at a trainer"; one still to find says where it's had under its
+-- name ("formula to find" where that isn't known).
+local function PlanSpec(e, line, trainer)
     local s = { recipe = e.recipe, side = e.slot, add = PlanAdd(e, line) }
     if not e.learn then
         return s
@@ -515,15 +554,15 @@ local function PlanSpec(e, line)
         s.tag, s.tagTone = "you know it", "green"
     elseif e.learn == "trainer" then
         s.tag, s.tagTone = "at a trainer", "plain"
-    else
+    elseif not Had(s, e, line, trainer) then
         s.tag, s.tagTone = ns.AtCap.Paper(line) .. " to find", "gold"
     end
     return s
 end
 
--- What a raid-night line says at its right: "you know it, mats for 4"; "needs Honored with Zandalar Tribe" in red
--- while you're short; else how it's had.
-local function NightSpec(e, line)
+-- What a raid-night line says at its right: "you know it, mats for 4", "at a trainer"; one still to find says where
+-- it's had under its name ("recipe to find" where that isn't known).
+local function NightSpec(e, line, trainer)
     local s = { recipe = e.recipe, add = NightAdd(e, line) }
     if not e.learn then
         return s
@@ -532,9 +571,7 @@ local function NightSpec(e, line)
         s.side, s.sideTone = ("you know it, mats for %d"):format(n), n > 0 and "green" or "secondary"
     elseif e.learn == "trainer" then
         s.side, s.sideTone = "at a trainer", "secondary"
-    elseif e.place and e.place.key == "vendor" and e.place.asks then
-        s.side, s.sideTone = Asks(e.place)
-    else
+    elseif not Had(s, e, line, trainer) then
         s.side, s.sideTone = ns.AtCap.Paper(line) .. " to find", "gold"
     end
     return s
@@ -579,7 +616,7 @@ local function PaintEndgame(card, ctx, plan, night, most)
         if #list > most then hidden = true end
         for k, r in ipairs(rows) do
             if k <= shown then
-                local s = i == 1 and PlanSpec(list[k], ctx.line) or NightSpec(list[k], ctx.line)
+                local s = i == 1 and PlanSpec(list[k], ctx.line, ctx.trainer) or NightSpec(list[k], ctx.line, ctx.trainer)
                 local h = LayRow(r, s, k == shown)
                 r:ClearAllPoints()
                 r:SetPoint("TOPLEFT", i == 1 and PAD or card.rightX, -y)
@@ -730,7 +767,7 @@ end
 -- reused, a key's own.
 ---------------------------------------------------------------------------
 local function SheetParts(body)
-    local parts = { heads = {}, rows = {}, boxes = {}, lines = {}, links = {} }
+    local parts = { body = body, heads = {}, rows = {}, boxes = {}, lines = {}, links = {} }
     function parts.Head(i)
         local h = parts.heads[i]
         if h then return h end
@@ -765,6 +802,7 @@ local function SheetParts(body)
         r.need:SetWordWrap(false)
         r.tag = Style.Tag(r, "", nil, true)
         r.sub = Style.Text(r, 12, "muted")
+        r.where = Style.Text(r, 12, "muted")
         r.add = ns.ProfessionsPlus(r, PLUS)
         Style.ItemTip(r, nil, nil, 0, true)
         parts.rows[i] = r
@@ -819,7 +857,8 @@ local function Layout(parts, width)
         h:Show()
         lay.y = lay.y + SHEAD_H
     end
-    -- A row: { recipe, name, dim, sub, need, needTone, price, tag, tagTone, add (its "+") }.
+    -- A row: { recipe, name, dim, sub, where (under sub), whereShort, need, needTone, price, tag, tagTone, add (its
+    -- "+") }.
     function lay.Row(s)
         lay.rows = lay.rows + 1
         local r = parts.Row(lay.rows)
@@ -861,6 +900,12 @@ local function Layout(parts, width)
             r.sub:ClearAllPoints()
             r.sub:SetPoint("TOPLEFT", 30, -(h + 1))
             h = h + 1 + Wrap(r.sub, s.sub, width - 30 - SPARE, LINE12 + 1)
+        end
+        r.where:SetShown(s.where ~= nil)
+        if s.where then
+            r.where:ClearAllPoints()
+            r.where:SetPoint("TOPLEFT", 30, -(h + 1))
+            h = h + 1 + WrapWhere(r.where, s, width - 30 - plusW - SPARE, LINE12 + 1)
         end
         h = h + SROW_PAD
         r:SetHeight(h)
@@ -941,66 +986,197 @@ local function VendorPin(v)
     return function() if S.PinVendor then S.PinVendor(v) end end
 end
 
+-- The words typed in the search, in lower case, split at spaces; nil for none.
+local function Words(typed)
+    local words = {}
+    for w in typed:lower():gmatch("%S+") do words[#words + 1] = w end
+    return words[1] and words or nil
+end
+
+-- What a recipe to find is searched by, in lower case: its name, its vendor's name and zone, and where it's had (who
+-- drops it and where, the holiday, the quest). Kept for each place while its name stays the same, so a key press
+-- only reads it.
+local hays = setmetatable({}, { __mode = "k" })
+local function Hay(p)
+    local name = Plain(ns.Road.RecipeName(p.recipe))
+    local kept = hays[p]
+    if kept and kept.name == name then return kept.hay end
+    local bits = { name }
+    if p.vendor then
+        local S = ns.RecipeSourceText
+        bits[#bits + 1] = p.vendor.name or ""
+        bits[#bits + 1] = S and S.Area and S.Area(p.vendor.area) or ""
+    end
+    bits[#bits + 1] = p.where or ""
+    local hay = table.concat(bits, "\n"):lower()
+    hays[p] = { name = name, hay = hay }
+    return hay
+end
+
+-- Whether a place has every one of the words somewhere.
+local function Matches(p, words)
+    local hay = Hay(p)
+    for _, w in ipairs(words) do
+        if not hay:find(w, 1, true) then return false end
+    end
+    return true
+end
+
+-- The search box at the top of the RECIPES TO FIND sheet's body, in the shopping list's box's look ("Search
+-- recipes" while it's empty). Each change draws the sheet again from the lists already made, scrolled to its top.
+-- It takes the keyboard only while it has focus: a click anywhere else, Enter or Escape lets go. Escape with words
+-- in it empties it; with none, it closes the sheet. Opening the sheet starts it empty, and the sheet's closing
+-- empties it.
+local function SearchBox(parts)
+    local box = Style.Field(parts.body, 200)
+    box.well:SetPoint("TOPLEFT", 0, 0)
+    box:SetMaxLetters(40)
+    box.hint = Style.Text(box.well, 12, "muted")
+    box.hint:SetPoint("LEFT", 8, 0)
+    box.hint:SetText("Search recipes")
+    -- The game's GetText() can give nil for an empty box.
+    local function Typed() return box:GetText() or "" end
+    -- Draws the sheet again when the words differ from what it shows.
+    function parts.Apply()
+        if Typed() == (parts.applied or "") then return end
+        if not Style.Sheet.IsOpen(View.FIND_KEY) then return end
+        Style.Sheet.Refresh()
+        local scroll = parts.sheet and parts.sheet.scroll
+        if scroll then
+            scroll:SetVerticalScroll(0)
+            if scroll.Place then
+                scroll:Place()
+                -- How far a list just made shorter scrolls is settled by the next frame: its bar is placed again
+                -- then, so a short list shows none.
+                Compat.After(0, function() if scroll:IsVisible() then scroll:Place() end end)
+            end
+        end
+    end
+    function parts.Empty()
+        box:ClearFocus()
+        box:SetText("")
+        box.hint:Show()
+        parts.applied = ""
+    end
+    -- While it has focus, a click anywhere but on the box lets go of the keyboard.
+    local watch = CreateFrame("Frame", nil, box.well)
+    watch:SetScript("OnEvent", Guard(function() if not box.well:IsMouseOver() then box:ClearFocus() end end))
+    box:SetScript("OnTextChanged", Guard(function(self)
+        self.hint:SetShown(Typed() == "" and not self:HasFocus())
+        parts.Apply()
+    end))
+    box:SetScript("OnEditFocusGained", Guard(function(self)
+        self.hint:Hide()
+        watch:RegisterEvent("GLOBAL_MOUSE_DOWN")
+    end))
+    box:SetScript("OnEditFocusLost", Guard(function(self)
+        self.hint:SetShown(Typed() == "")
+        watch:UnregisterEvent("GLOBAL_MOUSE_DOWN")
+    end))
+    box:SetScript("OnEnterPressed", Guard(function(self) self:ClearFocus() end))
+    box:SetScript("OnEscapePressed", Guard(function(self)
+        if Typed() == "" then
+            self:ClearFocus()
+            Style.Sheet.Close()
+            return
+        end
+        self:ClearFocus()
+        self:SetText("")
+        self.hint:Show()
+        parts.Apply()
+    end))
+    box:SetScript("OnHide", Guard(function() parts.Empty() end))
+    parts.search = box
+    return box
+end
+
 -- Every recipe to find, by group: a trainer's group under the nearest trainer's line; a vendor's in a box a vendor;
--- the rest a row each with where it's had under its name.
+-- the rest a row each with where it's had under its name. Under the search box, only what has every word typed: a
+-- group with none hides, its count and the sheet's are what match, and a vendor's box shows only over a match.
 local function FillFind(sheet, state)
     local f = state and state.found
     if not f or f.find == 0 then return nil end
     state.findParts = state.findParts or SheetParts(sheet.body)
-    local lay = Layout(state.findParts, sheet.bodyWidth)
-    sheet:Title("Recipes to find", f.find)
+    local parts = state.findParts
+    parts.sheet = sheet
+    local box = parts.search or SearchBox(parts)
+    box.well:SetWidth(sheet.bodyWidth)
+    local typed = box:GetText() or ""
+    parts.applied = typed
+    local words = Words(typed)
+    local lay = Layout(parts, sheet.bodyWidth)
+    lay.y = SEARCH_H
     sheet:Note(("You know %d of %d %s recipes"):format(f.have, f.total, state.name))
     local open = ns.AtCap.RaidsOpen()
-    for _, g in ipairs(f.groups) do
-        local raidShut = g.key == "raid" and not open
-        lay.Head(g.title:upper(), #g.list, raidShut and ns.AtCap.RAIDS_WORDS or g.note)
-        if g.key == "trainer" then
-            local t = state.trainer
-            local zone = t and ns.Trainers and ns.Trainers.Zone(t)
-            lay.Line(t and (zone and (t.name .. ", " .. zone) or t.name) or ("Any %s trainer"):format(state.name),
-                t and function() ns.Trainers.Pin(t) end or nil)
-            for _, p in ipairs(g.list) do lay.Row({ recipe = p.recipe }) end
-        elseif g.key == "vendor" then
-            -- A box a vendor, the vendors in the order their best recipe comes (who isn't known comes last).
-            local order, by = {}, {}
-            for _, p in ipairs(g.list) do
-                local id = p.vendor and p.vendor.id or 0
-                if not by[id] then
-                    by[id] = {}
-                    order[#order + 1] = id
-                end
-                local list = by[id]
-                list[#list + 1] = p
+    local matched = 0
+    for _, group in ipairs(f.groups) do
+        local g = group
+        if words then
+            local list = {}
+            for _, p in ipairs(group.list) do
+                if Matches(p, words) then list[#list + 1] = p end
             end
-            for _, id in ipairs(order) do
-                local list = by[id]
-                local v = list[1].vendor
-                if v then
-                    local zone = ns.RecipeSourceText.Area(v.area)
-                    -- What they ask, the first standing any of their recipes needs, with yours.
-                    local standing, notGold
-                    for _, p in ipairs(list) do
-                        if p.asks and p.faction and not standing then standing = p.faction end
-                        if p.notGold then notGold = true end
+            g = { key = group.key, title = group.title, note = group.note, list = list }
+        end
+        matched = matched + #g.list
+        if g.list[1] then
+            local raidShut = g.key == "raid" and not open
+            lay.Head(g.title:upper(), #g.list, raidShut and ns.AtCap.RAIDS_WORDS or g.note)
+            if g.key == "trainer" then
+                local t = state.trainer
+                local zone = t and ns.Trainers and ns.Trainers.Zone(t)
+                lay.Line(t and (zone and (t.name .. ", " .. zone) or t.name) or ("Any %s trainer"):format(state.name),
+                    t and function() ns.Trainers.Pin(t) end or nil)
+                for _, p in ipairs(g.list) do lay.Row({ recipe = p.recipe }) end
+            elseif g.key == "vendor" then
+                -- A box a vendor, the vendors in the order their best recipe comes (who isn't known comes last).
+                local order, by = {}, {}
+                for _, p in ipairs(g.list) do
+                    local id = p.vendor and p.vendor.id or 0
+                    if not by[id] then
+                        by[id] = {}
+                        order[#order + 1] = id
                     end
-                    local line = (standing and YourStanding(standing)) or (notGold and "Not bought with gold") or "No standing needed"
-                    lay.Box(zone and (v.name .. ", " .. zone) or v.name, line, VendorPin(v))
-                else
-                    lay.Box("A vendor not in the lists yet", "Wowhead's lists don't say who sells these", nil)
+                    local list = by[id]
+                    list[#list + 1] = p
                 end
-                for _, p in ipairs(list) do
-                    local need, tone
-                    if p.asks then need, tone = Asks(p, true) end
-                    if p.notGold then need, tone = "not for gold", "muted" end
-                    lay.Row({ recipe = p.recipe, need = need, needTone = tone, price = p.price and Compat.Money(p.price) or nil,
-                              add = PaperAdd(p, state.line) })
+                for _, id in ipairs(order) do
+                    local list = by[id]
+                    local v = list[1].vendor
+                    if v then
+                        local zone = ns.RecipeSourceText.Area(v.area)
+                        -- What they ask, the first standing any of their recipes needs, with yours.
+                        local standing, notGold
+                        for _, p in ipairs(list) do
+                            if p.asks and p.faction and not standing then standing = p.faction end
+                            if p.notGold then notGold = true end
+                        end
+                        local line = (standing and YourStanding(standing)) or (notGold and "Not bought with gold") or "No standing needed"
+                        lay.Box(zone and (v.name .. ", " .. zone) or v.name, line, VendorPin(v))
+                    else
+                        lay.Box("A vendor not in the lists yet", "Wowhead's lists don't say who sells these", nil)
+                    end
+                    for _, p in ipairs(list) do
+                        local need, tone
+                        if p.asks then need, tone = Asks(p, true) end
+                        if p.notGold then need, tone = "not for gold", "muted" end
+                        lay.Row({ recipe = p.recipe, need = need, needTone = tone, price = p.price and Compat.Money(p.price) or nil,
+                                  add = PaperAdd(p, state.line) })
+                    end
                 end
-            end
-        else
-            for _, p in ipairs(g.list) do
-                lay.Row({ recipe = p.recipe, sub = p.where, dim = raidShut })
+            else
+                for _, p in ipairs(g.list) do
+                    lay.Row({ recipe = p.recipe, sub = p.where, dim = raidShut })
+                end
             end
         end
+    end
+    sheet:Title("Recipes to find", matched)
+    if matched == 0 then
+        -- The words as typed, a bar doubled so the game shows it as typed.
+        local said = (typed:gsub("^%s+", ""):gsub("%s+$", ""):gsub("|", "||"))
+        lay.y = lay.y + 8
+        lay.Line(('No recipe matches "%s"'):format(said))
     end
     return lay.Done()
 end
@@ -1019,14 +1195,16 @@ local function FillEndgame(sheet, state)
         lay.Line(("Nothing on your Gear plan is made with %s."):format(state.name))
     end
     for _, e in ipairs(plan or {}) do
-        local s = PlanSpec(e, state.line)
-        lay.Row({ recipe = e.recipe, sub = e.slot, tag = s.tag, tagTone = s.tagTone, add = s.add })
+        local s = PlanSpec(e, state.line, state.trainer)
+        lay.Row({ recipe = e.recipe, sub = e.slot, tag = s.tag, tagTone = s.tagTone, where = s.where, whereShort = s.whereShort,
+                  add = s.add })
     end
     lay.Head("RAID NIGHT", #night, nil)
     if #night == 0 then lay.Line(("Nothing on your raid-night list is made with %s."):format(state.name)) end
     for _, e in ipairs(night) do
-        local s = NightSpec(e, state.line)
-        lay.Row({ recipe = e.recipe, need = s.side, needTone = s.sideTone, add = s.add })
+        local s = NightSpec(e, state.line, state.trainer)
+        lay.Row({ recipe = e.recipe, need = s.side, needTone = s.sideTone, where = s.where, whereShort = s.whereShort,
+                  add = s.add })
     end
     return lay.Done()
 end
@@ -1045,6 +1223,9 @@ function View.Build(page, width)
         if Style.Sheet.IsOpen(key) then
             Style.Sheet.Close()
         else
+            -- The search starts empty at each opening.
+            local parts = key == View.FIND_KEY and state and state.findParts
+            if parts and parts.Empty then parts.Empty() end
             Style.Sheet.Open(page, SHEET_W, function(sheet) return fill(sheet, state) end, key)
         end
     end
