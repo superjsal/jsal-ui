@@ -927,6 +927,8 @@ local function BuildNow(page, width)
     card.count:SetJustifyH("RIGHT")
     card.count:SetWordWrap(false)
     card.detail = Style.Text(card, 13, "muted")
+    -- Under a vein's line, quietly: that its ore still smelts for points.
+    card.smelt = Style.Text(card, 13, "muted")
     card.map = Link(card, 13, "show on map")
     card.map.go = function() if card.pin then card.pin() end end
     card.rule = card:CreateTexture(nil, "ARTWORK")
@@ -1174,7 +1176,7 @@ local function PaintNow(card, o)
         card.rankRow:SetPoint("TOPLEFT", PAD, -y)
         y = y + Road.RANK_H + 6
     end
-    for _, part in ipairs({ card.name, card.count, card.detail, card.map, card.rule, card.headRule, card.after }) do part:Hide() end
+    for _, part in ipairs({ card.name, card.count, card.detail, card.smelt, card.map, card.rule, card.headRule, card.after }) do part:Hide() end
     for _, h in ipairs(card.heads) do h:Hide() end
     for _, m in ipairs(card.mats) do m:Hide() end
     card.pin, card.hint, card.item, card.spell, card.facts, card.needs = nil, nil, nil, nil, nil, nil
@@ -1206,6 +1208,13 @@ local function PaintNow(card, o)
         card.map:ClearAllPoints()
         card.map:SetPoint("TOPLEFT", card, "TOPLEFT", PAD + dw + 6, -(y - 1))
         local reagents = not recipe.vein and recipe.reagents or {}
+        if words.smelt then
+            y = y + dh + 2
+            dh = Wrap(card.smelt, words.smelt, inner - SPARE, LINE13 + 1)
+            card.smelt:ClearAllPoints()
+            card.smelt:SetPoint("TOPLEFT", PAD, -y)
+            card.smelt:Show()
+        end
         y = y + dh + (#reagents > 0 and 6 or 10)
         local matsTop = y
         if #reagents > 0 or o.second then

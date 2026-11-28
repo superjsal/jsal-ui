@@ -1187,10 +1187,14 @@ function Professions.CanMake(recipe)
     return most or 0
 end
 
--- Mining's skill comes from mining ore, not from smelting, so its road is
--- the veins to mine: each from the skill classic WoW sets, a sure point for
--- its first 25 skill, then fewer until it's grey 100 past it. Only the
--- common veins; the ore names the icon. Each is shaped like a recipe.
+-- Mining's road is the veins to mine: each from the skill classic WoW sets, a
+-- sure point for its first 25 skill, then fewer until it's grey 100 past it
+-- (Tin Vein 65/90/165). A vein learned at 1 counts those from 0, as the game's
+-- colours do: Copper Vein is yellow at 25 and grey at 100. Only the common
+-- veins; the ore names the icon. Each is shaped like a recipe.
+-- Smelting gives Mining points too, until each bar is grey, but how much ore a
+-- vein gives isn't steady (a vein left half mined gives less), so no smelt is
+-- counted on the road: a vein step says to smelt its ore (SmeltUntil).
 local MINING = 186
 local VEINS = {
     { "Copper Vein", 1, 2770 }, { "Tin Vein", 65, 2771 }, { "Iron Deposit", 125, 2772 },
@@ -1201,13 +1205,32 @@ local function Veins()
     if not veins then
         veins = {}
         for i, v in ipairs(VEINS) do
-            veins[i] = { label = v[1], learn = v[2], yellow = v[2] + 25, grey = v[2] + 100, item = v[3], reagents = {}, how = 1, vein = true }
+            local from = v[2] == 1 and 0 or v[2]
+            veins[i] = { label = v[1], learn = v[2], yellow = from + 25, grey = from + 100, item = v[3], reagents = {}, how = 1, vein = true }
         end
     end
     return veins
 end
 
 function Professions.IsGathering(line) return line == MINING end
+
+-- Where a vein step's own ore still smelts for points: the skill its smelt is grey at (Smelt Copper 70, Tin 75,
+-- Iron 140), for a smelt of that ore learned and short of grey somewhere in the step's span. Nil for any other
+-- step, and where every smelt of the ore is grey (Mithril, Thorium: none past 185).
+function Professions.SmeltUntil(step)
+    local recipe = step and step.recipe
+    if not (recipe and recipe.vein and recipe.item) then return nil end
+    local til
+    for _, smelt in ipairs(Professions.Recipes(MINING) or {}) do
+        for _, reagent in ipairs(smelt.reagents) do
+            if reagent.item == recipe.item and math.max(smelt.learn, step.from) < math.min(smelt.grey, step.to)
+                and Chance(smelt, math.max(smelt.learn, step.from)) > 0 then
+                til = math.max(til or 0, smelt.grey)
+            end
+        end
+    end
+    return til
+end
 
 -- The specialisation a recipe needs before a trainer will teach it (Goblin
 -- or Gnomish Engineer, Armorsmith, Tribal Leatherworking and the rest), as
@@ -1693,7 +1716,8 @@ function Professions.Plan(line, skill, target, known, breakAt, sell, how)
             gettable[recipe] = can
         end
         if not can then return false end
-        return mine or recipe.learn <= at
+        -- A vein is mined from its skill on, as the game lets you: a Tin Vein from 65.
+        return (mine and not recipe.vein) or recipe.learn <= at
     end
     -- A recipe whose pattern is got, not learned at a trainer; and what that costs, looked up once a road.
     local function Fetched(recipe)

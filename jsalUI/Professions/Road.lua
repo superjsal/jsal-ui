@@ -254,8 +254,9 @@ end
 -- there ("pattern at auction · price not seen yet" while none has been seen). It names the pattern, so the price
 -- isn't read as the craft's own. Nil for any other step. The second result is what the line keeps where the whole
 -- doesn't fit: the standing alone, "Needs Honored", the price alone, "pattern ~9g 80s", or "pattern at auction".
+-- A vein whose ore still smelts for points says so instead (SmeltWords).
 function Road.Where(step)
-    if not step.buy then return nil end
+    if not step.buy then return Road.SmeltWords(step) end
     local recipe = step.recipe
     local sources = ns.RecipeSourceText
     local least, who
@@ -367,13 +368,24 @@ function Road.PillTip(s)
     Style.Hover(tag, nil, "pill")
 end
 
--- How surely a craft of it gives a point at your skill, in words.
+-- On a vein step whose ore still smelts for points, the one quiet line that says so, "Smelt the ore at a forge for
+-- more points until 70", and what it keeps where that doesn't fit, "Smelt it until 70". Nil for any other step. No
+-- count: how much ore a vein gives isn't steady.
+function Road.SmeltWords(step)
+    local til = Professions.SmeltUntil and Professions.SmeltUntil(step)
+    if not til then return nil end
+    return ("Smelt the ore at a forge for more points until %d"):format(til), ("Smelt it until %d"):format(til)
+end
+
+-- How surely a craft of it gives a point at your skill, in words: a vein's, as a vein ("a point from about 9 veins
+-- in 10"), sure only until its yellow.
 local function Sure(recipe, skill)
-    if recipe.vein then return ("Mine them: a sure point each until %d"):format(recipe.yellow) end
+    if recipe.vein and skill < recipe.yellow then return ("Mine them: a sure point each until %d"):format(recipe.yellow) end
     if not recipe.yellow then return nil end
     if skill < recipe.yellow then return ("a point every craft until %d"):format(recipe.yellow) end
     local odds = Professions.Chance and math.max(1, math.floor(Professions.Chance(recipe, skill) * 10 + 0.5)) or 10
-    return odds >= 10 and "a point from nearly every craft" or ("a point from about %d crafts in 10"):format(odds)
+    local each = recipe.vein and "vein" or "craft"
+    return odds >= 10 and ("a point from nearly every " .. each) or ("a point from about %d %ss in 10"):format(odds, each)
 end
 
 -- What the steps a tool is for are, in a word: crafts for a spanner or a hammer (a tool whose type, as the
@@ -537,7 +549,9 @@ function Road.NowWords(first, skill, trainer)
         facts[#facts + 1] = { sure, tone = "muted" }
     end
     if (first.safe or 0) > first.crafts then facts[#facts + 1] = { "To be safe", ("make %d"):format(first.safe) } end
-    return { said = said, todo = todo ~= nil, facts = facts, pin = pin, hint = hint }
+    local smelt = Road.SmeltWords(first)
+    if smelt then facts[#facts + 1] = { smelt, tone = "muted" } end
+    return { said = said, todo = todo ~= nil, facts = facts, pin = pin, hint = hint, smelt = smelt }
 end
 
 -- Fills the card for the road's first step and sets its height. Returns how
@@ -613,11 +627,16 @@ function Road.PaintNow(card, line, first, skill, trainer)
     end
     card.withBank = crafts
     for i = shown + 1, #card.mats do card.mats[i]:Hide() end
-    card.strip:SetShown(shown > 0)
-    -- "All in hand" reads as in your bags: what the bank covers says so.
+    -- "All in hand" reads as in your bags: what the bank covers says so. A vein takes nothing; where its ore still
+    -- smelts for points, its foot says that instead.
+    local foot = shown > 0 or words.smelt ~= nil
+    card.strip:SetShown(foot)
     local stand = (short > 0 and (short .. " short")) or (fetch > 0 and (fetch .. " in your bank")) or "all in hand"
-    card.sum:SetText(("%d material%s, %s"):format(shown, shown == 1 and "" or "s", stand))
-    card.tall = shown > 0 and (y + NOW_STRIP) or NOW_TOP
+    -- The line's short words ("Smelt it until 70"): the whole is wider than the foot left of its link, and is in the
+    -- card's tooltip.
+    local smeltShort = select(2, Road.SmeltWords(first))
+    card.sum:SetText(shown > 0 and ("%d material%s, %s"):format(shown, shown == 1 and "" or "s", stand) or smeltShort or "")
+    card.tall = foot and (y + NOW_STRIP) or NOW_TOP
     card:SetHeight(card.tall)
     if Style.Retip then Style.Retip(card) end
     return shown
@@ -756,6 +775,8 @@ function Road.PaintStop(s, step, trainer, skill)
     -- point costs.
     local facts = Facts(step, trainer)
     if s.whereCut then facts[#facts + 1] = { s.whereCut, tone = "muted" } end
+    local smelt = not s.across and Road.SmeltWords(step)
+    if smelt then facts[#facts + 1] = { smelt, tone = "muted" } end
     if NoPoint(step) then
         ToolFacts(step, facts)
     else
