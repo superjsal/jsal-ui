@@ -132,8 +132,9 @@ local function Asks(p, short)
 end
 
 -- Where an unknown recipe is had, as the card's line under it says: a trainer and their zone, a vendor with their
--- zone and what they ask, who drops it and where, the holiday, the quest.
-local function Where(p, trainer, line)
+-- zone and what they ask, who drops it and where, the holiday, the quest. `short`: a vendor's standing without its
+-- faction ("needs Revered"), for where the whole of it would take more than a line.
+local function Where(p, trainer, line, short)
     if p.key == "trainer" then
         if trainer then
             local zone = ns.Trainers and ns.Trainers.Zone(trainer)
@@ -145,7 +146,7 @@ local function Where(p, trainer, line)
         local S = ns.RecipeSourceText
         local zone = S.Area(p.vendor.area)
         local who = zone and (p.vendor.name .. ", " .. zone) or p.vendor.name
-        local words, tone = Asks(p)
+        local words, tone = Asks(p, short)
         return who .. " \194\183 " .. (tone == "muted" and words or ("|cff%s%s|r"):format(Style.hex[tone], words))
     end
     return p.where or ""
@@ -238,7 +239,10 @@ local function PaintCell(c, g, ctx, open)
     c.hit:SetHeight(nameH)
     c.where:ClearAllPoints()
     c.where:SetPoint("TOPLEFT", TEXT_X, -(LINE13 + 6 + nameH + 1))
-    local whereH = Wrap(c.where, Where(p, ctx.trainer, ctx.line), nameRoom, LINE12)
+    local where = Where(p, ctx.trainer, ctx.line)
+    c.where:SetText(where)
+    if p.asks and Style.Wide(c.where, #Plain(where) * 6) > nameRoom then where = Where(p, ctx.trainer, ctx.line, true) end
+    local whereH = Wrap(c.where, where, nameRoom, LINE12)
     -- A raid's note, until raids open, where it keeps 12 clear of the group's name.
     c.note:SetText(ns.AtCap.RAIDS_WORDS)
     local titleW = Style.Wide(c.title, #g.title * 7) + Style.Wide(c.count, 30)
