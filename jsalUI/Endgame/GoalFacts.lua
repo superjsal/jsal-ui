@@ -282,6 +282,9 @@ end
 function Facts.Group(p)
     local kind = p.from and p.from.kind or "unknown"
     if kind == "run" or kind == "vendor" or kind == "quest" or kind == "crafted" or kind == "pvp" then return kind end
+    -- A piece of a raid not open yet (Goal.From's "raid", which a set may keep) is a raid's piece, as one of a raid
+    -- in the guide is.
+    if kind == "raid" then return "run" end
     if kind == "unknown" then
         local plain = ns.Gear and ns.Gear.PlainSource and p.e and ns.Gear.PlainSource(p.e) or ""
         if plain == "" then return "unknown" end
@@ -315,7 +318,7 @@ function Facts.Sources(s, g)
         local kind = not seen[p.id] and Facts.Group(p) or nil
         if kind == "run" then
             local run = p.from.runs and p.from.runs[1] or {}
-            out.runs[#out.runs + 1] = { p = p, dungeon = run.name or (run.dungeon and run.dungeon.name) }
+            out.runs[#out.runs + 1] = { p = p, dungeon = run.name or (run.dungeon and run.dungeon.name) or p.from.raid }
         elseif kind == "vendor" then
             local name = VendorGroup(p)
             local group = groups[name]

@@ -143,7 +143,8 @@ end
 
 -- An item's source: `kind` is "run" (a dungeon or raid), "crafted", "quest", "vendor", "zone",
 -- "world" or "unknown"; `runs` the places it drops in a run; `text` how the others read
--- ("Crafted, Leatherworking"); `notYet` for a piece of a raid that isn't in the game; `bound` for
+-- ("Crafted, Leatherworking"); `notYet` for a piece of a raid that isn't in the game, kind "raid", which reads its
+-- raid ("Raid · Ruins of Ahn'Qiraj": WoWSims' set may keep one, and the plan says where it is from); `bound` for
 -- a craft that binds when made, whose text says whose it is ("Crafted, Tailoring 295 only", as
 -- profession gear says it); `byRoad` for a run that's a raid's by another road (GearData's kind Raid),
 -- not a drop. Worked out once for an entry and kept on it.
@@ -162,7 +163,7 @@ function Goal.From(e)
         name = name or place
         local d = Guide()[name]
         if NOT_YET[name] and not d then
-            from.notYet = true
+            from.notYet, from.raid = true, name
         else
             from.runs[1] = { boss = boss, name = name, dungeon = d, raid = d and d.raid and true or false }
             from.byRoad = e.kind == "Raid" or nil
@@ -178,6 +179,8 @@ function Goal.From(e)
             from.bound = true
             from.text = "Crafted, " .. only.name .. (only.skill and (" " .. only.skill) or "") .. " only"
         end
+    elseif from.notYet then
+        from.kind, from.text = "raid", "Raid · " .. from.raid
     elseif set.quest then
         from.kind, from.text = "quest", "Quest" .. (place ~= "" and (", " .. place) or "")
     elseif set.vendor then

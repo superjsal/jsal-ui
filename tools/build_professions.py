@@ -37,6 +37,10 @@ packed the same way, `papersPacked`, a table `papers` only once that page asks.
 A recipe only Season of Discovery's patterns teach is left out (data/professions/season-of-discovery.json,
 by way of build_recipe_sources.py's season_recipes): this is Forever, and the game's tables hold them all.
 
+A recipe Wowhead's lists give no source for, whose pattern has a vendor's price, is a vendor's pattern; but
+one whose pattern's own Wowhead Forever page names a creature that drops it, and that no vendor sells, is a
+drop (build_recipe_sources.py's dropped_unsold).
+
 Run: python -I tools/build_professions.py 1.60.1.70790
 """
 
@@ -48,7 +52,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from maps import forever_spot  # noqa: E402
-from build_recipe_sources import season_recipes  # noqa: E402
+from build_recipe_sources import dropped_unsold, season_recipes  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SPELLS = ROOT / "data" / "spells"
@@ -308,6 +312,7 @@ def main():
               if item["Display_lang"] in VENDOR_NAMES and int(item.get("BuyPrice") or 0) > 0}
     known = learned()
     seasonal = season_recipes()
+    drops_only = dropped_unsold()
     # A recipe's wait before it can be made again, in seconds: its own or its
     # category's (the transmutes share one), whichever is longer.
     waits = {}
@@ -395,7 +400,8 @@ def main():
                     continue
             how = how_code.get(SOURCES.get(source, ""), 0)
             if how == 0 and pattern:
-                how = 2
+                # A pattern with a price is a vendor's, unless its page names who drops it and no one sells it.
+                how = 3 if spell in drops_only else 2
             if how == 0 and (line_id, name) in TAUGHT:
                 how = 1
             if spell in seasonal and how != 1:

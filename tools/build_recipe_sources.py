@@ -2,7 +2,10 @@
 
 From data/professions/wowhead-sources.json (read from Wowhead Forever with tools/wowhead/recipes.js:
 the recipe lists, and every vendor's page) and the game's own tables for which spell a pattern
-teaches (matched by name inside its profession, as build_professions.py does). Then every vendor
+teaches (ItemEffect, kept to the spells of the pattern's profession; by name inside its profession
+only where the tables teach nothing, as a pattern's name and its spell's can differ: Recipe: Elixir
+of Superior Defense teaches Elixir of Greater Defense, Plans: Officer's Wristguard teaches Officer's
+Wristguards). Then every vendor
 players opened on Forever who sells a pattern Wowhead's pages don't give them, from EG Link
 (data/vendors/eglink-vendors.json: data from Efficient Games, https://efficient.games, CC BY 4.0),
 matched by the pattern's item ID. Wowhead's vendor pages miss many of a side's sellers, and a
@@ -20,6 +23,14 @@ each pattern's Wowhead Forever tooltip), as build_gear.py leaves out its gear: t
 recipe only such a pattern teaches is no recipe to send anyone after. And a pattern or a piece of gear
 had only during a holiday (data/professions/holidays.json, a hand list) carries the holiday, so the
 addon says "Only during Winter Veil" and never puts it on a road.
+
+Who drops a pattern is from its own item page on Wowhead Forever, "Dropped by"
+(data/professions/wowhead-recipe-drops.json: tools/wowhead/places.js run on the pattern items, folded
+in with tools/wowhead/merge_places.py --out). Wowhead's recipe lists leave the droppers out where there
+are many, and give no source at all for some dropped patterns. A recipe with no source of its own whose
+page names one creature drops from it (`d`, the creature's first zone); one whose page names several is
+a drop from many (`w`). A drop from many whose pages name no creature is no drop: `w` comes off (its
+vendors stay).
 
 Run: python -I tools/build_recipe_sources.py
 """
@@ -54,6 +65,7 @@ OUT = ROOT / "jsalUI" / "Professions" / "RecipeSources.lua"
 SPARSE = ROOT / "data" / "professions" / "ItemSparse.csv"
 SEASON = ROOT / "data" / "professions" / "season-of-discovery.json"
 HOLIDAYS = ROOT / "data" / "professions" / "holidays.json"
+DROPS = ROOT / "data" / "professions" / "wowhead-recipe-drops.json"
 # The factions whose standing a pattern's vendor asks, by the game's ID, in English: the addon asks the game for
 # the name in the player's language and falls back on these. From Wowhead's Forever faction links: the game's
 # tables here carry the ID but not the name.
@@ -200,6 +212,27 @@ def recipe_spells():
     return by_name
 
 
+def spell_lines():
+    """The skill lines each spell is a recipe of: {spell: {line}}, from SkillLineAbility."""
+    out = {}
+    for r in rows("SkillLineAbility"):
+        out.setdefault(int(r["Spell"]), set()).add(int(r["SkillLine"]))
+    return out
+
+
+def read_drops():
+    """Each pattern item's droppers as its Wowhead Forever page lists them: {item: [(npc, name, first zone)]},
+    an empty list where the page lists none. An item not read isn't in it."""
+    if not DROPS.exists():
+        return {}
+    out = {}
+    for item, v in json.loads(DROPS.read_text(encoding="utf-8"))["items"].items():
+        if v.get("missing"):
+            continue
+        out[int(item)] = [(n["npc"], n["name"], (n.get("zones") or [0])[0]) for n in v.get("npcs") or []]
+    return out
+
+
 def season_items():
     """The pattern items Season of Discovery added, and every item the read looked at: (sod, read)."""
     items = json.loads(SEASON.read_text(encoding="utf-8"))["items"]
@@ -259,10 +292,12 @@ def holidays():
     return events, items, {int(k): v["name"] for k, v in data["items"].items()}, spells
 
 
-def main():
+def build():
+    """Every recipe's sources, as main() writes them, with what it says about the build."""
     data = json.loads(SRC.read_text(encoding="utf-8"))
     faction_of = item_factions()
     by_name = recipe_spells()
+    teaches, lines_of, drops = item_teaches(), spell_lines(), read_drops()
     sod, read = season_items()
     events, holiday, holiday_name, holiday_spells = holidays()
     unread = sorted(item for items in data["lists"].values() for item, *_ in items if item >= 200000 and item not in read)
@@ -300,6 +335,8 @@ def main():
 
     recipes, used, unmatched = {}, set(), 0
     pooled = {}
+    # Each recipe's pattern items' droppers, for those whose page was read: {spell: {npc: (name, zone)}}.
+    dropped_by = {}
     counts = {"vendor": 0, "quest": 0, "mob": 0, "world": 0, "holiday": 0}
     seasonal = []
     for prof, items in data["lists"].items():
@@ -307,11 +344,18 @@ def main():
             if item in sod:
                 seasonal.append(name)
                 continue
+            # The recipe the game's tables say the pattern teaches, of its own profession (a spell in no
+            # skill line is a recipe newer than the tables' lines: Pattern: Centaur Hoofwarmers); by name
+            # only where the tables teach nothing.
+            taught = sorted(s for s in teaches.get(item, ()) if LINES[prof] in lines_of.get(s, {LINES[prof]}))
             m = PATTERN.match(name)
-            spell = m and by_name.get((LINES[prof], m.group(2)))
+            spell = taught[0] if taught else (m and by_name.get((LINES[prof], m.group(2))))
             if not spell:
                 unmatched += 1
                 continue
+            if item in drops:
+                found = dropped_by.setdefault(spell, {})
+                found.update((npc, (n, zone)) for npc, n, zone in drops[item])
             if item in holiday:
                 holiday_spells[spell] = holiday[item]
             entry = recipes.setdefault(spell, {})
@@ -367,6 +411,28 @@ def main():
             if not entry:
                 del recipes[spell]
 
+    # What a pattern's own page says drops it, where the lists say less. A vendor Wowhead lists among the
+    # droppers sells it (as above), so isn't one.
+    drop_counts = {"named": 0, "many": 0, "unlisted": 0}
+    for spell, found in sorted(dropped_by.items()):
+        sold_by = set(recipes.get(spell, {}).get("v", [])[0::3])
+        mobs = sorted((npc, at) for npc, at in found.items() if npc not in sold_by)
+        dropped_by[spell] = [npc for npc, _ in mobs]
+        entry = recipes.get(spell)
+        if spell in holiday_spells:
+            continue
+        if not entry and len(mobs) == 1:
+            recipes[spell] = {"d": mobs[0][1]}
+            drop_counts["named"] += 1
+        elif not entry and mobs:
+            recipes[spell] = {"w": True}
+            drop_counts["many"] += 1
+        elif entry and entry.get("w") and not mobs:
+            del entry["w"]
+            drop_counts["unlisted"] += 1
+            if not entry:
+                del recipes[spell]
+
     # A Season of Discovery recipe has no source, whatever other item's name matches it.
     for spell in season_recipes():
         recipes.pop(spell, None)
@@ -380,7 +446,25 @@ def main():
         for key, label in (("v", "vendor"), ("q", "quest"), ("d", "mob"), ("w", "world"), ("h", "holiday")):
             if key in entry:
                 counts[label] += 1
+    return {"data": data, "recipes": recipes, "used": used, "eglink": eglink, "holiday": holiday,
+            "holiday_name": holiday_name, "holiday_spells": holiday_spells, "events": events, "counts": counts,
+            "unmatched": unmatched, "seasonal": seasonal, "unread": unread, "unmarked": unmarked, "changed": changed,
+            "dropped_by": dropped_by, "drop_counts": drop_counts}
 
+
+def dropped_unsold():
+    """The recipes whose pattern's own Wowhead Forever page names a creature that drops it and that no vendor
+    sells: {spell}. build_professions.py counts them as drops, not as a vendor's patterns."""
+    built = build()
+    return {spell for spell, mobs in built["dropped_by"].items() if mobs and "v" not in built["recipes"].get(spell, {})}
+
+
+def main():
+    built = build()
+    data, recipes, used, eglink = built["data"], built["recipes"], built["used"], built["eglink"]
+    holiday, holiday_name, holiday_spells = built["holiday"], built["holiday_name"], built["holiday_spells"]
+    events, counts, unmatched, seasonal = built["events"], built["counts"], built["unmatched"], built["seasonal"]
+    unread, unmarked, changed = built["unread"], built["unmarked"], built["changed"]
     lines = [
         "-- Where each recipe comes from, by name: who sells it and for how much, the",
         "-- quest that gives it, the mob that drops it. From Wowhead's WoW Forever",
@@ -473,6 +557,9 @@ def main():
     print(f"-> {OUT.relative_to(ROOT)} ({OUT.stat().st_size // 1024} KB)")
     print(f"  {len(recipes)} recipes, {len(used)} vendors; {unmatched} list items matched no recipe")
     print("  " + ", ".join(f"{k} {v}" for k, v in counts.items()))
+    drop_counts = built["drop_counts"]
+    print(f"  from the patterns' own pages: {drop_counts['named']} drop from one creature, {drop_counts['many']} from"
+          f" several; {drop_counts['unlisted']} drops from many that their pages name no creature for, no longer drops")
     print(f"  {len(seasonal)} Season of Discovery patterns left out: " + "; ".join(sorted(seasonal)))
     if unread:
         print(f"  {len(unread)} list items from ID 200000 up not in season-of-discovery.json (read their tooltips): "
