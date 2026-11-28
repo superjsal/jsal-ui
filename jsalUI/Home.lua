@@ -334,7 +334,7 @@ end
 ---------------------------------------------------------------------------
 local NextLevel = ns.NewModule("nextlevel", {
     title = "What your next level brings",
-    note = "On Home, under your XP: the talent, spells and dungeon your next level brings, and if you have the gold.",
+    note = "Shows what your next level brings under your XP on Home, and if you can afford it.",
 })
 ns.NextLevel = NextLevel
 
@@ -1331,7 +1331,7 @@ local function Hero(page, width)
             Fits(nextRow.line, { { "", ("%d piece%s: where to get %s isn't known yet"):format(s.unknown, s.unknown == 1 and "" or "s", s.unknown == 1 and "it" or "them") } }, lineRoom)
         else
             -- Every piece chosen is worn; a set of yours has places still empty.
-            Fits(nextRow.line, { { "", "Choose the rest of its pieces in the Gear plan" }, { "", "Choose the rest in the Gear plan" } }, lineRoom)
+            Fits(nextRow.line, { { "", "Pick the rest in the Gear plan" } }, lineRoom)
         end
         return true
     end
@@ -1490,7 +1490,7 @@ local function Hero(page, width)
         now.rest:SetShown((rested or 0) > 0 and part < 1)
         now.xp:SetText(("%s |cff9a9688of %s XP|r"):format(Thousands(xp), Thousands(most)))
         local rate = Today.Pace()
-        now.pace:SetText(rate and ("about %s to %d at your recent pace"):format(Took((most - xp) / rate), mine + 1) or "")
+        now.pace:SetText(rate and ("~%s to %d at your recent pace"):format(Took((most - xp) / rate), mine + 1) or "")
     end
 end
 
@@ -1701,7 +1701,7 @@ local function BuildCard(parent, width, height)
             c.meter:SetWidth(meterW)
             c.meter:Set(b.taken / b.planned, meterW)
         end
-        c.say:SetText(not b and "" or (not planned and "No points planned yet. Plan a build, or copy a ready-made one.")
+        c.say:SetText(not b and "" or (not planned and "No points planned. Plan a build or copy one.")
             or (not b.next and "You've learned every talent in your build.") or "")
         for i, q in ipairs(c.queue) do
             local step = queue[i]
@@ -1747,7 +1747,7 @@ local function GearCard(parent, width, height)
     return c, function()
         local slots = Today.Slots()
         local empty, starred = Today.Gear()
-        c.empty:SetText(slots and "" or "Turned off. Switch the Gear plan on in Settings.")
+        c.empty:SetText(slots and "" or "Gear plan is off. Turn it on in Settings.")
         for i, slot in ipairs(slots or {}) do
             local s = Slot(i)
             -- An empty place: the game's own picture of it, dimmed, inside the red edge.
@@ -1796,7 +1796,7 @@ local function ProfessionsCard(parent, width, height)
         local P = ns.Professions
         local mine = P and (P.Cards and P.Cards() or P.Mine()) or {}
         local level = UnitLevel("player") or 1
-        c.empty:SetText(#mine == 0 and "No professions yet. Learn one and how to level it shows here." or "")
+        c.empty:SetText(#mine == 0 and "No professions yet. Learn one to see its road here." or "")
         -- The names are written whole and the counts give way to them, all in one form so the card
         -- reads alike: "158 / 225" on every line, else "158/225", else the skill alone, whose share of
         -- the cap the bar under it shows.
@@ -1903,7 +1903,7 @@ local function DungeonsCard(parent, width)
         local level = UnitLevel("player") or 1
         c.note:SetText(fits and #fits > 0 and ("for level %d"):format(level) or "")
         -- With nothing for your level, the next one is the card's first line, and COMING UP the rest.
-        c.empty:SetText(not fits and "Turned off. Switch the Dungeon guide on in Settings."
+        c.empty:SetText(not fits and "Dungeon guide is off. Turn it on in Settings."
             or (#fits == 0 and (coming and ("Next: %s at %d"):format(coming.name, coming.level) or "Nothing for your level right now.")) or "")
         if fits and #fits == 0 and coming then
             local rest = {}
@@ -2114,7 +2114,7 @@ local function GamesCard(parent, width)
 
     return c, function()
         local games = Today.GameTiles()
-        c.empty:SetText(#games == 0 and "Turned off. Switch the daily games on in Settings." or "")
+        c.empty:SetText(#games == 0 and "Daily games are off. Turn them on in Settings." or "")
         c.note:SetText(#games > 0 and ns.Games and ns.Games.Until and ("new games in " .. ns.Games.Until(true)) or "")
         -- Three rows share the card's room under its heading, 60 tall at most; on a short card they close
         -- up, 24 tall and 4 apart at least.
@@ -2175,7 +2175,7 @@ local function JournalCard(parent, width, height)
         local top, died = 0, 0
         for _, row in ipairs(rows or {}) do top, died = math.max(top, row.seconds), died + row.deaths end
         local any = rows ~= nil and top > 0
-        c.empty:SetText(any and "" or (rows and "Nothing here yet. It fills in as you play." or "Turned off. Switch the Journal on in Settings."))
+        c.empty:SetText(any and "" or (rows and "Nothing here yet. It fills in as you play." or "Journal is off. Turn it on in Settings."))
         for i, b in ipairs(c.bars) do
             local row = any and rows[i] or nil
             b.fill:SetShown(row ~= nil)
@@ -2595,7 +2595,7 @@ local function RunCard(parent, width)
                 or ((s.of or 0) > 0 and (s.at or 0) >= s.of and "Your set is done.")
                 or (not run and "Nothing left for your set in dungeons.") or "")
         else
-            c.empty:SetText((not ns.Gear or not ns.Gear.running) and "Turned off. Switch the Gear plan on in Settings."
+            c.empty:SetText((not ns.Gear or not ns.Gear.running) and "Gear plan is off. Turn it on in Settings."
                 or (checking and "Checking your gear plan...") or (not run and "Nothing to chase in dungeons at your level.") or "")
         end
         for _, region in ipairs({ c.name, c.levels, c.odds }) do region:SetShown(run ~= nil) end

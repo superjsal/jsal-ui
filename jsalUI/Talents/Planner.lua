@@ -526,7 +526,7 @@ Window.Page("build", function(page)
         local steps = Tree.Steps(kept)
         empty:SetShown(#steps == 0)
         cols:SetShown(#steps > 0)
-        empty:SetText("Nothing planned yet. Edit opens the trees: click talents in the order you'd take them.")
+        empty:SetText("Nothing planned yet. Hit Edit to pick your talents.")
         -- The list: what's taken folded into a line that opens, so the plan
         -- starts at what's next; a heading where the build moves to another
         -- tree; and a step you're partway through split, so the row that's
@@ -610,10 +610,10 @@ Window.Page("build", function(page)
                     t:SetShown(tree ~= nil)
                 end
                 local className = UnitClass("player") or ""
-                local how = following and ("%d of your %s in this build. Reset your talents at a %s trainer, then press Learn %d.")
-                        :format(off, off == 1 and "points isn't" or "points aren't", className:lower(), #kept)
-                    or spent > 0 and ("Your %d %s in other talents. Follow this build, reset at a %s trainer, then press Learn %d.")
-                        :format(spent, spent == 1 and "point is" or "points are", className:lower(), #kept)
+                local how = following and ("%d %s in this build. Respec at a %s trainer, then Learn %d.")
+                        :format(off, off == 1 and "point isn't" or "points aren't", className:lower(), #kept)
+                    or spent > 0 and ("%d %s elsewhere. Follow this, respec at a %s trainer, then Learn %d.")
+                        :format(spent, spent == 1 and "point spent" or "points spent", className:lower(), #kept)
                     or ("Follow this build, then Learn spends your points for you.")
                 nextCard.text:SetText(how)
                 nextCard.text:ClearAllPoints()
@@ -632,10 +632,11 @@ Window.Page("build", function(page)
             nextCard.footText:SetWidth(NEXT_W - 32 - (ready and 96 or other and 136 or 0))
             nextCard.footText:SetTextColor(Style.Color((off > 0 and not forSixty) and "red" or "muted"))
             if forSixty and other then
-                nextCard.footText:SetText("From WoWSims Forever")
+                -- Where the build is from is said above its plan; the foot holds only Follow this build.
+                nextCard.footText:SetText("")
             elseif off > 0 then
-                nextCard.footText:SetText(("%d of your points %s in this build, so Learn can't be used. Respec, or follow a build that matches.")
-                    :format(off, off == 1 and "isn't" or "aren't"))
+                nextCard.footText:SetText(("%d %s in this build, so Learn is off. Respec or follow a matching build.")
+                    :format(off, off == 1 and "point isn't" or "points aren't"))
             elseif other then
                 local followed = Tree.Active()
                 nextCard.footText:SetText(followed and followed ~= build and ("You follow |cffe8e4d8%s|r, not this build."):format(followed.name or "")
@@ -643,7 +644,8 @@ Window.Page("build", function(page)
             elseif ready then
                 local n = math.min(waiting, #kept - nextIndex + 1)
                 learn:SetLabel(n > 1 and ("Learn %d"):format(n) or "Learn")
-                nextCard.footText:SetText(("%d point%s to spend"):format(waiting, waiting == 1 and "" or "s"))
+                -- The count goes when the button already says it; it stays when the plan has fewer left than you have.
+                nextCard.footText:SetText((n > 1 and n == waiting) and "" or ("%d point%s to spend"):format(waiting, waiting == 1 and "" or "s"))
             elseif fresh then
                 local afterRank = 0
                 for k = 1, after or 0 do if kept[k] == afterID then afterRank = afterRank + 1 end end
@@ -777,7 +779,6 @@ Window.Page("build", function(page)
             local text = ("Planned %d of %d"):format(ranks[node.id] or 0, node.max)
             if data.own then text = text .. (" · learned %d"):format(node.learned) end
             GameTooltip:AddLine(text, 0.89, 0.69, 0.29)
-            GameTooltip:AddLine("Click: add a rank · Right-click: take one off", 0.6, 0.59, 0.53)
             GameTooltip:Show()
         end))
         b:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
@@ -878,7 +879,7 @@ Window.Page("build", function(page)
         if #kept == 0 then
             more:ClearAllPoints()
             more:SetPoint("TOPLEFT", levelHead, "BOTTOMLEFT", 0, -10)
-            more:SetText("Nothing planned yet: click talents in the order you'd take them.")
+            more:SetText("Nothing planned yet.")
             return
         end
         -- Your own class starts at your next point; others from the start.

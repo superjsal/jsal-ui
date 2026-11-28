@@ -2186,8 +2186,8 @@ Window.Page("journal", function(page)
         if empty then
             M.hint:ClearAllPoints()
             M.hint:SetPoint("TOPLEFT", M.layer, "TOPLEFT", (aheadShown and headX + 40) or (v.left + 14), -(M.ROAD_Y + M.STEM_DOWN + 8))
-            M.hint:SetText(M.at60 and "Each night in a dungeon or raid shows here as a dot." or
-                "A first kill, a new blue, a dungeon boss:\neach will stand on the road, under the level it happened on.")
+            M.hint:SetText(M.at60 and "Each dungeon or raid night shows up as a dot." or
+                "First kills, new blues and dungeon bosses\nland on the road at the level you got them.")
         end
     end
 
@@ -2431,7 +2431,7 @@ Window.Page("journal", function(page)
         -- It opens at you (at 60, with the gold 60 in view); a scroll back stays while the road is the same length.
         if #units ~= M.unitCount then M.last, M.unitCount = Road.Opening(units, width, not at60), #units end
         M.roadHead:SetText(at60 and "YOUR ROAD" or "YOUR ROAD TO 60")
-        M.legend:SetText(at60 and "a dot for each level, then each night since 60; a bigger night took longer"
+        M.legend:SetText(at60 and "a dot per level, then per night at 60; bigger = longer"
             or "a dot for each level")
         M.PaintRoad()
 
@@ -3023,7 +3023,7 @@ Window.Page("journal", function(page)
     local function PaintLevels()
         local all = J.Book().levels or {}
         local now = UnitLevel("player")
-        local groups, byTen, total, best, began, count = {}, {}, {}, 0, nil, 0
+        local groups, byTen, total, best, began = {}, {}, {}, 0, nil
         -- The records: best pace, longest, most deaths, best for gold; and the
         -- longest any level took, for the time's bar.
         local records, slowest = { {}, {}, {}, {} }, 0
@@ -3034,7 +3034,6 @@ Window.Page("journal", function(page)
             end
         end
         for level, row in pairs(all) do
-            count = count + 1
             local took, died, net = row.seconds or 0, row.deaths or 0, (row.earned or 0) - (row.spent or 0)
             slowest = math.max(slowest, took)
             if level ~= now and not row.partial and took >= 60 then
@@ -3144,10 +3143,9 @@ Window.Page("journal", function(page)
         total.foes = J.Total("foes") or total.foes or 0
         L.Fill(L.total, "Total", total, "text")
         local notes = {}
-        if all[now] then notes[#notes + 1] = "The level you're on is still in progress." end
-        if began then notes[#notes + 1] = ("Level %d is where the Journal began, partway through."):format(began) end
-        notes[#notes + 1] = ("%d level%s recorded%s."):format(count, count == 1 and "" or "s", more and ", scroll for the rest" or "")
-        if tens then notes[#notes + 1] = "Click a group of levels to open or close it." end
+        if all[now] then notes[#notes + 1] = "Your current level is still in progress." end
+        if began then notes[#notes + 1] = ("Tracking began partway through level %d."):format(began) end
+        if more then notes[#notes + 1] = "Scroll for the rest." end
         levelFoot:ClearAllPoints()
         levelFoot:SetPoint("TOPLEFT", 0, -(L.TOP + y + 10 + L.ROW_H + 6 + 14))
         levelFoot:SetText(table.concat(notes, "  "))
