@@ -136,7 +136,9 @@ function Reports.Flush(preferred)
     if not IsInGuild() then return end
     local _, target = Taker(preferred)
     if not target then return end
-    local now = GetTime()
+    -- On the server's clock: the time a report was tried is saved, and the PC's uptime starts again
+    -- at a restart.
+    local now = Compat.ServerTime()
     for _, r in ipairs(out) do
         -- A different taker (the one just heard) is tried at once.
         if not r.sentAt or r.sentAt + RESEND <= now or r.sentTo ~= target then

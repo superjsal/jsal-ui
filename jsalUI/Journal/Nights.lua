@@ -459,5 +459,11 @@ function Nights.Since60()
     for _, e in ipairs(events) do
         if e.k == "level" and e.s == "Reached level 60" then return e.t end
     end
-    return nil
+    -- No such line (jsal.ui came after 60, or the Story's oldest lines have gone): the first night
+    -- kept at level 60.
+    local first
+    for _, n in ipairs(Nights.List()) do
+        if (n.lv or 0) >= 60 and n.at and (not first or n.at < first) then first = n.at end
+    end
+    return first
 end

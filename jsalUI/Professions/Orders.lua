@@ -469,7 +469,8 @@ function Orders.Mailing(to, items)
 end
 
 -- Something went to `to` (a name) carrying `items` (item = how many): each
--- order you accepted from them, for an item it carried, is sent. Gives how many.
+-- order you accepted from them that what it carried covers in full, taken in
+-- turn, is sent. Gives how many.
 local function HandedOver(to, items, mailed)
     local book = to and On() and Book()
     if not book then return 0 end
@@ -479,9 +480,16 @@ local function HandedOver(to, items, mailed)
         local recipe = o.s == "t" and o.c == me and Addressee(o.by) == to and Orders.Recipe(o.spell)
         if recipe and recipe.item and ((items or {})[recipe.item] or 0) > 0 then ids[#ids + 1] = id end
     end
+    local left = {}
+    for item, count in pairs(items or {}) do left[item] = count end
     table.sort(ids)
     for _, id in ipairs(ids) do
-        if Orders.Sent(id, mailed) then n = n + 1 end
+        local recipe = Orders.Recipe(book[id].spell)
+        local want = (book[id].n or 1) * math.max(1, recipe.makes or 1)
+        if (left[recipe.item] or 0) >= want and Orders.Sent(id, mailed) then
+            left[recipe.item] = left[recipe.item] - want
+            n = n + 1
+        end
     end
     return n
 end
