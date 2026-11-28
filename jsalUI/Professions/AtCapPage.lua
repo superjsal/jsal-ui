@@ -1044,7 +1044,12 @@ local function SearchBox(parts)
         local scroll = parts.sheet and parts.sheet.scroll
         if scroll then
             scroll:SetVerticalScroll(0)
-            if scroll.Place then scroll:Place() end
+            if scroll.Place then
+                scroll:Place()
+                -- How far a list just made shorter scrolls is settled by the next frame: its bar is placed again
+                -- then, so a short list shows none.
+                Compat.After(0, function() if scroll:IsVisible() then scroll:Place() end end)
+            end
         end
     end
     function parts.Empty()
