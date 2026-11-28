@@ -1,10 +1,10 @@
 -- The dashboard's first page, Home: who you are and how far through the
 -- level, what's new in this version in a strip under that, what's ready for
 -- you right now (a trainer visit, a talent point, a better piece in your
--- bags, a profession rank to learn), then TODAY: the dungeons, the guild and
--- today's games. Your plans and the Journal are a strip at its foot that opens
--- their cards in a side sheet. ns.Today works out what's waiting; the side
--- menu's badges ask it too.
+-- bags, a profession rank to learn), then YOUR PLANS: your build, your gear
+-- and the dungeons. Your professions, the Journal, the guild and today's
+-- games are a strip at its foot that opens their cards in a side sheet.
+-- ns.Today works out what's waiting; the side menu's badges ask it too.
 local _, ns = ...
 -- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
 local Guard = ns.Guard or function(fn) return fn end
@@ -637,7 +637,7 @@ local TITLE_LINE, NAME_LINE = 20, 17
 -- The strip at Home's foot; the side sheet it opens, its width and the room between its cards; and
 -- each card's height there.
 local STRIP_H, SHEET_W, SHEET_GAP = 60, 420, 12
-local SHEET_H = { build = 168, gear = 158, professions = 176, journal = 160 }
+local SHEET_H = { professions = 170, journal = 150, guild = 182, games = 188 }
 local WHO_W, PAL_W = 252, 242
 local REST_MIN = 2   -- the least width, in pixels, a rested bar has to be to get its key
 local NAME_LEAST = 15   -- the smallest a long name in the top card steps down to before it's cut
@@ -1395,9 +1395,9 @@ local function ReadyCards(page, width)
 end
 
 ---------------------------------------------------------------------------
--- Your plans and the Journal, the cards of the side sheet Home's strip opens.
--- Each builder returns its card, `width` wide and `height` tall, and the
--- function that paints it.
+-- Your build and gear (on Home, under YOUR PLANS), and your professions and
+-- the Journal (in the side sheet). Each builder returns its card, `width`
+-- wide and `height` tall, and the function that paints it.
 ---------------------------------------------------------------------------
 local function BuildCard(parent, width, height)
     local c = PageCard(parent, "build", "BUILD", "build", width, height)
@@ -1587,10 +1587,9 @@ local function ProfessionsCard(parent, width, height)
 end
 
 ---------------------------------------------------------------------------
--- TODAY, the row under Ready now: what changes from one day or level to the
--- next, the dungeons, the guild and today's games. Its cards are as tall as
--- the room over the strip (c.high, set before each paint), and show as much as
--- it holds.
+-- The dungeons, the guild and today's games. Each card is as tall as it's
+-- given (c.high, set before each paint: the room over the strip on Home, its
+-- own height in the side sheet), and shows as much as that holds.
 ---------------------------------------------------------------------------
 -- A dungeon for your level, its name over its band; a line of COMING UP.
 local DUNGEON_ROW, AHEAD_ROW = 44, 28
@@ -1976,18 +1975,18 @@ local function News(page, width, onAway)
 end
 
 ---------------------------------------------------------------------------
--- Your plans and the Journal, folded into a strip at Home's foot in New in's
--- shape: a segment each, its page's tile and name over a picture and a number
--- (Build's bar and how many of its points are taken, Gear's empty slots in red,
--- the profession bars, the Journal's last twelve levels as a tiny chart), and
--- a gold arrow at the right. A segment opens the side sheet with its card at
--- the top; the arrow opens it in order. Returns the strip and its paint.
+-- More for today, folded into a strip at Home's foot in New in's shape: a
+-- segment each, its page's tile and name over a picture and a number (the
+-- profession bars, the Journal's last twelve levels as a tiny chart, how many
+-- guildmates are on, how many of today's games are left to play), and a gold
+-- arrow at the right. A segment opens the side sheet with its card at the top;
+-- the arrow opens it in order. Returns the strip and its paint.
 ---------------------------------------------------------------------------
-local PLANS = {
-    { key = "build", label = "Build", make = BuildCard },
-    { key = "gear", label = "Gear", make = GearCard },
-    { key = "professions", label = "Professions", make = ProfessionsCard },
-    { key = "journal", label = "Journal", make = JournalCard },
+local MORE = {
+    { key = "professions", label = "Professions", icon = "professions", make = ProfessionsCard },
+    { key = "journal", label = "Journal", icon = "journal", make = JournalCard },
+    { key = "guild", label = "Guild", icon = "guild", make = GuildCard },
+    { key = "games", label = "Games", icon = "games", make = GamesCard },
 }
 local CHART_MOST, CHART_W, CHART_GAP, CHART_H = 12, 4, 2, 14
 
@@ -1995,42 +1994,33 @@ local function Strip(page, width, open)
     local strip = CreateFrame("Frame", nil, page)
     strip:SetSize(width, STRIP_H)
     Style.Box(strip, 6, "well", "cardLine")
-    local head = Caps(strip, "YOUR PLANS")
+    local head = Caps(strip, "MORE FOR TODAY")
     head:SetPoint("TOPLEFT", 18, -15)
     local sub = Style.Text(strip, 12, "muted")
     sub:SetPoint("TOPLEFT", 18, -33)
-    sub:SetText("and the Journal")
+    sub:SetText("crafts, guild, games")
     local LEFT, ARROW = 154, 48
-    local each = math.floor((width - LEFT - ARROW) / #PLANS)
+    local each = math.floor((width - LEFT - ARROW) / #MORE)
     local seg = {}
-    for i, plan in ipairs(PLANS) do
+    for i, part in ipairs(MORE) do
         local b = CreateFrame("Button", nil, strip)
         b:SetSize(each, STRIP_H)
         b:SetPoint("TOPLEFT", LEFT + (i - 1) * each, 0)
         Style.Rule(b, "LEFT", "line")
         local tile = b:CreateTexture(nil, "ARTWORK")
-        tile:SetTexture(OWN .. plan.key)
+        tile:SetTexture(OWN .. part.icon)
         tile:SetSize(22, 22)
         tile:SetPoint("LEFT", 16, 0)
         b.title = Style.Text(b, 13, "text", nil, true)
         b.title:SetPoint("TOPLEFT", 48, -13)
-        b.title:SetText(plan.label)
+        b.title:SetText(part.label)
         b.say = Style.Text(b, 12, "text")
         b.say:SetWordWrap(false)
-        b.plan = plan.key
-        b:SetScript("OnClick", Guard(function() open(plan.key) end))
+        b.plan = part.key
+        b:SetScript("OnClick", Guard(function() open(part.key) end))
         Style.Hover(b)
-        seg[plan.key] = b
+        seg[part.key] = b
     end
-    -- Build: its bar, then how many of its points are taken.
-    local build = seg.build
-    build.meter = Meter(build)
-    build.meter:SetWidth(56)
-    build.meter:SetPoint("TOPLEFT", 48, -38)
-    -- Gear: the empty slots in red, with their sign.
-    local gear = seg.gear
-    gear.sign = Sign(gear, "red", "outline")
-    gear.sign:SetPoint("TOPLEFT", 48, -38)
     -- Professions: a bar each, no words.
     local prof = seg.professions
     prof.bars = {}
@@ -2050,6 +2040,11 @@ local function Strip(page, width, open)
         t:SetPoint("BOTTOMLEFT", journal, "TOPLEFT", 48 + (j - 1) * (CHART_W + CHART_GAP), -48)
         journal.bars[j] = t
     end
+    -- The guild: a green dot, and how many are on.
+    local guild = seg.guild
+    guild.dot = Style.Dot(guild, 9)
+    guild.dot:Paint("green")
+    guild.dot:SetPoint("LEFT", guild, "TOPLEFT", 48, -41)
     -- The arrow: the sheet in order.
     local arrow = CreateFrame("Button", nil, strip)
     arrow:SetSize(ARROW, STRIP_H)
@@ -2073,21 +2068,6 @@ local function Strip(page, width, open)
     end
 
     return strip, function()
-        -- The same numbers in the same words as the sheet's cards.
-        local b = Today.Build()
-        local planned = b ~= nil and b.planned > 0
-        build.meter:SetShown(planned)
-        if planned then
-            build.meter:Set(b.taken / b.planned, 56)
-            Say(build, ("%d |cff9a9688of %d|r"):format(b.taken, b.planned), "text", 48 + 56 + 8)
-        else
-            Say(build, b and "Build not set" or "No talent trees yet", "muted", 48)
-        end
-        local slots = Today.Slots()
-        local empty = Today.Gear()
-        local some = slots ~= nil and (empty or 0) > 0
-        gear.sign:SetShown(some)
-        Say(gear, some and (empty .. " empty") or (slots and "Every slot filled" or "Turned off"), some and "red" or "muted", some and 48 + 14 or 48)
         local P = ns.Professions
         local mine = P and (P.Cards and P.Cards() or P.Mine()) or {}
         for j, m in ipairs(prof.bars) do
@@ -2108,14 +2088,23 @@ local function Strip(page, width, open)
             end
         end
         Say(journal, top > 0 and "" or (rows and "Nothing yet" or "Turned off"), "muted", 48)
+        -- The guild card's own count, in its words.
+        local mates = Today.Guildmates()
+        local on = mates ~= nil and #mates > 0
+        guild.dot:SetShown(on)
+        Say(guild, not mates and "Not in a guild" or (on and (#mates .. " online") or "nobody else online"), on and "green" or "muted", on and 48 + 14 or 48)
+        -- Today's games not played yet, gold while any wait on you.
+        local tiles, left = Today.GameTiles(), #Today.Games()
+        Say(seg.games, #tiles == 0 and "Turned off" or (left > 0 and (left .. " to play") or "All played"),
+            left > 0 and "gold" or "muted", 48)
     end
 end
 
 ---------------------------------------------------------------------------
--- The page: the top card, what's new, Ready now, TODAY (the dungeons, the
--- guild and today's games), and the strip of your plans and the Journal at
--- its foot, which opens their cards in a side sheet over the page's right.
--- It has the whole width of the dashboard.
+-- The page: the top card, what's new, Ready now, YOUR PLANS (your build, your
+-- gear and the dungeons), and the strip of more for today at its foot, which
+-- opens its cards in a side sheet over the page's right. It has the whole
+-- width of the dashboard.
 ---------------------------------------------------------------------------
 local Home = {}
 ns.Home = Home
@@ -2127,15 +2116,15 @@ Window.Page("home", function(page)
 
     local ready, paintReady, readyHead = ReadyCards(page, width)
 
-    local todayHead = Caps(page, "TODAY")
-    local today = CreateFrame("Frame", nil, page)
-    today:SetWidth(width)
+    local plansHead = Caps(page, "YOUR PLANS")
+    local plans = CreateFrame("Frame", nil, page)
+    plans:SetWidth(width)
     local lowW = math.floor((width - GAP * 2) / 3)
-    local todayCards = {}
-    for i, make in ipairs({ DungeonsCard, GuildCard, GamesCard }) do
-        local card, paint = make(today, lowW)
+    local planCards = {}
+    for i, make in ipairs({ BuildCard, GearCard, DungeonsCard }) do
+        local card, paint = make(plans, lowW, LOW_H)
         card:SetPoint("TOPLEFT", (i - 1) * (lowW + GAP), 0)
-        todayCards[i] = card
+        planCards[i] = card
         paints[#paints + 1] = paint
     end
 
@@ -2143,18 +2132,21 @@ Window.Page("home", function(page)
     -- `first` is the card at its top (nil: in order).
     local made, first
     local function Fill(sheet)
-        sheet:Title("Your plans", nil, "and the Journal")
+        sheet:Title("More for today")
         sheet:Note("A card opens its page.")
         if not made then
             made = {}
-            for _, plan in ipairs(PLANS) do
-                local card, paint = plan.make(sheet.body, sheet.bodyWidth, SHEET_H[plan.key])
-                made[plan.key] = { card = card, paint = paint }
+            for _, part in ipairs(MORE) do
+                local high = SHEET_H[part.key]
+                local card, paint = part.make(sheet.body, sheet.bodyWidth, high)
+                card:SetHeight(high)
+                card.high = high
+                made[part.key] = { card = card, paint = paint }
             end
         end
         local order = { first }
-        for _, plan in ipairs(PLANS) do
-            if plan.key ~= first then order[#order + 1] = plan.key end
+        for _, part in ipairs(MORE) do
+            if part.key ~= first then order[#order + 1] = part.key end
         end
         local y = 0
         for i, key in ipairs(order) do
@@ -2180,8 +2172,8 @@ Window.Page("home", function(page)
     local strip, paintStrip = Strip(page, width, Open)
     paints[#paints + 1] = paintStrip
 
-    -- With what's new showing, the sections under it sit a little closer. TODAY's cards take the room
-    -- between Ready now (as tall as its cards are) and the strip at the page's foot.
+    -- With what's new showing, the sections under it sit a little closer. YOUR PLANS' cards take the
+    -- room between Ready now (as tall as its cards are) and the strip at the page's foot.
     local news
     local function Lay()
         local showing = NewsWanted()
@@ -2190,17 +2182,17 @@ Window.Page("home", function(page)
         local readyY = HERO_H + (showing and (GAP + NEWS_H) or 0) + gap
         readyHead:ClearAllPoints()
         readyHead:SetPoint("TOPLEFT", 0, -readyY)
-        local todayY = readyY + HEAD_H + ready:GetHeight() + gap
-        todayHead:ClearAllPoints()
-        todayHead:SetPoint("TOPLEFT", 0, -todayY)
-        today:ClearAllPoints()
-        today:SetPoint("TOPLEFT", 0, -(todayY + HEAD_H))
+        local plansY = readyY + HEAD_H + ready:GetHeight() + gap
+        plansHead:ClearAllPoints()
+        plansHead:SetPoint("TOPLEFT", 0, -plansY)
+        plans:ClearAllPoints()
+        plans:SetPoint("TOPLEFT", 0, -(plansY + HEAD_H))
         local stripY = Window.contentHeight - STRIP_H
         strip:ClearAllPoints()
         strip:SetPoint("TOPLEFT", 0, -stripY)
-        local high = math.max(LOW_H, stripY - gap - todayY - HEAD_H)
-        today:SetHeight(high)
-        for _, card in ipairs(todayCards) do
+        local high = math.max(LOW_H, stripY - gap - plansY - HEAD_H)
+        plans:SetHeight(high)
+        for _, card in ipairs(planCards) do
             card:SetHeight(high)
             card.high = high
         end
