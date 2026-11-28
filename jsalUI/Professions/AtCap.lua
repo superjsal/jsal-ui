@@ -22,9 +22,7 @@ local DUNGEONS = { [2437] = true, [1581] = true, [718] = true, [209] = true, [71
     [721] = true, [796] = true, [722] = true, [1337] = true, [1176] = true, [2100] = true, [1477] = true, [1584] = true,
     [1583] = true, [2557] = true, [2057] = true, [2017] = true }
 local RAIDS = { [2717] = true, [2159] = true, [2677] = true, [1977] = true, [3429] = true, [3428] = true, [3456] = true }
--- Recipes Wowhead's lists give as world drops that come from Molten Core's creatures: the area they drop in.
-local RAID_DROPS = { [22749] = 2717, [22750] = 2717, [22757] = 2717 }
-AtCap.DUNGEONS, AtCap.RAIDS, AtCap.RAID_DROPS = DUNGEONS, RAIDS, RAID_DROPS
+AtCap.DUNGEONS, AtCap.RAIDS = DUNGEONS, RAIDS
 
 -- The groups, in the order the card and the sheet list them: `title` on the card, `note` at the sheet's heading.
 AtCap.GROUPS = {
@@ -63,11 +61,15 @@ local function With(name, area)
     return zone and (name .. ", " .. zone) or name
 end
 
--- Your standing changing is the one thing a list kept here can't see by itself.
-local stamp = 0
+-- What a list kept here can't see by itself: your standing changing, and what you wear (a piece of your Gear plan
+-- you put on leaves FOR ENDGAME).
+local stamp, worn = 0, 0
 local events = CreateFrame("Frame")
 pcall(events.RegisterEvent, events, "UPDATE_FACTION")
-events:SetScript("OnEvent", Guard(function() stamp = stamp + 1 end))
+pcall(events.RegisterEvent, events, "PLAYER_EQUIPMENT_CHANGED")
+events:SetScript("OnEvent", Guard(function(_, event)
+    if event == "PLAYER_EQUIPMENT_CHANGED" then worn = worn + 1 else stamp = stamp + 1 end
+end))
 
 -- Where an unknown recipe is had, for your side: { key (a group's), recipe, ... } with what the card and the sheet
 -- say of it. Nil for one only the other side can get.
@@ -113,11 +115,8 @@ local function Place(recipe, faction)
         end
         return p
     end
-    local raidArea = RAID_DROPS[recipe.spell] or (entry.d and RAIDS[entry.d[2]] and entry.d[2]) or nil
-    if raidArea then
-        p.key, p.area = "raid", raidArea
-        p.where = (entry.d and RAIDS[entry.d[2]]) and With(entry.d[1], entry.d[2])
-            or ((Area(raidArea) or "A raid") .. "'s creatures")
+    if entry.d and RAIDS[entry.d[2]] then
+        p.key, p.area, p.where = "raid", entry.d[2], With(entry.d[1], entry.d[2])
         return p
     end
     if entry.q then
@@ -218,9 +217,26 @@ end
 -- FOR ENDGAME: the profession's crafts on your Gear plan ({ recipe, slot ("your chest"), learn }) and on your
 -- raid-night list ({ recipe, item, learn, place }), each as the Gear plan and the Endgame page have them now. An
 -- enchant has no place on the Gear plan, so Enchanting's first list is nil. `known` is nil until the profession's
--- window has been seen: the lists are the same, with no `learn`.
+-- window has been seen: the lists are the same, with no `learn`. Kept until the recipes known, the Gear plan, what
+-- you wear, your standing or the raid-night list change: a repaint with none of them changed reads only the list.
+local ended, endedKey
 function AtCap.Endgame(line, known)
     local faction = Compat.Faction and Compat.Faction() or nil
+    local Goal, Gear, RN = ns.GearGoal, ns.Gear, ns.RaidNight
+    local lines
+    if RN and RN.Lines then
+        local ok, got = pcall(RN.Lines)
+        lines = ok and type(got) == "table" and got or nil
+    end
+    local count = 0
+    for _ in pairs(known or {}) do count = count + 1 end
+    local items = {}
+    for i, l in ipairs(lines or {}) do items[i] = tostring(l.item) end
+    local planOn = Goal ~= nil and Goal.running and Goal.Wanted ~= nil
+    local planStamp = planOn and Gear and ((Gear.Stamp and Gear.Stamp()) or Gear.planStamp) or nil
+    local key = table.concat({ line, tostring(known ~= nil), count, tostring(faction), stamp, worn, tostring(planOn),
+        tostring(planStamp), table.concat(items, ",") }, ";")
+    if endedKey == key and ended and ended.known == known then return ended.plan, ended.night end
     local recipes = ns.Professions.Recipes(line) or {}
     local makes = {}
     for _, recipe in ipairs(recipes) do
@@ -229,8 +245,7 @@ function AtCap.Endgame(line, known)
     local plan
     if line ~= ENCHANTING then
         plan = {}
-        local Goal = ns.GearGoal
-        if Goal and Goal.Wanted then
+        if planOn then
             local seen = {}
             for item, recipe in pairs(makes) do
                 local ok, slot = pcall(Goal.Wanted, item)
@@ -247,24 +262,22 @@ function AtCap.Endgame(line, known)
         end)
     end
     local night = {}
-    local RN = ns.RaidNight
-    if RN and RN.Lines then
-        local ok, lines = pcall(RN.Lines)
-        for _, l in ipairs(ok and type(lines) == "table" and lines or {}) do
-            local recipe = makes[l.item]
-            if recipe then
-                local learn, p = Learn(recipe, known, faction)
-                night[#night + 1] = { recipe = recipe, item = l.item, learn = learn, place = p }
-            end
+    for _, l in ipairs(lines or {}) do
+        local recipe = makes[l.item]
+        if recipe then
+            local learn, p = Learn(recipe, known, faction)
+            night[#night + 1] = { recipe = recipe, item = l.item, learn = learn, place = p }
         end
     end
+    ended, endedKey = { known = known, plan = plan, night = night }, key
     return plan, night
 end
 
 -- WORTH MAKING: the crafts you know that earn the most at the auction house after its cut, by Crafting profit's
 -- numbers (its own CraftPrice, from your auction searches or Auctionator's), in its order: most profit first,
--- then by name. Each { recipe, profit, age (of its oldest price), from ("auctionator" or "searched") }. Kept until
--- the recipes known or the prices change. Nil while Crafting profit is off.
+-- then by name. Each { recipe, profit, age (of its oldest price, its materials' and its own, as Crafting profit's
+-- row has it), from (where its own price came from: "auctionator" or "searched") }. Kept until the recipes known or
+-- the prices change. Nil while Crafting profit is off.
 local worth, worthKey
 function AtCap.Worth(line, known)
     local CP, prices = ns.CraftProfit, ns.ItemPrices
@@ -277,11 +290,11 @@ function AtCap.Worth(line, known)
     local rows = {}
     for _, recipe in ipairs(ns.Professions.Recipes(line) or {}) do
         if known[recipe.spell] and recipe.item then
-            local cost, sells = CP.CraftPrice(recipe)
+            local cost, sells, _, age = CP.CraftPrice(recipe)
             if cost and sells then
                 local profit = math.floor(sells * (1 - (prices.CUT or 0))) - cost
                 if profit > 0 then
-                    local _, age, from = prices.Auction(recipe.item)
+                    local _, _, from = prices.Auction(recipe.item)
                     rows[#rows + 1] = { recipe = recipe, profit = profit, age = age or 0, from = from,
                                         name = ns.Road and ns.Road.RecipeName(recipe) or tostring(recipe.spell) }
                 end

@@ -240,6 +240,10 @@ local function PaintCell(c, g, ctx, open)
     c.where:ClearAllPoints()
     c.where:SetPoint("TOPLEFT", TEXT_X, -(LINE13 + 6 + nameH + 1))
     local where = Where(p, ctx.trainer, ctx.line)
+    -- Measured on one line: the last paint may have left it wrapped to its room.
+    c.where:SetWidth(0)
+    c.where:SetHeight(0)
+    c.where:SetWordWrap(false)
     c.where:SetText(where)
     if p.asks and Style.Wide(c.where, #Plain(where) * 6) > nameRoom then where = Where(p, ctx.trainer, ctx.line, true) end
     local whereH = Wrap(c.where, where, nameRoom, LINE12)
@@ -610,8 +614,10 @@ local function PaintWorth(card, ctx, most)
         r.money:SetText("~ +" .. Compat.Money(w.profit))
         local moneyW = Style.Wide(r.money, 60)
         local n, short, missing = ns.AtCap.MatsFor(recipe)
+        -- What's short, by its name; left out until the game has the name (the page is drawn again as it comes).
+        local shortName = short and Compat.ItemName(short)
         local mats = n > 0 and ("mats for %d in your bags"):format(n)
-            or (short and ("needs %d %s"):format(missing, Compat.ItemName(short) or "...") or "")
+            or (shortName and ("needs %d %s"):format(missing, shortName) or "")
         local nameH = Wrap(r.name, quality and ("|cff%s%s|r"):format(Style.Quality(quality), name) or name,
             card.noteX - TEXT_X - SPARE, LINE13)
         local matsH = Wrap(r.mats, mats, inner - moneyW - SPARE - card.noteX, LINE12)
