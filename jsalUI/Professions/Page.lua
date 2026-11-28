@@ -326,10 +326,16 @@ local function LayRow(r, width, costCol, s)
         local subRoom = width - TEXT_X - (s.pin and (pinW + SPARE) or 0) - SPARE
         r.sub:SetWidth(0)
         r.sub:SetHeight(0)
+        -- Each of its own lines (a "\n" in it) measured alone, and as many lines as each takes added up.
+        local lines = 0
+        for line in (s.sub .. "\n"):gmatch("(.-)\n") do
+            r.sub:SetText(line)
+            local wide = Style.Wide(r.sub, #line * 6)
+            lines = lines + (wide > subRoom and math.ceil((wide + subRoom / 4) / subRoom) or 1)
+        end
         r.sub:SetText(s.sub)
-        local subWide, tall = Style.Wide(r.sub, #s.sub * 6), r.sub:GetStringHeight()
-        local subH = math.max(16, type(tall) == "number" and tall or 0)
-        if subWide > subRoom then subH = math.max(subH, 16 * math.ceil((subWide + subRoom / 4) / subRoom)) end
+        local tall = r.sub:GetStringHeight()
+        local subH = math.max(16 * lines, type(tall) == "number" and tall or 0)
         r.sub:SetWidth(subRoom)
         r.sub:SetHeight(subH)
         y = y + 2 + subH
@@ -424,15 +430,18 @@ local function MatSpec(m)
     if m.made and #m.made > 0 then
         local make = math.ceil(m.need - m.have - 1e-6)
         local smelt = Professions.MadeBy and Professions.MadeBy(MINING_LINE, m.item)
-        local from = {}
+        -- Two lines, never one that wraps a word onto its own: what you make and from what, then what you hold
+        -- and what's still to buy (a line each where it's made from more than one thing).
+        local names, holds = {}, {}
         for _, part in ipairs(m.made) do
             local partNeed = math.ceil(part.need - 1e-6)
             local name = Compat.ItemName(part.item) or "..."
             -- The count only where it isn't one for one ("200 Runecloth" for 40 bolts).
-            if partNeed ~= make then name = ("%d %s"):format(partNeed, name) end
-            from[#from + 1] = ("%s: %s"):format(name, HaveBuy(part.have, partNeed, part.each))
+            names[#names + 1] = partNeed ~= make and ("%d %s"):format(partNeed, name) or name
+            local hold = HaveBuy(part.have, partNeed, part.each)
+            holds[#holds + 1] = #m.made > 1 and ("%s: %s"):format(name, hold) or (hold:sub(1, 1):upper() .. hold:sub(2))
         end
-        s.sub = ("%s %d from %s"):format(smelt and "Smelt" or "Make", make, table.concat(from, "; "))
+        s.sub = ("%s %d from %s\n%s"):format(smelt and "Smelt" or "Make", make, table.concat(names, " and "), table.concat(holds, "\n"))
     end
     return s
 end
