@@ -1494,7 +1494,7 @@ local function BuildRoad(page, width)
         tag:Say(word)
         if tag.wide + SPARE > room then tag:Say(word:sub(1, 1)) end
         rankSign:SetSize(tag.wide, tag:GetHeight())
-        -- Over the stops, whose columns are buttons the full height of the lane, so it has the pointer.
+        -- Over the stops, whose columns take the pointer over their signs, so it has the pointer.
         rankSign:SetFrameLevel((lane:GetFrameLevel() or 0) + 5)
         rankSign.title = rankWords:sub(1, 1):upper() .. rankWords:sub(2)
         rankSign.who, rankSign.trainer = o.rankWho, o.rankTrainer
@@ -1545,7 +1545,8 @@ local function BuildRoad(page, width)
         s.where = Style.Text(s, 12, "muted")
         s.where:SetJustifyH("CENTER")
         s.where:SetWordWrap(false)
-        Style.ItemTip(s, Road.Needs, nil, nil, true)
+        s.glow = Style.ItemTip(s, Road.Needs, nil, nil, true)
+        Road.PillTip(s)
         stops[i] = s
         return s
     end
@@ -1769,6 +1770,8 @@ local function BuildRoad(page, width)
         end
         -- How many and the chips, in a row in the middle, under the name.
         local y = DOT + 8 + lines * LINE13 + 4
+        -- The step's tooltip and light are over its sign and name; the pill and the + under them have their own.
+        Road.Aim(s, 0, 0, 0, math.max(0, tall - y))
         local apart = s.chips + SPARE > col
         local at = (col - (apart and s.short or s.chips)) / 2
         s.count:ClearAllPoints()

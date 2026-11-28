@@ -337,6 +337,36 @@ local function Pin(self)
     if self.pin then self.pin() end
 end
 
+-- A stop's item tooltip and its light are over its sign and name alone, so the pill, the "+" and the line under
+-- them (each with a small tooltip of its own, or none) never open the long one, which covers the page. `left`,
+-- `right`, `top` and `bottom` are taken off the stop's sides for the pointer, and the light (`s.glow`, 6 past its
+-- sides as Style.ItemTip draws it) is moved to the same place.
+function Road.Aim(s, left, right, top, bottom)
+    s:SetHitRectInsets(left, right, top, bottom)
+    local glow = s.glow
+    if not glow then return end
+    glow:ClearAllPoints()
+    glow:SetPoint("TOPLEFT", left - 6, -top)
+    glow:SetPoint("BOTTOMRIGHT", 6 - right, bottom)
+end
+
+-- A stop's pill has a small tooltip of its own, what to do first (`s.todo`) and what a click does, and the
+-- stop's click: it pins where that's done.
+function Road.PillTip(s)
+    local tag = s.tag
+    tag:EnableMouse(true)
+    tag:SetScript("OnEnter", Guard(function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        local r, g, b = Style.Color("text")
+        GameTooltip:AddLine(s.todo or "", r, g, b, true)
+        if s.hint then GameTooltip:AddLine(s.hint, Style.Color("muted")) end
+        GameTooltip:Show()
+    end))
+    tag:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
+    tag:SetScript("OnMouseUp", Guard(function() Pin(s) end))
+    Style.Hover(tag, nil, "pill")
+end
+
 -- How surely a craft of it gives a point at your skill, in words.
 local function Sure(recipe, skill)
     if recipe.vein then return ("Mine them: a sure point each until %d"):format(recipe.yellow) end
@@ -639,7 +669,8 @@ function Road.Stop(parent, width, across)
         s.name:SetWordWrap(false)
         s.tag:SetPoint("LEFT", s.name, "RIGHT", 8, 0)
     end
-    Style.ItemTip(s, Road.Needs, nil, nil, true)
+    s.glow = Style.ItemTip(s, Road.Needs, nil, nil, true)
+    Road.PillTip(s)
     return s
 end
 
@@ -691,7 +722,8 @@ function Road.PaintStop(s, step, trainer, skill)
     s.level:SetText((NoPoint(step) and skill and step.from <= skill) and "now" or step.to)
     s.icon:SetTexture(Road.RecipeIcon(recipe))
     s.count:SetText(("×%d"):format(step.crafts))
-    local word = select(2, Todo(step))
+    local todo, word = Todo(step, trainer)
+    s.todo = todo
     s.tag:SetShown(word ~= nil)
     if word then s.tag:Say(word) end
     if s.across then
@@ -710,8 +742,15 @@ function Road.PaintStop(s, step, trainer, skill)
             s.whereCut = where
         end
         s:SetHeight(Road.ACROSS_H + (where and Road.WHERE_H or 0))
+        -- The pointer's area ends under the name, over how many and the pill.
+        Road.Aim(s, 0, 0, 0, Road.ACROSS_H + (where and Road.WHERE_H or 0) - (Road.SIGN + 12 + 36 + 6 + 34))
     else
-        Fit(s.name, Road.RecipeName(recipe), s.width - (Road.SIGN + 48) - 44 - ADD_W - (word and s.tag.wide + 8 or 0))
+        local room = s.width - (Road.SIGN + 48) - 44 - ADD_W - (word and s.tag.wide + 8 or 0)
+        local words = Road.RecipeName(recipe)
+        Fit(s.name, words, room)
+        -- The pointer's area ends just past the name, short of its pill, how many and the +.
+        local nameEnd = Road.SIGN + 12 + 26 + 10 + math.min(Style.Wide(s.name, #words * 7), room)
+        Road.Aim(s, 0, math.max(0, s.width - nameEnd - 6), 0, 0)
     end
     -- In its tooltip: the skill it covers, what to do first, and what a
     -- point costs.
