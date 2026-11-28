@@ -2573,6 +2573,12 @@ Window.Page("professions", function(page)
     Professions.OnRoadChange(function()
         if page:IsVisible() then TimedPaint() end
     end)
+    -- The shopping list changed (an add, a Clear): DO THIS NOW's "+" and ticks follow it.
+    if ns.Shopping and ns.Shopping.OnChange then
+        ns.Shopping.OnChange(function()
+            if page:IsVisible() then TimedPaint() end
+        end)
+    end
     local events = CreateFrame("Frame")
     for _, event in ipairs({ "SKILL_LINES_CHANGED", "BAG_UPDATE_DELAYED", "ITEM_DATA_LOAD_RESULT", "GET_ITEM_INFO_RECEIVED" }) do
         pcall(events.RegisterEvent, events, event)

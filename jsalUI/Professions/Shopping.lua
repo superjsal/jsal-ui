@@ -96,6 +96,7 @@ end
 -- each says whether the list has them all, and says it again whenever the
 -- list changes. A button has SetListed(on).
 local tracked = {}
+local changed = {}
 function Shopping.Track(button, steps)
     tracked[button] = steps
     button:SetListed(Shopping.Listed(steps))
@@ -1295,6 +1296,13 @@ Paint = function()
     for button, steps in pairs(tracked) do
         if button:IsShown() then button:SetListed(Shopping.Listed(steps)) end
     end
+    for _, fn in ipairs(changed) do xpcall(fn, ns.Report) end
+end
+
+-- What else shows what's on the list (the Professions page's "+" and ticks) is told after each change, a Clear
+-- too, so it never shows a tick for what the list no longer holds.
+function Shopping.OnChange(fn)
+    changed[#changed + 1] = fn
 end
 
 -- beside: opened by adding from a profession window or the dashboard: it opens at their right
