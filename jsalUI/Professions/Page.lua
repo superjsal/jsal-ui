@@ -164,7 +164,7 @@ local function Wrap(text, words, room, lineH)
     return h, room
 end
 
--- Words that do something, in gold, lighter under the pointer: "show on map", "map", "N short, add to list".
+-- Words that do something, in gold, lighter under the pointer: "show on map", "map".
 local function Link(parent, size, words)
     local b = CreateFrame("Button", nil, parent)
     b.text = Style.Text(b, size, "gold")
@@ -693,12 +693,120 @@ local function BuildTop(page, width, onPick)
 end
 
 ---------------------------------------------------------------------------
--- DO THIS NOW, the left card, with the gold edge: the step in hand large ("Craft Runecloth Cuffs") with how many
--- in gold at its right, what to do first under it with "show on map", then each thing it takes, with what you have
--- of it ("· 20 in bags, 17 in bank" where some is in the bank), have / need, and "15 short, add to list". A step
--- with nothing to take (a tool you buy) says what comes after it: "Then: craft ...". The next rank, ready to
--- train, is a row of its own over the step.
+-- A round "+" that puts something on the shopping list, gold under the pointer; once listed, a green tick. A click
+-- runs its `go` where it has one (a material's in DO THIS NOW), else tops up the road's steps it holds (`steps`).
+-- `size` is PLUS unless said; `tip`, where set, is its tooltip's words while it isn't listed.
 ---------------------------------------------------------------------------
+local function Plus(parent, size)
+    size = size or PLUS
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(size, size)
+    b.box = Style.PillBox(b, "well", "lineStrong")
+    b.plus = Style.Text(b, 13, "muted", nil, true)
+    b.plus:SetPoint("CENTER", 0, 1)
+    b.plus:SetText("+")
+    b.tick = b:CreateTexture(nil, "OVERLAY")
+    b.tick:SetSize(size - 4, size - 4)
+    b.tick:SetPoint("CENTER")
+    b.tick:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    b.tick:SetDesaturated(true)
+    b.tick:SetVertexColor(Style.Color("green"))
+    function b:SetListed(on)
+        self.listed = on and true or false
+        self.plus:SetShown(not self.listed)
+        self.tick:SetShown(self.listed)
+    end
+    b:SetScript("OnEnter", Guard(function(self)
+        if not self.listed then
+            self.box:Paint("gold", "gold")
+            self.plus:SetTextColor(Style.Color("onGold"))
+        end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(self.listed and "On your shopping list" or (self.tip or "Add to shopping list"), Style.Color("text"))
+        GameTooltip:Show()
+    end))
+    b:SetScript("OnLeave", Guard(function(self)
+        self.box:Paint("well", "lineStrong")
+        self.plus:SetTextColor(Style.Color("muted"))
+        GameTooltip:Hide()
+    end))
+    b:SetScript("OnClick", Guard(function(self)
+        if self.go then
+            self.go()
+        elseif self.steps and ns.Shopping then
+            ns.Shopping.TopUp(self.steps)
+        end
+    end))
+    b:SetListed(false)
+    return b
+end
+
+---------------------------------------------------------------------------
+-- Where a material comes from, by your professions, the same for DO THIS NOW's tags and the materials card's
+-- columns at the foot: gather (what a gathering profession of yours gets: ore and the bars you smelt with Mining,
+-- leather with Skinning), make (what a craft of yours makes, with its tools), vendor, or auction (anything else).
+---------------------------------------------------------------------------
+local MINING, SKINNING, HERBALISM = 186, 393, 182
+-- The ores a vein gives, by item: what Mining gets where the game hasn't said what an item is.
+local ORES = { [2770] = true, [2771] = true, [2772] = true, [3858] = true, [10620] = true }
+-- Which gathering skill gets a Trade Goods item (class 7), by its subclass: herbs, metal and stone, leather and hides.
+local SUB = Enum and Enum.ItemTradeGoodsSubclass
+local GATHERS = { [(SUB and SUB.Herb) or 9] = HERBALISM, [(SUB and SUB.MetalAndStone) or 7] = MINING, [(SUB and SUB.Leather) or 6] = SKINNING }
+local TRADE_GOODS = (Enum and Enum.ItemClass and Enum.ItemClass.Tradegoods) or 7
+-- The gathering skill that gets an item, by what the game says it is; else by the shipped data.
+local function GatheredBy(item, gathered)
+    local info = C_Item and C_Item.GetItemInfoInstant
+    if info then
+        local classID, subID = select(6, info(item))
+        if classID == TRADE_GOODS and GATHERS[subID] then return GATHERS[subID] end
+        if classID then return nil end
+    end
+    if ORES[item] then return MINING end
+    if gathered[item] then return SKINNING end
+end
+
+-- Your professions and gathering skills by their line, and the shipped list of what's gathered: what Source reads.
+local function SourceLines()
+    local lines = {}
+    for _, p in ipairs(Professions.Mine and Professions.Mine() or {}) do lines[p.line] = p end
+    for _, p in ipairs(Professions.Gathering and Professions.Gathering() or {}) do lines[p.line] = p end
+    return lines, ns.ProfessionData and ns.ProfessionData.gathered or {}
+end
+
+-- Where `item` comes from: "gather", "make", "vendor" or "auction", and for the first two the gathering
+-- profession (Professions.Mine's row) or the recipe that makes it. A bar Mining smelts is Mining's as its ore is; a
+-- cured hide or a bolt is made, not gathered.
+local function Source(item, lines, gathered)
+    local vendor = Professions.IsVendor and Professions.IsVendor(item)
+    local MadeBy = Professions.MadeBy
+    local maker
+    if not vendor and MadeBy then
+        for line in pairs(lines) do
+            local recipe = line ~= MINING and MadeBy(line, item)
+            if recipe and (not Professions.HasTools or Professions.HasTools(recipe)) and not gathered[item] then maker = recipe break end
+        end
+    end
+    local by = not vendor and not maker and (GatheredBy(item, gathered) or (MadeBy and MadeBy(MINING, item) and MINING))
+    if by and lines[by] then return "gather", lines[by] end
+    if maker then return "make", maker end
+    return vendor and "vendor" or "auction"
+end
+
+---------------------------------------------------------------------------
+-- DO THIS NOW, the left card, with the gold edge: the step in hand large ("Craft Runecloth Cuffs") with how many
+-- in gold at its right, what to do first under it with "show on map", then what it takes as a table with muted
+-- column headings, MATERIAL · BAGS · BANK · NEED · SHORT: a row a material, its name with a small tag for where it
+-- comes from (Source), what's in your bags and in your bank (bright where not 0), what the step needs, and under
+-- SHORT how many it's short in red ("32") with the round "+" that puts them on the shopping list (a green tick once
+-- they're there), "enough" in green where your bags hold it, "enough · bank" where your bags and bank do. A long name
+-- wraps in its column, its tag after its last line, and its row grows. A step with nothing to take (a tool you buy)
+-- says what comes after it: "Then: craft ...". The next rank, ready to train, is a row of its own over the step.
+---------------------------------------------------------------------------
+-- The table: its heading row, a material's row of one line (taller where its name takes two), the room between
+-- its number columns, the least a number column is, its "+", and the card's room under its last row.
+local MAT_HEAD, MAT_ROW, MAT_GAP, MAT_NUM, MAT_PLUS, MAT_END = 20, LINE13 + 1, 14, 36, 18, 10
+local MAT_HEADS = { "MATERIAL", "BAGS", "BANK", "NEED", "SHORT" }
+
 local function BuildNow(page, width)
     local card = CreateFrame("Button", nil, page)
     card:SetWidth(width)
@@ -706,10 +814,14 @@ local function BuildNow(page, width)
     Style.Box(card, 6, "well", "cardLine")
     card.edge = Style.Edge(card, 6)
     local inner = width - PAD * 2
-    -- Hidden, for measuring a material's words at their size, the step in hand's or another step's.
+    -- Hidden, for measuring a material's words at their size, the step in hand's or another step's, and the table's
+    -- headings.
     card.ruler = Style.Text(card, 13, "text")
     card.ruler:SetWordWrap(false)
     card.ruler:Hide()
+    card.headRuler = Style.Text(card, 10, "muted", nil, true)
+    card.headRuler:SetWordWrap(false)
+    card.headRuler:Hide()
     card.head = Style.Text(card, 11, "gold", nil, true)
     card.head:SetPoint("TOPLEFT", PAD, -PAD)
     card.note = Style.Text(card, 12, "muted")
@@ -727,37 +839,45 @@ local function BuildNow(page, width)
     card.rule = card:CreateTexture(nil, "ARTWORK")
     card.rule:SetColorTexture(Style.Color("line"))
     card.rule:SetHeight(1)
+    -- The table's column headings, and the rule under them.
+    card.heads = {}
+    for i, words in ipairs(MAT_HEADS) do
+        local h = Style.Text(card, 10, "muted", nil, true)
+        h:SetWordWrap(false)
+        h:SetJustifyH(i == 1 and "LEFT" or "RIGHT")
+        h:SetText(words)
+        card.heads[i] = h
+    end
+    card.headRule = card:CreateTexture(nil, "ARTWORK")
+    card.headRule:SetColorTexture(Style.Color("line"))
+    card.headRule:SetHeight(1)
     card.after = Style.Text(card, 13, "text")
-    card.message = Style.Text(card, 12, "muted")
+    -- Hidden too, for measuring a material's tag.
+    card.tagRuler = Style.Tag(card, "", nil, true)
+    card.tagRuler:Hide()
     card.mats = {}
     card:SetScript("OnClick", Guard(function(self) if self.pin then self.pin() end end))
     Style.ItemTip(card, Road.Needs, 6)
+    -- A material's row, made the first time a step has that many and used again after.
     function card.Mat(i)
         local m = card.mats[i]
         if m then return m end
         m = CreateFrame("Frame", nil, card)
         m:SetWidth(inner)
         m.name = Style.Text(m, 13, "text")
-        m.name:SetPoint("TOPLEFT", 0, -5)
-        m.where = Style.Text(m, 12, "muted")
-        m.where:SetWordWrap(false)
-        m.count = Style.Text(m, 13, "muted")
-        m.count:SetJustifyH("RIGHT")
-        m.count:SetWordWrap(false)
-        m.add = Link(m, 13, "")
-        -- In two columns it reads "N short ›", and its tooltip has the whole of it.
-        m.add:SetScript("OnEnter", Guard(function(self)
-            self.text:SetTextColor(Style.Color("goldHover"))
-            if self.full then
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(self.full, Style.Color("gold"))
-                GameTooltip:Show()
-            end
-        end))
-        m.add:SetScript("OnLeave", Guard(function(self)
-            self.text:SetTextColor(Style.Color("gold"))
-            if self.full then GameTooltip:Hide() end
-        end))
+        m.name:SetPoint("TOPLEFT", 0, -1)
+        m.tag = Style.Tag(m, "", nil, true)
+        for _, key in ipairs({ "bags", "bank", "need", "short" }) do
+            m[key] = Style.Text(m, 13, "muted")
+            m[key]:SetJustifyH("RIGHT")
+            m[key]:SetWordWrap(false)
+        end
+        m.add = Plus(m, MAT_PLUS)
+        m.rule = m:CreateTexture(nil, "ARTWORK")
+        m.rule:SetColorTexture(Style.Color("line"))
+        m.rule:SetHeight(1)
+        m.rule:SetPoint("BOTTOMLEFT")
+        m.rule:SetPoint("BOTTOMRIGHT")
         Style.ItemTip(m, Road.Needs, nil, 0)
         card.mats[i] = m
         return m
@@ -765,65 +885,102 @@ local function BuildNow(page, width)
     return card
 end
 
--- DO THIS NOW's materials: a column of them up to MAT_ONE_COL, two columns past it (MAT_GAP between), row by row.
-local MAT_ONE_COL, MAT_GAP = 3, 16
-local function MatCols(n) return n > MAT_ONE_COL and 2 or 1 end
-local function MatColW(inner, cols) return cols == 1 and inner or math.floor((inner - MAT_GAP) / 2) end
-
--- What a material's row says at its right, for `crafts` of a step: have / need (with "· N short" where there's
--- no shopping list), and the link's words, "N short, add to list", or in two columns "N short ›" with the whole
--- words for its tooltip (`full`).
-local function MatWords(reagent, crafts, shopOn, cols)
+-- What a material's row says for `crafts` of a step: what's in your bags and in your bank, what the step needs, how
+-- many it's short, and SHORT's words: that number in red ("32", the heading says what it is), "enough" in green
+-- where your bags hold it, "enough · bank" where your bags and bank do.
+local function MatFacts(reagent, crafts)
     local need = reagent.count * crafts
-    local have = Compat.ItemCount(reagent.item, true)
-    local short = need - have
-    local count = ("|cff%s%d|r / %d"):format(have >= need and Style.hex.green or Style.hex.red, have, need)
-    local add, full
-    if short > 0 and shopOn then
-        full = ("%d short, add to list"):format(short)
-        add = cols == 1 and full or ("%d short \226\128\186"):format(short)
-    elseif short > 0 then
-        count = count .. ("  \194\183  %d short"):format(short)
+    local have = Compat.ItemCount(reagent.item, true) or 0
+    local bags = math.min(have, Compat.ItemCount(reagent.item, false) or 0)
+    local f = { need = need, have = have, bags = bags, bank = have - bags, short = math.max(0, need - have) }
+    if f.short > 0 then
+        f.words = ("|cff%s%d|r"):format(Style.hex.red, f.short)
+    elseif bags >= need then
+        f.words = ("|cff%senough|r"):format(Style.hex.green)
+    else
+        f.words = ("|cff%senough|r |cff%s\194\183 bank|r"):format(Style.hex.green, Style.hex.muted)
     end
-    return need, have, short, count, add, full
+    return f
 end
 
--- The room a material's name has in a column `colW` wide: what have / need and the link leave, SPARE clear of
--- them. The link's place is kept as wide as its widest words, so "on your list" never takes more than was kept.
-local function MatRoom(ruler, colW, count, add)
-    local right = Measure(ruler, count)
-    if add then right = right + math.max(Measure(ruler, add), Measure(ruler, "on your list")) + 10 end
-    return colW - right - SPARE
+-- The table's columns for a step's rows (`facts`, MatFacts'), from the card's right, across its inner width: SHORT
+-- as wide as its heading, "enough · bank" or its widest words with the "+" after them (where there's a shopping
+-- list), then NEED, BANK and BAGS, each as wide as its heading or its widest number and at least MAT_NUM, MAT_GAP
+-- apart. Each is its right edge; `name` is the room MATERIAL has, SPARE clear of BAGS.
+local function MatColumns(card, facts, shopOn)
+    local ruler, heads = card.ruler, card.headRuler
+    local inner = card.width - PAD * 2
+    local shortW = math.max(Measure(heads, "SHORT"), Measure(ruler, "enough \194\183 bank"))
+    for _, f in ipairs(facts) do
+        shortW = math.max(shortW, Measure(ruler, f.words) + ((f.short > 0 and shopOn) and (MAT_PLUS + 6) or 0))
+    end
+    local cols = { short = inner }
+    local at = inner - shortW - MAT_GAP
+    for _, key in ipairs({ "need", "bank", "bags" }) do
+        local w = math.max(MAT_NUM, Measure(heads, key:upper()))
+        for _, f in ipairs(facts) do w = math.max(w, Measure(ruler, tostring(f[key]))) end
+        cols[key] = at
+        at = at - w - MAT_GAP
+    end
+    cols.name = at + MAT_GAP - SPARE
+    return cols
 end
 
--- How tall a step's materials are in DO THIS NOW, row by row, a row as tall as its tallest name; `guessed` where a
--- name isn't loaded yet (taken as two lines in two columns).
-local function MatsTall(card, reagents, crafts, shopOn)
-    local cols = MatCols(#reagents)
-    local colW = MatColW(card.width - PAD * 2, cols)
-    local total, rowH, guessed = 0, 0, false
-    for i, reagent in ipairs(reagents) do
-        if (i - 1) % cols == 0 then total, rowH = total + rowH, 0 end
-        local _, _, _, count, add = MatWords(reagent, crafts, shopOn, cols)
+-- A name in `room`, broken word by word as the game breaks it: how many lines it takes, and how wide its last line is
+-- (where a material's tag goes after it).
+local function NameLayout(ruler, name, room)
+    local whole = Measure(ruler, name)
+    if whole <= room then return 1, whole end
+    local space = math.max(1, Measure(ruler, "a b") - Measure(ruler, "ab"))
+    local n, at = 1, 0
+    for word in name:gmatch("%S+") do
+        local w = Measure(ruler, word)
+        if at == 0 then
+            at = w
+        elseif at + space + w <= room then
+            at = at + space + w
+        else
+            n, at = n + 1, w
+        end
+    end
+    return n, at
+end
+
+-- How many lines a material's name takes in MATERIAL's room, its tag after it.
+local function NameLines(card, name, source, cols)
+    card.tagRuler:Say(source)
+    return (NameLayout(card.ruler, name, cols.name - card.tagRuler.wide - 6))
+end
+
+-- How tall a step's table is in DO THIS NOW, its headings and its rows, less what the card's foot under it gives up
+-- (MAT_END in place of PAD); `guessed` where a name isn't loaded yet (taken as one line). `lines`, `gathered`:
+-- SourceLines'.
+local function MatsTall(card, reagents, crafts, shopOn, lines, gathered)
+    local facts = {}
+    for i, reagent in ipairs(reagents) do facts[i] = MatFacts(reagent, crafts) end
+    local cols = MatColumns(card, facts, shopOn)
+    local total, guessed = MAT_HEAD + MAT_END - PAD, false
+    for _, reagent in ipairs(reagents) do
         local name = Compat.ItemName(reagent.item)
-        local lines = cols
+        local n = 1
         if name then
-            lines = WrapLines(Measure(card.ruler, name), MatRoom(card.ruler, colW, count, add))
+            n = NameLines(card, name, (Source(reagent.item, lines, gathered)), cols)
         else
             guessed = true
         end
-        rowH = math.max(rowH, LINE13 * lines + 10)
+        total = total + MAT_ROW + LINE13 * (n - 1)
     end
-    return total + rowH, guessed
+    return total, guessed
 end
 
 -- The most room any step on the road takes for its materials: those ahead (`steps`) and those behind you in this
 -- rank (Passed's, read and not changed), so the card keeps one height as you go along the road.
 local function MatsRoom(card, line, floor, steps, shopOn)
     local most, guessed = 0, false
+    local lines, gathered = SourceLines()
     local function Step(recipe, crafts)
         if not recipe or recipe.vein or not recipe.reagents or #recipe.reagents == 0 then return end
-        local h, g = MatsTall(card, recipe.reagents, crafts or 1, shopOn)
+        local h, g = MatsTall(card, recipe.reagents, crafts or 1, shopOn, lines, gathered)
         most, guessed = math.max(most, h), guessed or g
     end
     for _, step in ipairs(steps) do Step(step.recipe, step.crafts) end
@@ -836,88 +993,87 @@ local function MatsRoom(card, line, floor, steps, shopOn)
     return most, guessed
 end
 
--- One thing the step takes, `x` across and `y` down the card in a column `colW` wide (of `cols`): its name, where
--- you have it, have / need, and what's short as words that put it on the shopping list. Returns its height.
-local function PaintMat(card, i, reagent, crafts, line, shopOn, x, y, colW, cols)
+-- One row of the table, `y` down the card: the material's name and tag, its numbers in their columns (`cols`,
+-- MatColumns'), and SHORT, with the "+" where it's short and there's a shopping list; a rule under it unless it's
+-- the `last`. Its tooltip says where you have it and what to do. Returns its height.
+local function PaintMat(card, i, reagent, f, cols, source, line, shopOn, y, last)
     local m = card.Mat(i)
-    m:SetWidth(colW)
     m.item, m.spell = reagent.item, nil
-    local need, have, short, count, addWords, full = MatWords(reagent, crafts, shopOn, cols)
-    local carried = Compat.ItemCount(reagent.item, false) or 0
-    local banked = math.max(0, have - carried)
     local price = Professions.IsVendor and Professions.IsVendor(reagent.item)
     local maker = not price and Professions.MadeBy and Professions.MadeBy(line, reagent.item)
     if maker and Professions.HasTools and not Professions.HasTools(maker) then maker = nil end
-    if have >= need and carried < need then
-        m.note = ("%d to fetch from your bank."):format(need - carried)
-    elseif have >= need then
+    if f.short == 0 and f.bags < f.need then
+        m.note = ("%d to fetch from your bank."):format(f.need - f.bags)
+    elseif f.short == 0 then
         m.note = "You have enough."
     elseif price then
-        m.note = ("%d more from a vendor, for %s."):format(short, Compat.Money(short * price))
+        m.note = ("%d more from a vendor, for %s."):format(f.short, Compat.Money(f.short * price))
     elseif maker then
-        m.note = ("%d short: you can make it."):format(short)
+        m.note = ("%d short: you can make it."):format(f.short)
     else
-        m.note = ("%d short."):format(short)
+        m.note = ("%d short."):format(f.short)
     end
-    if banked > 0 then m.note = ("%d in your bags, %d in your bank. "):format(carried, banked) .. m.note end
-    m.count:SetText(count)
-    local addW = 0
-    m.add:SetShown(addWords ~= nil)
-    m.add.full = nil
-    if addWords then
-        -- What the list already holds of it: as an item, or as this step's crafts.
+    if f.bank > 0 then m.note = ("%d in your bags, %d in your bank. "):format(f.bags, f.bank) .. m.note end
+    for _, key in ipairs({ "bags", "bank", "need" }) do
+        local text = m[key]
+        text:SetText(tostring(f[key]))
+        text:SetTextColor(Style.Color((key ~= "need" and f[key] > 0) and "text" or "muted"))
+        text:ClearAllPoints()
+        text:SetPoint("TOPRIGHT", m, "TOPLEFT", cols[key], -1)
+    end
+    -- What's short onto the shopping list: only what the list doesn't hold of it yet (as an item, or as this
+    -- step's crafts); then a tick.
+    local plus = f.short > 0 and shopOn
+    m.add:SetShown(plus)
+    if plus then
         local listed = ns.Shopping.ItemListed and ns.Shopping.ItemListed(reagent.item) or 0
-        local onList = listed >= short or (ns.Shopping.Listed and card.step and ns.Shopping.Listed({ card.step }))
-        local function Listed()
-            m.add:Say("on your list")
-            m.add.text:SetTextColor(Style.Color("muted"))
-            m.add.go, m.add.full = nil, nil
-        end
-        if onList then
-            Listed()
-        else
-            m.add:Say(addWords)
-            m.add.full = addWords ~= full and full or nil
-            m.add.text:SetTextColor(Style.Color("gold"))
+        local onList = listed >= f.short or (ns.Shopping.Listed and card.step and ns.Shopping.Listed({ card.step })) or false
+        m.add:SetListed(onList)
+        m.add.tip = ("Add %d to your shopping list"):format(math.max(0, f.short - listed))
+        m.add.go = nil
+        if not onList then
             m.add.go = function()
-                ns.Shopping.AddItem(reagent.item, short - listed)
-                Listed()
+                ns.Shopping.AddItem(reagent.item, f.short - listed)
+                m.add:SetListed(true)
+                m.add.go = nil
             end
         end
-        addW = m.add.wide + 10
         m.add:ClearAllPoints()
-        m.add:SetPoint("TOPRIGHT", 0, -3)
+        m.add:SetPoint("TOPRIGHT", m, "TOPLEFT", cols.short, -math.floor((MAT_ROW - MAT_PLUS) / 2))
     end
-    m.count:ClearAllPoints()
-    m.count:SetPoint("TOPRIGHT", -addW, -5)
-    local name = Compat.ItemName(reagent.item) or "..."
-    -- Where you have it, after the name where both fit with the room to spare; else it's in the tooltip alone.
-    m.where:SetText(banked > 0 and ("\194\183 %d in bags, %d in bank"):format(carried, banked) or "")
-    local whereW = banked > 0 and (Style.Wide(m.where, 120) + 6) or 0
-    local room = MatRoom(card.ruler, colW, count, addWords)
-    if whereW > 0 and Measure(m.name, name) + whereW > room then whereW = 0 end
-    m.where:SetShown(whereW > 0)
-    local tall, wide = Wrap(m.name, name, room - whereW, LINE13)
-    m.where:ClearAllPoints()
-    m.where:SetPoint("TOPLEFT", wide + 6, -6)
-    local h = tall + 10
+    m.short:SetText(f.words)
+    m.short:ClearAllPoints()
+    m.short:SetPoint("TOPRIGHT", m, "TOPLEFT", cols.short - (plus and (MAT_PLUS + 6) or 0), -1)
+    -- The name in MATERIAL's room, on two lines where it's long, never cut, and its tag right after its last line.
+    m.tag:Say(source)
+    local name, room = Compat.ItemName(reagent.item) or "...", cols.name - m.tag.wide - 6
+    local n, lastW = NameLayout(card.ruler, name, room)
+    m.name:SetText(name)
+    m.name:SetWordWrap(n > 1)
+    m.name:SetWidth(n > 1 and room or 0)
+    m.name:SetHeight(n > 1 and n * LINE13 or 0)
+    m.tag:ClearAllPoints()
+    m.tag:SetPoint("TOPLEFT", lastW + 6, -(1 + (n - 1) * LINE13))
+    local h = MAT_ROW + (n - 1) * LINE13
+    m.rule:SetShown(not last)
     m:SetHeight(h)
     m:ClearAllPoints()
-    m:SetPoint("TOPLEFT", card, "TOPLEFT", x, -y)
+    m:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, -y)
     m:Show()
     if Style.Retip then Style.Retip(m) end
     return h
 end
 
 -- `o`: head, note, the next rank to train now (rank, rankIndex, rankAt), the step in hand (first) and the one after
--- it (second), your skill, the profession (line), its trainer, `words` for a card with no step, `message` at its
--- foot, and `matsRoom`, the most any step on the road takes for its materials (MatsRoom), kept under the rule
--- whatever the step in hand takes. Returns its height.
+-- it (second), your skill, the profession (line), its trainer, `words` for a card with no step, and `matsRoom`, the
+-- most any step on the road takes for its materials (MatsRoom), kept under the rule whatever the step in hand takes.
+-- Returns its height.
 local function PaintNow(card, o)
     local inner = card.width - PAD * 2
     card.head:SetText(o.head)
     card.note:SetText(o.note or "")
     local y = PAD + 14 + 12
+    local bottom
     card.rankRow:SetShown(o.rank ~= nil)
     if o.rank then
         Road.PaintRank(card.rankRow, o.line, o.rank, o.rankIndex, o.rankAt, o.skill)
@@ -925,7 +1081,8 @@ local function PaintNow(card, o)
         card.rankRow:SetPoint("TOPLEFT", PAD, -y)
         y = y + Road.RANK_H + 6
     end
-    for _, part in ipairs({ card.name, card.count, card.detail, card.map, card.rule, card.after }) do part:Hide() end
+    for _, part in ipairs({ card.name, card.count, card.detail, card.map, card.rule, card.headRule, card.after }) do part:Hide() end
+    for _, h in ipairs(card.heads) do h:Hide() end
     for _, m in ipairs(card.mats) do m:Hide() end
     card.pin, card.hint, card.item, card.spell, card.facts, card.needs = nil, nil, nil, nil, nil, nil
     local first = o.first
@@ -955,32 +1112,45 @@ local function PaintNow(card, o)
         card.map:SetShown(words.pin ~= nil)
         card.map:ClearAllPoints()
         card.map:SetPoint("TOPLEFT", card, "TOPLEFT", PAD + dw + 6, -(y - 1))
-        y = y + dh + 10
         local reagents = not recipe.vein and recipe.reagents or {}
-        local matsTop = y + 5
+        y = y + dh + (#reagents > 0 and 6 or 10)
+        local matsTop = y
         if #reagents > 0 or o.second then
             card.rule:ClearAllPoints()
             card.rule:SetPoint("TOPLEFT", PAD, -y)
             card.rule:SetPoint("TOPRIGHT", -PAD, -y)
             card.rule:Show()
-            y = matsTop
         end
-        local shopOn = ns.Shopping ~= nil and ns.Shopping.running == true
-        -- Row by row, left then right in two columns, each in a row as tall as the row's tallest.
-        local cols = MatCols(#reagents)
-        local colW = MatColW(inner, cols)
-        local row, rowH = {}, 0
-        local function EndRow()
-            for _, m in ipairs(row) do m:SetHeight(rowH) end
-            y, row, rowH = y + rowH, {}, 0
+        if #reagents > 0 then
+            -- The table: its headings over their columns, then a row a material.
+            local shopOn = ns.Shopping ~= nil and ns.Shopping.running == true
+            local facts = {}
+            for i, reagent in ipairs(reagents) do facts[i] = MatFacts(reagent, first.crafts) end
+            local cols = MatColumns(card, facts, shopOn)
+            for i, key in ipairs({ "name", "bags", "bank", "need", "short" }) do
+                local h = card.heads[i]
+                h:ClearAllPoints()
+                if i == 1 then
+                    h:SetPoint("TOPLEFT", PAD, -(y + 4))
+                else
+                    h:SetPoint("TOPRIGHT", card, "TOPLEFT", PAD + cols[key], -(y + 4))
+                end
+                h:Show()
+            end
+            card.headRule:ClearAllPoints()
+            card.headRule:SetPoint("TOPLEFT", PAD, -(y + MAT_HEAD - 1))
+            card.headRule:SetPoint("TOPRIGHT", -PAD, -(y + MAT_HEAD - 1))
+            card.headRule:Show()
+            y = y + MAT_HEAD
+            local lines, gathered = SourceLines()
+            for i, reagent in ipairs(reagents) do
+                local source = Source(reagent.item, lines, gathered)
+                y = y + PaintMat(card, i, reagent, facts[i], cols, source, o.line, shopOn, y, i == #reagents)
+            end
+            bottom = y + MAT_END
+        elseif o.second then
+            y = y + 5
         end
-        for i, reagent in ipairs(reagents) do
-            local col = (i - 1) % cols
-            if col == 0 and #row > 0 then EndRow() end
-            rowH = math.max(rowH, PaintMat(card, i, reagent, first.crafts, o.line, shopOn, PAD + col * (colW + MAT_GAP), y, colW, cols))
-            row[#row + 1] = card.mats[i]
-        end
-        EndRow()
         -- Nothing to take: what comes after it.
         local second = o.second
         if #reagents == 0 and second then
@@ -995,7 +1165,8 @@ local function PaintNow(card, o)
             card.after:Show()
             y = y + 6 + h
         end
-        if (o.matsRoom or 0) > 0 then y = math.max(y, matsTop + o.matsRoom) end
+        bottom = bottom or (y + PAD)
+        if (o.matsRoom or 0) > 0 then bottom = math.max(bottom, matsTop + o.matsRoom + PAD) end
     elseif o.words then
         local h = Wrap(card.detail, o.words, inner, LINE13 + 1)
         card.detail:ClearAllPoints()
@@ -1003,15 +1174,8 @@ local function PaintNow(card, o)
         card.detail:Show()
         y = y + h
     end
-    card.message:SetShown(o.message ~= nil)
-    if o.message then
-        local h = Wrap(card.message, o.message, inner, LINE12 + 1)
-        card.message:ClearAllPoints()
-        card.message:SetPoint("TOPLEFT", PAD, -(y + 8))
-        y = y + 8 + h
-    end
     if Style.Retip then Style.Retip(card) end
-    return y + PAD
+    return bottom or (y + PAD)
 end
 
 ---------------------------------------------------------------------------
@@ -1250,44 +1414,6 @@ local function BuildRoad(page, width)
     -- Hidden texts that measure words at a name's sizes.
     local ruler, rulerBold, ruler12 = Style.Text(card, 13, "text"), Style.Text(card, 13, "text", nil, true), Style.Text(card, 12, "muted")
     for _, r in ipairs({ ruler, rulerBold, ruler12 }) do r:SetWordWrap(false) r:Hide() end
-
-    -- A step onto the shopping list: a round "+", gold under the pointer; once listed, a green tick.
-    local function Plus(parent)
-        local b = CreateFrame("Button", nil, parent)
-        b:SetSize(PLUS, PLUS)
-        b.box = Style.PillBox(b, "well", "lineStrong")
-        b.plus = Style.Text(b, 13, "muted", nil, true)
-        b.plus:SetPoint("CENTER", 0, 1)
-        b.plus:SetText("+")
-        b.tick = b:CreateTexture(nil, "OVERLAY")
-        b.tick:SetSize(16, 16)
-        b.tick:SetPoint("CENTER")
-        b.tick:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
-        b.tick:SetDesaturated(true)
-        b.tick:SetVertexColor(Style.Color("green"))
-        function b:SetListed(on)
-            self.listed = on and true or false
-            self.plus:SetShown(not self.listed)
-            self.tick:SetShown(self.listed)
-        end
-        b:SetScript("OnEnter", Guard(function(self)
-            if not self.listed then
-                self.box:Paint("gold", "gold")
-                self.plus:SetTextColor(Style.Color("onGold"))
-            end
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:AddLine(self.listed and "On your shopping list" or "Add to shopping list", Style.Color("text"))
-            GameTooltip:Show()
-        end))
-        b:SetScript("OnLeave", Guard(function(self)
-            self.box:Paint("well", "lineStrong")
-            self.plus:SetTextColor(Style.Color("muted"))
-            GameTooltip:Hide()
-        end))
-        b:SetScript("OnClick", Guard(function(self) if self.steps and ns.Shopping then ns.Shopping.TopUp(self.steps) end end))
-        b:SetListed(false)
-        return b
-    end
 
     local stops = {}
     local function Stop(i)
@@ -1725,25 +1851,6 @@ end
 -- have / need, and a thin bar of the share you have. A source with more than its column holds takes a free column
 -- beside it; past that, how many more, all in the breakdown.
 ---------------------------------------------------------------------------
-local MINING, SKINNING, HERBALISM = 186, 393, 182
--- The ores a vein gives, by item: what Mining gets where the game hasn't said what an item is.
-local ORES = { [2770] = true, [2771] = true, [2772] = true, [3858] = true, [10620] = true }
--- Which gathering skill gets a Trade Goods item (class 7), by its subclass: herbs, metal and stone, leather and hides.
-local SUB = Enum and Enum.ItemTradeGoodsSubclass
-local GATHERS = { [(SUB and SUB.Herb) or 9] = HERBALISM, [(SUB and SUB.MetalAndStone) or 7] = MINING, [(SUB and SUB.Leather) or 6] = SKINNING }
-local TRADE_GOODS = (Enum and Enum.ItemClass and Enum.ItemClass.Tradegoods) or 7
--- The gathering skill that gets an item, by what the game says it is; else by the shipped data.
-local function GatheredBy(item, gathered)
-    local info = C_Item and C_Item.GetItemInfoInstant
-    if info then
-        local classID, subID = select(6, info(item))
-        if classID == TRADE_GOODS and GATHERS[subID] then return GATHERS[subID] end
-        if classID then return nil end
-    end
-    if ORES[item] then return MINING end
-    if gathered[item] then return SKINNING end
-end
-
 local function BuildSources(page, width)
     local v = {}
     local inner = width - PAD * 2
@@ -1816,36 +1923,16 @@ local function BuildSources(page, width)
     -- Where each material comes from, by your professions: { gather, make, vendor, auction }, and the gathering
     -- skills that apply, in words.
     local function Sort(o)
-        local lines = {}
-        for _, p in ipairs(Professions.Mine and Professions.Mine() or {}) do lines[p.line] = p end
-        for _, p in ipairs(Professions.Gathering and Professions.Gathering() or {}) do lines[p.line] = p end
+        local lines, gathered = SourceLines()
         local groups = { gather = {}, make = {}, vendor = {}, auction = {} }
         local skills, from, makers = {}, {}, {}
-        local MadeBy = Professions.MadeBy
-        local gathered = ns.ProfessionData and ns.ProfessionData.gathered or {}
         for _, e in ipairs(o.all) do
-            -- A bar Mining smelts is Mining's as its ore is; a cured hide or a bolt is made, not gathered.
-            local vendor = Professions.IsVendor and Professions.IsVendor(e.item)
-            local maker
-            if not vendor and MadeBy then
-                for line in pairs(lines) do
-                    local recipe = line ~= MINING and MadeBy(line, e.item)
-                    if recipe and (not Professions.HasTools or Professions.HasTools(recipe)) and not gathered[e.item] then maker = recipe break end
-                end
-            end
-            local by = not vendor and not maker and (GatheredBy(e.item, gathered) or (MadeBy and MadeBy(MINING, e.item) and MINING))
-            local gatherer = by and lines[by]
-            if gatherer then
-                local p = gatherer
-                skills[p.line] = ("%s %d"):format(p.name, p.skill)
-                groups.gather[#groups.gather + 1] = e
-            elseif maker then
-                groups.make[#groups.make + 1] = e
-                makers[#makers + 1] = maker
-            elseif vendor then
-                groups.vendor[#groups.vendor + 1] = e
-            else
-                groups.auction[#groups.auction + 1] = e
+            local key, by = Source(e.item, lines, gathered)
+            groups[key][#groups[key] + 1] = e
+            if key == "gather" then
+                skills[by.line] = ("%s %d"):format(by.name, by.skill)
+            elseif key == "make" then
+                makers[#makers + 1] = by
             end
         end
         local said = {}
@@ -2022,8 +2109,9 @@ local function BuildSources(page, width)
 end
 
 ---------------------------------------------------------------------------
--- The line under the last card: the nearest trainer for your rank with "show on map", and at its right "bank
--- checked N days ago" where what's counted from your bank is more than a day old.
+-- The line under the last card: the nearest trainer for your rank with "show on map", and at its right "Open your
+-- Tailoring window once so this uses the recipes you know." until that window has been seen, then "bank checked N
+-- days ago" where what's counted from your bank is more than a day old.
 ---------------------------------------------------------------------------
 local function BuildFoot(page, width)
     local v = {}
@@ -2033,9 +2121,13 @@ local function BuildFoot(page, width)
     local bank = Style.Text(page, 12, "muted")
     bank:SetJustifyH("RIGHT")
     bank:SetWordWrap(false)
-    v.where, v.bank = where, bank
-    -- `trainer` to name, whether materials are counted (`counted`), `y` down the page.
-    function v.Paint(trainer, counted, y)
+    local note = Style.Text(page, 12, "muted")
+    note:SetJustifyH("RIGHT")
+    note:SetWordWrap(false)
+    v.where, v.bank, v.note = where, bank, note
+    -- `trainer` to name, whether materials are counted (`counted`), `y` down the page, and `message`, nil or the words
+    -- for the right of the line.
+    function v.Paint(trainer, counted, y, message)
         local seen = type(ns.char.bankSeen) == "number" and ns.char.bankSeen or nil
         local age = seen and (Now() - seen) or 0
         bank:SetShown(counted and seen ~= nil and age > DAY)
@@ -2045,6 +2137,13 @@ local function BuildFoot(page, width)
             bank:ClearAllPoints()
             bank:SetPoint("TOPRIGHT", page, "TOPLEFT", width, -y)
             bankW = Style.Wide(bank, 150) + SPARE
+        end
+        note:SetShown(message ~= nil)
+        if message then
+            note:SetText(message)
+            note:ClearAllPoints()
+            note:SetPoint("TOPRIGHT", page, "TOPLEFT", width - bankW, -y)
+            bankW = bankW + Style.Wide(note, #message * 6) + SPARE
         end
         where:SetShown(trainer ~= nil)
         pin:SetShown(trainer ~= nil)
@@ -2063,6 +2162,7 @@ local function BuildFoot(page, width)
         where:Hide()
         pin:Hide()
         bank:Hide()
+        note:Hide()
     end
     return v
 end
@@ -2367,8 +2467,6 @@ Window.Page("professions", function(page)
             rank = ranked and rank or nil, rankIndex = rankIndex, rankAt = rankAt,
             first = first, second = steps[2], skill = skill, line = line, trainer = first and Road.TrainerFor(line, first) or nil,
             words = not first and last or nil, matsRoom = kept.matsRoom,
-            message = (not kept.seen and not Professions.IsGathering(line))
-                and ("Open your %s window once so this uses the recipes you know."):format(current.name) or nil,
         }
         local nowH = PaintNow(now, nowWords)
         local topRoom = Window.contentHeight - BODY_Y - GAP - (hasRoad and (roadH + GAP) or 0) - least - FOOT_LINE
@@ -2397,9 +2495,10 @@ Window.Page("professions", function(page)
             y = y + roadH + GAP
             if src then
                 local srcH = sources.Paint(src, Window.contentHeight - y - FOOT_LINE)
-                -- Where even that runs past the window, fewer rows a column, down to one, and "and N more".
+                -- Where even that runs past the window, fewer rows a column, down to none (a column's heading and "and N
+                -- more, all in the breakdown" alone), and "and N more".
                 local fewer = SRC_LEAST
-                while fewer > 1 and y + srcH + 6 + LINE12 > Window.contentHeight do
+                while fewer > 0 and y + srcH + 6 + LINE12 > Window.contentHeight do
                     fewer = fewer - 1
                     srcH = sources.Paint(src, Window.contentHeight - y - FOOT_LINE, fewer)
                 end
@@ -2411,7 +2510,10 @@ Window.Page("professions", function(page)
                 counted = true
             end
         end
-        foot.Paint(trainer, counted, y + 6)
+        -- Until its window has been seen, the road is from every trainer recipe to your skill: the foot line says so.
+        local message = (not kept.seen and not Professions.IsGathering(line))
+            and ("Open your %s window once so this uses the recipes you know."):format(current.name) or nil
+        foot.Paint(trainer, counted, y + 6, message)
         page.tall = y + 6 + LINE12
     end
 
