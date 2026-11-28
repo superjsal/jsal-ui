@@ -23,6 +23,12 @@
 -- Professions page, the road and the shopping list draw from it; what's kept (the Journal's
 -- characters and ranks, crafting profit's recipes, rank reminders) asks the game's list, and the
 -- road's steps and the shopping list are kept in memory as for a side. Off as the others are.
+--
+-- /jsal pretend dungeon <name> ("stockade", "sm", "brd") makes the one door for a dungeon's quests in your log
+-- (Dungeons.Held, Dungeons.Here) answer as if you were inside that dungeon holding three of its quests: one ready
+-- to hand in, one half way through a count, one a boss still to kill. The dungeon quest log shows them, and the
+-- Dungeon guide's map marks and boss sheet. /jsal pretend dungeon step finishes the next one still to do. Nothing
+-- is read into your quest log or saved; off as the others are.
 local _, ns = ...
 local Compat = ns.Compat
 
@@ -281,7 +287,7 @@ function Pretend.Fishing()
 end
 
 -- The title bar's words while pretending, else nil: "pretend 60", "pretend Horde", "pretend 60, Horde",
--- "pretend Cooking 190".
+-- "pretend Cooking 190", "pretend The Stockade".
 function Pretend.Words()
     local parts = {}
     if Pretend.on then parts[#parts + 1] = "60" end
@@ -291,6 +297,7 @@ function Pretend.Words()
         local name = Pretend.skill.line == FISHING and "Fishing" or data and data.name or tostring(Pretend.skill.line)
         parts[#parts + 1] = name .. " " .. Pretend.skill.skill
     end
+    if Pretend.dungeon then parts[#parts + 1] = Pretend.dungeon.d.name end
     if #parts == 0 then return nil end
     return "pretend " .. table.concat(parts, ", ")
 end
@@ -305,6 +312,177 @@ local function Repaint()
     if panel and panel.Refresh then panel.Refresh() end
     if ns.Shopping and ns.Shopping.Refresh then ns.Shopping.Refresh() end
     if ns.Window and ns.Window.Refresh then ns.Window.Refresh() end
+    -- The dungeon quest log, for a dungeon pretended or let go.
+    if ns.DungeonLog and ns.DungeonLog.Check then ns.DungeonLog.Check() end
+end
+
+-- A dungeon to pretend to be in (/jsal pretend dungeon <name>): { d = the dungeon (ns.DungeonData's), quests = the
+-- made-up quests in your log, in Dungeons.Held's shape }, else nil.
+Pretend.dungeon = nil
+
+-- What players call a dungeon, for the command: typed words, so English is fine here.
+local CALLED = {
+    rfc = "Ragefire Chasm", wc = "Wailing Caverns", dm = "The Deadmines", vc = "The Deadmines", sfk = "Shadowfang Keep",
+    bfd = "Blackfathom Deeps", stocks = "The Stockade", gnomer = "Gnomeregan", rfk = "Razorfen Kraul", sm = "Scarlet Monastery",
+    rfd = "Razorfen Downs", uld = "Uldaman", zf = "Zul'Farrak", mara = "Maraudon", st = "Sunken Temple",
+    brd = "Blackrock Depths", lbrs = "Lower Blackrock Spire", ubrs = "Upper Blackrock Spire", strat = "Stratholme",
+    scholo = "Scholomance", dme = "Dire Maul: East", dmw = "Dire Maul: West", dmn = "Dire Maul: North",
+    mc = "Molten Core", ony = "Onyxia's Lair", bwl = "Blackwing Lair", zg = "Zul'Gurub",
+}
+
+-- A dungeon's words, lower case, letters and digits only.
+local function Plainly(text)
+    local out = {}
+    for word in tostring(text or ""):lower():gsub("'", ""):gmatch("[%w]+") do out[#out + 1] = word end
+    return out
+end
+
+-- The dungeon the player's words mean, loosely ("stockade", "sm lib", "brd"); nil for none.
+function Pretend.FindDungeon(typed)
+    local said = Plainly(typed)
+    if #said == 0 then return nil end
+    local byName = {}
+    for _, d in ipairs(ns.DungeonData or {}) do byName[d.name] = byName[d.name] or d end
+    local whole = table.concat(said, " ")
+    if CALLED[whole] and byName[CALLED[whole]] then return byName[CALLED[whole]] end
+    local best, most = nil, 0
+    for _, d in ipairs(ns.DungeonData or {}) do
+        local own = Plainly(d.name)
+        local plain = table.concat(own, " ")
+        if plain == whole or plain == "the " .. whole then return d end
+        -- A point for each word that is one of its names' short forms, or starts a word of its name.
+        local score = 0
+        for i, word in ipairs(said) do
+            local hit = CALLED[word] == d.name
+            for _, w in ipairs(own) do
+                if not hit and w ~= "the" and w:sub(1, #word) == word and (#word >= 3 or w == word) then hit = true end
+            end
+            if hit then
+                score = score + 1
+            elseif i == 1 then
+                score = -1
+                break
+            end
+        end
+        if score > most then best, most = d, score end
+    end
+    return best
+end
+
+-- Every dungeon's name, for the line that lists them.
+local function DungeonNames()
+    local out = {}
+    for _, d in ipairs(ns.DungeonData or {}) do
+        if not d.raid then out[#out + 1] = d.name end
+    end
+    return table.concat(out, ", ")
+end
+
+-- A made-up how-to sentence, about as long as a quest's own.
+local HOW = "Head into %s and see to what's asked of you there. Take your time, mind the pulls, and come back once it's done; you'll be thanked properly then."
+
+-- The made-up quests while pretending dungeon `d`: the first three of its quests for your side (the other side's
+-- after, where it has fewer), one ready to hand in, one half way through a count, one a boss still to kill. Each
+-- quest's how-to words are the game's while it's really in your log (read by the log), else made up.
+local function MadeQuests(d)
+    local faction = Compat.Faction and Compat.Faction()
+    local mine = faction == "Alliance" and 1 or faction == "Horde" and 2 or 0
+    local picked, rest = {}, {}
+    for _, q in ipairs(ns.DungeonQuests and ns.DungeonQuests[d.id] or {}) do
+        if q[5] == 3 or q[5] == mine then picked[#picked + 1] = q else rest[#rest + 1] = q end
+    end
+    for _, q in ipairs(rest) do picked[#picked + 1] = q end
+    local bosses = d.bosses or {}
+    local function Boss(k) local b = bosses[k]; return b and (b[3] or b[2]) or nil end
+    local quests = {}
+    for i = 1, math.min(3, #picked) do
+        local q = picked[i]
+        local quest = { id = q[1], name = q[2], pretend = true, objectives = {} }
+        local first, last, middle = Boss(1), Boss(#bosses), Boss(math.max(1, math.floor((#bosses + 1) / 2)))
+        if i == 1 then
+            quest.ready = true
+            quest.objectives[1] = { text = (first or "Quest items") .. (first and " slain: 1/1" or ": 1/1"), kind = first and "monster" or "item",
+                                    done = true, have = 1, need = 1 }
+        elseif i == 2 then
+            quest.ready = false
+            quest.objectives[1] = { text = "Quest items: 5/10", kind = "item", done = false, have = 5, need = 10 }
+        else
+            quest.ready = false
+            quest.objectives[1] = { text = (last or "Quest items") .. (last and " slain: 0/1" or ": 0/1"), kind = last and "monster" or "item",
+                                    done = false, have = 0, need = 1 }
+            if middle and middle ~= last and middle ~= first then
+                quest.objectives[2] = { text = middle .. " slain: 0/1", kind = "monster", done = false, have = 0, need = 1 }
+            end
+        end
+        quest.how = HOW:format(d.name)
+        quests[i] = quest
+    end
+    return quests
+end
+
+-- The dungeon pretended, or nil.
+function Pretend.Dungeon()
+    return Pretend.dungeon and Pretend.dungeon.d or nil
+end
+
+-- The made-up quests in your log for `d` while it's pretended (copies, so a reader's marks stay its own), else nil.
+function Pretend.DungeonHeld(d)
+    local p = Pretend.dungeon
+    if not (p and p.d == d) then return nil end
+    local out = {}
+    for i, q in ipairs(p.quests) do
+        local copy = { objectives = {} }
+        for k, v in pairs(q) do if k ~= "objectives" then copy[k] = v end end
+        for j, o in ipairs(q.objectives) do
+            local oc = {}
+            for k, v in pairs(o) do oc[k] = v end
+            copy.objectives[j] = oc
+        end
+        out[i] = copy
+    end
+    return out
+end
+
+-- A made-up quest by its ID while a dungeon is pretended, else nil.
+function Pretend.DungeonQuest(id)
+    local p = Pretend.dungeon
+    if not p then return nil end
+    for _, q in ipairs(p.quests) do
+        if q.id == id then return q end
+    end
+    return nil
+end
+
+-- Pretends to be in dungeon `d`, holding its made-up quests; nil lets it go. False for a dungeon with no quests.
+function Pretend.SetDungeon(d)
+    if d == nil then
+        Pretend.dungeon = nil
+        Repaint()
+        return true
+    end
+    local quests = MadeQuests(d)
+    if #quests == 0 then return false end
+    Pretend.dungeon = { d = d, quests = quests }
+    Repaint()
+    return true
+end
+
+-- The next quest still to do completes: every objective of it done, ready to hand in. Returns it, or nil.
+function Pretend.StepDungeon()
+    local p = Pretend.dungeon
+    if not p then return nil end
+    for _, q in ipairs(p.quests) do
+        if not q.ready then
+            q.ready = true
+            for _, o in ipairs(q.objectives) do o.done, o.have = true, o.need end
+            for _, o in ipairs(q.objectives) do
+                o.text = o.text:gsub("(%d+)%s*/%s*(%d+)%s*$", function(_, need) return need .. "/" .. need end)
+            end
+            Repaint()
+            return q
+        end
+    end
+    return nil
 end
 
 function Pretend.Set(on)
@@ -349,6 +527,7 @@ end
 -- Everything pretended let go: pretend off.
 function Pretend.Off()
     Pretend.on, Pretend.faction, Pretend.skill, kept = false, nil, nil, {}
+    Pretend.dungeon = nil
     made, night, madeJournal = nil, {}, nil
     Repaint()
 end
@@ -378,6 +557,25 @@ if ns.IsBeta(ns.version) then
         local s = Pretend.skill
         ns.Print(("Pretending to have %s at %d of %d until /jsal pretend off or a /reload, knowing what its trainers teach up to there. Nothing is saved meanwhile.")
             :format(line == FISHING and "Fishing" or ns.ProfessionData[line].name, s.skill, s.cap))
+    end)
+    -- /jsal pretend dungeon <name>: in that dungeon with three of its quests; /jsal pretend dungeon step: the next done.
+    WithWords("pretend dungeon", function(rest)
+        rest = rest or ""
+        if rest == "step" then
+            if not Pretend.dungeon then
+                return ns.Print("Pretend a dungeon first: /jsal pretend dungeon <name>, e.g. /jsal pretend dungeon stockade.")
+            end
+            local q = Pretend.StepDungeon()
+            if q then return ns.Print(("Pretend quest done: %s."):format(q.name)) end
+            return ns.Print("Every pretend quest is done. /jsal pretend off ends it.")
+        end
+        local d = Pretend.FindDungeon(rest)
+        if not d then
+            return ns.Print("Pretend which dungeon? /jsal pretend dungeon <name>, e.g. stockade, sm or brd. Dungeons: " .. DungeonNames() .. ".")
+        end
+        if not Pretend.SetDungeon(d) then return ns.Print(("%s has no quests to pretend. Try another."):format(d.name)) end
+        ns.Print(("Pretending to be in %s with %d of its quests until /jsal pretend off or a /reload. /jsal pretend dungeon step finishes the next one. Nothing is saved meanwhile.")
+            :format(d.name, #Pretend.dungeon.quests))
     end)
     ns.Command("pretend off", function()
         Pretend.Off()

@@ -39,7 +39,7 @@ local GROUPS = {
     } },
     { key = "leveling", title = "Leveling", sections = {
         { "Planning ahead", { "talents", "trainingpanel", "gear", "geargoal", "dungeons" } },
-        { "As you play", { "nextlevel", "levelup", "journal", "questtags", "guidetags", "lootlog", "tametip", "rewardstar" } },
+        { "As you play", { "nextlevel", "levelup", "journal", "questtags", "dungeonlog", "guidetags", "lootlog", "tametip", "rewardstar" } },
     } },
     { key = "games", title = "Games", sections = {
         { "Puzzles and chess", { "dailyword", "iconguess", "chess" }, { chess = "Puzzles" } },
@@ -67,6 +67,7 @@ local SHORT = {
     levelup = "A note each time you level up",
     journal = "Your story, stats and characters",
     questtags = "A quest's chain, and how long it takes",
+    dungeonlog = "In a dungeon, its quests in your log",
     -- These two shipped in 0.3.43 with no line here, and their cards showed the start of the
     -- long note, cut off: "Left of RestedXP's guide window: bes...".
     guidetags = "Tags beside RestedXP's guide steps",
@@ -102,7 +103,7 @@ local ICON = {
     guild = "Menu\\guild", pet = "Parts\\pet", palrun = "Parts\\palrun",
     talents = "Menu\\talents", trainingpanel = "Menu\\spellbook", gear = "Menu\\legacy", geargoal = "Menu\\legacy", dungeons = "Parts\\dungeons",
     nextlevel = "Parts\\nextlevel", levelup = "Parts\\levelup", journal = "Parts\\journal", questtags = "Menu\\quests",
-    guidetags = "Menu\\quests", lootlog = "Menu\\collections",
+    guidetags = "Menu\\quests", lootlog = "Menu\\collections", dungeonlog = "Parts\\dungeons",
     tametip = "Parts\\tametip", rewardstar = "Menu\\quests",
     professionpanel = "Menu\\professions", profwindow = "Parts\\profwindow", shopping = "Parts\\shopping", crafters = "Menu\\group", orders = "Menu\\guild",
     craftprofit = "Menu\\shop",

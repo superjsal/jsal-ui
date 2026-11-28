@@ -38,7 +38,7 @@ Setup.STEPS = STEPS
 -- and the ones on the step for the screen, aren't among them.
 ---------------------------------------------------------------------------
 local CLASS_EXTRAS = { HUNTER = { "rangecheck", "petfeed", "tametip" } }
-local ANYONE = { "questtags", "rewardstar", "nextlevel", "guidetags", "foodtile", "lootlog" }
+local ANYONE = { "questtags", "rewardstar", "nextlevel", "guidetags", "foodtile", "lootlog", "dungeonlog" }
 local NEEDS = { guidetags = "RXPGuides" }
 local SHOWN = 6
 
