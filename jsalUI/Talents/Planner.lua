@@ -610,10 +610,12 @@ Window.Page("build", function(page)
                     t:SetShown(tree ~= nil)
                 end
                 local className = UnitClass("player") or ""
+                -- What Learn will spend after the respec: every point you have, up to the plan's length.
+                local after = math.min(spent + waiting, #kept)
                 local how = following and ("%d %s in this build. Respec at a %s trainer, then Learn %d.")
-                        :format(off, off == 1 and "point isn't" or "points aren't", className:lower(), #kept)
+                        :format(off, off == 1 and "point isn't" or "points aren't", className:lower(), after)
                     or spent > 0 and ("%d %s elsewhere. Follow this, respec at a %s trainer, then Learn %d.")
-                        :format(spent, spent == 1 and "point spent" or "points spent", className:lower(), #kept)
+                        :format(spent, spent == 1 and "point spent" or "points spent", className:lower(), after)
                     or ("Follow this build, then Learn spends your points for you.")
                 nextCard.text:SetText(how)
                 nextCard.text:ClearAllPoints()
