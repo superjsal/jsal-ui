@@ -167,33 +167,81 @@ function Today.Dungeons()
     return fits, coming, ahead
 end
 
+-- The slots whose plans Home waits for: made after Home has painted, a slot at a time and within the
+-- Gear plan's own budget a frame (Gear.PLAN_MS), then Home is painted again. So no plan is made inside
+-- Home's paint. False where that can't be done (no timer), and the caller makes them then.
+local planning
+local function PlanLater(slots)
+    local G = ns.Gear
+    if planning then return true end
+    if not (Compat.After and G.PLAN_MS) then return false end
+    planning = slots
+    local function Step()
+        local slot = next(planning)
+        if slot then
+            local _, more = G.SlotPlan(slot, true, nil, G.PLAN_MS)
+            if not more then planning[slot] = nil end
+        end
+        if next(planning) then return Compat.After(0, Step) end
+        planning = nil
+        if Window.IsOpen("home") then Window.Refresh() end
+    end
+    Compat.After(0, Step)
+    return true
+end
+
 -- A piece in your bags the Gear plan calls better than what you wear, that you can put on now: the
 -- plan's own row for it, the one its slot list marks "wear it now", scored on WoWSims' weights as
 -- every gain the plan shows. The one that adds most, with its name, quality, slot, the place it goes
 -- (for a ring or trinket, the weaker one's, which the plan weighs it against) and its gain. Nil with
--- the Gear plan off or nothing better carried. Only the slots a carried piece goes in are planned.
+-- the Gear plan off or nothing better carried. Only the slots a carried piece goes in are looked at,
+-- and only their plans as the Gear plan keeps them: one not kept yet is made after the paint.
 function Today.Upgrade()
     local G = ns.Gear
     if not (G and G.running and G.BagsWearable and G.SlotPlan and G.Info and G.SlotOf and G.INVTYPE) then return nil end
     local level = UnitLevel("player") or 1
-    local best, seen = nil, {}
+    local best, seen, later = nil, {}, {}
+    local function Weigh(id, info, slot, plan)
+        local place = plan and plan.worn and plan.worn.equip or slot.equip[1]
+        -- A ring or trinket that can be worn only once isn't offered beside the same one (or one that
+        -- shares its limit) worn in the pair's other place: the game would refuse it.
+        if G.Clash and #slot.equip > 1 then
+            for _, equip in ipairs(slot.equip) do
+                local link = equip ~= place and GetInventoryItemLink("player", equip)
+                local other = link and tonumber(link:match("item:(%d+)"))
+                if other and G.Clash(id, other) then return end
+            end
+        end
+        for _, o in ipairs(plan and plan.options or {}) do
+            if o.id == id and o.held and o.better and not o.soon and (o.share or 0) > (best and best.share or -1) then
+                best = { id = id, name = info.name, quality = info.quality, slot = slot, place = place, share = o.share or 0 }
+            end
+        end
+    end
     for word in G.BagsWearable():gmatch("%d+") do
         local id = tonumber(word)
         local info = not seen[id] and G.Info(id) or nil
         seen[id] = true
         local slot = info and G.SlotOf(G.INVTYPE[info.equipLoc or ""] or 0)
         -- The game won't put on a piece above your level, whatever level a beta pretends.
-        local plan = slot and (info.req or 0) <= level and G.SlotPlan(slot, true) or nil
-        for _, o in ipairs(plan and plan.options or {}) do
-            if o.id == id and o.held and o.better and not o.soon and (o.share or 0) > (best and best.share or -1) then
-                best = { id = id, name = info.name, quality = info.quality, slot = slot,
-                         place = plan.worn and plan.worn.equip or slot.equip[1], share = o.share or 0 }
+        if slot and (info.req or 0) <= level then
+            local plan = G.KeptPlan and G.KeptPlan(slot)
+            if plan or not G.KeptPlan then
+                Weigh(id, info, slot, plan or G.SlotPlan(slot, true))
+            else
+                later[#later + 1] = { id = id, info = info, slot = slot }
             end
+        end
+    end
+    if #later > 0 then
+        local slots = {}
+        for _, l in ipairs(later) do slots[l.slot] = true end
+        if not PlanLater(slots) then
+            for _, l in ipairs(later) do Weigh(l.id, l.info, l.slot, G.SlotPlan(l.slot, true)) end
         end
     end
     return best
 end
-
 -- Your professions whose next rank you can learn now: at the skill it's learned at and the level it
 -- asks, as Home's profession card tags it "train" and the Professions page's next rank reads "ready
 -- to train". Each with what to do ("Train Journeyman Leatherworking"), who teaches it, and where, from
@@ -1326,12 +1374,10 @@ local function ReadyCards(page, width)
         local ready = Ready()
         local across = math.max(3, math.min(4, #ready))
         local cardW = math.floor((width - GAP * (across - 1)) / across)
-        -- How much taller than READY_H the row is: a title or a line that takes two lines grows it.
+        -- How much taller than READY_H the cards are: a title or a line that takes two lines grows them.
         local grow = 0
-        for i = 1, math.min(#ready, across) do
+        for i = 1, #ready do
             local item, c = ready[i], Card(i)
-            c:ClearAllPoints()
-            c:SetPoint("TOPLEFT", (i - 1) * (cardW + GAP), 0)
             c.click, c.tip = item.click, item.tip
             c.icon:SetTexture(OWN .. item.icon)
             c.value:SetText(item.value or "")
@@ -1385,11 +1431,19 @@ local function ReadyCards(page, width)
             end
             c:Show()
         end
-        for i = 1, math.min(#ready, across) do cards[i]:SetSize(cardW, READY_H + grow) end
-        for i = math.min(#ready, across) + 1, #cards do cards[i]:Hide() end
+        -- Every card is drawn: past a row's worth, the next row, the same size, and what's under moves down.
+        local cardH = READY_H + grow
+        for i = 1, #ready do
+            local c = cards[i]
+            c:SetSize(cardW, cardH)
+            c:ClearAllPoints()
+            c:SetPoint("TOPLEFT", ((i - 1) % across) * (cardW + GAP), -math.floor((i - 1) / across) * (cardH + GAP))
+        end
+        for i = #ready + 1, #cards do cards[i]:Hide() end
         idle:SetShown(#ready == 0)
         count:SetText(#ready > 0 and tostring(#ready) or "")
-        box:SetHeight(#ready == 0 and IDLE_H or (READY_H + grow))
+        local rows = math.ceil(#ready / across)
+        box:SetHeight(#ready == 0 and IDLE_H or (rows * cardH + (rows - 1) * GAP))
     end
     return box, Paint, head
 end
@@ -1653,10 +1707,14 @@ local function DungeonsCard(parent, width)
             for i = 2, #ahead do rest[#rest + 1] = ahead[i] end
             ahead = rest
         end
-        -- Where the next thing starts, from the card's top.
+        -- Where the next thing starts, from the card's top, and the lowest any words may reach. A row for
+        -- your level shows only where its band fits over that; the rest are "and N more".
         local y = fits and #fits == 0 and (52 + NAME_LINE + 6) or 44
+        local bottom, rows = (c.high or LOW_H) - 12, 0
         for i, r in ipairs(c.rows) do
             local d = fits and fits[i]
+            if d and 76 + (i - 1) * DUNGEON_ROW > bottom then d = nil end
+            if d then rows = i end
             for _, region in ipairs({ r.name, r.range, r.band }) do region:SetShown(d ~= nil) end
             if d then
                 r.name:SetText(d.name)
@@ -1669,18 +1727,20 @@ local function DungeonsCard(parent, width)
                 y = 44 + i * DUNGEON_ROW
             end
         end
-        local more = fits and #fits - #c.rows or 0
+        local more = fits and #fits - rows or 0
+        if y + NAME_LINE > bottom then more = 0 end
         c.more:SetText(more > 0 and ("and %d more for your level"):format(more) or "")
         c.more:ClearAllPoints()
         c.more:SetPoint("TOPLEFT", PAD, -y)
         if more > 0 then y = y + NAME_LINE + 6 end
         -- COMING UP: each line's name wraps in the room its level leaves, and a line shows only where
         -- it fits whole over the card's foot, with room left for "and N more" while more follow.
-        ahead = fits and ahead or {}
+        -- Only where there's room for its heading and a line.
+        ahead = fits and y + 38 + NAME_LINE <= bottom and ahead or {}
         local any = #ahead > 0
         c.aheadHead:SetShown(any)
         c.aheadRule:SetShown(any)
-        local shown, bottom = 0, (c.high or LOW_H) - 12
+        local shown = 0
         if any then
             y = y + 8
             c.aheadHead:ClearAllPoints()
@@ -1840,15 +1900,18 @@ local function GamesCard(parent, width)
         local games = Today.GameTiles()
         c.empty:SetText(#games == 0 and "Turned off. Switch the daily games on in Settings." or "")
         c.note:SetText(#games > 0 and ns.Games and ns.Games.Until and ("new games in " .. ns.Games.Until(true)) or "")
-        -- Three rows share the card's room under its heading, 60 tall at most.
-        local rowH = math.max(36, math.min(60, math.floor(((c.high or LOW_H) - 48 - PAD - 20) / 3)))
+        -- Three rows share the card's room under its heading, 60 tall at most; on a short card they close
+        -- up, 24 tall and 4 apart at least.
+        local gapH = (c.high or LOW_H) >= 200 and 10 or 4
+        local rowH = math.max(24, math.min(60, math.floor(((c.high or LOW_H) - 48 - 12 - gapH * 2) / 3)))
         for i, t in ipairs(c.tiles) do
             local game = games[i]
             t:SetShown(game ~= nil)
             if game then
                 t:SetSize(width - PAD * 2, rowH)
                 t:ClearAllPoints()
-                t:SetPoint("TOPLEFT", PAD, -(48 + (i - 1) * (rowH + 10)))
+                t:SetPoint("TOPLEFT", PAD, -(48 + (i - 1) * (rowH + gapH)))
+                t.icon:SetSize(math.min(28, rowH - 4), math.min(28, rowH - 4))
                 t.game = game.game
                 t.icon:SetTexture(OWN .. game.icon)
                 t.name:SetText(game.label)
@@ -2172,6 +2235,30 @@ Window.Page("home", function(page)
     local strip, paintStrip = Strip(page, width, Open)
     paints[#paints + 1] = paintStrip
 
+    -- What you wear or carry changed while Home shows (a piece put on from Ready now): Home is painted
+    -- again a frame later, once the Gear plan has heard of it too, so the Equip card goes. Listened for
+    -- only while Home is on screen.
+    local watch, due = CreateFrame("Frame"), false
+    local function Watch(on)
+        if on then
+            watch:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+            watch:RegisterEvent("BAG_UPDATE_DELAYED")
+        else
+            watch:UnregisterAllEvents()
+        end
+    end
+    watch:SetScript("OnEvent", Guard(function()
+        if due or not Compat.After then return end
+        due = true
+        Compat.After(0, function()
+            due = false
+            if Window.IsOpen("home") then Window.Refresh() end
+        end)
+    end))
+    page:HookScript("OnShow", Guard(function() Watch(true) end))
+    page:HookScript("OnHide", Guard(function() Watch(false) end))
+    Watch(true)
+
     -- With what's new showing, the sections under it sit a little closer. YOUR PLANS' cards take the
     -- room between Ready now (as tall as its cards are) and the strip at the page's foot.
     local news
@@ -2190,7 +2277,8 @@ Window.Page("home", function(page)
         local stripY = Window.contentHeight - STRIP_H
         strip:ClearAllPoints()
         strip:SetPoint("TOPLEFT", 0, -stripY)
-        local high = math.max(LOW_H, stripY - gap - plansY - HEAD_H)
+        -- Never over the strip: with Ready now on two rows, YOUR PLANS' cards are shorter and show less.
+        local high = math.max(80, stripY - gap - plansY - HEAD_H)
         plans:SetHeight(high)
         for _, card in ipairs(planCards) do
             card:SetHeight(high)
