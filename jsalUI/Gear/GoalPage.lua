@@ -137,6 +137,7 @@ function Gear.GoalPlace(from, stage)
         return first .. (#others > 0 and (" +" .. #others) or "")
     end
     if from.kind == "zone" then return from.text:match(" · (.*)$") or from.text end
+    if from.kind == "raid" then return from.raid end
     return SHORT[from.kind] or ""
 end
 

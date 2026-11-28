@@ -342,6 +342,11 @@ RAID_REAGENTS = {
     **dict.fromkeys((22202, 22203), RUINS_OF_AHN_QIRAJ),         # Obsidian Shards, in both of Ahn'Qiraj's raids
     **dict.fromkeys((22682, 22373, 22374, 22375, 22376), NAXXRAMAS),   # Frozen Rune, Wartorn Scraps
 }
+# Quest items only a raid's boss drops, for a quest outside any raid: quest-items.json reads only the items of
+# dungeons' and raids' own quests, so a quest given elsewhere that asks for them is missed. The Perfect Poison
+# (Cenarion Hold, Silithus) asks for Venoxis's Venom Sac (Zul'Gurub) and Kurinnaxx's Venom Sac (Ruins of
+# Ahn'Qiraj): its six rewards wait for both raids.
+RAID_QUEST_ITEMS = {22216: ZUL_GURUB, 22217: RUINS_OF_AHN_QIRAJ}
 # By hand, each with its raid, as no list ties them to it: the rewards for Onyxia's head and for Nefarian's
 # (Wowhead's list has them as quest rewards with no quest); the Brood of Nozdormu's rings, whose quests and vendor
 # are in Tanaris but whose standing comes only from Ahn'Qiraj; and the Zandalar Tribe's trader, on Yojamba Isle,
@@ -792,12 +797,14 @@ def quest_needs():
 def raid_quest_items():
     """The quest items only a raid's boss drops, by item ID, with the raid's Wowhead zone ID: Wowhead's
     "Dropped by" of each quest item a dungeon's or raid's quest asks for (data/dungeons/quest-items.json), such as
-    Hakkar's heart and Nefarian's head."""
+    Hakkar's heart and Nefarian's head; and the ones a quest outside any raid asks for (RAID_QUEST_ITEMS)."""
     path = ROOT / "data" / "dungeons" / "quest-items.json"
-    if not path.exists():
-        return {}
-    read = json.loads(path.read_text(encoding="utf-8"))["items"]
-    return {int(i): v[1] for i, v in read.items() if v and v[1] in RAID_ZONES}
+    out = {}
+    if path.exists():
+        read = json.loads(path.read_text(encoding="utf-8"))["items"]
+        out = {int(i): v[1] for i, v in read.items() if v and v[1] in RAID_ZONES}
+    out.update(RAID_QUEST_ITEMS)
+    return out
 
 
 def raid_of(item, needs, raid_drops, reagents):
@@ -821,9 +828,10 @@ def raid_of(item, needs, raid_drops, reagents):
             for z in (cat, zone):
                 if z in RAID_ZONES:
                     return z
-            for need in sorted(needs.get(mid, ())) if mtype == 5 and mid else ():
-                if need in raid_drops:
-                    return raid_drops[need]
+            # Of several raids' quest items, the last of them to open, as for a craft's reagents.
+            found = [raid_drops[need] for need in needs.get(mid, ()) if need in raid_drops] if mtype == 5 and mid else []
+            if found:
+                return max(found, key=RAID_ORDER.index)
         if mtype == 6:
             # Of several raids' reagents, the last of them to open (Naxxramas' last).
             found = [RAID_REAGENTS[r] for r in reagents.get(mid, ()) if r in RAID_REAGENTS]
