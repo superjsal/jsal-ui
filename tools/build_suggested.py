@@ -57,7 +57,7 @@ def read_talents():
             continue
         m = re.match(r"\s*\{ ([\d, ]+) \},", line)
         if m and tree is not None:
-            node, row, col, ranks, spell, need, need_ranks = (int(x) for x in m.group(1).split(","))
+            node, row, col, ranks, spell, need, need_ranks = (int(x) for x in m.group(1).split(",")[:7])
             tree["talents"].append({
                 "id": node, "row": row, "col": col, "max": ranks, "spell": spell,
                 "need": need or None, "needRanks": need_ranks,

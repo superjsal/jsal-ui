@@ -36,7 +36,9 @@ end
 
 -- A class's trees: talents with their place, ranks, spell and what they
 -- need. For your own class, each talent also carries the ranks you've
--- learned, and the data carries what's needed to learn more.
+-- learned, and the data carries what's needed to learn more. A talent's
+-- entry (what the game says its text at a rank by) is the game's for your
+-- own class; another class's has none from the game, so it's TalentData's.
 local function ReadNow(classID)
     local source = ns.TalentData[classID]
     if not source then return nil end
@@ -47,7 +49,7 @@ local function ReadNow(classID)
         local tree = { name = t.name, nodes = {}, rows = 7, cols = 4 }
         data.trees[i] = tree
         for _, talent in ipairs(t.talents) do
-            local id, row, col, max, spellID, need, needRanks = unpack(talent)
+            local id, row, col, max, spellID, need, needRanks, baked = unpack(talent)
             local name, icon = Compat.SpellInfo(spellID)
             local learned, entryID = 0, nil
             if configID then
@@ -55,6 +57,7 @@ local function ReadNow(classID)
                 learned = info and (info.ranksPurchased or info.currentRank) or 0
                 entryID = info and info.entryIDs and info.entryIDs[1] or nil
             end
+            if not entryID and baked and baked ~= 0 then entryID = baked end
             data.nodes[id] = {
                 id = id, tree = i, row = row, col = col, max = max, spellID = spellID, entryID = entryID,
                 name = name or "?", icon = icon, learned = learned,

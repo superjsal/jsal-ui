@@ -25,8 +25,8 @@ local ROW_H = 46                    -- one build in the builds list
 
 -- What a talent does at a rank, in the game's words. Forever's talents are one spell whose numbers
 -- grow with the rank, so the spell's own text reads 0% where a rank reads 50% or 100%. The
--- talent's entry, asked at a rank, has the number. Only your own class's talents carry an entry;
--- another class's say their spell's text.
+-- talent's entry, asked at a rank, has the number: the game's for your own class, TalentData's for
+-- another (Tree.Read). A talent with neither says its spell's text.
 local function Describe(node, rank)
     if node.entryID and C_Traits and C_Traits.GetTraitDescription then
         local ok, says = pcall(C_Traits.GetTraitDescription, node.entryID, math.max(1, rank or 1))
