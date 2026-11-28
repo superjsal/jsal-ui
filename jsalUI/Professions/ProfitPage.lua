@@ -265,6 +265,8 @@ end
 
 -- A group's heading, one in each place on the list that needs one: a frame of its own, so the quiet words
 -- at the Loses money heading's right ("Hide these", "Show these") take a click, lighter under the pointer.
+-- The Makes money heading at the list's top has the same switch ("Hide losses", "Show losses"), so what
+-- loses money can be hidden without scrolling down to it; either flips both.
 local function Group(i)
     local g = P.groups[i]
     if g then return g end
@@ -299,10 +301,15 @@ local function PaintGroup(g, entry)
     g.title:SetText(look.words)
     g.title:SetTextColor(Style.Color(look.colour))
     g.note:SetText(look.note and (entry.count .. " · " .. look.note) or tostring(entry.count))
-    local hides = entry.group == "loses"
+    local top = entry.group == "makes" and (entry.losses or 0) > 0
+    local hides = entry.group == "loses" or top
     g.toggle:SetShown(hides)
     if hides then
-        g.toggle.text:SetText(entry.hidden and "Show these" or "Hide these")
+        if top then
+            g.toggle.text:SetText(entry.hidden and "Show losses" or "Hide losses")
+        else
+            g.toggle.text:SetText(entry.hidden and "Show these" or "Hide these")
+        end
         g.toggle:SetWidth(Style.Wide(g.toggle.text, 70) + 4)
     end
 end
@@ -713,6 +720,7 @@ function P.Paint(keep, stay)
     -- Sorted by profit, the list is in its groups, each under its heading with its count, in the
     -- order the sort puts them (what has no price always last). Hidden, what loses money keeps its
     -- heading and count and its rows go. Sorted any other way, it's one list, everything in it.
+    -- Makes money, ahead of what loses money, holds how many those are (`losses`) for its own switch.
     local entries = {}
     if s.key == "profit" then
         local sizes = {}
@@ -720,13 +728,16 @@ function P.Paint(keep, stay)
             local group = GroupOf(row)
             sizes[group] = (sizes[group] or 0) + 1
         end
-        local last
+        local last, lost
         for _, row in ipairs(shown) do
             local group = GroupOf(row)
             local hidden = group == "loses" and v.hide == true
             if group ~= last then
                 last = group
-                entries[#entries + 1] = { group = group, count = sizes[group], hidden = hidden }
+                local entry = { group = group, count = sizes[group], hidden = hidden }
+                if group == "makes" and not lost then entry.losses, entry.hidden = sizes.loses, v.hide == true end
+                if group == "loses" then lost = true end
+                entries[#entries + 1] = entry
             end
             if not hidden then entries[#entries + 1] = row end
         end

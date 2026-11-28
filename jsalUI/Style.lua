@@ -987,7 +987,7 @@ function Style.ItemTip(frame, more, radius, pad, alone)
         end
     end))
     frame:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
-    Style.Hover(frame, radius and 0 or (pad or 6), radius)
+    return Style.Hover(frame, radius and 0 or (pad or 6), radius)
 end
 
 -- A page's small print (where its numbers come from, how far to trust
