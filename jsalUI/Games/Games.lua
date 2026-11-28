@@ -91,7 +91,7 @@ function GuildWord.Numbers()
 end
 function GuildWord.Record()
     if not GuildWord.running then return "" end
-    return "Your GM or an officer can set a word. It shows here."
+    return "Your GM or an officer sets the word."
 end
 function GuildWord.Open()
     if GuildWord.word then ns.DailyWord.OpenGuild(GuildWord.word) end
