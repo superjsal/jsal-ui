@@ -440,7 +440,7 @@ function Road.NowCard(parent, width)
     card.add:SetPoint("RIGHT", -13, 0)
     -- What's along the foot gives way to the link and the button at its right.
     card.sum:SetPoint("RIGHT", card.add, "LEFT", -10, 0)
-    Style.ItemTip(card, Road.Needs, 6)
+    Style.ItemTip(card, Road.Needs, 6, nil, true)
     return card
 end
 
@@ -470,7 +470,7 @@ local function NowMat(card, i)
     m.bank:SetPoint("LEFT", m.name, "RIGHT", 8, 0)
     m.tag = Style.Tag(m, "", nil, true)
     m.tag:SetPoint("LEFT", m.name, "RIGHT", 8, 0)
-    Style.ItemTip(m, Road.Needs, nil, 0)
+    Style.ItemTip(m, Road.Needs, nil, 0, true)
     card.mats[i] = m
     return m
 end
@@ -639,7 +639,7 @@ function Road.Stop(parent, width, across)
         s.name:SetWordWrap(false)
         s.tag:SetPoint("LEFT", s.name, "RIGHT", 8, 0)
     end
-    Style.ItemTip(s, Road.Needs)
+    Style.ItemTip(s, Road.Needs, nil, nil, true)
     return s
 end
 

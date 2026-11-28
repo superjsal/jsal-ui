@@ -946,8 +946,30 @@ local function AfterRebuild(tooltip)
     if enter then enter(owner) end
 end
 
-function Style.ItemTip(frame, more, radius, pad)
+-- `alone`: the item's tooltip on its own, without the game's tooltips of what you wear beside it (a
+-- craft or a material on the Professions page is made or sold, not worn). The game may bring those
+-- up after the item's is shown, so they're put away whenever they open over a row like that.
+local aloneRows, compareHooked = setmetatable({}, { __mode = "k" }), false
+local function NoCompare(compare)
+    local owner = GameTooltip and GameTooltip:IsShown() and GameTooltip:GetOwner()
+    if owner and aloneRows[owner] then compare:Hide() end
+end
+local function HookCompare()
+    if compareHooked then return end
+    compareHooked = true
+    for _, compare in ipairs({ ShoppingTooltip1 or false, ShoppingTooltip2 or false }) do
+        if compare and compare.HookScript then
+            compare:HookScript("OnShow", Guard(NoCompare))
+        end
+    end
+end
+
+function Style.ItemTip(frame, more, radius, pad, alone)
     tipRows[frame] = true
+    if alone then
+        aloneRows[frame] = true
+        HookCompare()
+    end
     if not rebuildHooked and hooksecurefunc and GameTooltip and type(GameTooltip.RebuildFromTooltipInfo) == "function" then
         rebuildHooked = true
         hooksecurefunc(GameTooltip, "RebuildFromTooltipInfo", function(tooltip) xpcall(AfterRebuild, ns.Report, tooltip) end)
@@ -958,6 +980,11 @@ function Style.ItemTip(frame, more, radius, pad)
         if self.item then GameTooltip:SetItemByID(self.item) elseif self.spell then GameTooltip:SetSpellByID(self.spell) end
         if more then more(self) end
         GameTooltip:Show()
+        if aloneRows[self] then
+            for _, compare in ipairs({ ShoppingTooltip1 or false, ShoppingTooltip2 or false }) do
+                if compare then compare:Hide() end
+            end
+        end
     end))
     frame:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
     Style.Hover(frame, radius and 0 or (pad or 6), radius)

@@ -269,7 +269,7 @@ local function MakeRow(body)
     r.pin:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
     r.pin:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("muted")) end))
     r.pin:SetScript("OnClick", Guard(function(self) if self.go then self.go() end end))
-    Style.ItemTip(r, nil, nil, 0)
+    Style.ItemTip(r, nil, nil, 0, true)
     return r
 end
 
@@ -857,7 +857,7 @@ local function BuildNow(page, width)
     card.tagRuler:Hide()
     card.mats = {}
     card:SetScript("OnClick", Guard(function(self) if self.pin then self.pin() end end))
-    Style.ItemTip(card, Road.Needs, 6)
+    Style.ItemTip(card, Road.Needs, 6, nil, true)
     -- A material's row, made the first time a step has that many and used again after.
     function card.Mat(i)
         local m = card.mats[i]
@@ -878,7 +878,7 @@ local function BuildNow(page, width)
         m.rule:SetHeight(1)
         m.rule:SetPoint("BOTTOMLEFT")
         m.rule:SetPoint("BOTTOMRIGHT")
-        Style.ItemTip(m, Road.Needs, nil, 0)
+        Style.ItemTip(m, Road.Needs, nil, 0, true)
         card.mats[i] = m
         return m
     end
@@ -1452,7 +1452,7 @@ local function BuildRoad(page, width)
         s.where = Style.Text(s, 12, "muted")
         s.where:SetJustifyH("CENTER")
         s.where:SetWordWrap(false)
-        Style.ItemTip(s, Road.Needs)
+        Style.ItemTip(s, Road.Needs, nil, nil, true)
         stops[i] = s
         return s
     end
@@ -1904,7 +1904,7 @@ local function BuildSources(page, width)
         r.track:SetHeight(3)
         r.fill = r:CreateTexture(nil, "OVERLAY")
         r.fill:SetHeight(3)
-        Style.ItemTip(r, Road.Needs, nil, 0)
+        Style.ItemTip(r, Road.Needs, nil, 0, true)
         rows[i] = r
         return r
     end
