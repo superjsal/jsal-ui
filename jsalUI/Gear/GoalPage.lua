@@ -1171,7 +1171,7 @@ local FOOT_LINE = 18                    -- a muted line at a card's foot
 -- A piece's line in one of Near's cards: its picture and name (its tooltip on them), "x2" where it is the upgrade
 -- of two places, muted words beside the name (`beside`: who drops it) and at the right (`right`: the quest, the
 -- vendor, the zone). The name keeps its room first, then the words at the right, cut by the game ("...") past
--- what's left; the words beside the name give way whole.
+-- what's left; the words beside the name give way whole, never cut.
 local function NearLine(parent)
     local r = CreateFrame("Frame", nil, parent)
     r:SetHeight(PIECE_H)
@@ -1223,7 +1223,8 @@ local function NearLine(parent)
         self.beside:ClearAllPoints()
         self.beside:SetPoint("LEFT", twice and self.twice or self.name, "RIGHT", twice and 8 or 10, 0)
         self.beside:SetText(beside)
-        if beside ~= "" and Style.Wide(self.beside, #beside * 6) > room - named - tagW - 10 then self.beside:SetText("") end
+        local besideRoom = room - named - 10
+        if beside ~= "" and Style.Wide(self.beside, #beside * 6) > besideRoom then self.beside:SetText("") end
         self:Fit()
     end
     return r
@@ -1556,7 +1557,7 @@ end
 -- At 60's pieces and sizes, for Near your level, laid out the same way: its slots' lines down
 -- the left, and Run next at the right.
 Gear.GoalParts = {
-    SlotList = SlotList, Runs = Runs, Words = Words, IconBox = IconBox, NearWhere = NearWhere, FULL_BAR = FULL_BAR,
+    SlotList = SlotList, Runs = Runs, Words = Words, IconBox = IconBox, NearWhere = NearWhere,
     TOP = TOP, HERO_H = HERO_H, HERO_GAP = HERO_GAP, LEFT_W = LEFT_W, COL_GAP = COL_GAP, HEAD_H = HEAD_H,
     FOOT = FOOT, NAME_X = NAME_X, ICON_X = ICON_X, PLACES = PLACES,
 }
