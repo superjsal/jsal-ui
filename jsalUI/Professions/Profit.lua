@@ -370,7 +370,8 @@ end
 
 -- One craft priced, for the profession panel's road: what its materials cost
 -- (the item nobody has a price for instead, if any) and what it sells for,
--- by the same reckoning as the page's rows.
+-- by the same reckoning as the page's rows, and how old its oldest price is (the
+-- page's SEEN), in seconds.
 --
 -- Who makes what is kept for the one paint: the panel asks for each step of its road, and each
 -- ask read every character's every recipe over again.
@@ -384,7 +385,7 @@ end
 
 function CraftProfit.CraftPrice(recipe)
     local row = Row(recipe.spell, recipe, PriceMakers())
-    return row.cost, row.sells, row.missing
+    return row.cost, row.sells, row.missing, row.age
 end
 
 -- What goes into one craft, for a row's tooltip: each material, how many, what one costs and how

@@ -353,7 +353,12 @@ end
 -- Puts the map pin on the first vendor who sells it to you. False when
 -- there's no vendor, or no spot is known for them.
 function Sources.Pin(spell, faction)
-    local v = Sources.Vendors(spell, faction)[1]
+    return Sources.PinVendor(Sources.Vendors(spell, faction)[1])
+end
+
+-- Puts the map pin on a vendor as Sources.Vendors gives them. False when no
+-- spot is known for them.
+function Sources.PinVendor(v)
     if not (v and v.map and v.map > 0 and v.x) then return false end
     local set = ns.Waypoint and ns.Waypoint.Set or function(map, x, y) return Compat.SetWaypoint(map, x, y) end
     local zone = Sources.Area(v.area) or "?"
