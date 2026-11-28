@@ -3166,10 +3166,10 @@ Window.Page("journal", function(page)
     -- every card. Those still levelling are ON THE ROAD, those at 60 under a
     -- heading of their own, AT 60. A character saved at level 1 is left out
     -- (a test character, or one made and left), unless it's the one you're on.
-    -- Every profession a character has shows, five at most (two primaries, then Cooking, First Aid and
-    -- Fishing), PROF_LINE apart: a card is H tall with three or fewer, and every card grows a line for each
-    -- past three that any character has, so all keep one shape.
-    local C = { cards = {}, GAP = 16, H = 200, HEAD = 30, FOOT = 30, PROFS = 5, PROF_LINE = 20, REP = 56, ACROSS = 3, X_W = 30,
+    -- Its professions are a line each, PROF_LINE apart; with four, TIGHT apart, so the card keeps its
+    -- height and the tab its rows. A fifth (two primaries and Cooking, First Aid and Fishing) is a small
+    -- "+1 more" after the fourth's name, naming it in a tooltip.
+    local C = { cards = {}, GAP = 16, H = 200, HEAD = 30, FOOT = 30, PROFS = 4, PROF_LINE = 20, TIGHT = 15, REP = 56, ACROSS = 3, X_W = 30,
                 CLASSES = "Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES",
                 -- What forgetting takes, a short line each: one long line wrapped to the
                 -- width of "Forget <name>" stood a word or two a line.
@@ -3219,6 +3219,18 @@ Window.Page("journal", function(page)
         local room = C.W - 72 - right - math.ceil(Style.Wide(card.level, 34)) - 10
         card.name:SetWidth(room)
         card.sub:SetWidth(room)
+    end
+    -- A card's profession lines, `pitch` apart from under the rule: the name, its bar, the skill.
+    function C.PlaceProfs(card, pitch)
+        for k, p in ipairs(card.profs) do
+            local y = -134 - (k - 1) * pitch
+            p.name:ClearAllPoints()
+            p.name:SetPoint("TOPLEFT", 16, y)
+            p.skill:ClearAllPoints()
+            p.skill:SetPoint("TOPRIGHT", -16, y)
+            p.track:ClearAllPoints()
+            p.track:SetPoint("TOPLEFT", 136, y - 5)
+        end
     end
     function C.Arm(card)
         local who, mark = card.who, {}
@@ -3348,10 +3360,6 @@ Window.Page("journal", function(page)
         c.profs = {}
         for k = 1, C.PROFS do
             local p = { name = Style.Text(c, 12, "text"), skill = Style.Text(c, 12, "text"), track = CreateFrame("Frame", nil, c) }
-            p.y = -134 - (k - 1) * C.PROF_LINE
-            p.name:SetPoint("TOPLEFT", 16, p.y)
-            p.skill:SetPoint("TOPRIGHT", -16, p.y)
-            p.track:SetPoint("TOPLEFT", 136, p.y - 5)
             p.name:SetWidth(112)
             p.name:SetJustifyH("LEFT")
             p.name:SetWordWrap(false)
@@ -3364,6 +3372,27 @@ Window.Page("journal", function(page)
             p.bar:SetColorTexture(Style.Color("gold"))
             c.profs[k] = p
         end
+        C.PlaceProfs(c, C.PROF_LINE)
+        -- A profession past the fourth: "+1 more" after the fourth's name, and under the pointer
+        -- its name and skill.
+        c.more = Style.Text(c, 11, "muted")
+        c.more:SetText("+1 more")
+        c.more:Hide()
+        c.moreTip = CreateFrame("Frame", nil, c)
+        c.moreTip:SetAllPoints(c.more)
+        c.moreTip:EnableMouse(true)
+        c.moreTip:Hide()
+        c.moreTip:SetScript("OnEnter", Guard(function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            local tr, tg, tb = Style.Color("text")
+            local mr, mg, mb = Style.Color("muted")
+            for _, p in ipairs(c.extra or {}) do
+                local skill, cap = p.skill or 0, p.cap or 0
+                GameTooltip:AddDoubleLine(p.name or "", cap > 0 and ("%d / %d"):format(skill, cap) or tostring(skill), tr, tg, tb, mr, mg, mb)
+            end
+            GameTooltip:Show()
+        end))
+        c.moreTip:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         c.none = Style.Text(c, 12, "muted")
         c.none:SetPoint("TOPLEFT", 16, -134)
         c.none:SetText("no professions yet")
@@ -3472,16 +3501,32 @@ Window.Page("journal", function(page)
         local profs = c.professions or {}
         if ns.Professions and ns.Professions.CardOrder then profs = ns.Professions.CardOrder(profs) end
         card.none:SetShown(#profs == 0)
+        C.PlaceProfs(card, #profs > 3 and C.TIGHT or C.PROF_LINE)
         for k, p in ipairs(card.profs) do
             local known = profs[k]
             for _, region in ipairs({ p.name, p.skill, p.track }) do region:SetShown(known ~= nil) end
             if known then
                 local skill, cap = known.skill or 0, known.cap or 0
+                p.name:SetWidth(112)
                 p.name:SetText(known.name or "")
                 p.skill:SetText(cap > 0 and ("%d |cff9a9688/ %d|r"):format(skill, cap) or tostring(skill))
                 p.track:SetShown(cap > 0)
                 if cap > 0 then p.bar:SetWidth(math.max(1, (C.W - 136 - 16 - 70) * math.min(1, skill / cap))) end
             end
+        end
+        -- Past the fourth: "+1 more" after the fourth's name, the name cut short of it if need be.
+        card.extra = {}
+        for k = C.PROFS + 1, #profs do card.extra[#card.extra + 1] = profs[k] end
+        local more = #card.extra > 0
+        card.more:SetShown(more)
+        card.moreTip:SetShown(more)
+        if more then
+            local last = card.profs[C.PROFS].name
+            card.more:SetText(("+%d more"):format(#card.extra))
+            local nameW = math.min(112 - 6 - math.ceil(Style.Wide(card.more, 42)), math.ceil(Style.Wide(last, 60)))
+            last:SetWidth(nameW)
+            card.more:ClearAllPoints()
+            card.more:SetPoint("LEFT", last, "LEFT", nameW + 6, 0)
         end
         C.PaintX(card)
     end
@@ -3510,12 +3555,6 @@ Window.Page("journal", function(page)
         end
         table.sort(road, Higher)
         table.sort(sixty, Higher)
-        -- The cards' height: a line for each profession past three that any of them has.
-        local most = 0
-        for _, list in ipairs({ road, sixty }) do
-            for _, c in ipairs(list) do most = math.max(most, #(c.professions or {})) end
-        end
-        local high = C.H + C.PROF_LINE * math.max(0, math.min(most, C.PROFS) - 3)
         local count = #road + #sixty
         charCount:SetText(("%d character%s"):format(count, count == 1 and "" or "s"))
         charGold:SetShown(count > 1)
@@ -3530,27 +3569,26 @@ Window.Page("journal", function(page)
         -- above the foot; a group with no room for a row has no heading. Those
         -- on the road leave room for a row at 60, so neither group is left out.
         local y, used = 0, 0
-        for _, group in ipairs({ { road, C.road, #sixty > 0 and (C.GAP + C.HEAD + high) or 0 }, { sixty, C.sixty, 0 } }) do
+        for _, group in ipairs({ { road, C.road, #sixty > 0 and (C.GAP + C.HEAD + C.H) or 0 }, { sixty, C.sixty, 0 } }) do
             local list, head, room = group[1], group[2], C.ROOM - group[3]
-            local fits = #list > 0 and used < #C.cards and y + C.HEAD + high + C.FOOT <= room
+            local fits = #list > 0 and used < #C.cards and y + C.HEAD + C.H + C.FOOT <= room
             head:SetShown(fits)
             if fits then
                 head:ClearAllPoints()
                 head:SetPoint("TOPLEFT", 0, -y)
                 y = y + C.HEAD
                 local first = 1
-                while first <= #list and used < #C.cards and y + high + C.FOOT <= room do
+                while first <= #list and used < #C.cards and y + C.H + C.FOOT <= room do
                     for k = first, math.min(#list, first + C.ACROSS - 1) do
                         if used < #C.cards then
                             used = used + 1
                             local card = C.cards[used]
                             card:ClearAllPoints()
                             card:SetPoint("TOPLEFT", (k - first) * (C.W + C.GAP), -y)
-                            card:SetHeight(high)
                             C.PaintCard(card, list[k], me)
                         end
                     end
-                    y = y + high + C.GAP
+                    y = y + C.H + C.GAP
                     first = first + C.ACROSS
                 end
             end
