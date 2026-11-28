@@ -212,9 +212,13 @@ function Today.Ranks()
             local doing, trainer, words = "train " .. rank.next, nil, nil
             if Road and Road.RankWords then doing, trainer, words = Road.RankWords(p.line, rank, index, at) end
             doing = (doing:gsub(rank.next, rank.next .. " " .. p.name, 1))
+            -- The line under it names who teaches it and where; a book's or a quest's whole words ("The
+            -- Expert Cookbook, sold by Shandrina") are its tooltip.
             local place = trainer and ns.Trainers and ns.Trainers.Zone and ns.Trainers.Zone(trainer)
+            local who = trainer and trainer.name or words or ""
             out[#out + 1] = { title = doing:sub(1, 1):upper() .. doing:sub(2), trainer = trainer, name = p.name,
-                              sub = (words or "") .. (place and (", " .. place) or ""), short = place and words or nil }
+                              sub = who .. (place and (", " .. place) or ""), short = place and who or nil,
+                              tip = words ~= who and words or nil }
         end
     end
     return out
@@ -592,7 +596,7 @@ local function Ready()
     Try(function()
         for _, r in ipairs(Today.Ranks()) do
             Add({
-                icon = "professions", title = r.title, sub = r.sub, short = r.short,
+                icon = "professions", title = r.title, sub = r.sub, short = r.short, tip = r.tip,
                 button = r.trainer and "Show on map" or "Open Professions",
                 click = function()
                     if r.trainer and ns.Trainers then ns.Trainers.Pin(r.trainer) else Window.Open("professions") end
@@ -648,13 +652,36 @@ local function Caps(parent, text, colorKey)
     return t
 end
 
--- How many lines words take in `room`: measured whole first, then given the room to wrap in (a text
--- with a width set measures no wider than it). A name too long for its line wraps, never cut.
+-- How many lines words take in `room`, then given the room to wrap in: measured whole first (a text
+-- with a width set measures no wider than it), and where that's wider, a word at a time, laid out as
+-- the game wraps them, at the spaces. A name too long for its line wraps, never cut.
 local function Lines(text, room, guess)
+    room = math.max(1, room)
     text:SetWidth(0)
     local need = Style.Wide(text, guess)
-    text:SetWidth(math.max(1, room))
-    return math.max(1, math.ceil(need / math.max(1, room)))
+    if need <= room then
+        text:SetWidth(room)
+        return 1
+    end
+    local whole = text:GetText() or ""
+    local widths, sum = {}, 0
+    for word in whole:gmatch("%S+") do
+        text:SetText(word)
+        widths[#widths + 1] = Style.Wide(text, #word * 7)
+        sum = sum + widths[#widths]
+    end
+    text:SetText(whole)
+    text:SetWidth(room)
+    local space = #widths > 1 and math.max(0, (need - sum) / (#widths - 1)) or 0
+    local lines, at = 1, 0
+    for _, w in ipairs(widths) do
+        if at > 0 and at + space + w > room then
+            lines, at = lines + 1, w
+        else
+            at = at + (at > 0 and space or 0) + w
+        end
+    end
+    return lines
 end
 
 -- A thin bar: how far along something is.
@@ -1323,7 +1350,19 @@ local function ReadyCards(page, width)
                 c.talent:Set(item.node.icon)
                 c.sub:SetPoint("LEFT", c.talent, "RIGHT", 7, 0)
                 c.pips:Set(item.rank - 1, item.node.max or item.rank, 1)
-                c.sub:SetWidth(math.min(Style.Wide(c.sub, 100), cardW - 66 - 25 - PAD - 60))
+                -- The talent's name whole, its ranks' pips after it where they fit; where they don't, the
+                -- pips give way (the tooltip has the rank), and a name too long still wraps.
+                local room = cardW - 66 - 25 - PAD
+                c.sub:SetWidth(0)
+                local need = Style.Wide(c.sub, #(item.sub or "") * 6)
+                local pips = need + 8 + (c.pips.wide or 52) <= room
+                c.pips:SetShown(pips)
+                if pips then
+                    c.sub:SetWidth(need)
+                else
+                    c.sub:SetWordWrap(true)
+                    drop = drop + (Lines(c.sub, room, #(item.sub or "") * 6) - 1) * NAME_LINE
+                end
             else
                 c.sub:SetPoint("TOPLEFT", 66, -38 - drop)
                 -- Its short form where the whole doesn't fit on one line; where neither does, two lines.
