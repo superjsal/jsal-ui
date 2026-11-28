@@ -457,7 +457,7 @@ function FishingPage.Build(page, o)
                 if words then r.tag:Say(words) end
                 r.sub:SetText(line or "")
                 r.bonus:SetText(g.bonus > 0 and ("+%d"):format(g.bonus) or "")
-                r.bonus:SetTextColor(Style.Color(row.held and "text" or "green"))
+                r.bonus:SetTextColor(Style.Color(row.held and "green" or "text"))
                 r.facts = { { "Fishing", ("+%d"):format(g.bonus) } }
                 if g.kind == "lure" then r.facts[2] = { "Lasts", ("%d minutes"):format(g.minutes or 10) } end
                 r.hint = nil
