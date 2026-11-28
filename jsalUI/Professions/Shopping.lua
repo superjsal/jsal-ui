@@ -257,6 +257,16 @@ local function Needs()
         making[item] = { item = item, recipe = opens[item], crafts = crafts, held = held[item], have = have, need = need[item] or 0 }
         need[item] = have > 0 and math.min(have, need[item] or 0) or nil
     end
+    -- A material a craft on the list makes, and no craft of it is added for: those crafts cover it,
+    -- so it comes off what's to get as well (it's made, not bought too).
+    for spell, count in pairs(s.crafts) do
+        local recipe = Recipe(spell)
+        local item = recipe and recipe.item
+        if item and need[item] and not made[item] then
+            local left = need[item] - count * math.max(1, recipe.makes or 1)
+            need[item] = left > 0 and left or nil
+        end
+    end
     for item, count in pairs(s.items) do need[item] = (need[item] or 0) + count end
     return need, making, buying
 end

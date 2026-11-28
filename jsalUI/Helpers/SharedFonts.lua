@@ -41,7 +41,10 @@ local originals = setmetatable({}, { __mode = "k" })
 local function Themes()
     local rxp = RXP
     local list = {}
-    for _, set in ipairs({ rxp and rxp.themes, rxp and rxp.v2 and rxp.v2.themes }) do
+    -- Either list can be missing, so both are looked at by place, not with ipairs (which stops at the first gap).
+    local sets = { rxp and rxp.themes, rxp and rxp.v2 and rxp.v2.themes }
+    for i = 1, 2 do
+        local set = sets[i]
         if type(set) == "table" then
             for _, theme in pairs(set) do
                 if type(theme) == "table" and theme.name ~= "Custom" and theme.font then

@@ -626,8 +626,10 @@ function Today.Slots()
     if not (G and G.running) then return nil end
     local twoHand = G.TwoHander and G.TwoHander() ~= nil
     local wanted = {}
-    for _, star in pairs(G.Starred()) do
-        if type(star) == "table" and star.t then wanted[star.t] = true end
+    -- A star is kept by the item's ID; the slot type it goes in comes from the Gear plan.
+    for id in pairs(G.Starred()) do
+        local kind = G.StarSlotType and G.StarSlotType(id)
+        if kind then wanted[kind] = true end
     end
     local out = {}
     for _, slot in ipairs(G.SLOTS) do

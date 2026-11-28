@@ -225,9 +225,9 @@ local function TradeItems()
     return items
 end
 -- Who the trade is with ("NPC" is the other side of a trade). A guildmate is
--- matched by name alone, as a letter's To is.
+-- matched by their whole name, as their orders are kept under it.
 local function TradeWith()
-    local name = Compat.Name("NPC")
+    local name = Compat.WholeName("NPC")
     return name ~= "" and name or nil
 end
 -- UI_INFO_MESSAGE is (type, message) in this client, (message) in older ones.
@@ -246,13 +246,15 @@ events:SetScript("OnEvent", ns.Safe(Orders, function(_, event, ...)
             trading.items = TradeItems()
         end
     elseif event == "UI_INFO_MESSAGE" then
+        -- The game can close the trade window just before it says the trade is complete.
+        if trading and trading.closed and GetTime() - trading.closed > 2 then trading = nil end
         if trading and TradeFinished(a, b) then
             local done = trading
             trading = nil
             if Orders.Traded(done.with, done.items) > 0 then M.Paint() end
         end
     elseif event == "TRADE_CLOSED" then
-        trading = nil
+        if trading then trading.closed = trading.closed or GetTime() end
     elseif event == "MAIL_SHOW" then
         M.open = true
         M.Paint()

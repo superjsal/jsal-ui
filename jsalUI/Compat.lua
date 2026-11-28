@@ -56,6 +56,13 @@ end
 
 function Compat.GUID(unit) return Compat.Plain(UnitGUID(unit)) end
 function Compat.Name(unit) return Compat.Plain((UnitName(unit))) end
+-- Another player's whole name, first name and surname ("Mira Thornwood"), the way Compat.MyName
+-- gives yours: UnitName gives only the first. nil when it's hidden.
+function Compat.WholeName(unit)
+    local whole = GetUnitName and Compat.Plain((GetUnitName(unit, true)))
+    if not whole then return Compat.Name(unit) end
+    return Ambiguate(whole, "none")
+end
 -- A creature's family: its name, in the client's own language, and its ID,
 -- the same in every language.
 function Compat.Family(unit)

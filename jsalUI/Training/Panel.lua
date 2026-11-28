@@ -1076,8 +1076,16 @@ ns.TrainerKind = TrainerKind
 
 local function OpenBeside(frame)
     if not Panel.running or dismissed == frame or not frame:IsShown() then return end
-    -- A profession trainer teaches crafts, not class spells.
-    if frame == ClassTrainerFrame and IsTradeskillTrainer and IsTradeskillTrainer() then return end
+    -- A profession trainer teaches crafts, not class spells: the game's own window, as it is, even
+    -- when the same window was a class trainer's a moment ago.
+    if frame == ClassTrainerFrame and IsTradeskillTrainer and IsTradeskillTrainer() then
+        if concealed and concealed.frame == frame then Reveal() end
+        if panel and anchor == frame then
+            anchor = nil
+            panel:Hide()
+        end
+        return
+    end
     if not panel then Build() end
     if anchor ~= frame then refused = {} end
     anchor = frame

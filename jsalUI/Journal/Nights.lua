@@ -191,7 +191,8 @@ function Nights.Group()
     local out = { others = 0, guild = 0, hidden = 0 }
     for i = 1, raid and n or n - 1 do
         local unit = (raid and "raid" or "party") .. i
-        if not (UnitIsUnit and UnitIsUnit(unit, "player")) then
+        -- Whether two units are one can be kept back in a dungeon; kept back, it's a groupmate.
+        if not (UnitIsUnit and Compat.Plain(UnitIsUnit(unit, "player"))) then
             out.others = out.others + 1
             if mine and GetGuildInfo and Compat.Plain((GetGuildInfo(unit))) == mine then out.guild = out.guild + 1 end
             if not raid then
