@@ -33,7 +33,7 @@ function Pet.Choose(index)
     young.unnamed = true
     ns.db.pet = young
     ui.looking, ui.walk = nil, nil
-    ui.said = ("It's hatching! Name your %s: type a name and press Enter."):format(FormName(young, 1))
+    ui.said = ("It's hatching! Type a name for your %s and hit Enter."):format(FormName(young, 1))
     if ui.window then Refresh() end
 end
 
@@ -77,8 +77,8 @@ function Pet.HatchEgg(index)
         ui.said = ("%s Once %s is fully grown it can look after this egg in a nest until it hatches."):format(why, s.name)
     elseif Pet.armed ~= index then
         Pet.armed = index
-        ui.said = nested and ("Click again: the %s takes the %s's place in the nest, and the warming starts again."):format(kind.name, nested.name)
-            or ("Click again: %s takes the %s into a nest, and looks after it until it hatches."):format(s.name, kind.name)
+        ui.said = nested and ("Click again to swap in the %s. Warming starts over."):format(kind.name)
+            or ("Click again and %s nests the %s until it hatches."):format(s.name, kind.name)
     else
         Pet.armed = nil
         local done, whyNot = Rules.Tend(s, eggs, index, Now())
@@ -103,7 +103,7 @@ function Pet.NestOut()
     Pet.armed, Pet.letting = nil, nil
     if not Pet.lifting then
         Pet.lifting = true
-        ui.said = ("Right-click again: the %s comes out of the nest, back with your other eggs. Its warming is lost."):format(kind.name)
+        ui.said = ("Right-click again to take the %s out of the nest. Warming is lost."):format(kind.name)
     else
         Pet.lifting = nil
         local ok, why = Rules.Untend(s, Eggs())
@@ -363,7 +363,7 @@ function Pet.FinishHatch()
         young.unnamed = true
         local level, bond = Rules.Bond(young)
         Pet.farewell = { record = record, form = form, young = FormName(young, 1), kept = level > 1 and bond or nil }
-        ui.said = ("%s has settled in the paddock. Name your new %s: type a name and press Enter."):format(old, FormName(young, 1))
+        ui.said = ("%s has settled in the paddock. Type a name for your new %s and hit Enter."):format(old, FormName(young, 1))
     end
     Pet.armed, Pet.letting, Pet.lifting = nil, nil, nil
     if IsOpen() then Refresh() end
@@ -375,7 +375,7 @@ function Pet.TendLine(s)
     local kind, left, ready = Rules.Tending(s)
     if not kind then return nil end
     if ready then
-        return ("The %s is ready to hatch. No hurry: %s settles in the paddock when it does."):format(kind.name, s.name)
+        return ("The %s is ready to hatch. No rush. %s settles in the paddock after."):format(kind.name, s.name)
     end
     local hours = math.max(1, math.ceil(left))
     return ("%s is looking after the %s: about %d hour%s of good care to go."):format(s.name, kind.name, hours, hours == 1 and "" or "s")
@@ -691,7 +691,7 @@ function Pet.PaintFarewell()
         h:SetAlpha(i <= level and 1 or 0.6)
     end
     f.bond:SetText(record.bond or "Wary")
-    f.note:SetText("It looked after its egg until it hatched, and it will come by the pen to visit.")
+    f.note:SetText("It nested the egg till it hatched and will visit the pen.")
     f.keep:SetText(("Your %s keeps the cupboard%s. Give it a name below, or keep the one it has."):format(it.young,
         it.kept and (", and starts %s, with a little of %s's bond"):format(it.kept, record.name) or ""))
     f:Show()

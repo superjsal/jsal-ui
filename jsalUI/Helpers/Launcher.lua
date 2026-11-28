@@ -16,7 +16,7 @@ local Style, Compat = ns.Style, ns.Compat
 
 local Launcher = ns.NewModule("launcher", {
     title = "Quick buttons",
-    note = "A small bar of buttons you can move anywhere: the dashboard, the games, the gear plan and more.",
+    note = "A small movable bar: dashboard, games, Gear plan and more.",
 })
 ns.Launcher = Launcher
 
@@ -115,7 +115,7 @@ PLACES = {
           end
       end,
       tooltip = GamesTooltip,
-      note = ("One button for %s: it opens a menu of them, with a gold dot when one is waiting.")
+      note = ("One button for %s. Opens a menu, with a gold dot when one's waiting.")
           :format(ns.Chess and "Daily Word, Icon Guess and chess" or "Daily Word and Icon Guess") },
     { key = "word", inGames = true, label = "Daily Word", icon = OWN .. "word",
       ready = function() return ns.DailyWord and ns.DailyWord.running end,
@@ -140,14 +140,14 @@ PLACES = {
       ready = function() return ns.Pet and ns.Pet.running end,
       -- The pen's own Open closes it when it's open.
       open = function() ns.Pet.Open() end,
-      note = "A button for your pal's pen: a click opens it, another closes it. Needs Jsal's Pals on." },
+      note = "Opens or closes your pal's pen. Needs Jsal's Pals on." },
     { key = "shop", label = "Shopping list", icon = OWN .. "shop",
       ready = function() return ns.Shopping and ns.Shopping.running end,
       open = function() ns.Shopping.Toggle() end },
     { key = "profit", label = "Crafting profit", icon = OWN .. "profit",
       ready = function() return ns.CraftProfit and ns.CraftProfit.running end,
       open = Page("craftprofit"),
-      note = "A button for the Crafting profit window: a click opens it, another closes it. Needs Crafting profit on." },
+      note = "Opens or closes Crafting profit. Needs Crafting profit on." },
     -- Guild Crafts: while Guild crafters or Guild orders is on. Its dot is for an order you
     -- accepted, or one asked for that you could make and haven't looked at. It starts
     -- switched on, as the guild's other parts do.
@@ -158,7 +158,7 @@ PLACES = {
           local n = ns.Orders and ns.Orders.Badge(true) or 0
           if n > 0 then return n == 1 and "1 order for you" or (n .. " orders for you") end
       end,
-      note = "A button for Guild Crafts: a click opens it, another closes it, with a gold dot when an order is waiting for you. Needs Guild crafters or Guild orders on." },
+      note = "Opens or closes Guild Crafts, with a gold dot when an order waits. Needs Guild crafters or Guild orders on." },
     { key = "build", label = "Build", icon = OWN .. "build",
       open = Page("build") },
     { key = "training", label = "Training", icon = OWN .. "training",
@@ -177,11 +177,11 @@ Launcher.options = {}
 for _, place in ipairs(PLACES) do
     if not place.inGames then
         Launcher.options[#Launcher.options + 1] = { key = place.key, title = place.label, default = not place.off,
-            note = place.note or "Show its button on the bar. Right-clicking the bar's grip gives the same choice." }
+            note = place.note or "Show its button on the bar. Right-click the grip for the same." }
     end
 end
 Launcher.options[#Launcher.options + 1] = { key = "time", title = "The time", default = true,
-    note = "The time in the middle of the bar, when it's laid out side by side. Hover it for local and realm time; click it for the game's clock." }
+    note = "Clock in the middle of a side-by-side bar. Hover for local and realm time, click for the game clock." }
 
 local function Hidden(key) return not ns.OptionOn("launcher", key) end
 
@@ -415,7 +415,7 @@ local function BuildClock()
         local rt, rh = Launcher.Time("realm")
         GameTooltip:AddDoubleLine("Local time", lt .. (lh ~= "" and " " .. lh or ""), 0.6, 0.59, 0.53, 1, 1, 1)
         GameTooltip:AddDoubleLine("Realm time", rt .. (rh ~= "" and " " .. rh or ""), 0.6, 0.59, 0.53, 1, 1, 1)
-        GameTooltip:AddLine("Click for the game's clock: stopwatch and alarm.", 0.6, 0.59, 0.53)
+        GameTooltip:AddLine("Click for the game clock, stopwatch and alarm.", 0.6, 0.59, 0.53)
         GameTooltip:Show()
     end))
     clock:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
@@ -790,14 +790,14 @@ function Launcher.Beside(dx, rise)
 end
 
 ns.Command("bar", function()
-    if not bar then return ns.Print("The quick buttons are switched off.") end
+    if not bar then return ns.Print("Quick buttons are off.") end
     for _, line in ipairs(Launcher.Check("asked")) do ns.Print(line) end
     local how = Launcher.Mend()
     local checks = ns.db.barChecks
     if checks and checks[#checks] then checks[#checks].mended = how end
     PaintDots()
-    ns.Print(how == "failed" and "Laid the bar out again; a button still has no place. A /reload brings it back."
-        or "Laid the bar out again. This look is saved for a bug report.")
+    ns.Print(how == "failed" and "Bar reset. One button still has no spot. /reload brings it back."
+        or "Bar reset. This layout is saved for bug reports.")
 end)
 
 function Launcher:OnDisable()

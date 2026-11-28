@@ -10,7 +10,7 @@ local Compat, Comms, Professions = ns.Compat, ns.Comms, ns.Professions
 
 local Crafters = ns.NewModule("crafters", {
     title = "Guild crafters",
-    note = "Shares your recipes with guildmates who have jsal.ui, so anyone can see who makes what. In Guild Crafts and in item tooltips. /jsal crafts",
+    note = "Shares your recipes with jsal.ui guildmates. Who makes what shows in Guild Crafts and item tooltips. /jsal crafts",
 })
 ns.Crafters = Crafters
 

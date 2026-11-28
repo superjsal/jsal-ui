@@ -562,7 +562,7 @@ function ns.DungeonGuide.Cards(guide, Kit)
         card.strip:Hide()
         card.edge:Hide()
         if m.none then
-            card.none:SetText("No loot known yet. It's added when you or a guildmate with jsal.ui loots this boss.")
+            card.none:SetText("No loot known yet. Fills in when you or a guildmate with jsal.ui loots this boss.")
             card.none:Show()
             return
         end
@@ -632,7 +632,7 @@ function ns.DungeonGuide.Cards(guide, Kit)
             local more = {}
             if it.seen then more[#more + 1] = (it.seen:gsub("^%l", string.upper)) .. "." end
             if entry.starred then more[#more + 1] = "Starred in your Gear plan." end
-            if entry.loss then more[#more + 1] = "Not an upgrade any more: what you wear is as good." end
+            if entry.loss then more[#more + 1] = "Not an upgrade now. Yours is as good." end
             it.more = #more > 0 and more or nil
             it.icon:SetTexture(texture or Compat.ItemIcon(entry.id) or "Interface\\Icons\\INV_Misc_QuestionMark")
             it:Show()

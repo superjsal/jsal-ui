@@ -366,11 +366,11 @@ local function TrainAll(skippedIDs, skippedNames)
     end)
     if not ok then return ns.Report(err) end
     if bought == 0 and short == 0 then
-        ns.Print("Nothing here to train that you haven't skipped.")
+        ns.Print("Nothing left to train but skipped spells.")
     else
         local line = ("Trained %d for %s."):format(bought, Compat.Money(spent))
         if short > 0 then
-            line = line .. (" %d more need more gold than you have."):format(short)
+            line = line .. (" %d more you can't afford yet."):format(short)
         end
         ns.Print(line)
     end
@@ -948,7 +948,7 @@ PaintTrainer = function(data, now, nowCost, nextLevel, nextList, nextCost, nextH
         y = y + TALL_H
     end
     if #now > TRAIN_ROWS then
-        panel.more:SetText(("And %d more: Train all covers them."):format(#now - TRAIN_ROWS))
+        panel.more:SetText(("And %d more in Train all."):format(#now - TRAIN_ROWS))
         Place(panel.more, y + 4)
         y = y + 22
     else

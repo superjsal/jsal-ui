@@ -389,7 +389,7 @@ local function Paint()
     keyboard:SetShown(not game.finished)
     result:SetShown(game.finished)
     if game.finished then
-        recordText:SetText(game.guild and "Your score is on the Games page, next to your guildmates'." or "")
+        recordText:SetText(game.guild and "Your score is on Games, beside your guildmates'." or "")
         -- Your record: a number over a word each, centred under the board.
         local numbers = not game.guild and DailyWord.Numbers() or {}
         local cellW = (WIDTH - 32) / 5
@@ -403,14 +403,14 @@ local function Paint()
                 cell:SetPoint("TOPLEFT", result, "TOPLEFT", (WIDTH - #numbers * cellW) / 2 + (i - 1) * cellW, 0)
             end
         end
-        local after = game.guild and "" or " A new word comes with the daily reset."
+        local after = game.guild and "" or " New word at daily reset."
         if game.won then
             message:SetText(("Solved in %d.%s"):format(#game.guesses, game.guild and "" or after))
         else
             message:SetText(("The word was %s.%s"):format(answer:upper(), after))
         end
     else
-        message:SetText(notice or "Type a word and press Enter.")
+        message:SetText(notice or "Type a word and hit Enter.")
     end
 end
 
@@ -581,7 +581,7 @@ local function Show(word)
     -- Not opened by itself after the fight: its box takes the keyboard as it opens, and would
     -- take the keys a player moves with as the fight ends.
     if Compat.InCombat() then
-        return ns.Print("Daily Word can't open in combat. Try again once combat ends.")
+        return ns.Print("Daily Word can't open in combat. Try again after.")
     end
     if not frame then Build() end
     guildWord = word

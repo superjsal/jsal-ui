@@ -133,15 +133,15 @@ local function SmallHead(list, state, title, n)
 end
 
 local function Mats(order, mine)
-    if order.have then return Style.Tint("green") .. (mine and "you have the materials" or "has the materials") .. "|r" end
-    return Style.Tint("gold") .. (mine and "you need the materials" or "needs the materials") .. "|r"
+    if order.have then return Style.Tint("green") .. (mine and "you have the mats" or "has the mats") .. "|r" end
+    return Style.Tint("gold") .. (mine and "you need the mats" or "needs the mats") .. "|r"
 end
 
 local SMALL_DOT = "  ·  "
 -- The line for an order sent over a week ago that nobody marked received: who it went to or came
 -- from, then the note, shorter as the room asks ("to" or "from" before the name, `who`).
 local function OverAWeek(who)
-    return { who .. SMALL_DOT .. "over a week, never marked received", who .. SMALL_DOT .. "over a week, not received",
+    return { who .. SMALL_DOT .. "over a week, not marked received", who .. SMALL_DOT .. "over a week, not received",
              who .. SMALL_DOT .. "over a week" }
 end
 

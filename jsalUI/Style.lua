@@ -44,7 +44,7 @@ for key, hex in pairs({
     -- it's being made (green is done, gold what waits on you). Both keep 4.5:1 on a card.
     amber = "d68c3c",
     sky = "60a5eb",
-    -- Behind "has the materials" and "needs the materials": green and gold, dimmed.
+    -- Behind "has the mats" and "needs the mats": green and gold, dimmed.
     goodFill = "203626",
     needFill = "3e3118",
     white = "ffffff",

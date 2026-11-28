@@ -668,16 +668,16 @@ local function BuildParts()
         ui.care[key] = b
         count = count + 1
     end
-    Care("meal", "Feed", Pet.NEED_TINT.hunger, "Fills it up. A quest handed in brings a meal, and a new level a few.", Rules.Feed, "eat", "bowl", nil, "eat")
-    Care("treat", "Treat", Pet.NEED_TINT.fun, "A bite it loves. Fishing and Cooking bring treats, and so does a new level.", Rules.Treat, "eat", "treat", nil, "eat")
+    Care("meal", "Feed", Pet.NEED_TINT.hunger, "Fills it up. Quest turn-ins and level-ups bring meals.", Rules.Feed, "eat", "bowl", nil, "eat")
+    Care("treat", "Treat", Pet.NEED_TINT.fun, "A bite it loves. Fishing, Cooking and level-ups bring treats.", Rules.Treat, "eat", "treat", nil, "eat")
     Care("toy", "Play", { 0.38, 0.7, 0.35 }, "A game with its ball. A flight brings a toy.", Rules.Play, "jump", "ball", nil, "play")
     Care("soap", "Bath", Pet.NEED_TINT.clean, "Scrubs it clean. A new level brings soap.", Rules.Bath, "idle", nil, "bath", "bath")
-    Care("lights", "Lights out", { 0.54, 0.48, 0.82 }, "Puts it to bed, which is how it rests. Press it again to wake it.", Rules.Lights, "lights", nil, nil, "lights")
-    Care("medicine", "Medicine", { 0.94, 0.48, 0.4 }, "Makes it well at once when it's poorly. First Aid brings medicine, and so does a new level.", Rules.Medicine, "idle", nil, "well", "well")
+    Care("lights", "Lights out", { 0.54, 0.48, 0.82 }, "Puts it to bed to rest. Click again to wake it.", Rules.Lights, "lights", nil, nil, "lights")
+    Care("medicine", "Medicine", { 0.94, 0.48, 0.4 }, "Cures it at once. First Aid and level-ups bring medicine.", Rules.Medicine, "idle", nil, "well", "well")
     local hint = Style.Text(ui.parts, 11, "muted")
     hint:SetPoint("TOPLEFT", 0, -(CARE_Y + CARE_H + 8))
     hint:SetWidth(PEN_W)
-    hint:SetText("Point at a button for what it does and how you earn more. Click your pal to pat it; right-click for a trick. Click the grass to call it, a dropping to scoop it.")
+    hint:SetText("Hover a button for what it does and how to earn more. Click your pal to pat it, right-click for a trick. Click grass to call it, a dropping to scoop.")
     -- The eggs you hold: what they are, then one picture each to click.
     ui.eggLine = Style.Text(ui.parts, 12, "secondary")
     ui.eggLine:SetPoint("TOPLEFT", 0, -306)

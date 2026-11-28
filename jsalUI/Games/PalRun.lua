@@ -10,7 +10,7 @@ local Style, Compat, Games, Rules = ns.Style, ns.Compat, ns.Games, ns.PalRunRule
 
 local PalRun = ns.NewModule("palrun", {
     title = "Pal run",
-    note = "A platformer for your pal: one course a day, the same for everyone, against the clock, with your guild's times beside it. /jsal run",
+    note = "A platformer for your pal. One course a day for everyone, timed, with guild times beside yours. /jsal run",
 })
 ns.PalRun = PalRun
 
@@ -453,10 +453,10 @@ local function Begin(newMode, newSeed)
         run.locked = true
         local _, best = PalRun.Result()
         ShowCard(best and ("Today's best   " .. Rules.Clock(best)) or "No time today",
-            "No runs left today. A new course comes with the daily reset.", "Practice courses are never counted.")
+            "No runs left today. New course at daily reset.", "Practice runs don't count.")
     else
         ShowCard(mode == "daily" and "Today's course" or "Practice course",
-            "The clock starts when you move. Each treat takes half a second off.",
+            "Clock starts when you move. Each treat is -0.5s.",
             ("%d falls end a run.   %s"):format(Rules.FALLS, LeftLine()))
     end
     Paint()
@@ -470,7 +470,7 @@ local function Finish()
     if not Stale() then how, by = PalRun.Finished(mode, steps) end
     local sub
     if how == "stale" then
-        sub = "The daily reset came during that run: it isn't kept."
+        sub = "The daily reset hit mid-run. Not kept."
     elseif how == "first" then
         sub = PalRun.Left() > 0 and "Your first time today. Retry to beat it." or "Your time for today."
     elseif how == "best" then
@@ -714,17 +714,17 @@ local function Build()
     hint:SetWidth(BOARD_W)
     hint:SetJustifyH("LEFT")
     hint:SetSpacing(4)
-    hint:SetText("A and D to run, Space to jump.\nR starts again, and uses a run.")
+    hint:SetText("A/D run, Space jumps.\nR restarts and uses a run.")
 end
 
 local function Start(newMode)
     if not PalRun.running then
-        return ns.Print("Pal run is turned off. /jsal settings turns it on.")
+        return ns.Print("Pal run is off. /jsal settings turns it on.")
     end
     -- Not opened by itself after the fight: it takes the keys a player moves with (A, D, W,
     -- Space), and would take them as the fight ends.
     if Compat.InCombat() then
-        return ns.Print("Pal run can't open in combat. Try again once combat ends.")
+        return ns.Print("Pal run can't open in combat. Try again after.")
     end
     if not ui.frame then Build() end
     Begin(newMode, math.random(1, 2000000000))

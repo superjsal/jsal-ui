@@ -7,10 +7,10 @@ local _, ns = ...
 
 local Dungeons = ns.NewModule("dungeons", {
     title = "Dungeon guide",
-    note = "A Dungeons page: every dungeon and raid by level, its bosses, the ones you've killed, and what each boss drops.",
+    note = "Every dungeon and raid by level, with bosses, your kills and drops.",
     options = {
         { key = "share", title = "Share boss loot with your guild", default = true,
-          note = "Guildmates with jsal.ui see the bosses you kill and what they drop, and you see theirs, so every boss's loot fills in. Only bosses and items are shared, not who looted what." },
+          note = "Guildmates with jsal.ui share boss kills and drops with you, so loot fills in. Who looted what isn't shared." },
     },
 })
 ns.Dungeons = Dungeons

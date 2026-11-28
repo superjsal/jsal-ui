@@ -192,11 +192,11 @@ end
 -- sleeps: a sleeping pet wants leaving alone.
 function Rules.Wants(s)
     if s.sick then
-        return "poorly", s.name .. " is poorly", "Medicine mends it at once; a few hours' rest does too"
+        return "poorly", s.name .. " is poorly", "Medicine cures it at once, or rest a few hours"
     end
     if s.asleep then return nil end
     if s.grewFrom then
-        return "grow", s.name .. " is ready to grow", "Open its pen and press Grow to watch"
+        return "grow", s.name .. " is ready to grow", "Open its pen and hit Grow"
     end
     if s.droppings > 0 then
         return "scoop", s.name .. "'s pen needs scooping", "Left lying, it slowly dirties the pen"
@@ -429,10 +429,10 @@ end
 
 local WANT = {
     meal = "No meals left. Quests you hand in bring more.",
-    treat = "No treats left. Fishing, Cooking and a new level bring more.",
+    treat = "No treats left. Fishing, Cooking and level-ups bring more.",
     toy = "No toys left. Flights bring more.",
     soap = "No soap left. A new level brings more.",
-    medicine = "No medicine left. First Aid and a new level bring more.",
+    medicine = "No medicine left. First Aid and level-ups bring more.",
 }
 
 -- Each kind of care: true and what happened, or false and why not.
@@ -659,8 +659,8 @@ end
 ---------------------------------------------------------------------------
 function Rules.CanSettle(s, eggs)
     if s.form < 3 then return false, "It isn't fully grown yet." end
-    if s.grewFrom then return false, "It's ready to grow: press Grow in its pen first." end
-    if #(eggs or {}) < 1 then return false, "Find an egg first, so you're never without a pal." end
+    if s.grewFrom then return false, "It's ready to grow. Hit Grow in its pen first." end
+    if #(eggs or {}) < 1 then return false, "Find an egg first, to always have a pal." end
     return true
 end
 
@@ -708,7 +708,7 @@ Rules.VISIT_GAP = 2 * HOUR  -- with this long between, and after hatching
 
 function Rules.CanTend(s)
     if s.form < 3 then return false, "It isn't fully grown yet." end
-    if s.grewFrom then return false, "It's ready to grow: press Grow in its pen first." end
+    if s.grewFrom then return false, "It's ready to grow. Hit Grow in its pen first." end
     return true
 end
 

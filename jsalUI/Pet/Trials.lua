@@ -125,7 +125,7 @@ function Pet.Grow()
     else
         ui.looking = nil
         s.grewFrom = s.form - 1
-        ui.said = ("%s is ready to grow again. Press Grow."):format(s.name)
+        ui.said = ("%s can grow again. Hit Grow."):format(s.name)
     end
     Refresh()
 end

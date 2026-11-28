@@ -669,9 +669,9 @@ Window.Page("dungeons", function(page)
     -- Where each tab's lists come from, and that they're incomplete: said
     -- when the link at the foot is pointed at, not printed on the page.
     local NOTE = {
-        bosses = "Loot and drop chances come from Wowhead Forever and what you and your guild have seen drop. They're incomplete, especially past level 30, and will change as more people play.\n"
-            .. "\"For you\" uses your Gear plan's stat weights, a rough guide. When you roll, trust what you know of your spec.",
-        quests = "Quests and where they start come from Wowhead Forever. Some may be missing, and they'll change as more people play.",
+        bosses = "Loot and drop rates are from Wowhead Forever and what you and your guild have seen. Patchy past 30, and they'll change as more people play.\n"
+            .. "\"For you\" follows your Gear plan's stat weights, a rough guide. On a roll, you know your spec best.",
+        quests = "Quests and quest givers are from Wowhead Forever. Some may be missing or change as more people play.",
     }
     -- The Map tab's words are the shown dungeon's map's own (DungeonMap.About), set as it's drawn.
     local about
@@ -864,7 +864,7 @@ Window.Page("dungeons", function(page)
         local name = ("|cff%s%s|r"):format(Style.Quality(why.quality or 1),
             (Compat.ItemName and Compat.ItemName(why.item)) or "This piece")
         if why.creature then
-            text:SetText(("%s drops from %s, a trash mob here."):format(name, why.creature))
+            text:SetText(("%s drops off %s, a trash mob here."):format(name, why.creature))
         else
             text:SetText(("%s drops from any trash here."):format(name))
         end

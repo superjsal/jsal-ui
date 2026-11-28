@@ -563,7 +563,7 @@ Window.Page("settings", function(page)
             local wanted = ns.ModuleWanted(module)
             local options = module.options or {}
             local opened = #options > 0 and (openKey == module.key or finding)
-            local full = module.failed and "Turned off after an error this session. BugSack has the details." or module.note or ""
+            local full = module.failed and "Off after an error. Check BugSack." or module.note or ""
             row:Set(module.title, Short(module), wanted, #options, opened,
                 module.failed and "error" or (Changed(module) and "reload") or nil)
             if module.failed then row.name:SetTextColor(Style.Color("muted")) end
