@@ -3166,6 +3166,7 @@ Window.Page("journal", function(page)
     -- every card. Those still levelling are ON THE ROAD, those at 60 under a
     -- heading of their own, AT 60. A character saved at level 1 is left out
     -- (a test character, or one made and left), unless it's the one you're on.
+    -- Of its professions, three: see C.Pick.
     local C = { cards = {}, GAP = 16, H = 200, HEAD = 30, FOOT = 30, PROFS = 3, REP = 56, ACROSS = 3, X_W = 30,
                 CLASSES = "Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES",
                 -- What forgetting takes, a short line each: one long line wrapped to the
@@ -3216,6 +3217,32 @@ Window.Page("journal", function(page)
         local room = C.W - 72 - right - math.ceil(Style.Wide(card.level, 34)) - 10
         card.name:SetWidth(room)
         card.sub:SetWidth(room)
+    end
+    -- The three professions a card shows: the primaries (two at most), higher skill first, then
+    -- Cooking or Fishing, whichever is higher. First Aid, which most have high and few look
+    -- at, shows only when that leaves a line free: the other of Cooking and Fishing first,
+    -- then First Aid.
+    local SECONDARY = { Cooking = true, Fishing = true, ["First Aid"] = true }
+    -- Primaries in the game's own order (as the card always had them); Cooking or Fishing by skill.
+    function C.Pick(list)
+        local primary, other, aid = {}, {}, {}
+        for i, p in ipairs(list or {}) do
+            local o = { p = p, at = i, skill = p.skill or 0 }
+            if p.name == "First Aid" then aid[#aid + 1] = o
+            elseif SECONDARY[p.name] then other[#other + 1] = o
+            else primary[#primary + 1] = o end
+        end
+        local function Higher(a, b)
+            if a.skill ~= b.skill then return a.skill > b.skill end
+            return a.at < b.at
+        end
+        table.sort(other, Higher)
+        local out = {}
+        for k = 1, math.min(2, #primary) do out[#out + 1] = primary[k].p end
+        for _, o in ipairs(other) do out[#out + 1] = o.p end
+        for _, o in ipairs(aid) do out[#out + 1] = o.p end
+        for k = #out, C.PROFS + 1, -1 do out[k] = nil end
+        return out
     end
     function C.Arm(card)
         local who, mark = card.who, {}
@@ -3466,8 +3493,7 @@ Window.Page("journal", function(page)
             card.rest:SetPoint("TOPLEFT", 80, -106)
             card.rest:SetText(at60 and "" or "not known yet")
         end
-        local profs = c.professions or {}
-        if ns.Professions and ns.Professions.CardOrder then profs = ns.Professions.CardOrder(profs) end
+        local profs = C.Pick(c.professions)
         card.none:SetShown(#profs == 0)
         for k, p in ipairs(card.profs) do
             local known = profs[k]

@@ -94,6 +94,28 @@ local function Go(p)
 end
 ns.EndgameGoalGo, ns.EndgameGoalTarget = Go, Target
 
+-- A piece's own lines on its item's tooltip go in jsal.ui's section at the tooltip's foot (Style.ItemLines), last:
+-- under the "jsal.ui" heading and the Gear plan's "+N% better than equipped" where there is one, the piece's boss
+-- (its craft, its quest) and where a click goes. So every piece's tooltip ends alike, whether or not another part
+-- has a line for the item, and the game building the tooltip again keeps them. `tips` holds the frames that show
+-- one, each with the piece it shows as `piece`.
+local tips, tipsHooked = setmetatable({}, { __mode = "k" }), false
+local function PieceLines(lines, id, tooltip)
+    local owner = tooltip and tooltip.GetOwner and tooltip:GetOwner()
+    local p = owner and tips[owner] and owner.piece
+    if not (p and p.id == id) then return end
+    if p.how then lines:AddLine(p.how, Style.Color("text")) end
+    lines:AddLine(GOES[Target(p)], Style.Color("muted"))
+end
+local function PieceTip(frame)
+    tips[frame] = true
+    if not tipsHooked and Style.ItemLines then
+        tipsHooked = true
+        Style.ItemLines(9, PieceLines)
+    end
+end
+ns.EndgameGoalTip = PieceTip
+
 -- A small item picture in a thin frame of its quality's colour, with the item's tooltip.
 local function Pic(parent, size)
     local f = CreateFrame("Frame", nil, parent)
@@ -108,10 +130,10 @@ local function Pic(parent, size)
         if not self.item then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetItemByID(self.item)
-        if self.piece then GameTooltip:AddLine(GOES[Target(self.piece)], Style.Color("muted")) end
         GameTooltip:Show()
     end))
     f:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
+    PieceTip(f)
     -- A piece's picture goes where its line does.
     f:SetScript("OnMouseUp", Guard(function(self, button)
         if self.piece and (button == nil or button == "LeftButton") then Go(self.piece) end
@@ -128,8 +150,6 @@ local function Pic(parent, size)
     return f
 end
 ns.EndgameGoalPic = Pic
--- A piece's "Click for ..." line, for its tooltip.
-function ns.EndgameGoalGoes(p) return GOES[Target(p)] end
 
 local function Caps(parent, words)
     local t = Style.Text(parent, 11, "muted", nil, true)
@@ -267,11 +287,10 @@ function ns.EndgameGoal(parent, width)
             if not self.item then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:SetItemByID(self.item)
-            if self.how then GameTooltip:AddLine(self.how, Style.Color("text")) end
-            if self.piece then GameTooltip:AddLine(GOES[Target(self.piece)], Style.Color("muted")) end
             GameTooltip:Show()
         end))
         r:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
+        PieceTip(r)
         r:SetScript("OnClick", Guard(function(self) if self.piece then Go(self.piece) end end))
         -- Lit faintly under the pointer, as the addon's rows are.
         Style.Hover(r)
@@ -368,7 +387,7 @@ function ns.EndgameGoal(parent, width)
             local r = Row(i)
             r:ClearAllPoints()
             r:SetPoint("TOPLEFT", card, "TOPLEFT", PAD, -y)
-            r.item, r.how, r.piece = p.id, p.how, p
+            r.item, r.piece = p.id, p
             r.pic:Item(p.id, p.quality, p)
             r.level:SetText(F.LevelWords(p))
             r.name:SetText(Hex(p.quality) .. (ns.EndgameItemName(p.id) or "...") .. "|r")
@@ -444,6 +463,9 @@ end
 -- Where the goal comes from: DUNGEONS, VENDORS, QUESTS AND CRAFTERS, a card each across the page.
 ---------------------------------------------------------------------------
 local MOST_RUNS, FLOW_LINES, LINE = 6, 3, 18   -- a card's dungeon lines; a muted line's rows, LINE apart
+-- The room after a name in a muted line, after one crafted piece before the next, and after a group of names
+-- (Quests, Drops, PvP) before the next group's heading: each piece and each group reads apart from the next.
+local NAME_GAP, ITEM_GAP, GROUP_GAP = 6, 10, 16
 
 -- A name in a muted line: the item's tooltip on hover and lit, a click goes where it's got (Go).
 local function NameButton(parent)
@@ -457,10 +479,9 @@ local function NameButton(parent)
         if not self.item then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetItemByID(self.item)
-        if self.piece and self.piece.how then GameTooltip:AddLine(self.piece.how, Style.Color("text")) end
-        if self.piece then GameTooltip:AddLine(GOES[Target(self.piece)], Style.Color("muted")) end
         GameTooltip:Show()
     end))
+    PieceTip(b)
     b:SetScript("OnLeave", Guard(function(self)
         if not self.rgb then self.text:SetTextColor(Style.Color("muted")) end
         GameTooltip:Hide()
@@ -562,7 +583,7 @@ function ns.EndgameSources(parent, gap)
             b:SetSize(w + 1, LINE)
             b:SetPoint("TOPLEFT", card, "TOPLEFT", PAD + bx, -(top + brow * LINE))
             placed[#placed + 1] = { b = b, x = bx, row = brow }
-            x, row, shown = bx + w + 1, brow, i
+            x, row, shown = bx + w + 1 + NAME_GAP, brow, i
         end
         if shown < #list then
             local more = Words(card, 13, "muted")
@@ -593,7 +614,9 @@ function ns.EndgameSources(parent, gap)
         return top + LINE + 2
     end
 
-    -- DUNGEONS: a line a piece, its picture and name, "<dungeon> · 16%" muted at the right.
+    -- DUNGEONS: a piece a line, its picture and name, "<dungeon> · 16%" muted on the line under the name, every
+    -- piece alike. The place's words are always set from the left: a text once set from the right and used
+    -- again for another piece could keep its old place and stand in from the name.
     local function PaintRuns(card, inner, list)
         card.Start(#list)
         local y = 42
@@ -611,27 +634,19 @@ function ns.EndgameSources(parent, gap)
             pic:SetPoint("TOPLEFT", PAD, -y)
             local b = Named(card, p, true)
             b.text:SetText(ns.EndgameItemName(p.id) or "...")
-            -- The name and "<dungeon> · 16%" on one line where both fit whole; else the dungeon's words on a second
-            -- line under the name, so neither is cut (the name only where it's wider than the whole line).
+            -- The name, cut only where it's wider than the whole line, and the place under it.
             local row = inner - 28
             local nameW = math.min(row, Whole(b.text, 7))
-            local right = Words(card, 12, "muted")
+            local place = Words(card, 12, "muted")
             local chance = line.chance and line.chance > 0 and (" · %d%%"):format(math.max(1, math.floor(line.chance + 0.5))) or ""
-            right:SetText((line.dungeon or "A dungeon") .. chance)
-            local rightW = math.min(row, Whole(right, 6.2))
-            right:SetWidth(rightW)
+            place:SetJustifyH("LEFT")
+            place:SetText((line.dungeon or "A dungeon") .. chance)
+            place:SetWidth(math.min(row, Whole(place, 6.2)))
+            place:SetPoint("TOPLEFT", PAD + 28, -(y + 20))
             b.text:SetWidth(nameW)
             b:SetSize(nameW, 20)
             b:SetPoint("TOPLEFT", PAD + 28, -y)
-            if nameW + 10 + rightW <= row then
-                right:SetJustifyH("RIGHT")
-                right:SetPoint("TOPRIGHT", -PAD, -(y + 4))
-            else
-                right:SetJustifyH("LEFT")
-                right:SetPoint("TOPLEFT", PAD + 28, -(y + 20))
-                y = y + 16
-            end
-            y = y + 26
+            y = y + 42
         end
         return y + 8
     end
@@ -668,7 +683,7 @@ function ns.EndgameSources(parent, gap)
         for _, group in ipairs({ { "Quests", src.quests }, { "Drops", src.drops }, { "PvP", src.pvp } }) do
             if #group[2] > 0 then
                 y = Head(card, group[1], y)
-                y = Flow(card, inner, group[2], y) + 8
+                y = Flow(card, inner, group[2], y) + GROUP_GAP
             end
         end
         if #src.crafted > 0 then
@@ -676,6 +691,7 @@ function ns.EndgameSources(parent, gap)
             local skills = Skills()
             local orders = ns.Orders and ns.Orders.running
             for i, p in ipairs(src.crafted) do
+                if i > 1 then y = y + ITEM_GAP end
                 if i > FLOW_LINES then
                     local more = Words(card, 13, "muted")
                     more:SetText(("and %d more"):format(#src.crafted - FLOW_LINES))
@@ -721,9 +737,9 @@ function ns.EndgameSources(parent, gap)
                 end
                 if noteW > 0 then Beside(note, noteW, 2) end
                 if link then Beside(link, linkW - 14, -1) end
-                y = y + LINE + 2
+                y = y + LINE
             end
-            y = y + 6
+            y = y + 8
         end
         if src.unknown > 0 then
             local t = Words(card, 12, "muted")

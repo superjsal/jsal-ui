@@ -130,10 +130,11 @@ function ns.EndgameBiggest(parent, width)
         if not self.piece then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetItemByID(self.piece.id)
-        GameTooltip:AddLine(ns.EndgameGoalGoes(self.piece), Style.Color("muted"))
         GameTooltip:Show()
     end))
     card:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
+    -- Its tooltip ends as the goal card's pieces' do.
+    if ns.EndgameGoalTip then ns.EndgameGoalTip(card) end
     card:SetScript("OnClick", Guard(function(self) if self.piece then ns.EndgameGoalGo(self.piece) end end))
     Style.Hover(card)
 

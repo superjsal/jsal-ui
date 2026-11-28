@@ -767,6 +767,9 @@ local TITLE_LINE, NAME_LINE = 20, 17
 -- each card's height there.
 local STRIP_H, SHEET_W, SHEET_GAP = 60, 420, 12
 local SHEET_H = { gear = 158, dungeons = 250, professions = 170, journal = 150, guild = 182, games = 188 }
+-- Every profession a character has: two primaries, then Cooking, First Aid and Fishing. The professions card is
+-- a line apart for each (PROF_LINE), and taller than its height above by a line for each past three.
+local PROF_MOST, PROF_LINE = 5, 42
 local WHO_W, PAL_W = 252, 242
 local REST_MIN = 2   -- the least width, in pixels, a rested bar has to be to get its key
 local NAME_LEAST = 15   -- the smallest a long name in the top card steps down to before it's cut
@@ -1662,9 +1665,9 @@ local function ProfessionsCard(parent, width, height)
     local c = PageCard(parent, "professions", "PROFESSIONS", "professions", width, height)
     local barW = width - PAD * 2 - 28 - 10
     c.lines = {}
-    for i = 1, 3 do
+    for i = 1, PROF_MOST do
         local l = { icon = GameIcon(c, 28), name = Style.Text(c, 13, "text", nil, true), count = Style.Text(c, 12, "text"), meter = Meter(c) }
-        local y = -48 - (i - 1) * 42
+        local y = -48 - (i - 1) * PROF_LINE
         l.icon:SetPoint("TOPLEFT", PAD, y)
         l.name:SetPoint("TOPLEFT", PAD + 38, y + 2)
         l.name:SetWordWrap(false)
@@ -2390,7 +2393,7 @@ local function Strip(page, width, open)
     -- Professions: a bar each, no words.
     local prof = seg.professions
     prof.bars = {}
-    for j = 1, 3 do
+    for j = 1, PROF_MOST do
         local m = Meter(prof)
         m:SetWidth(28)
         m:SetHeight(4)
@@ -2445,10 +2448,17 @@ local function Strip(page, width, open)
             fits and #fits > 0 and "text" or "muted", 48)
         local P = ns.Professions
         local mine = P and (P.Cards and P.Cards() or P.Mine()) or {}
+        -- Up to three, a bar 28 wide and 34 apart; four or five share the segment's room after its tile.
+        local step = math.min(34, math.floor((each - 48 - 10 + 6) / math.max(1, math.min(#mine, PROF_MOST))))
         for j, m in ipairs(prof.bars) do
             local p = mine[j]
             m:SetShown(p ~= nil)
-            if p then m:Set(p.cap > 0 and p.skill / p.cap or 0, 28) end
+            if p then
+                m:ClearAllPoints()
+                m:SetPoint("TOPLEFT", 48 + (j - 1) * step, -39)
+                m:SetWidth(step - 6)
+                m:Set(p.cap > 0 and p.skill / p.cap or 0, step - 6)
+            end
         end
         Say(prof, #mine == 0 and "None yet" or "", "muted", 48)
         local rows = Today.Levels(CHART_MOST)
@@ -2513,8 +2523,15 @@ Window.Page("home", function(page)
     paints[#paints + 1] = paintRun
 
     -- The side sheet: its cards are made the first time it opens, and painted only while it's open.
-    -- `first` is the card at its top (nil: in order).
+    -- `first` is the card at its top (nil: in order). A card's height there: the professions card's
+    -- grows with how many you have.
     local made, first
+    local function High(key)
+        if key ~= "professions" then return SHEET_H[key] end
+        local P = ns.Professions
+        local mine = P and (P.Cards and P.Cards() or P.Mine()) or {}
+        return SHEET_H.professions + PROF_LINE * math.max(0, math.min(#mine, PROF_MOST) - 3)
+    end
     local function Fill(sheet)
         sheet:Title("More for today")
         sheet:Note("A card opens its page.")
@@ -2535,10 +2552,13 @@ Window.Page("home", function(page)
         local y = 0
         for i, key in ipairs(order) do
             local part = made[key]
+            local high = High(key)
             part.card:ClearAllPoints()
             part.card:SetPoint("TOPLEFT", 0, -y)
+            part.card:SetHeight(high)
+            part.card.high = high
             xpcall(part.paint, ns.Report)
-            y = y + SHEET_H[key] + (i < #order and SHEET_GAP or 0)
+            y = y + high + (i < #order and SHEET_GAP or 0)
         end
         return y
     end
