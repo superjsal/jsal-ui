@@ -2263,6 +2263,14 @@ end
 -- right. Its lines and prices are the Endgame card's own (RaidNight.Lines, EndgameNightCost). With nothing
 -- short it says so in one line. A click opens Endgame, where it's changed.
 ---------------------------------------------------------------------------
+-- The items a card drew without a name (the game hadn't sent them yet): asked of the game after the paint,
+-- and Home paints again when they're in. Each is waited for once a session, so one the game never sends
+-- doesn't keep Home painting.
+local unnamed, waitedFor = {}, {}
+local function Unnamed(id)
+    if id and not waitedFor[id] then unnamed[#unnamed + 1] = id end
+end
+
 -- A line, and one whose name takes two; the GET and COSTS columns' widths; the most pictures of what you
 -- have enough of.
 local NIGHT = { row = 30, tall = 46, get = 40, cost = 72, enough = 10 }
@@ -2371,7 +2379,8 @@ local function RaidCard(parent, width, height)
             if cost then total = total + ns.EndgameNightRounded(cost) else unpriced = unpriced + 1 end
             if shown == i - 1 then
                 local r = Row(i)
-                local name = ns.EndgameItemName(line.item) or "..."
+                local name = ns.EndgameItemName(line.item)
+                if not name then Unnamed(line.item); name = "..." end
                 r.name:SetWidth(0)
                 r.name:SetText(name)
                 local two = Style.Wide(r.name, #name * 7) > nameW
@@ -2624,6 +2633,7 @@ local function RunCard(parent, width)
                     local n, _, q = ns.Gear.ItemInfo(id)
                     name, quality = n, q
                 end
+                if not name then Unnamed(id) end
                 l.item, l.place = id, p.row.equip
                 l.icon:Set(Compat.ItemIcon and Compat.ItemIcon(id) or nil)
                 local hex = Style.Quality(quality or 1)
@@ -2985,5 +2995,13 @@ Window.Page("home", function(page)
         Lay()
         for _, paint in ipairs(paints) do xpcall(paint, ns.Report) end
         if Style.Sheet.IsOpen("home") then Style.Sheet.Refresh() end
+        if #unnamed > 0 and Compat.ItemsReady then
+            local ids = unnamed
+            unnamed = {}
+            for _, id in ipairs(ids) do waitedFor[id] = true end
+            Compat.ItemsReady(ids, function()
+                if page:IsVisible() then page.Refresh() end
+            end)
+        end
     end
 end, nil, true)
