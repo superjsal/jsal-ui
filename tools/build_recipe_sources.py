@@ -72,9 +72,12 @@ DROPS = ROOT / "data" / "professions" / "wowhead-recipe-drops.json"
 # A creature's drop chance is kept only once Wowhead has seen it killed this many times: fewer, and one drop moves the
 # chance by a point or more (Lost One Cook, 26 of 29).
 SEEN_AT_LEAST = 100
-# How a drop from many is worded, by the shape of its pages: by name (the likeliest three drop at least half of it),
-# bosses (Wowhead's classification 3, raid and world bosses, drop at least half of it), or many with no clear share.
+# How a drop from many is worded, by the shape of its pages: bosses (Wowhead's classification 3, raid and world bosses,
+# drop at least half of it), by name (the likeliest has NAMED_AT chance or more, or the likeliest three drop at least
+# half of it), or many (none that likely, and no clear share).
 BY_NAME, BOSSES, MANY = 1, 2, 3
+# The chance, in tenths of a percent, from which a creature is named: 1%.
+NAMED_AT = 10
 # The factions whose standing a pattern's vendor asks, by the game's ID, in English: the addon asks the game for
 # the name in the player's language and falls back on these. From Wowhead's Forever faction links: the game's
 # tables here carry the ID but not the name.
@@ -259,10 +262,10 @@ def _likelier(a, b):
 
 def drop_chances(rows):
     """What a drop from many says of its creatures, from their pages' rows {npc: (name, zone, count, kills, class)}
-    (its vendors left out): (how it's worded, the chance of all seen together or None, [(name, zone, chance)] for
-    the likeliest three), or None where no creature was seen SEEN_AT_LEAST times. Bosses where they drop at least
-    half of it, the bosses alone named; by name where the likeliest three drop at least half; else many, with the
-    chance of all those seen together."""
+    (its vendors left out): (how it's worded, [(name, zone, chance)] for the likeliest three), or None where no
+    creature was seen SEEN_AT_LEAST times. Bosses where they drop at least half of it, the bosses alone named; by name
+    where the likeliest has NAMED_AT or more, or the likeliest three drop at least half (as bosses where all three
+    are); else many (the addon words it from the likeliest's chance)."""
     total = sum(r[2] for r in rows.values())
     seen = sorted(((npc, r) for npc, r in rows.items() if r[3] >= SEEN_AT_LEAST), key=functools.cmp_to_key(_likelier))
     if not seen:
@@ -273,10 +276,11 @@ def drop_chances(rows):
     def kept(rows_):
         return [(r[0], r[1], chance(r[2], r[3])) for _npc, r in rows_[:3]]
     if bosses and boss_drops * 2 >= total:
-        return BOSSES, None, kept(bosses)
-    if sum(r[2] for _npc, r in seen[:3]) * 2 >= total:
-        return BY_NAME, None, kept(seen)
-    return MANY, chance(sum(r[2] for _npc, r in seen), sum(r[3] for _npc, r in seen)), kept(seen)
+        return BOSSES, kept(bosses)
+    if sum(r[2] for _npc, r in seen[:3]) * 2 >= total or chance(seen[0][1][2], seen[0][1][3]) >= NAMED_AT:
+        # Named as bosses where every one named is a boss (the green dragons, Azuregos, Lord Kazzak).
+        return (BOSSES if all(r[4] == 3 for _npc, r in seen[:3]) else BY_NAME), kept(seen)
+    return MANY, kept(seen)
 
 
 def season_items():
@@ -570,9 +574,9 @@ def main():
         "    -- 1 for another currency, the faction of that standing or 0; a vendor not in it",
         "    -- asks coin alone), q its quest, zone and side, d the one mob or chest that",
         "    -- drops it and its zone, w when it drops from many (true, or the chances",
-        "    -- Wowhead gives: k how it is worded, 1 by name, 2 bosses, 3 many with e the",
-        "    -- chance of all seen together; then the likeliest three, each a name, zone and",
-        "    -- chance in tenths of a percent), h the holiday it is had during alone (the",
+        "    -- Wowhead gives: k how it is worded, 1 by name, 2 bosses, 3 many with none at",
+        "    -- 1%; then the likeliest three, each a name, zone and chance in tenths of a",
+        "    -- percent), h the holiday it is had during alone (the",
         "    -- game's ID for it: events below).",
         "    recipes = {",
     ]
@@ -591,9 +595,9 @@ def main():
         if entry.get("w") is True:
             parts.append("w = true")
         elif "w" in entry:
-            kind, each, kept = entry["w"]
-            head = [f"k = {kind}"] + ([f"e = {each}"] if each is not None else [])
-            parts.append("w = { " + ", ".join(head + [f"{lua_string(n)}, {zone}, {c}" for n, zone, c in kept]) + " }")
+            kind, kept = entry["w"]
+            body = [f"k = {kind}"] + [f"{lua_string(n)}, {zone}, {c}" for n, zone, c in kept]
+            parts.append("w = { " + ", ".join(body) + " }")
         if "h" in entry:
             parts.append(f"h = {entry['h']}")
         lines.append(f"        [{spell}] = {{ " + ", ".join(parts) + " },")

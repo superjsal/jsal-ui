@@ -79,15 +79,15 @@ local function Place(recipe, faction)
     local p = { recipe = recipe }
     if not entry then
         -- Not in the lists: the profession's own data still says what kind of place. A pattern with no other
-        -- source known counts as a vendor's there, but no list names a vendor for it.
+        -- source known (how 2) counts as a vendor's there, but no list names a vendor for it: where isn't known.
         local how = recipe.how
-        p.key = (how == 1 and "trainer") or (how == 2 and "vendor") or (how == 3 and "world") or (how == 4 and "quest") or "unknown"
+        p.key = (how == 1 and "trainer") or (how == 3 and "world") or (how == 4 and "quest") or "unknown"
         -- Where exactly isn't said: listed after the ones that say.
         p.vague = p.key ~= "trainer"
-        if p.key == "vendor" then p.where = "where isn't known yet" end
+        if how == 2 then p.where = "where isn't known yet" end
         if p.key == "world" then p.where = "a drop, where isn't in the lists yet" end
         if p.key == "quest" then p.where = "a quest not in the lists yet" end
-        if p.key == "unknown" then p.where = "where isn't in Wowhead's lists yet" end
+        if p.key == "unknown" and how ~= 2 then p.where = "where isn't in Wowhead's lists yet" end
         return p
     end
     if entry.h then

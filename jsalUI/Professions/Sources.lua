@@ -32,11 +32,13 @@ local function Percent(tenths)
 end
 
 -- What a drop from many says, from the chances Wowhead gives (RecipeSources' w): a few creatures by name, bosses,
--- or many with no clear share. Nil where no chance is known (w = true). `names` is how many creatures to name.
+-- or many with none at 1%, worded from the likeliest's chance ("each" only where every one shown is under 0.1%). Nil
+-- where no chance is known (w = true). `names` is how many creatures to name.
 local function DropWords(w, names)
     if type(w) ~= "table" or not w[1] then return nil end
     if w.k == 3 then
-        return ("Rare drop from many mobs, %s each"):format(w.e and w.e >= 1 and ("about " .. Percent(w.e)) or "under 0.1%")
+        if w[3] < 1 then return "Rare drop from many mobs, under 0.1% each" end
+        return ("Rare drop from many mobs, %s at best"):format(Percent(w[3]))
     end
     local parts = {}
     for i = 1, math.min(#w, names * 3), 3 do parts[#parts + 1] = w[i] .. " " .. Percent(w[i + 2]) end
