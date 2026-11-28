@@ -1204,7 +1204,16 @@ Window.Page("gear", function(page)
             runs:Paint(NearRuns(slotRows, showing), ns.GearGoal.BEFORE, nil)
         end
     end
-    page.Refresh = function() Paint() end
+    page.Refresh = function()
+        -- Asked from elsewhere (Home's Run next) to open on a place's upgrades: that place's line is picked.
+        if G.openPlace then
+            for _, row in ipairs(slotRows) do
+                if row.equip == G.openPlace then chosen = row.key end
+            end
+            G.openPlace = nil
+        end
+        Paint()
+    end
     if G.GoalView then G.GoalView(page, width, height) end
 
     -- Items the game hadn't loaded arrive one by one, and gear changes: the

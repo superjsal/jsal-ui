@@ -179,7 +179,8 @@ local function PlanLater(wanted)
         for _, w in ipairs(wanted) do planning[#planning + 1] = w end
         return true
     end
-    planning = wanted
+    planning = {}
+    for i, w in ipairs(wanted) do planning[i] = w end
     local function Step()
         local w = planning[1]
         if w then
@@ -262,8 +263,16 @@ function Today.Runs()
         plans[row.key] = plan or G.Pending(row.slot, row.equip)
     end
     if #later > 0 then
-        if PlanLater(later) then return nil, true end
-        for _, row in ipairs(rows) do plans[row.key] = G.SlotPlan(row.slot, true, row.equip) end
+        if PlanLater(later) then
+            -- Still to come, unless the timer ran at once and they're made already.
+            for _, row in ipairs(rows) do
+                local plan = G.KeptPlan(row.slot, row.equip)
+                if not plan then return nil, true end
+                plans[row.key] = plan
+            end
+        else
+            for _, row in ipairs(rows) do plans[row.key] = G.SlotPlan(row.slot, true, row.equip) end
+        end
     end
     -- With none yet while the game is still sending items, it's still checking, not empty.
     local result, waiting = G.NearRuns(rows, plans), false
@@ -1501,20 +1510,28 @@ local function BuildCard(parent, width, height)
     -- in a gold line. The next one's name is on READY NOW when a point is
     -- waiting and beside the XP bar's next level when not, so it isn't said
     -- here again.
+    -- As many a row as the card's width holds, and as many rows as its height does (c.high, where
+    -- it's given; five in one row where it isn't): made as they're first shown.
     c.queue = {}
-    for i = 1, 5 do
+    local across = math.max(1, math.floor((width - PAD * 2 + 10) / 44))
+    local function Q(i)
+        if c.queue[i] then return c.queue[i] end
         local q = GameIcon(c, 34)
-        q:SetPoint("TOPLEFT", PAD + (i - 1) * 44, -106)
+        q:SetPoint("TOPLEFT", PAD + ((i - 1) % across) * 44, -106 - math.floor((i - 1) / across) * 56)
         q.level = Style.Text(q, 11, i == 1 and "gold" or "muted", nil, i == 1)
         q.level:SetPoint("TOP", q, "BOTTOM", 0, -3)
         q.level:SetJustifyH("CENTER")
         if i == 1 then Style.SetBorder(q.edges, "gold") end
         c.queue[i] = q
+        return q
     end
 
     return c, function()
         local b = Today.Build()
-        local queue = b and b.next and Today.Queue(5) or {}
+        local rows = c.high and math.max(1, math.floor((c.high - 106 - 12 + 4) / 56)) or 1
+        local most = c.high and across * rows or 5
+        local queue = b and b.next and Today.Queue(most) or {}
+        for i = 1, math.min(#queue, most) do Q(i) end
         local planned = b ~= nil and b.planned > 0
         c.empty:SetText(b and "" or "No talent trees for this class yet.")
         -- A build with no points planned is no build yet, whatever it's called: it's said so, greyed.
@@ -2101,8 +2118,8 @@ local function DungeonLink(parent, size, bold)
     return b
 end
 
--- How many upgrades, in words.
-local function Upgrades(n) return n == 1 and "1 upgrade" or (n .. " upgrades") end
+-- A piece line of RUN NEXT, and a dungeon line under THEN.
+local PIECE_ROW, ALSO_ROW, PIECES_MOST = 30, 26, 4
 
 local function RunCard(parent, width)
     local c = PageCard(parent, "gear", "RUN NEXT", "dungeons", width, LOW_H)
@@ -2114,37 +2131,55 @@ local function RunCard(parent, width)
     c.name:SetPoint("TOPLEFT", PAD, -42)
     c.levels = Style.Text(c, 13, "muted")
     c.levels:SetPoint("LEFT", c.name, "RIGHT", 10, 0)
-    c.icon = GameIcon(c, 36, "window")
-    c.icon:SetPoint("TOPLEFT", PAD, -76)
-    c.icon:EnableMouse(true)
-    c.icon:SetScript("OnEnter", Guard(function(self)
-        if not self.item then return end
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-        GameTooltip:SetItemByID(self.item)
-        GameTooltip:Show()
-    end))
-    c.icon:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
-    c.piece = Style.Text(c, 14, "text", nil, true)
-    c.piece:SetPoint("TOPLEFT", PAD + 48, -76)
-    c.piece:SetWordWrap(false)
-    c.gain = Style.Text(c, 14, "green", nil, true)
-    c.gain:SetPoint("LEFT", c.piece, "RIGHT", 8, 0)
-    c.where = Style.Text(c, 12, "muted")
-    c.where:SetPoint("TOPLEFT", PAD + 48, -96)
-    c.where:SetWordWrap(false)
+    -- "3 pieces · 67% a run": the run's odds as the Gear plan's Run next works them out (Goal.Runs).
+    c.odds = Style.Text(c, 12, "muted")
+    c.odds:SetPoint("TOPRIGHT", -PAD, -46)
+    c.odds:SetJustifyH("RIGHT")
+    c.odds:SetWordWrap(false)
+    -- A line a piece: its picture, its name in its quality's colour, what it adds, its boss, and the chance
+    -- a run brings it. A click opens the Gear plan on its place.
+    c.pieces = {}
+    local function Line(i)
+        if c.pieces[i] then return c.pieces[i] end
+        local l = CreateFrame("Button", nil, c)
+        l:SetHeight(PIECE_ROW - 4)
+        l.icon = GameIcon(l, 24, "window")
+        l.icon:SetPoint("LEFT")
+        l.name = Style.Text(l, 13, "text")
+        l.name:SetPoint("LEFT", 34, 0)
+        l.name:SetWordWrap(false)
+        l.gain = Style.Text(l, 13, "green", nil, true)
+        l.gain:SetPoint("LEFT", l.name, "RIGHT", 8, 0)
+        l.boss = Style.Text(l, 12, "muted")
+        l.boss:SetPoint("LEFT", l.gain, "RIGHT", 8, 0)
+        l.boss:SetWordWrap(false)
+        l.chance = Style.Text(l, 12, "text")
+        l.chance:SetPoint("RIGHT")
+        l.chance:SetJustifyH("RIGHT")
+        l:SetScript("OnClick", Guard(function(self)
+            if not ns.Gear then return end
+            ns.Gear.openAt60, ns.Gear.openPlace = nil, self.place
+            Window.Open("gear")
+        end))
+        l:SetScript("OnEnter", Guard(function(self)
+            if not self.item then return end
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:SetItemByID(self.item)
+            GameTooltip:Show()
+        end))
+        l:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
+        Style.Hover(l)
+        c.pieces[i] = l
+        return l
+    end
     c.rule = c:CreateTexture(nil, "ARTWORK")
     c.rule:SetColorTexture(Style.Color("line"))
     c.rule:SetHeight(1)
-    c.rule:SetPoint("TOPLEFT", PAD, -126)
-    c.rule:SetPoint("TOPRIGHT", -PAD, -126)
     c.alsoHead = Caps(c, "THEN", "muted")
-    c.alsoHead:SetPoint("TOPLEFT", PAD, -138)
     c.also = {}
     for i = 1, 2 do
         local a = { name = DungeonLink(c, 13, false), levels = Style.Text(c, 12, "muted"), count = Style.Text(c, 12, "text") }
-        a.name:SetPoint("TOPLEFT", PAD, -158 - (i - 1) * 26)
         a.levels:SetPoint("LEFT", a.name, "RIGHT", 8, 0)
-        a.count:SetPoint("TOPRIGHT", -PAD, -162 - (i - 1) * 26)
         a.count:SetJustifyH("RIGHT")
         c.also[i] = a
     end
@@ -2153,67 +2188,89 @@ local function RunCard(parent, width)
     c.emptyText = Style.Text(c, 12, "red")
     c.emptyText:SetPoint("LEFT", c.emptySign, "RIGHT", 6, 0)
 
+    -- "3 pieces", "1 piece".
+    local function Pieces(n) return n == 1 and "1 piece" or (n .. " pieces") end
+
     return c, function()
         local result, checking = Today.Runs()
         local runs = result and result.runs or {}
         local run = runs[1]
-        local level = UnitLevel("player") or 1
-        c.note:SetText(run and ("for level %d"):format(level) or "")
         c.empty:SetText((not ns.Gear or not ns.Gear.running) and "Turned off. Switch the Gear plan on in Settings."
             or (checking and "Checking your gear plan...") or (not run and "Nothing to chase in dungeons at your level.") or "")
-        for _, region in ipairs({ c.name, c.levels, c.icon, c.piece, c.gain, c.where }) do region:SetShown(run ~= nil) end
+        for _, region in ipairs({ c.name, c.levels, c.odds }) do region:SetShown(run ~= nil) end
+        c.note:SetText(run and ("for level %d"):format(UnitLevel("player") or 1) or "")
         local room = width - PAD * 2
-        if run then
-            local d = run.dungeon
-            c.levels:SetText(d and d.level and (Today.DungeonLevels(d)) or "")
-            c.name:Say(run.name, d, room - Style.Wide(c.levels, 70) - 10)
-            -- The best upgrade there: the piece that adds the most.
-            local best
-            for _, p in ipairs(run.pieces) do
-                if not best or (p.row.share or 0) > (best.row.share or 0) then best = p end
-            end
-            local id = best.row.goal.id
-            local name, quality
-            if ns.Gear.ItemInfo then
-                local n, _, q = ns.Gear.ItemInfo(id)
-                name, quality = n, q
-            end
-            c.icon.item = id
-            c.icon:Set(Compat.ItemIcon and Compat.ItemIcon(id) or nil)
-            local hex = Style.Quality(quality or 1)
-            for _, edge in ipairs(c.icon.edges) do edge:SetColorTexture(Parts(hex)) end
-            c.piece:SetText(name and ("|cff%s%s|r"):format(hex, name) or (best.row.label .. " upgrade"))
-            c.gain:SetText(ns.Gear.ShareText and ns.Gear.ShareText(best.row.share) or "")
-            c.piece:SetWidth(0)
-            c.piece:SetWidth(math.min(Style.Wide(c.piece, 160), room - 48 - Style.Wide(c.gain, 40) - 8))
-            local more = #run.pieces - 1
-            c.where:SetText(best.row.label .. (best.boss and (" \194\183 " .. best.boss) or "")
-                .. (more > 0 and (" \194\183 " .. more .. " more for you there") or ""))
-            c.where:SetWidth(room - 48)
-        end
-        -- The next two, where the card has room for them over its foot.
-        local shown = 0
-        for i, a in ipairs(c.also) do
-            local r = runs[i + 1]
-            local fits = r ~= nil and 158 + i * 26 + 16 <= (c.high or LOW_H) - 34
-            for _, region in ipairs({ a.name, a.levels, a.count }) do region:SetShown(fits) end
-            if fits then
-                shown = i
-                a.levels:SetText(r.dungeon and r.dungeon.level and (Today.DungeonLevels(r.dungeon)) or "")
-                a.count:SetText(Upgrades(#r.pieces))
-                a.name:Say(r.name, r.dungeon, room - Style.Wide(a.count, 80) - Style.Wide(a.levels, 70) - 26)
-            end
-        end
-        c.rule:SetShown(shown > 0)
-        c.alsoHead:SetShown(shown > 0)
         local slots = Today.Slots()
         local empty = Today.Gear()
         local some = slots ~= nil and (empty or 0) > 0
+        -- The lowest any line may reach: over the empty slots' line where it shows.
+        local bottom = (c.high or LOW_H) - (some and 40 or 14)
+        local y, shown = 74, 0
+        if run then
+            local d = run.dungeon
+            c.levels:SetText(d and d.level and (Today.DungeonLevels(d)) or "")
+            c.odds:SetText(Pieces(#run.pieces) .. " \194\183 " .. (run.any and ("%d%% a run"):format(math.max(1, math.floor(run.any * 100 + 0.5))) or "chance not known yet"))
+            c.name:Say(run.name, d, room - Style.Wide(c.levels, 70) - 10 - Style.Wide(c.odds, 120) - 12)
+            for i, p in ipairs(run.pieces) do
+                if i > PIECES_MOST or y + PIECE_ROW > bottom then break end
+                local l = Line(i)
+                local id = p.row.goal.id
+                local name, quality
+                if ns.Gear.ItemInfo then
+                    local n, _, q = ns.Gear.ItemInfo(id)
+                    name, quality = n, q
+                end
+                l.item, l.place = id, p.row.equip
+                l.icon:Set(Compat.ItemIcon and Compat.ItemIcon(id) or nil)
+                local hex = Style.Quality(quality or 1)
+                for _, edge in ipairs(l.icon.edges) do edge:SetColorTexture(Parts(hex)) end
+                l.name:SetText(name and ("|cff%s%s|r"):format(hex, name) or (p.row.label .. " upgrade"))
+                l.gain:SetText(ns.Gear.ShareText and ns.Gear.ShareText(p.row.share) or "")
+                l.boss:SetText(p.boss or "")
+                l.chance:SetText(p.chance and ("%d%%"):format(math.max(1, math.floor(p.chance + 0.5))) or "")
+                -- The name whole where it can be; the boss gives way first.
+                local after = 34 + Style.Wide(l.gain, 40) + 8 + Style.Wide(l.chance, 30) + 12
+                l.name:SetWidth(0)
+                l.name:SetWidth(math.min(Style.Wide(l.name, 160), room - after))
+                l.boss:SetWidth(math.max(1, room - after - l.name:GetWidth() - 8))
+                l.boss:SetShown(room - after - l.name:GetWidth() - 8 >= Style.Wide(l.boss, 60))
+                l:SetWidth(room)
+                l:ClearAllPoints()
+                l:SetPoint("TOPLEFT", PAD, -y)
+                l:Show()
+                y, shown = y + PIECE_ROW, i
+            end
+        end
+        for i = shown + 1, #c.pieces do c.pieces[i]:Hide() end
+        -- THEN: the next two dungeons, where the card has room for them.
+        local also = 0
+        local top = y + 8
+        for i, a in ipairs(c.also) do
+            local r = runs[i + 1]
+            local fits = r ~= nil and top + 26 + (i - 1) * ALSO_ROW + NAME_LINE <= bottom
+            for _, region in ipairs({ a.name, a.levels, a.count }) do region:SetShown(fits) end
+            if fits then
+                also = i
+                a.levels:SetText(r.dungeon and r.dungeon.level and (Today.DungeonLevels(r.dungeon)) or "")
+                a.count:SetText(Pieces(#r.pieces))
+                a.name:Say(r.name, r.dungeon, room - Style.Wide(a.count, 80) - Style.Wide(a.levels, 70) - 26)
+                a.name:ClearAllPoints()
+                a.name:SetPoint("TOPLEFT", PAD, -(top + 26 + (i - 1) * ALSO_ROW))
+                a.count:ClearAllPoints()
+                a.count:SetPoint("TOPRIGHT", -PAD, -(top + 30 + (i - 1) * ALSO_ROW))
+            end
+        end
+        c.rule:SetShown(also > 0)
+        c.alsoHead:SetShown(also > 0)
+        c.rule:ClearAllPoints()
+        c.rule:SetPoint("TOPLEFT", PAD, -top)
+        c.rule:SetPoint("TOPRIGHT", -PAD, -top)
+        c.alsoHead:ClearAllPoints()
+        c.alsoHead:SetPoint("TOPLEFT", PAD, -(top + 6))
         c.emptySign:SetShown(some)
         c.emptyText:SetText(some and (empty .. " empty") or "")
     end
 end
-
 ---------------------------------------------------------------------------
 -- More for today, folded into a strip at Home's foot in New in's shape: a
 -- segment each, its page's tile and name over a picture and a number (the
