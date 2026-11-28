@@ -40,18 +40,11 @@ local RECIPE = 9
 -- Wowhead's quest sides: 1 Alliance, 2 Horde, 3 both.
 local QUEST_SIDE = { [1] = "Alliance", [2] = "Horde" }
 
--- In your quest log now: picked up and not yet handed in.
+-- In your quest log now: picked up and not yet handed in. Asked of the one door for the dungeon's quests in
+-- your log (Dungeons.QuestHeld), which a pretended dungeon answers for too.
 local function QuestHeld(id)
-    if C_QuestLog and C_QuestLog.GetLogIndexForQuestID then
-        local index = C_QuestLog.GetLogIndexForQuestID(id)
-        return index ~= nil and index > 0
-    end
-    if GetQuestLogIndexByID then return (GetQuestLogIndexByID(id) or 0) > 0 end
-    if not (GetNumQuestLogEntries and GetQuestLogTitle) then return false end
-    for i = 1, (GetNumQuestLogEntries()) do
-        if select(8, GetQuestLogTitle(i)) == id then return true end
-    end
-    return false
+    local D = ns.Dungeons
+    return (D and D.QuestHeld and D.QuestHeld(id)) or false
 end
 
 -- The game's own quest marks, as over a quest giver's head: a gold ! for a
@@ -67,7 +60,8 @@ local function QuestMark(texture, id, take, mine)
     local held = QuestHeld(id)
     local lit
     if held then
-        lit = C_QuestLog and C_QuestLog.IsComplete and C_QuestLog.IsComplete(id) and true or false
+        local D = ns.Dungeons
+        lit = (D and D.QuestReady and D.QuestReady(id)) or false
     else
         lit = not (take and mine and take > mine)
     end
@@ -442,67 +436,6 @@ local function BossGear(boss, pieces)
     return star, best
 end
 
--- The bosses your quests need, for their marks on the dungeon's map: { [the boss's place in the
--- dungeon's order] = the quest's name }, with "+1" after it for each further quest that needs
--- the same boss. Nothing says which boss a quest needs, so it's read off the quests in your log:
--- of the dungeon's quests you hold, each objective still to do that names a boss, or an item a
--- boss is known to drop. A quest not picked up yet, or one that wants neither, has no boss.
--- Returned with them: each boss's objectives, { [k] = { { the quest's name, the objective as the
--- game words it } } }, for its tooltip.
-local function BossQuests(d)
-    local out, lines
-    local read = C_QuestLog and C_QuestLog.GetQuestObjectives
-    if not read then return nil end
-    local byName, byItem
-    for _, q in ipairs(ns.DungeonQuests and ns.DungeonQuests[d.id] or {}) do
-        local objectives = QuestHeld(q[1]) and read(q[1])
-        for _, o in ipairs(type(objectives) == "table" and objectives or {}) do
-            if not o.finished and (o.type == "monster" or o.type == "item") then
-                -- "Revelosh slain: 0/1", "Tablet of Will: 0/1", or the count first.
-                local text = o.text or ""
-                local name = (text:match("^(.-):%s*%d+%s*/%s*%d+%s*$") or text:match("^%d+%s*/%s*%d+%s+(.+)$") or text)
-                name = name:gsub("%s+slain$", ""):match("^%s*(.-)%s*$"):lower()
-                local k
-                if name ~= "" and o.type == "monster" then
-                    if not byName then
-                        byName = {}
-                        for i, b in ipairs(d.bosses) do
-                            byName[b[2]:lower()] = i
-                            if b[3] then byName[b[3]:lower()] = i end
-                        end
-                    end
-                    k = byName[name]
-                elseif name ~= "" then
-                    if not byItem then
-                        byItem = {}
-                        for i, b in ipairs(d.bosses) do
-                            for _, drop in ipairs(ns.DungeonLoot and ns.DungeonLoot[b[1]] or {}) do
-                                local item = ItemInfo(drop[1])
-                                if item then byItem[item:lower()] = byItem[item:lower()] or i end
-                            end
-                        end
-                    end
-                    k = byItem[name]
-                end
-                if k then
-                    out, lines = out or {}, lines or {}
-                    lines[k] = lines[k] or {}
-                    lines[k][#lines[k] + 1] = { q[2], text }
-                    local has = out[k]
-                    if not has then
-                        out[k] = { q[2], 0, [q[1]] = true }
-                    elseif not has[q[1]] then
-                        has[q[1]], has[2] = true, has[2] + 1
-                    end
-                end
-            end
-        end
-    end
-    if not out then return nil end
-    for k, has in pairs(out) do out[k] = has[2] > 0 and (has[1] .. " +" .. has[2]) or has[1] end
-    return out, lines
-end
-
 -- What a boss's tooltip on the map says of you, added to `tip`: each piece on
 -- your Gear plan or better than what you wear, with its picture, its name and by how much, the
 -- starred ones first; then each quest in your log that needs the boss, with what's left of it as
@@ -533,7 +466,8 @@ local function BossTip(tip, d, k)
                 (star and (star .. (by ~= "" and " " or "")) or "") .. by, 1, 1, 1, 0.38, 0.70, 0.35)
         end
     end
-    local _, lines = BossQuests(d)
+    local D = ns.Dungeons
+    local lines = D and D.BossQuests and select(2, D.BossQuests(d)) or nil
     local last
     for _, line in ipairs(lines and lines[k] or {}) do
         if line[1] ~= last then
@@ -544,8 +478,9 @@ local function BossTip(tip, d, k)
         tip:AddLine(line[2], 1, 1, 1)
     end
 end
--- On the module too, so they can be asked by themselves.
-if ns.Dungeons then ns.Dungeons.BossQuests, ns.Dungeons.BossTip = BossQuests, BossTip end
+-- On the module too, so it can be asked by itself. The bosses your quests need are the module's own
+-- (Dungeons.BossQuests), the one door for the dungeon's quests in your log.
+if ns.Dungeons then ns.Dungeons.BossTip = BossTip end
 
 -- What the guide's parts in the files beside this one use of this file's names: one table, so the page
 -- gains a single name for them all.
@@ -559,6 +494,8 @@ local Kit = {
     CantEquip = CantEquip,
     ForOthers = ForOthers,
     RECIPE = RECIPE,
+    ACTIVE_MARK = ACTIVE_MARK,
+    BossGear = BossGear,
     SIDE_W = SIDE_W,
     Fits = Fits,
     InOrder = InOrder,
@@ -708,11 +645,18 @@ Window.Page("dungeons", function(page)
     local cardW = math.floor((rightW - GRID_GAP) / 2)
     local B = {}
     B.about = about
-    -- The map, in the list's place. A boss clicked there opens the bosses' tab at its card.
-    local mapPane = ns.DungeonMap and ns.DungeonMap.Build(right, rightW, function(k)
+    -- The bosses' tab at a boss's card, brought to the top.
+    function guide.ToBoss(k)
         tab, List.pick, B.jump, B.jumpItem = "bosses", "bosses", k, nil
         Paint()
+    end
+    -- The map, in the list's place. A boss clicked there, on its sign or its row, opens its side sheet over
+    -- the list (GuideSheet.lua), whose foot goes on to its card; without the sheet, the click goes to the card.
+    local mapPane = ns.DungeonMap and ns.DungeonMap.Build(right, rightW, function(k)
+        if guide.Sheet and guide.Sheet(k) then return end
+        guide.ToBoss(k)
     end)
+    guide.mapPane = mapPane
     if mapPane then
         mapPane:SetPoint("TOPLEFT", 0, -TOP_H)
         mapPane:Hide()
@@ -888,6 +832,8 @@ Window.Page("dungeons", function(page)
     -- The boss cards (GuideCards.lua): what each boss drops, worked out and drawn on its card.
     guide.B, guide.right, guide.bossList, guide.bossRows, guide.cardW = B, right, bossList, bossRows, cardW
     ns.DungeonGuide.Cards(guide, Kit)
+    -- A boss's side sheet on the Map tab (GuideSheet.lua), where this copy has it.
+    if ns.DungeonGuide.Sheet then ns.DungeonGuide.Sheet(guide, Kit) end
 
     -- The quests tab (GuideQuests.lua), drawn in the same scrolled list as the boss cards.
     guide.rightW, guide.hint = rightW, hint
@@ -897,6 +843,8 @@ Window.Page("dungeons", function(page)
         Paint()
     end
     local Q = ns.DungeonGuide.Quests(guide, Kit)
+    -- What a boss's sheet stands over, hidden while it's open (GuideSheet.lua): the tabs and the quests' line.
+    guide.tabs, guide.Q = tabs, Q
     -- The quests' count is read again once the guide has been closed.
     page:HookScript("OnHide", Guard(function() Q.Forget() end))
 
@@ -1133,6 +1081,8 @@ Window.Page("dungeons", function(page)
         B.about:Say(tab == "map" and "About this map" or "About these numbers")
         bossScroll:SetShown(tab ~= "map")
         if mapPane then mapPane:SetShown(tab == "map") end
+        -- A boss's sheet stays only on this dungeon's map, and says what's changed.
+        if guide.SheetKeep then guide.SheetKeep(d, tab) end
         if tab == "map" then
             hint:SetText("")
             B.about.mapNote = ns.DungeonMap.About(d)

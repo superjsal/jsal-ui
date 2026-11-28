@@ -1,6 +1,7 @@
 -- The Dungeon guide's Map tab: the dungeon's floor as the game's own map picture, a numbered
 -- sign on each boss, the floors to pick from over it and the bosses listed beside it. A boss,
--- on the map or in the list, is a click to its loot. A boss with gear for you is marked: a
+-- on the map or in the list, is a click to its loot (the page opens its side sheet, and rings its
+-- sign in gold). A boss with gear for you is marked: a
 -- green dot on its sign when it drops something better than what you wear, your Gear plan's
 -- star when it drops a piece you starred. A boss a quest in your log needs has a gold "!" at
 -- its sign's other shoulder, and the quest's name under its own. A dungeon of Forever's own has no map
@@ -122,6 +123,25 @@ local function Sign(parent)
             self.mark.disc:Paint(star and "window" or "green", "window")
             self.mark.star:SetShown(star)
         end
+    end
+    -- A gold ring round the sign, a little apart from it, for the boss whose side sheet is open: under the sign,
+    -- made the first time it's wanted.
+    function s:Ring(on)
+        if not (on or self.ring) then return end
+        if not self.ring then
+            local ring = CreateFrame("Frame", nil, self)
+            ring:SetSize(SIGN + 8, SIGN + 8)
+            ring:SetPoint("CENTER")
+            ring:SetFrameLevel(math.max(0, self:GetFrameLevel() - 2))
+            Style.Circle(ring, "gold", "gold")
+            local gap = CreateFrame("Frame", nil, ring)
+            gap:SetSize(SIGN + 4, SIGN + 4)
+            gap:SetPoint("CENTER")
+            gap:SetFrameLevel(math.max(0, self:GetFrameLevel() - 1))
+            Style.Circle(gap, "window", "window")
+            self.ring = ring
+        end
+        self.ring:SetShown(on)
     end
     function s:Set(n, state)
         self.label:SetText(n)
@@ -409,7 +429,8 @@ function Map.Build(parent, width, onBoss)
     local function Pin(i)
         if not pane.pins[i] then
             local p = Sign(canvas)
-            p:SetFrameLevel(canvas:GetFrameLevel() + 2)
+            -- Over the map's picture with room under it for its ring.
+            p:SetFrameLevel(canvas:GetFrameLevel() + 4)
             Clickable(p, true)
             pane.pins[i] = p
         end
@@ -431,11 +452,15 @@ function Map.Build(parent, width, onBoss)
             r.num = Style.Text(r, 12, "secondary", nil, true)
             r.num:SetPoint("RIGHT", r, "LEFT", 30, 0)
             r.name = Style.Text(r, 14, "secondary")
-            r.name:SetWidth(LIST_W - SIGN - 24)
+            r.name:SetWidth(LIST_W - SIGN - 40)
             r.name:SetJustifyH("LEFT")
             r.name:SetWordWrap(false)
             r.note = Style.Text(r, 11, "muted")
             r.note:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -3)
+            -- A quiet arrow at its right end: a click opens the boss.
+            r.more = Style.Text(r, 14, "muted")
+            r.more:SetPoint("RIGHT", -8, 0)
+            r.more:SetText("\226\128\186")
             Style.Hover(r, 0, 6)
             Clickable(r)
             pane.rows[i] = r
@@ -448,9 +473,19 @@ function Map.Build(parent, width, onBoss)
     -- asked here, once a boss, and not on every paint: pointing at a boss paints again.
     -- `quests`, where given, is the bosses your quests need: { [k] = the quest's name }.
     pane.star, pane.gain = {}, {}
+    -- The boss whose side sheet is open (`pane.open`), ringed on the map; nil for none. While it's open the sheet
+    -- covers the list, which isn't drawn.
+    -- Opened by ‹ › from another floor, the map turns to the boss's floor, so its ring is seen.
+    function pane:Open(k)
+        if self.open == k then return end
+        self.open = k
+        local place = k and self.dungeon and Map.Place(self.dungeon, k)
+        if place and self.floor and place[1] ~= self.floor then self.floor = place[1] end
+        Paint()
+    end
     -- `tip(tooltip, k)`, where given, adds what a boss's tooltip says of you.
     function pane:Draw(d, killed, gear, quests, tip)
-        if self.dungeon ~= d then self.floor, self.hot = nil, nil end
+        if self.dungeon ~= d then self.floor, self.hot, self.open = nil, nil, nil end
         self.dungeon, self.killed, self.quests, self.tip = d, killed, quests or nil, tip
         for k = 1, math.max(#d.bosses, #self.star) do
             self.star[k], self.gain[k] = false, nil
@@ -522,6 +557,7 @@ function Map.Build(parent, width, onBoss)
                 p:Set(k, state)
                 p:Mark(pane.star[k], pane.gain[k])
                 p:Quest(pane.quests ~= nil and pane.quests[k] ~= nil)
+                p:Ring(pane.open == k)
                 p.x, p.y = Clear(place[2] * mapW, place[3] * mapH)
                 PlaceSign(p)
                 p:Show()
@@ -566,9 +602,10 @@ function Map.Build(parent, width, onBoss)
                     r.note:SetText(has and (where ~= "" and (where .. " · " .. has) or has) or where)
                 end
             end
-            r:Show()
+            -- Under an open boss sheet the list is covered: not drawn for nothing.
+            r:SetShown(pane.open == nil)
         end
-        pane.unmarked:SetShown(maps.art ~= nil)
+        pane.unmarked:SetShown(maps.art ~= nil and pane.open == nil)
         if maps.art then
             pane.unmarked:ClearAllPoints()
             pane.unmarked:SetPoint("TOPLEFT", mapW + GAP, -(TOP + #d.bosses * high + NOTE_GAP))

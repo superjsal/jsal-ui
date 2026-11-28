@@ -459,6 +459,181 @@ function Dungeons.Trash(d)
     return list
 end
 
+-- THE DUNGEON'S QUESTS IN YOUR LOG: one door for everything that shows them, the Dungeon guide (its Quests
+-- tab's marks, the Map tab's gold "!" marks, a boss's tooltip and its side sheet) and the dungeon quest log.
+-- While a dungeon is pretended (/jsal pretend dungeon, a beta's), it answers for that dungeon's made-up
+-- quests as ns.Pretend has them, and as the game does for every other.
+
+-- In your quest log now: picked up and not yet handed in.
+function Dungeons.QuestHeld(id)
+    local P = ns.Pretend
+    if P and P.DungeonQuest and P.DungeonQuest(id) then return true end
+    if C_QuestLog and C_QuestLog.GetLogIndexForQuestID then
+        local index = C_QuestLog.GetLogIndexForQuestID(id)
+        return index ~= nil and index > 0
+    end
+    if GetQuestLogIndexByID then return (GetQuestLogIndexByID(id) or 0) > 0 end
+    if not (GetNumQuestLogEntries and GetQuestLogTitle) then return false end
+    for i = 1, (GetNumQuestLogEntries()) do
+        if select(8, GetQuestLogTitle(i)) == id then return true end
+    end
+    return false
+end
+
+-- Whether a quest in your log is ready to hand in.
+function Dungeons.QuestReady(id)
+    local P = ns.Pretend
+    local made = P and P.DungeonQuest and P.DungeonQuest(id)
+    if made then return made.ready == true end
+    return (C_QuestLog and C_QuestLog.IsComplete and C_QuestLog.IsComplete(id)) and true or false
+end
+
+-- What an objective is after, as the game words it, in lower case: "Revelosh slain: 0/1" is "revelosh",
+-- "Tablet of Will: 0/1" is "tablet of will", and so with the count first.
+local function ObjectiveName(text)
+    text = text or ""
+    local name = text:match("^(.-):%s*%d+%s*/%s*%d+%s*$") or text:match("^%d+%s*/%s*%d+%s+(.+)$") or text
+    return (name:gsub("%s+slain$", ""):match("^%s*(.-)%s*$"):lower())
+end
+Dungeons.ObjectiveName = ObjectiveName
+
+-- An item's name, asking the game to load it when it hasn't yet.
+local function ItemName(id)
+    local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    local name = get and get(id)
+    if not name and C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
+    return name
+end
+
+-- Which boss an objective still to do needs, by the boss's place in the dungeon's order: nothing says, so it's
+-- read off the objective's words. One that names a boss ("Revelosh slain"), an item a boss is known to drop, or an
+-- item named for its boss ("Hand of Dextren Ward"). The names are the data's, in English.
+local function Matcher(d)
+    local byName, byItem, within
+    return function(o)
+        if o.done or not (o.kind == "monster" or o.kind == "item") then return nil end
+        local name = ObjectiveName(o.text)
+        if name == "" then return nil end
+        if o.kind == "monster" then
+            if not byName then
+                byName = {}
+                for i, b in ipairs(d.bosses) do
+                    byName[b[2]:lower()] = i
+                    if b[3] then byName[b[3]:lower()] = i end
+                end
+            end
+            return byName[name]
+        end
+        if not byItem then
+            byItem = {}
+            for i, b in ipairs(d.bosses) do
+                for _, drop in ipairs(ns.DungeonLoot and ns.DungeonLoot[b[1]] or {}) do
+                    local item = ItemName(drop[1])
+                    if item then byItem[item:lower()] = byItem[item:lower()] or i end
+                end
+            end
+        end
+        if byItem[name] then return byItem[name] end
+        if not within then
+            -- The longest name first, so a boss whose name holds another's is found as itself.
+            within = {}
+            for i, b in ipairs(d.bosses) do
+                within[#within + 1] = { b[2]:lower(), i }
+                if b[3] then within[#within + 1] = { b[3]:lower(), i } end
+            end
+            table.sort(within, function(a, b)
+                if #a[1] ~= #b[1] then return #a[1] > #b[1] end
+                return a[2] < b[2]
+            end)
+        end
+        for _, n in ipairs(within) do
+            if name:find(n[1], 1, true) then return n[2] end
+        end
+        return nil
+    end
+end
+
+-- The dungeon's quests in your log, in the data's order: { id, name (the game's, else the data's), ready,
+-- objectives = { { text (as the game words it), kind ("monster", "item", ...), done, have, need, boss (for one
+-- still to do, the boss it needs, by its place in the dungeon's order) } } }, and on a pretended quest `how`,
+-- its how-to words. Read afresh each time it's asked: the game's quest log is the one place it's kept.
+function Dungeons.Held(d)
+    local list = {}
+    if not d then return list end
+    local P = ns.Pretend
+    local made = P and P.DungeonHeld and P.DungeonHeld(d)
+    if made then
+        for i, q in ipairs(made) do list[i] = q end
+    else
+        local read = C_QuestLog and C_QuestLog.GetQuestObjectives
+        local title = C_QuestLog and C_QuestLog.GetTitleForQuestID
+        local seen = {}
+        for _, q in ipairs(ns.DungeonQuests and ns.DungeonQuests[d.id] or {}) do
+            if not seen[q[1]] and Dungeons.QuestHeld(q[1]) then
+                seen[q[1]] = true
+                local name = title and title(q[1])
+                local quest = { id = q[1], name = (type(name) == "string" and name ~= "") and name or q[2],
+                                ready = Dungeons.QuestReady(q[1]), objectives = {} }
+                local objectives = read and read(q[1])
+                for _, o in ipairs(type(objectives) == "table" and objectives or {}) do
+                    quest.objectives[#quest.objectives + 1] = { text = o.text or "", kind = o.type, done = o.finished and true or false,
+                                                                have = o.numFulfilled, need = o.numRequired }
+                end
+                list[#list + 1] = quest
+            end
+        end
+    end
+    local Boss = Matcher(d)
+    for _, q in ipairs(list) do
+        for _, o in ipairs(q.objectives) do o.boss = Boss(o) end
+    end
+    return list
+end
+
+-- The bosses your quests need, for their marks on the dungeon's map: { [the boss's place in the dungeon's order] =
+-- the quest's name }, with "+1" after it for each further quest that needs the same boss; nil for none. Returned
+-- with them: each boss's objectives, { [k] = { { the quest's name, the objective as the game words it } } }, for its
+-- tooltip.
+function Dungeons.BossQuests(d)
+    local out, lines
+    for _, q in ipairs(Dungeons.Held(d)) do
+        for _, o in ipairs(q.objectives) do
+            local k = o.boss
+            if k then
+                out, lines = out or {}, lines or {}
+                lines[k] = lines[k] or {}
+                lines[k][#lines[k] + 1] = { q.name, o.text }
+                local has = out[k]
+                if not has then
+                    out[k] = { q.name, 0, [q.id] = true }
+                elseif not has[q.id] then
+                    has[q.id], has[2] = true, has[2] + 1
+                end
+            end
+        end
+    end
+    if not out then return nil end
+    for k, has in pairs(out) do out[k] = has[2] > 0 and (has[1] .. " +" .. has[2]) or has[1] end
+    return out, lines
+end
+
+-- The dungeon you're in, from the game's instance ID (GetInstanceInfo's, as the Gear plan's stars have it); the
+-- pretended one while a dungeon is pretended; nil anywhere else.
+function Dungeons.Here()
+    local P = ns.Pretend
+    local pretended = P and P.Dungeon and P.Dungeon()
+    if pretended then return pretended end
+    if not GetInstanceInfo then return nil end
+    local _, kind, _, _, _, _, _, instanceID = GetInstanceInfo()
+    if kind ~= "party" and kind ~= "raid" then return nil end
+    instanceID = tonumber(ns.Compat.Plain(instanceID))
+    if not instanceID then return nil end
+    for _, d in ipairs(ns.DungeonData or {}) do
+        if d.map == instanceID then return d end
+    end
+    return nil
+end
+
 function Dungeons:OnEnable()
     local f = self.frame or CreateFrame("Frame")
     self.frame = f

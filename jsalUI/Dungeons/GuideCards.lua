@@ -554,6 +554,31 @@ function ns.DungeonGuide.Cards(guide, Kit)
         return 70
     end
 
+    -- A line's second row, what the piece is: "MH · 1H sword", "Head · plate", the creature on the Trash card, and
+    -- the level it needs in red while it's above yours. The boss sheet's lines read the same.
+    function B.Second(entry, req, subclass, equipLoc, classID, subclassID)
+        local slot = equipLoc and equipLoc ~= "" and _G[equipLoc] or nil
+        local parts = {}
+        -- Recipes and other things you don't wear have a blank slot name.
+        if slot and slot ~= "" then parts[#parts + 1] = SLOT_WORDS[equipLoc] or slot end
+        -- Armour's Miscellaneous (a ring, a neck, a trinket) says nothing the slot doesn't: by its IDs, which every
+        -- client language shares, and by the English word. Held in the off hand, it's "held".
+        local misc = (classID == 4 and subclassID == 0) or subclass == "Miscellaneous"
+        -- With no slot to follow (a recipe), the game's word as it is.
+        local sort = parts[1] and KindWord(classID, subclassID, subclass) or subclass
+        local said = parts[1] and parts[1]:lower() or ""
+        if equipLoc == "INVTYPE_HOLDABLE" then
+            parts[#parts + 1] = HELD
+        elseif sort and sort ~= "" and sort ~= said and not misc then
+            parts[#parts + 1] = sort
+        end
+        -- On the Trash card, the creature it drops from.
+        if entry.creature then parts[#parts + 1] = entry.creature end
+        -- Too high for you yet: its level, in red.
+        if req and req > (UnitLevel("player") or 1) then parts[#parts + 1] = ("%slevel %d|r"):format(RED, req) end
+        return table.concat(parts, " · ")
+    end
+
     -- A card's loot as B.Model worked it out, on its frame.
     local function PaintLoot(card, m)
         for _, it in ipairs(card.items) do it:Hide() end
@@ -601,26 +626,7 @@ function ns.DungeonGuide.Cards(guide, Kit)
             it.line:SetColorTexture(Hex3(Style.Quality(q)))
             it.wide = it.name.GetStringWidth and it.name:GetStringWidth()
             Fit(it)
-            local slot = equipLoc and equipLoc ~= "" and _G[equipLoc] or nil
-            local parts = {}
-            -- Recipes and other things you don't wear have a blank slot name.
-            if slot and slot ~= "" then parts[#parts + 1] = SLOT_WORDS[equipLoc] or slot end
-            -- Armour's Miscellaneous (a ring, a neck, a trinket) says nothing the slot doesn't: by its IDs, which every
-            -- client language shares, and by the English word. Held in the off hand, it's "held".
-            local misc = (classID == 4 and subclassID == 0) or subclass == "Miscellaneous"
-            -- With no slot to follow (a recipe), the game's word as it is.
-            local sort = parts[1] and KindWord(classID, subclassID, subclass) or subclass
-            local said = parts[1] and parts[1]:lower() or ""
-            if equipLoc == "INVTYPE_HOLDABLE" then
-                parts[#parts + 1] = HELD
-            elseif sort and sort ~= "" and sort ~= said and not misc then
-                parts[#parts + 1] = sort
-            end
-            -- On the Trash card, the creature it drops from.
-            if entry.creature then parts[#parts + 1] = entry.creature end
-            -- Too high for you yet: its level, in red.
-            if req and req > (UnitLevel("player") or 1) then parts[#parts + 1] = ("%slevel %d|r"):format(RED, req) end
-            it.slot:SetText(table.concat(parts, " · "))
+            it.slot:SetText(B.Second(entry, req, subclass, equipLoc, classID, subclassID))
             local chance = entry.chance or entry.guessed
             it.chance:SetText(chance and ("%d%%"):format(chance) or "")
             it.track:SetShown(chance ~= nil)
