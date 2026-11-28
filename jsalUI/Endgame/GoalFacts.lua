@@ -251,3 +251,116 @@ function Facts.Next(g, level, n)
     for i = #list, n + 1, -1 do list[i] = nil end
     return list, now
 end
+
+-- Where a piece comes from, short, for the words beside its name on the goal's next pieces: a dungeon's name
+-- (the level it opens at is at the line's right), else as Where says it.
+function Facts.Short(p)
+    local from = p.from or {}
+    if from.kind == "run" then
+        local run = from.runs and from.runs[1] or {}
+        return run.name or (run.dungeon and run.dungeon.name) or "A dungeon"
+    end
+    return Facts.Where(p)
+end
+
+-- A vendor's group for the VENDORS card: "Pix Xizzix, Stranglethorn Vale" for a named one; the city it's sold in
+-- where Wowhead names none ("Vendors in Ironforge", VendorOf's city); else "Other vendors".
+Facts.OTHER_VENDORS = "Other vendors"
+local function VendorGroup(p)
+    local e = p.e or {}
+    local place = e.place or ""
+    local who, where = place:match("^(.-) · (.*)$")
+    if who then return who .. ", " .. where end
+    if place ~= "" then return place end
+    local city = Facts.SoldCity(e)
+    if city and VendorOf(place, e) ~= Facts.NO_VENDOR then return "Vendors in " .. city end
+    return Facts.OTHER_VENDORS
+end
+
+-- Where the goal's pieces come from, grouped for the three cards under the goal, from the summary `s` and its
+-- goal `g` (Facts.Read): `runs`, a line a piece in the summary's order of dungeons (most pieces first), each
+-- { p, dungeon, chance } with the chance only where counted; `vendors`, a group a vendor { name, pieces },
+-- named ones in the order their pieces come, "Other vendors" last; `quests`, `crafted`, `drops` (a drop with
+-- a place, a world drop) and `pvp`, lists of pieces; and `unknown`, how many no source is known for. Each
+-- piece is in one place only, lowest level first.
+function Facts.Sources(s, g)
+    local byId = {}
+    for _, p in ipairs(g.pieces) do byId[p.id] = p end
+    local out = { runs = {}, vendors = {}, quests = {}, crafted = {}, drops = {}, pvp = {}, unknown = 0 }
+    local seen = {}
+    for _, run in ipairs(s and s.runs or {}) do
+        for _, piece in ipairs(run.pieces or {}) do
+            local id = piece.row and piece.row.goal and piece.row.goal.id
+            local p = id and byId[id]
+            if p and not seen[id] then
+                seen[id] = true
+                out.runs[#out.runs + 1] = { p = p, dungeon = run.name, chance = piece.chance }
+            end
+        end
+    end
+    local groups, other = {}, nil
+    for _, p in ipairs(g.pieces) do
+        local kind = p.from and p.from.kind
+        if seen[p.id] then
+            kind = nil
+        elseif kind == "unknown" then
+            local plain = ns.Gear and ns.Gear.PlainSource and p.e and ns.Gear.PlainSource(p.e) or ""
+            kind = plain ~= "" and "world" or "unknown"
+        end
+        if kind == "run" then
+            local run = p.from.runs and p.from.runs[1] or {}
+            out.runs[#out.runs + 1] = { p = p, dungeon = run.name or (run.dungeon and run.dungeon.name) }
+        elseif kind == "vendor" then
+            local name = VendorGroup(p)
+            local group = groups[name]
+            if not group then
+                group = { name = name, pieces = {} }
+                groups[name] = group
+                if name == Facts.OTHER_VENDORS then other = group else out.vendors[#out.vendors + 1] = group end
+            end
+            group.pieces[#group.pieces + 1] = p
+        elseif kind == "quest" then
+            out.quests[#out.quests + 1] = p
+        elseif kind == "crafted" then
+            out.crafted[#out.crafted + 1] = p
+        elseif kind == "pvp" then
+            out.pvp[#out.pvp + 1] = p
+        elseif kind == "unknown" then
+            out.unknown = out.unknown + 1
+        elseif kind then
+            out.drops[#out.drops + 1] = p
+        end
+    end
+    if other then out.vendors[#out.vendors + 1] = other end
+    return out
+end
+
+-- A piece's kind in a word, for the line under BIGGEST WIN AT 60's piece ("Chest · Vendor").
+local KIND = { run = "Dungeon", quest = "Quest", crafted = "Crafted", vendor = "Vendor", zone = "Drop",
+               world = "World drop", pvp = "PvP" }
+function Facts.Kind(p)
+    return KIND[p.from and p.from.kind or ""] or "Where isn't known"
+end
+
+-- The goal's piece you don't wear that adds the most over what you wear, from At 60's kept read (Goal.KeptRead:
+-- its rows' `share`): { id, e, quality, label, equip, from, share }, or nil where none adds anything.
+function Facts.Biggest(read)
+    local stage = read and read[ns.GearGoal and ns.GearGoal.BEFORE or 1]
+    local best
+    for _, row in ipairs(stage and stage.rows or {}) do
+        local share = row.goal and not row.done and row.goal.id and row.share
+        if type(share) == "number" and share > 0 and (not best or share > best.share) then
+            best = { row = row, share = share }
+        end
+    end
+    if not best then return nil end
+    local row, Goal = best.row, ns.GearGoal
+    local e = row.goal.e or { id = row.goal.id }
+    return { id = row.goal.id, e = e, quality = tonumber(e.quality) or 1, label = row.label, equip = row.equip,
+             from = Goal and Goal.From and Goal.From(e) or { kind = "unknown", runs = {} }, share = best.share }
+end
+
+-- A share as the Gear plan writes it: "+86%", at least +1%.
+function Facts.Percent(share)
+    return ("+%d%%"):format(math.max(1, math.floor(share * 100 + 0.5)))
+end

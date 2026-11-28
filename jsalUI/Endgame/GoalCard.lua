@@ -1,14 +1,16 @@
--- The Endgame page's YOUR GOAL AT 60 card, below level 60, two columns wide with a gold edge: your set's name,
--- one sentence on how far the first piece is, FROM HERE TO 60 (the line from your level to 60, with how many
--- pieces open at each level that has any), then the next three pieces by level, each with where it comes from,
--- and a link to all of them in the Gear plan. Each piece's picture and name carry the item's tooltip; a click
--- on one goes where it's got (Go, below). The facts are GoalFacts.lua's.
+-- The Endgame page's YOUR GOAL AT 60 card, below level 60, two columns wide with a gold edge: your set's name
+-- with how many of its pieces you wear, one sentence on how far the first piece is, FROM HERE TO 60 (the line
+-- from your level's gold dot to 60, a gold bar over each level that has pieces, as tall as how many, the count
+-- over it), then the next three pieces by level, a line each with where it comes from, and a link to all of them
+-- in the Gear plan. Under it, where the goal comes from in three cards across (EndgameSources): DUNGEONS,
+-- VENDORS, QUESTS AND CRAFTERS. Each piece's picture and name carry the item's tooltip; a click on one goes where
+-- it's got (Go, below). The facts are GoalFacts.lua's.
 local _, ns = ...
 -- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
 local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Window = ns.Style, ns.Compat, ns.Window
 
-local PAD, ROW, NEXT = 16, 46, 3      -- a piece's line is ROW tall; the card names the NEXT pieces by level
+local PAD, ROW, NEXT = 16, 28, 3      -- a piece's line is ROW tall; the card names the NEXT pieces by level
 
 local function Hex(q)
     return "|cff" .. Style.Quality(q or 1)
@@ -125,6 +127,9 @@ local function Pic(parent, size)
     end
     return f
 end
+ns.EndgameGoalPic = Pic
+-- A piece's "Click for ..." line, for its tooltip.
+function ns.EndgameGoalGoes(p) return GOES[Target(p)] end
 
 local function Caps(parent, words)
     local t = Style.Text(parent, 11, "muted", nil, true)
@@ -132,10 +137,10 @@ local function Caps(parent, words)
     return t
 end
 
--- Gold words that light up under the pointer; `side` is the side they're pinned by.
-local function Link(parent, side, onClick)
+-- Gold words that light up under the pointer; `side` is the side they're pinned by, `size` theirs (13).
+local function Link(parent, side, onClick, size)
     local b = CreateFrame("Button", nil, parent)
-    b.text = Style.Text(b, 13, "gold", nil, true)
+    b.text = Style.Text(b, size or 13, "gold", nil, true)
     b.text:SetPoint(side)
     function b:Say(words)
         self.text:SetText(words)
@@ -151,6 +156,24 @@ end
 local function OpenPlan()
     if ns.Gear then ns.Gear.openAt60 = true end
     Window.Open("gear")
+end
+-- A text's whole width, as it would be with room enough: the game's own measure, else a guess from its letters.
+local function Whole(t, perLetter)
+    local w = t.GetUnboundedStringWidth and t:GetUnboundedStringWidth()
+    if type(w) == "number" and w > 0 then return w end
+    local plain = (t:GetText() or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    return Style.Wide(t, #plain * perLetter)
+end
+ns.EndgameWhole = Whole
+
+-- The bar chart's levels named under the line: yours, 60, and every sixth from yours that keeps clear of 60
+-- (never two labels on one line). `x(l)` is where a level stands.
+local function Labelled(from, cap, x)
+    local named = { [from] = true, [cap] = true }
+    for l = from + 6, cap - 1, 6 do
+        if x(cap) - x(l) >= 26 then named[l] = true end
+    end
+    return named
 end
 
 -- The card, `width` wide. Paint(level) fills it and returns its height.
@@ -177,38 +200,34 @@ function ns.EndgameGoal(parent, width)
     local sentence = Style.Text(card, 13, "text")
     sentence:SetWidth(inner)
     sentence:SetJustifyH("LEFT")
-    local stripHead = Caps(card, "FROM HERE TO 60")
-    local stripNote = Style.Text(card, 11, "muted")
-    stripNote:SetPoint("LEFT", stripHead, "RIGHT", 16, 0)
-    stripNote:SetText("how many pieces open at each level")
     local track = card:CreateTexture(nil, "ARTWORK")
     track:SetColorTexture(Style.Color("line"))
-    track:SetHeight(4)
-    local you = card:CreateTexture(nil, "OVERLAY")
-    you:SetColorTexture(Style.Color("gold"))
-    you:SetSize(8, 8)
+    track:SetHeight(3)
+    local you = Style.Dot(card, 11, "OVERLAY")
+    you:Paint("gold")
     local rule = card:CreateTexture(nil, "ARTWORK")
     rule:SetColorTexture(Style.Color("line"))
     rule:SetHeight(1)
     local nextHead = Caps(card, "")
-    local all = Link(card, "LEFT", OpenPlan)
+    local all = Link(card, "RIGHT", OpenPlan, 12)
     local empty = Style.Text(card, 13, "muted")
     empty:SetWidth(inner)
     empty:SetJustifyH("LEFT")
 
-    local ticks, labels, counts, rows = {}, {}, {}, {}
-    local function Tick(i)
-        if not ticks[i] then
+    local bars, labels, counts, rows = {}, {}, {}, {}
+    card.bars = bars
+    local function Bar(i)
+        if not bars[i] then
             local t = card:CreateTexture(nil, "ARTWORK")
-            t:SetColorTexture(Style.Color("lineStrong"))
-            t:SetSize(1, 8)
-            ticks[i] = t
+            t:SetColorTexture(Style.Color("gold"))
+            t:SetWidth(10)
+            bars[i] = t
         end
-        return ticks[i]
+        return bars[i]
     end
     local function Label(i)
         if not labels[i] then
-            local t = Style.Text(card, 12, "muted")
+            local t = Style.Text(card, 11, "muted")
             t:SetJustifyH("CENTER")
             labels[i] = t
         end
@@ -216,36 +235,31 @@ function ns.EndgameGoal(parent, width)
     end
     local function Count(i)
         if not counts[i] then
-            local t = Style.Text(card, 12, "gold", nil, true)
+            local t = Style.Text(card, 11, "gold", nil, true)
             t:SetJustifyH("CENTER")
             counts[i] = t
         end
         return counts[i]
     end
-    -- A piece's line: its picture, its name in its quality's colour with where it comes from under it, and the
+    -- A piece's line: its picture, its name in its quality's colour, "<Slot> · <where>" muted beside it, and the
     -- level it needs at the right. The item's tooltip on hover; a click goes where it's got (Go).
     local function Row(i)
         if rows[i] then return rows[i] end
         local r = CreateFrame("Button", nil, card)
         r:SetSize(inner, ROW)
-        r.pic = Pic(r, 26)
-        r.pic:SetPoint("TOPLEFT", 0, -4)
+        r.pic = Pic(r, 22)
+        r.pic:SetPoint("LEFT", 0, 0)
         r.level = Style.Text(r, 12, "text")
-        r.level:SetPoint("TOPRIGHT", 0, -10)
+        r.level:SetPoint("RIGHT", 0, 0)
         r.level:SetJustifyH("RIGHT")
         r.name = Style.Text(r, 13, "text")
-        r.name:SetPoint("TOPLEFT", 36, -3)
+        r.name:SetPoint("LEFT", 30, 0)
         r.name:SetJustifyH("LEFT")
         r.name:SetWordWrap(false)
         r.where = Style.Text(r, 12, "muted")
-        r.where:SetPoint("TOPLEFT", 36, -22)
+        r.where:SetPoint("LEFT", r.name, "RIGHT", 8, 0)
         r.where:SetJustifyH("LEFT")
         r.where:SetWordWrap(false)
-        r.line = r:CreateTexture(nil, "ARTWORK")
-        r.line:SetColorTexture(Style.Color("line"))
-        r.line:SetPoint("TOPLEFT", 0, 4)
-        r.line:SetPoint("TOPRIGHT", 0, 4)
-        r.line:SetHeight(1)
         r:SetScript("OnEnter", Guard(function(self)
             if not self.item then return end
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -262,59 +276,72 @@ function ns.EndgameGoal(parent, width)
         return r
     end
 
-    -- FROM HERE TO 60: the line from your level to 60, a tick at each level a piece needs, your level, every
-    -- fourth and 60 named under it, and over each level that has any, how many pieces open there.
+    -- FROM HERE TO 60: the line from your level (a gold dot) to 60, over each level that has pieces a gold bar as
+    -- tall as how many (the count in gold over it), yours, every sixth from it and 60 named under the line.
+    -- A bar is 10 a piece, less where the most at one level would make the chart taller than 50.
     local function PaintStrip(g, level, top)
-        stripHead:ClearAllPoints()
-        stripHead:SetPoint("TOPLEFT", PAD, -top)
-        local countY, trackY = top + 22, top + 40
+        local at = F.Counts(g.pieces, level)
+        local most = 1
+        for _, n in pairs(at) do most = math.max(most, n) end
+        local unit = math.max(2, math.min(10, math.floor(50 / most)))
+        local trackY = top + 16 + unit * most + 2
         track:ClearAllPoints()
         track:SetPoint("TOPLEFT", PAD, -trackY)
         track:SetPoint("TOPRIGHT", -PAD, -trackY)
         local from = math.min(level, F.CAP - 1)
+        local function X(l) return PAD + F.LevelX(l, level, inner) end
         you:ClearAllPoints()
-        you:SetPoint("CENTER", card, "TOPLEFT", PAD + F.LevelX(from, level, inner), -(trackY + 2))
-        local at, named = F.Counts(g.pieces, level), {}
-        named[from], named[F.CAP] = true, true
-        for l = from + 1, F.CAP - 1 do
-            if l % 4 == 0 and l - from >= 2 and F.CAP - l >= 2 then named[l] = true end
-        end
-        local n, k, c = 0, 0, 0
+        you:SetPoint("CENTER", card, "TOPLEFT", X(from), -(trackY + 1.5))
+        local named = Labelled(from, F.CAP, X)
+        local k, c = 0, 0
         for l = from, F.CAP do
-            local x = PAD + F.LevelX(l, level, inner)
-            if at[l] or named[l] then
-                n = n + 1
-                local t = Tick(n)
-                t:ClearAllPoints()
-                t:SetPoint("TOP", card, "TOPLEFT", x, -(trackY - 2))
-                t:Show()
-            end
+            local x = X(l)
             if named[l] then
                 k = k + 1
                 local t = Label(k)
                 t:SetText(l)
-                t:SetTextColor(Style.Color(l == from and "gold" or "muted"))
                 t:ClearAllPoints()
-                t:SetPoint("TOP", card, "TOPLEFT", x, -(trackY + 12))
+                t:SetPoint("TOP", card, "TOPLEFT", x, -(trackY + 10))
                 t:Show()
             end
             if at[l] then
                 c = c + 1
-                local t = Count(c)
+                local b, t = Bar(c), Count(c)
+                b.level, b.count = l, at[l]
+                b:SetHeight(at[l] * unit)
+                b:ClearAllPoints()
+                b:SetPoint("BOTTOM", card, "TOPLEFT", x, -(trackY - 1))
+                b:Show()
                 t:SetText(at[l])
+                t.level = l
                 t:ClearAllPoints()
-                t:SetPoint("TOP", card, "TOPLEFT", x, -countY)
+                t:SetPoint("BOTTOM", card, "TOPLEFT", x, -(trackY - 1 - at[l] * unit - 3))
                 t:Show()
             end
         end
-        for i = n + 1, #ticks do ticks[i]:Hide() end
         for i = k + 1, #labels do labels[i]:Hide() end
-        for i = c + 1, #counts do counts[i]:Hide() end
-        track:Show() you:Show() stripHead:Show() stripNote:Show()
-        return trackY + 32
+        for i = c + 1, #bars do bars[i]:Hide() counts[i]:Hide() end
+        track:Show() you:Show()
+        return trackY + 30
     end
 
-    -- The next pieces by level, then "All 17 in the Gear plan ›". Returns where it ends.
+    -- A line's name and its where in the room left of its level: the where beside the name while both fit whole,
+    -- else left out, and then the name cut by the game where it's longer than the room.
+    local function Fit(r, room)
+        r.name:SetWidth(room)
+        local nameW = math.min(room, Whole(r.name, 7))
+        local whereW = Whole(r.where, 6.2)
+        if nameW + 8 + whereW <= room then
+            r.name:SetWidth(nameW + 2)
+            r.where:SetWidth(whereW + 2)
+            r.where:Show()
+        else
+            r.where:Hide()
+        end
+    end
+
+    -- The next pieces by level under "THE NEXT 3", with "All 17 in the Gear plan ›" at that heading's right.
+    -- Returns where it ends.
     local function PaintNext(g, level, top)
         local list, now = F.Next(g, level, NEXT)
         local head
@@ -323,13 +350,17 @@ function ns.EndgameGoal(parent, width)
         elseif #list < NEXT then
             head = #list == 1 and "THE LAST ONE" or ("THE LAST %d"):format(#list)
         else
-            head = ("THE NEXT %d, BY LEVEL"):format(#list)
+            head = ("THE NEXT %d"):format(#list)
         end
         nextHead:SetText(head)
         nextHead:ClearAllPoints()
         nextHead:SetPoint("TOPLEFT", PAD, -top)
         nextHead:Show()
-        local y = top + 24
+        all:Say(("All %d in the Gear plan ›"):format(g.chosen or g.of or #g.pieces))
+        all:ClearAllPoints()
+        all:SetPoint("TOPRIGHT", -PAD, -(top - 4))
+        all:Show()
+        local y = top + 20
         for i, p in ipairs(list) do
             local r = Row(i)
             r:ClearAllPoints()
@@ -337,26 +368,19 @@ function ns.EndgameGoal(parent, width)
             r.item, r.how, r.piece = p.id, p.how, p
             r.pic:Item(p.id, p.quality, p)
             r.level:SetText(F.LevelWords(p))
-            local room = inner - 36 - Style.Wide(r.level, 90) - 12
-            r.name:SetWidth(room)
             r.name:SetText(Hex(p.quality) .. (ns.EndgameItemName(p.id) or "...") .. "|r")
-            r.where:SetWidth(room)
-            r.where:SetText(F.Where(p))
-            r.line:SetShown(i > 1)
+            r.where:SetText((p.label and (p.label .. " · ") or "") .. F.Short(p))
+            Fit(r, inner - 30 - Style.Wide(r.level, 60) - 12)
             r:Show()
             y = y + ROW
         end
         for i = #list + 1, #rows do rows[i]:Hide() end
-        all:Say(("All %d in the Gear plan ›"):format(g.chosen or g.of or #g.pieces))
-        all:ClearAllPoints()
-        all:SetPoint("TOPLEFT", PAD, -(y + 4))
-        all:Show()
-        return y + 24
+        return y
     end
 
     local function HideAll()
-        for _, r in ipairs({ stripHead, stripNote, track, you, rule, nextHead, all }) do r:Hide() end
-        for _, list in ipairs({ ticks, labels, counts, rows }) do
+        for _, r in ipairs({ track, you, rule, nextHead, all }) do r:Hide() end
+        for _, list in ipairs({ bars, labels, counts, rows }) do
             for _, t in ipairs(list) do t:Hide() end
         end
     end
@@ -365,7 +389,7 @@ function ns.EndgameGoal(parent, width)
         local Goal = ns.GearGoal
         local ok, s = pcall(function() return Goal and Goal.running and Goal.Summary and Goal.Summary() end)
         if not ok then ns.Report(s) end
-        card.facts = nil
+        card.facts, card.summary = nil, nil
         if not (ok and s) then
             HideAll()
             name:SetText("") about:SetText("") sentence:SetText("")
@@ -379,13 +403,13 @@ function ns.EndgameGoal(parent, width)
         end
         empty:Hide()
         local g = F.Read(s)
-        card.facts = g
+        card.facts, card.summary = g, s
         name:SetText(g.own and (g.name or "Your set") or ("WoWSims' " .. (g.name or "") .. " set"))
         if g.open > 0 then
             about:SetText(("before raids · %d piece%s chosen, %d slot%s empty"):format(g.chosen, g.chosen == 1 and "" or "s",
                 g.open, g.open == 1 and "" or "s"))
         else
-            about:SetText(("before raids · %d piece%s"):format(g.of, g.of == 1 and "" or "s"))
+            about:SetText(("before raids · %d of %d worn"):format(g.at, g.of))
         end
         sentence:SetText(F.Sentence(g, level, function(id, words)
             local p
@@ -395,20 +419,329 @@ function ns.EndgameGoal(parent, width)
         sentence:ClearAllPoints()
         sentence:SetPoint("TOPLEFT", PAD, -72)
         local plain = (sentence:GetText() or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-        local y = 72 + math.max(1, math.ceil(#plain * 6.6 / inner)) * 18 + 12
+        local y = 72 + math.max(1, math.ceil(#plain * 6.6 / inner)) * 18 + 6
         if #g.pieces == 0 then
             HideAll()
-            card:SetHeight(y + 4)
-            return y + 4
+            card:SetHeight(y + 10)
+            return y + 10
         end
         y = PaintStrip(g, level, y)
         rule:ClearAllPoints()
         rule:SetPoint("TOPLEFT", PAD, -y)
         rule:SetPoint("TOPRIGHT", -PAD, -y)
         rule:Show()
-        y = PaintNext(g, level, y + 14) + 12
+        y = PaintNext(g, level, y + 12) + 10
         card:SetHeight(y)
         return y
     end
     return card
+end
+
+---------------------------------------------------------------------------
+-- Where the goal comes from: DUNGEONS, VENDORS, QUESTS AND CRAFTERS, a card each across the page.
+---------------------------------------------------------------------------
+local MOST_RUNS, FLOW_LINES, LINE = 6, 3, 18   -- a card's dungeon lines; a muted line's rows, LINE apart
+
+-- A name in a muted line: the item's tooltip on hover and lit, a click goes where it's got (Go).
+local function NameButton(parent)
+    local b = CreateFrame("Button", nil, parent)
+    b.text = Style.Text(b, 13, "muted")
+    b.text:SetPoint("LEFT")
+    b.text:SetWordWrap(false)
+    b:SetScript("OnEnter", Guard(function(self)
+        self.text:SetTextColor(Style.Color("text"))
+        if not self.item then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetItemByID(self.item)
+        if self.piece and self.piece.how then GameTooltip:AddLine(self.piece.how, Style.Color("text")) end
+        if self.piece then GameTooltip:AddLine(GOES[Target(self.piece)], Style.Color("muted")) end
+        GameTooltip:Show()
+    end))
+    b:SetScript("OnLeave", Guard(function(self)
+        self.text:SetTextColor(Style.Color(self.color or "muted"))
+        GameTooltip:Hide()
+    end))
+    b:SetScript("OnClick", Guard(function(self) if self.piece then Go(self.piece) end end))
+    return b
+end
+
+-- One card, its parts kept and handed out again each paint: Take(kind, make) gives the next of a kind.
+local function SourceCard(parent, words, link)
+    local card = CreateFrame("Frame", nil, parent)
+    Style.Box(card, 6, "well", "cardLine")
+    card.title = Style.Text(card, 12, "gold", nil, true)
+    card.title:SetPoint("TOPLEFT", PAD, -14)
+    card.words = words
+    if link then
+        card.link = Link(card, "RIGHT", link.go, 12)
+        card.link:Say(link.words)
+        card.link:SetPoint("TOPRIGHT", -PAD, -10)
+    end
+    local kept, used = {}, {}
+    function card.Take(kind, make)
+        kept[kind] = kept[kind] or {}
+        used[kind] = (used[kind] or 0) + 1
+        local list = kept[kind]
+        if not list[used[kind]] then list[used[kind]] = make() end
+        local f = list[used[kind]]
+        f:ClearAllPoints()
+        f:Show()
+        return f
+    end
+    function card.Start(count)
+        for _, list in pairs(kept) do
+            for _, f in ipairs(list) do f:Hide() end
+        end
+        for kind in pairs(used) do used[kind] = nil end
+        card.title:SetText(("%s · %d PIECE%s"):format(words, count, count == 1 and "" or "S"))
+    end
+    return card
+end
+
+-- The page's three cards under the goal. Paint(s, g, x, y, width) lays out those that have pieces side by side
+-- in `width` from (x, y), as tall as the tallest, and returns their height (0 with none).
+function ns.EndgameSources(parent, gap)
+    local F = ns.EndgameGoalFacts
+    local runs = SourceCard(parent, "DUNGEONS", { words = "Open Dungeons", go = function() Window.Open("dungeons") end })
+    local vendors = SourceCard(parent, "VENDORS")
+    local others = SourceCard(parent, "QUESTS AND CRAFTERS")
+    local out = { runs = runs, vendors = vendors, others = others }
+
+    local function Words(card, size, colorKey, bold)
+        return card.Take("words" .. size .. colorKey .. tostring(bold), function()
+            local t = Style.Text(card, size, colorKey, nil, bold)
+            t:SetJustifyH("LEFT")
+            t:SetWordWrap(false)
+            return t
+        end)
+    end
+    local function Name(card)
+        return card.Take("name", function() return NameButton(card) end)
+    end
+    local function Named(card, p, colorKey)
+        local b = Name(card)
+        b.item, b.piece, b.color = p.id, p, colorKey
+        b.text:SetTextColor(Style.Color(colorKey or "muted"))
+        return b
+    end
+
+    -- Pieces' names as one muted line under a heading, wrapping, at most FLOW_LINES rows: those that don't fit end
+    -- it as "and N more". Returns where it ends.
+    local function Flow(card, inner, list, top)
+        local x, row, shown, last = 0, 0, 0, nil
+        -- Where a word `w` wide goes next: on this row, else the next while there's one; nil with no room.
+        local function Spot(w)
+            if x > 0 and x + w > inner then
+                if row + 1 >= FLOW_LINES then return nil end
+                return 0, row + 1
+            end
+            return x, row
+        end
+        for i, p in ipairs(list) do
+            local b = Named(card, p)
+            b.text:SetText((ns.EndgameItemName(p.id) or "...") .. (i < #list and "," or ""))
+            local w = math.min(inner, Whole(b.text, 6.6))
+            local bx, brow = Spot(w)
+            if not bx then
+                b:Hide()
+                break
+            end
+            b.text:SetWidth(w + 1)
+            b:SetSize(w + 1, LINE)
+            b:SetPoint("TOPLEFT", card, "TOPLEFT", PAD + bx, -(top + brow * LINE))
+            last = { b = b, x = bx, row = brow }
+            x, row, shown = bx + w + 4, brow, i
+        end
+        if shown < #list then
+            local more = Words(card, 13, "muted")
+            more:SetText(("and %d more"):format(#list - shown))
+            local mx, mrow = Spot(Whole(more, 6.6))
+            -- No room for it: the last name gives its place.
+            if not mx and last then
+                last.b:Hide()
+                shown = shown - 1
+                more:SetText(("and %d more"):format(#list - shown))
+                mx, mrow = last.x, last.row
+            end
+            if mx then
+                more:SetPoint("TOPLEFT", PAD + mx, -(top + mrow * LINE))
+                row = mrow
+            else
+                more:Hide()
+            end
+        end
+        return top + (row + 1) * LINE
+    end
+
+    local function Head(card, words, top)
+        local t = Words(card, 13, "text", true)
+        t:SetText(words)
+        t:SetPoint("TOPLEFT", PAD, -top)
+        return top + LINE + 2
+    end
+
+    -- DUNGEONS: a line a piece, its picture and name, "<dungeon> · 16%" muted at the right.
+    local function PaintRuns(card, inner, list)
+        card.Start(#list)
+        local y = 42
+        for i, line in ipairs(list) do
+            if i > MOST_RUNS then
+                local more = Words(card, 13, "muted")
+                more:SetText(("and %d more"):format(#list - MOST_RUNS))
+                more:SetPoint("TOPLEFT", PAD, -(y + 4))
+                y = y + LINE + 4
+                break
+            end
+            local p = line.p
+            local pic = card.Take("pic", function() return Pic(card, 20) end)
+            pic:Item(p.id, p.quality, p)
+            pic:SetPoint("TOPLEFT", PAD, -y)
+            local right = Words(card, 12, "muted")
+            local chance = line.chance and line.chance > 0 and (" · %d%%"):format(math.max(1, math.floor(line.chance + 0.5))) or ""
+            right:SetText((line.dungeon or "A dungeon") .. chance)
+            right:SetJustifyH("RIGHT")
+            local rightW = math.min(math.floor(inner * 0.55), Whole(right, 6.2))
+            right:SetWidth(rightW + 2)
+            right:SetPoint("TOPRIGHT", -PAD, -(y + 4))
+            local b = Named(card, p)
+            b.color = nil
+            b.text:SetText(Hex(p.quality) .. (ns.EndgameItemName(p.id) or "...") .. "|r")
+            local room = inner - 28 - rightW - 10
+            b.text:SetWidth(room)
+            b:SetSize(room, 20)
+            b:SetPoint("TOPLEFT", PAD + 28, -y)
+            y = y + 26
+        end
+        return y + 8
+    end
+
+    -- VENDORS: a group a vendor, "<vendor>, <zone>" over its pieces' names; "Other vendors" last.
+    local function PaintVendors(card, inner, groups, count)
+        card.Start(count)
+        local y = 42
+        for _, group in ipairs(groups) do
+            y = Head(card, group.name, y)
+            y = Flow(card, inner, group.pieces, y) + 8
+        end
+        return y + 4
+    end
+
+    -- Your skill in each profession you have, by its name.
+    local function Skills()
+        local mine = {}
+        local P = ns.Professions
+        local ok, list = false, nil
+        if P and P.Mine then ok, list = pcall(P.Mine) end
+        for _, p in ipairs(ok and type(list) == "table" and list or {}) do
+            if p.name then mine[p.name] = p.skill end
+        end
+        return mine
+    end
+
+    -- QUESTS AND CRAFTERS: "Quests" over their names; "Crafted", a line a piece ("Lionheart Helm (Blacksmithing,
+    -- you're at 25) · order from your guild", the order only where Guild crafts runs and it doesn't bind when
+    -- made); drops and PvP as quests are; "Where isn't known: N" at the foot.
+    local function PaintOthers(card, inner, src, count)
+        card.Start(count)
+        local y = 42
+        for _, group in ipairs({ { "Quests", src.quests }, { "Drops", src.drops }, { "PvP", src.pvp } }) do
+            if #group[2] > 0 then
+                y = Head(card, group[1], y)
+                y = Flow(card, inner, group[2], y) + 8
+            end
+        end
+        if #src.crafted > 0 then
+            y = Head(card, "Crafted", y)
+            local skills = Skills()
+            local orders = ns.Orders and ns.Orders.running
+            for i, p in ipairs(src.crafted) do
+                if i > FLOW_LINES then
+                    local more = Words(card, 13, "muted")
+                    more:SetText(("and %d more"):format(#src.crafted - FLOW_LINES))
+                    more:SetPoint("TOPLEFT", PAD, -y)
+                    y = y + LINE
+                    break
+                end
+                local from = p.from or {}
+                local craft = from.craft ~= "" and from.craft or nil
+                local at = craft and skills[craft]
+                local paren = craft and ("(%s%s)"):format(craft, at and (", you're at %d"):format(at) or "") or nil
+                local order = orders and not from.bound
+                local b = Named(card, p)
+                b.color = nil
+                b.text:SetText(Hex(p.quality) .. (ns.EndgameItemName(p.id) or "...") .. "|r")
+                local nameW = Whole(b.text, 7)
+                local note = Words(card, 13, "muted")
+                note:SetText(paren or "")
+                local noteW = paren and Whole(note, 6.6) or 0
+                if not paren then note:Hide() end
+                local link
+                local linkW = 0
+                if order then
+                    link = card.Take("order", function() return Link(card, "LEFT", function(self) Go(self.piece) end, 12) end)
+                    link.piece = p
+                    link:Say("order from your guild")
+                    linkW = Style.Wide(link.text, 130) + 14
+                end
+                -- The name (cut by the game where it's wider than the card), then the note and the order, each
+                -- beside what's before it where it fits whole, else at the start of the next row.
+                nameW = math.min(nameW, inner)
+                b.text:SetWidth(nameW)
+                b:SetSize(nameW, LINE)
+                b:SetPoint("TOPLEFT", PAD, -y)
+                local x = nameW
+                local function Beside(f, w, dy)
+                    if x + 6 + w > inner then
+                        y, x = y + LINE, 0
+                    else
+                        x = x + 6
+                    end
+                    f:SetPoint("TOPLEFT", PAD + x, -(y + dy))
+                    x = x + w
+                end
+                if noteW > 0 then Beside(note, noteW, 2) end
+                if link then Beside(link, linkW - 14, -1) end
+                y = y + LINE + 2
+            end
+            y = y + 6
+        end
+        if src.unknown > 0 then
+            local t = Words(card, 12, "muted")
+            t:SetText(("Where isn't known: %d"):format(src.unknown))
+            t:SetPoint("TOPLEFT", PAD, -y)
+            y = y + LINE
+        end
+        return y + 4
+    end
+
+    function out.Paint(s, g, x, y, width)
+        local src = g and F.Sources(s, g) or { runs = {}, vendors = {}, quests = {}, crafted = {}, drops = {}, pvp = {}, unknown = 0 }
+        out.sources = src
+        local sold = 0
+        for _, group in ipairs(src.vendors) do sold = sold + #group.pieces end
+        local rest = #src.quests + #src.crafted + #src.drops + #src.pvp + src.unknown
+        local shown = {}
+        if #src.runs > 0 then shown[#shown + 1] = runs end
+        if sold > 0 then shown[#shown + 1] = vendors end
+        if rest > 0 then shown[#shown + 1] = others end
+        for _, card in ipairs({ runs, vendors, others }) do card:Hide() end
+        if #shown == 0 then return 0 end
+        local w = math.floor((width - (#shown - 1) * gap) / #shown)
+        local tall = 0
+        for i, card in ipairs(shown) do
+            card:SetWidth(w)
+            card:ClearAllPoints()
+            card:SetPoint("TOPLEFT", x + (i - 1) * (w + gap), -y)
+            card:Show()
+            local inner = w - 2 * PAD
+            local h
+            if card == runs then h = PaintRuns(card, inner, src.runs)
+            elseif card == vendors then h = PaintVendors(card, inner, src.vendors, sold)
+            else h = PaintOthers(card, inner, src, rest) end
+            tall = math.max(tall, h)
+        end
+        for _, card in ipairs(shown) do card:SetHeight(tall) end
+        return tall
+    end
+    return out
 end

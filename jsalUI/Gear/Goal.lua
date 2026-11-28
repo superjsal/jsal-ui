@@ -1645,6 +1645,19 @@ function Goal.Read(spec, build, cheap, draft, later, raids, asKept)
     return nil
 end
 
+-- The goal At 60 last worked out for the set chosen now (the Gear plan's spec, the build and full or cheap
+-- kept for the character, no change waiting), while nothing it's worked out from has moved since; else nil.
+-- Nothing is worked out or asked of the game: for a card that shows only what At 60 already has.
+function Goal.KeptRead()
+    local spec = Gear.Spec()
+    local keptChoice = ns.char and type(ns.char.prebis) == "table" and ns.char.prebis or {}
+    local read = keptBy[spec]
+    local key = { goalStamp = Stamp(), spec = spec, build = keptChoice.build or keptChoice.base,
+                  cheap = keptChoice.cheap and true or false, drafted = "" }
+    if read and not read.noWeights and Same(read, key) and read[Goal.BEFORE] then return read end
+    return nil
+end
+
 -- Sets before raids asked of the game ahead, so At 60 has their pieces' names and stats in when it's
 -- shown, rather than asking for them as it's drawn and showing "..." until the game sends them.
 -- Each set once a session, full or cheap as you have it; a place only the other side can get is left
