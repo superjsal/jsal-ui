@@ -1169,9 +1169,10 @@ local SMALL_HEAD = 36                   -- a small dungeon card's name line
 local FOOT_LINE = 18                    -- a muted line at a card's foot
 
 -- A piece's line in one of Near's cards: its picture and name (its tooltip on them), "x2" where it is the upgrade
--- of two places, muted words beside the name (`beside`: who drops it) and at the right (`right`: the quest, the
--- vendor, the zone). The name keeps its room first, then the words at the right, cut by the game ("...") past
--- what's left; the words beside the name give way whole, never cut.
+-- of two places, muted words beside the name (`beside`: who drops it) and at the right (`right`: the quest). The
+-- name keeps its room first, then the words at the right, cut by the game ("...") past what's left; the words
+-- beside the name give way whole, never cut. `where` (the vendor, the zone) is said in its tooltip, not on the
+-- line: once, in the tooltip's own words where they already name it.
 local function NearLine(parent)
     local r = CreateFrame("Frame", nil, parent)
     r:SetHeight(PIECE_H)
@@ -1193,13 +1194,22 @@ local function NearLine(parent)
     r.right:SetWordWrap(false)
     Tipped(r, 46)
     -- `piece` is { row, n }: the slot's row whose upgrade it is, and how many places it fills.
-    function r:Set(piece, width, beside, right)
+    function r:Set(piece, width, beside, right, where)
         local row = piece.row
         self:SetWidth(width)
         local name, quality, texture = ItemInfo(row.goal.id)
         self.box.icon:SetTexture(texture)
         self.name:SetText(Colored(name, quality or row.goal.e.quality))
         self.item, self.adds, self.lines = row.goal.id, row.gains, Gear.GoalSources(Goal.From(row.goal.e), Goal.BEFORE)
+        -- A piece got this way has one line there, how it's got ("Vendor, Creeg Bothunk · The Barrens"); where
+        -- that doesn't name the place (a vendor Wowhead doesn't name, "A vendor in Orgrimmar"), `where` is the line.
+        if where and where ~= "" then
+            local said = false
+            for _, line in ipairs(self.lines) do
+                if line:find(where, 1, true) then said = true end
+            end
+            if not said then self.lines = { where } end
+        end
         local avail = width - 46 - 14
         local twice = piece.n > 1
         self.twice:SetShown(twice)
@@ -1274,7 +1284,7 @@ local function SmallRunCard(parent, width)
 end
 
 -- One kind's group: its heading (a note, or "Order from your guild", at its right), a card with a line a piece,
--- and muted lines at the card's foot.
+-- and muted lines at the card's foot. A line's `right` words are at its right; its `where`, in its tooltip.
 local function KindGroup(parent)
     local g = {}
     g.head = Style.Section(parent, 100)
@@ -1301,7 +1311,7 @@ local function KindGroup(parent)
             r:ClearAllPoints()
             r:SetPoint("TOPLEFT", 0, -(4 + (k - 1) * PIECE_H))
             r.rule:SetShown(k > 1)
-            r:Set(entry.piece, width, nil, entry.right)
+            r:Set(entry.piece, width, nil, entry.right, entry.where)
             r:Show()
         end
         for k = #entries + 1, #self.lines do self.lines[k]:Hide() end
@@ -1492,22 +1502,24 @@ local function NearWhere(view, width, height, top)
         local entries = { quest = {}, crafted = {}, world = {}, vendor = {} }
         local anywhere, order = false, false
         local orders = ns.Orders and ns.Orders.running
+        -- A quest's name is at its line's right. In the cards two across (crafted, world drops, vendors) the
+        -- name has the whole line, and the vendor or the zone is in the line's tooltip, so the cards read alike.
         for kind, list in pairs({ quest = quests, crafted = crafted, world = world, vendor = vendors }) do
             for _, piece in ipairs(list) do
                 local e = piece.row.goal.e
                 local from = Goal.From(e)
-                local right
+                local right, where
                 if kind == "quest" then
                     right = e.place
                 elseif kind == "vendor" then
-                    right = VendorWords(e, from)
+                    where = VendorWords(e, from)
                 elseif kind == "world" then
-                    if from.kind == "zone" then right = from.text:match(" \194\183 (.*)$") or from.text else anywhere = true end
+                    if from.kind == "zone" then where = from.text:match(" \194\183 (.*)$") or from.text else anywhere = true end
                 elseif kind == "crafted" then
                     -- A craft that binds when made can't be ordered: it would bind to the guildmate who makes it.
                     if orders and not from.bound then order = true end
                 end
-                entries[kind][#entries[kind] + 1] = { piece = piece, right = right }
+                entries[kind][#entries[kind] + 1] = { piece = piece, right = right, where = where }
             end
         end
         if #quests > 0 then

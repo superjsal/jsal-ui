@@ -360,8 +360,8 @@ if ns.IsBeta(ns.version) then
     for word, side in pairs({ horde = "Horde", alliance = "Alliance" }) do
         ns.Command("pretend " .. word, function()
             Pretend.SetFaction(side)
-            ns.Print(("Pretending to be %s until /jsal pretend off or a /reload. Pages show what a %s character sees; what's saved and what your guild hears stay your own side's.")
-                :format(side, side))
+            ns.Print(("Pretending to be %s until /jsal pretend off or a /reload. Pages show what %s %s character sees; what's saved and what your guild hears stay your own side's.")
+                :format(side, side == "Alliance" and "an" or "a", side))
         end)
     end
     local function SkillHelp()
