@@ -2,9 +2,10 @@
 -- pre-raid set stands, the next run, your build for 60), RAID NIGHT (WoWSims' consumables for your
 -- spec, what's short and what it costs), and RAIDS over COOLDOWNS (every character's); the left
 -- column has room under YOUR SET for more cards. Below 60 the goal leads: YOUR GOAL AT 60 two columns
--- wide, RAID NIGHT folded to a line under it from level 55 (Show opens the card), and BUILD FOR 60 at the
--- right, over COOLDOWNS once a character of yours has one; no raids. Everything sits in one scrolling area,
--- for an opened RAID NIGHT below 60. Drawn only while it's open: bags are read again after they change, and
+-- wide, with BUILD FOR 60 over BIGGEST WIN AT 60 at the right; under them, where the goal comes from in three
+-- cards across (DUNGEONS, VENDORS, QUESTS AND CRAFTERS, those with pieces); under those, RAID NIGHT folded to a
+-- line from level 55 (Show opens the card) at the left and COOLDOWNS at the right once a character of yours
+-- has one; no raids. Everything sits in one scrolling area, for an opened RAID NIGHT below 60. Drawn only while it's open: bags are read again after they change, and
 -- the page drawn again on a level-up, while the page shows.
 local _, ns = ...
 -- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
@@ -30,9 +31,12 @@ Window.Page("endgame", function(page)
     -- Below 60's own parts
     local goal = ns.EndgameGoal(area, 2 * colW + GAP)
     local build = ns.EndgameBuild(area, colW)
+    local biggest = ns.EndgameBiggest(area, colW)
+    local sources = ns.EndgameSources(area, GAP)
     local fold = ns.EndgameNightLine(area, 2 * colW + GAP, Changed)
     page.set, page.night, page.nightParts, page.column = set, night, parts, column
     page.goal, page.build, page.fold, page.scroll, page.area = goal, build, fold, scroll, area
+    page.biggest, page.sources = biggest, sources
     local function At(f, x, y)
         f:ClearAllPoints()
         f:SetPoint("TOPLEFT", x, -y)
@@ -58,7 +62,8 @@ Window.Page("endgame", function(page)
     end
 
     local function AtSixty()
-        goal:Hide() build:Hide() fold:Hide()
+        goal:Hide() build:Hide() fold:Hide() biggest:Hide()
+        for _, card in ipairs({ sources.runs, sources.vendors, sources.others }) do card:Hide() end
         set:Show() night:Show()
         At(set, 0, 0)
         set.Paint()
@@ -74,7 +79,17 @@ Window.Page("endgame", function(page)
         set:Hide()
         goal:Show() build:Show()
         At(goal, 0, 0)
-        local y = goal.Paint(level) + GAP
+        local left = goal.Paint(level) + GAP
+        At(build, 2 * (colW + GAP), 0)
+        local right = build.Paint(level) + GAP
+        At(biggest, 2 * (colW + GAP), right)
+        local big = biggest.Paint(goal.facts)
+        if big > 0 then right = right + big + GAP end
+        -- The three cards across, under the taller of the two columns.
+        local y = math.max(left, right)
+        local across = sources.Paint(goal.summary, goal.facts, 0, y, width)
+        if across > 0 then y = y + across + GAP end
+        local under = y
         ns.RaidNight.Sync()
         local _, nightList = ns.RaidNight.Spec()
         -- One RAID NIGHT, from NIGHT_FROM: folded, the line with Show; opened, the card in the line's place, with Hide.
@@ -89,9 +104,9 @@ Window.Page("endgame", function(page)
             At(fold, 0, y)
             y = y + fold.Paint() + GAP
         end
-        At(build, 2 * (colW + GAP), 0)
-        local right = build.Paint(level) + GAP
-        right = column.Paint(Characters(), 2 * (colW + GAP), right, height - right, true)
+        -- COOLDOWNS under the three cards keeps room for a few characters' lines even where that's past the
+        -- page's foot: the page then scrolls rather than squeeze the card.
+        right = column.Paint(Characters(), 2 * (colW + GAP), under, math.max(height - under, 240), true)
         return math.max(y - GAP, right)
     end
 

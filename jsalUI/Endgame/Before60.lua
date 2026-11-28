@@ -1,5 +1,7 @@
--- The Endgame page's two small parts below level 60: BUILD FOR 60 (whether talents go with your set, and the
--- levelling build you follow until then with how many of its 51 points are spent), and RAID NIGHT folded to
+-- The Endgame page's small parts below level 60: BUILD FOR 60 (whether talents go with your set, and the
+-- levelling build you follow until then with how many of its 51 points are spent, a thin gold bar under it),
+-- BIGGEST WIN AT 60 (the goal's piece that adds the most over what you wear, as At 60 last worked it out), and
+-- RAID NIGHT folded to
 -- one line ("9 consumables for your raid, ~21g 37s a night · Show ›"), which opens the card as it is at
 -- 60 and folds it again, remembered per character. The set's name is said once, on the goal card above.
 local _, ns = ...
@@ -52,6 +54,14 @@ function ns.EndgameBuild(parent, width)
     line:SetPoint("TOPLEFT", PAD, -72)
     line:SetWidth(width - 2 * PAD)
     line:SetJustifyH("LEFT")
+    -- The points spent of 51 as a thin bar: the track, and the gold part spent.
+    local track = card:CreateTexture(nil, "ARTWORK")
+    track:SetColorTexture(Style.Color("line"))
+    track:SetHeight(4)
+    local fill = card:CreateTexture(nil, "OVERLAY")
+    fill:SetColorTexture(Style.Color("gold"))
+    fill:SetHeight(4)
+    card.bar, card.fill = track, fill
 
     function card.Paint(level)
         local Goal = ns.GearGoal
@@ -69,12 +79,85 @@ function ns.EndgameBuild(parent, width)
         local unspent = Compat.UnspentTalentPoints and Compat.UnspentTalentPoints() or 0
         local spent = math.max(0, math.min(51, (level or 1) - 9 - (tonumber(unspent) or 0)))
         local who = followed and followed ~= build and followed.name
-        line:SetText(who and ("Until 60: %s, %d of 51 points spent."):format(who, spent)
-            or ("%d of 51 points spent."):format(spent))
+        line:SetText(who and ("Until 60: %s · %d of 51 points"):format(who, spent)
+            or ("%d of 51 points"):format(spent))
         local plain = line:GetText() or ""
-        local h = 72 + math.max(1, math.ceil(#plain * 6.2 / (width - 2 * PAD))) * 16 + 16
+        local barY = 72 + math.max(1, math.ceil(#plain * 6.2 / (width - 2 * PAD))) * 16 + 6
+        track:ClearAllPoints()
+        track:SetPoint("TOPLEFT", PAD, -barY)
+        track:SetPoint("TOPRIGHT", -PAD, -barY)
+        fill:ClearAllPoints()
+        fill:SetPoint("TOPLEFT", PAD, -barY)
+        fill:SetWidth(math.max(1, (width - 2 * PAD) * spent / 51))
+        fill:SetShown(spent > 0)
+        card.spent = spent
+        local h = barY + 4 + 18
         card:SetHeight(h)
         return h
+    end
+    return card
+end
+
+-- BIGGEST WIN AT 60, `width` wide: the goal's piece you don't wear that adds the most over what you wear, its
+-- picture and name (the item's tooltip; a click goes where it's got, as the goal card's pieces do), its +N% in green
+-- at the right and "<Slot> · <kind>" muted under it. Read from At 60's goal as the Gear plan last worked it out
+-- (Goal.KeptRead): nothing is worked out for it. Paint(g) returns its height, 0 and hidden where there's no such
+-- read or none of the goal card's pieces (`g`, its facts) adds anything.
+function ns.EndgameBiggest(parent, width)
+    local F = ns.EndgameGoalFacts
+    local card = CreateFrame("Button", nil, parent)
+    card:SetWidth(width)
+    Style.Box(card, 6, "well", "cardLine")
+    local title = Style.Text(card, 12, "gold", nil, true)
+    title:SetPoint("TOPLEFT", PAD, -14)
+    title:SetText("BIGGEST WIN AT 60")
+    local pic = ns.EndgameGoalPic(card, 22)
+    pic:SetPoint("TOPLEFT", PAD, -40)
+    local gain = Style.Text(card, 14, "green", nil, true)
+    gain:SetPoint("TOPRIGHT", -PAD, -44)
+    gain:SetJustifyH("RIGHT")
+    local name = Style.Text(card, 14, "text")
+    name:SetPoint("TOPLEFT", PAD + 30, -44)
+    name:SetJustifyH("LEFT")
+    name:SetWordWrap(false)
+    local kind = Style.Text(card, 12, "muted")
+    kind:SetPoint("TOPLEFT", PAD, -70)
+    kind:SetWidth(width - 2 * PAD)
+    kind:SetJustifyH("LEFT")
+    kind:SetWordWrap(false)
+    card.name, card.gain, card.kind = name, gain, kind
+    card:SetScript("OnEnter", Guard(function(self)
+        if not self.piece then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetItemByID(self.piece.id)
+        GameTooltip:AddLine(ns.EndgameGoalGoes(self.piece), Style.Color("muted"))
+        GameTooltip:Show()
+    end))
+    card:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
+    card:SetScript("OnClick", Guard(function(self) if self.piece then ns.EndgameGoalGo(self.piece) end end))
+    Style.Hover(card)
+
+    function card.Paint(g)
+        local Goal = ns.GearGoal
+        local read
+        if Goal and Goal.running and Goal.KeptRead then
+            local ok, got = pcall(Goal.KeptRead)
+            if ok then read = got else ns.Report(got) end
+        end
+        local p = read and g and F.Biggest(read, g)
+        card.piece = p
+        if not p then
+            card:Hide()
+            return 0
+        end
+        card:Show()
+        pic:Item(p.id, p.quality, p)
+        gain:SetText(F.Percent(p.share))
+        name:SetWidth(width - 2 * PAD - 30 - Style.Wide(gain, 48) - 8)
+        name:SetText("|cff" .. Style.Quality(p.quality) .. (ns.EndgameItemName(p.id) or "...") .. "|r")
+        kind:SetText((p.label and (p.label .. " · ") or "") .. F.Kind(p))
+        card:SetHeight(96)
+        return 96
     end
     return card
 end
