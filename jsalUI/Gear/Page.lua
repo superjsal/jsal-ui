@@ -1205,8 +1205,10 @@ Window.Page("gear", function(page)
         end
     end
     page.Refresh = function()
-        -- Asked from elsewhere (Home's Run next) to open on a place's upgrades: that place's line is picked.
-        if G.openPlace then
+        -- Asked from elsewhere (Home's Run next) to open on a place's upgrades: that place's line is picked;
+        -- asked with false, on Run next with no line picked.
+        if G.openPlace ~= nil then
+            chosen = nil
             for _, row in ipairs(slotRows) do
                 if row.equip == G.openPlace then chosen = row.key end
             end

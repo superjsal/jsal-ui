@@ -181,15 +181,22 @@ local function PlanLater(wanted)
     end
     planning = {}
     for i, w in ipairs(wanted) do planning[i] = w end
+    local erred = false
     local function Step()
+        -- Not in a fight: it waits it out, as the Gear plan's own filling does.
+        if Compat.InCombat() then return Compat.After(1, Step) end
         local w = planning[1]
         if w then
-            local _, more = G.SlotPlan(w.slot, true, w.only, G.PLAN_MS)
-            if not more then table.remove(planning, 1) end
+            -- A plan that errors is reported and dropped, so the rest still come and the queue never sticks.
+            local ok, _, more = xpcall(function() return G.SlotPlan(w.slot, true, w.only, G.PLAN_MS) end, ns.Report)
+            erred = erred or not ok
+            if not ok or not more then table.remove(planning, 1) end
         end
         if planning[1] then return Compat.After(0, Step) end
         planning = nil
-        if Window.IsOpen("home") then Window.Refresh() end
+        -- After an error, Home isn't painted again from here, so a plan that always errors isn't asked for
+        -- again every frame; the next paint of Home asks once more.
+        if not erred and Window.IsOpen("home") then Window.Refresh() end
     end
     Compat.After(0, Step)
     return true
@@ -278,6 +285,17 @@ function Today.Runs()
     local result, waiting = G.NearRuns(rows, plans), false
     for _, plan in pairs(plans) do waiting = waiting or (plan.waiting or 0) > 0 end
     return result, waiting and #(result.runs or {}) == 0
+end
+
+-- The guild's orders waiting on you, as the guild card's "N for you" counts them (Today.Orders): ones you
+-- accepted and are making for someone, and yours that were sent to you, to mark received. Nil with none,
+-- or Guild Crafts off.
+function Today.ForYou()
+    local O = ns.Orders
+    if not (O and O.running) then return nil end
+    local todo, sent = O.ForMe().todo, O.Mine().sent
+    if #todo + #sent == 0 then return nil end
+    return todo, sent
 end
 
 -- Your professions whose next rank you can learn now: at the skill it's learned at and the level it
@@ -689,6 +707,31 @@ local function Ready()
                 end,
             })
         end
+    end)
+
+    -- A guild order waiting on you: one to make, or one sent to you to mark received; several, counted.
+    Try(function()
+        local todo, sent = Today.ForYou()
+        if not todo then return end
+        local n = #todo + #sent
+        local one = n == 1 and (todo[1] or sent[1]) or nil
+        local name = one and ns.Orders.Name and ns.Orders.Name(one) or nil
+        local title, sub
+        if one and todo[1] then
+            title = "Make " .. (name or "a guild order") .. ((one.n or 1) > 1 and (" x" .. one.n) or "")
+            sub = ("for %s \194\183 you accepted it"):format(one.by or "a guildmate")
+        elseif one then
+            title = "Mark " .. (name or "your order") .. " received"
+            sub = ("sent by %s"):format(one.c or "a guildmate")
+        else
+            title = Plural(n, "guild order") .. " for you"
+            local parts = {}
+            if #todo > 0 then parts[#parts + 1] = #todo .. " to make" end
+            if #sent > 0 then parts[#parts + 1] = #sent .. " to mark received" end
+            sub = table.concat(parts, " \194\183 ")
+        end
+        Add({ icon = "crafts", title = title, sub = sub, button = "Open Guild Crafts",
+            click = function() Window.Open("guildcrafts") end })
     end)
 
     Try(function()
@@ -1528,7 +1571,8 @@ local function BuildCard(parent, width, height)
 
     return c, function()
         local b = Today.Build()
-        local rows = c.high and math.max(1, math.floor((c.high - 106 - 12 + 4) / 56)) or 1
+        -- Only rows that fit the card whole, level numbers and all: none where it's too short for one.
+        local rows = c.high and math.max(0, math.floor((c.high - 106 - 12 + 4) / 56)) or 1
         local most = c.high and across * rows or 5
         local queue = b and b.next and Today.Queue(most) or {}
         for i = 1, math.min(#queue, most) do Q(i) end
@@ -2124,7 +2168,8 @@ local PIECE_ROW, ALSO_ROW, PIECES_MOST = 30, 26, 4
 local function RunCard(parent, width)
     local c = PageCard(parent, "gear", "RUN NEXT", "dungeons", width, LOW_H)
     c:SetScript("OnClick", Guard(function()
-        if ns.Gear then ns.Gear.openAt60 = nil end
+        -- On Near your level's Run next, whatever was shown last.
+        if ns.Gear then ns.Gear.openAt60, ns.Gear.openNear, ns.Gear.openPlace = nil, true, false end
         Window.Open("gear")
     end))
     c.name = DungeonLink(c, 17, true)
@@ -2158,7 +2203,7 @@ local function RunCard(parent, width)
         l.chance:SetJustifyH("RIGHT")
         l:SetScript("OnClick", Guard(function(self)
             if not ns.Gear then return end
-            ns.Gear.openAt60, ns.Gear.openPlace = nil, self.place
+            ns.Gear.openAt60, ns.Gear.openNear, ns.Gear.openPlace = nil, true, self.place
             Window.Open("gear")
         end))
         l:SetScript("OnEnter", Guard(function(self)
@@ -2195,6 +2240,15 @@ local function RunCard(parent, width)
         local result, checking = Today.Runs()
         local runs = result and result.runs or {}
         local run = runs[1]
+        -- Still checking: looked at again in a couple of seconds while Home shows, as the Gear plan does, once
+        -- at a time; it stops when nothing is waited on.
+        if checking and not c.again and Compat.After then
+            c.again = true
+            Compat.After(2.5, function()
+                c.again = false
+                if Window.IsOpen("home") then Window.Refresh() end
+            end)
+        end
         c.empty:SetText((not ns.Gear or not ns.Gear.running) and "Turned off. Switch the Gear plan on in Settings."
             or (checking and "Checking your gear plan...") or (not run and "Nothing to chase in dungeons at your level.") or "")
         for _, region in ipairs({ c.name, c.levels, c.odds }) do region:SetShown(run ~= nil) end
@@ -2399,8 +2453,15 @@ local function Strip(page, width, open)
         -- The guild card's own count, in its words.
         local mates = Today.Guildmates()
         local on = mates ~= nil and #mates > 0
-        guild.dot:SetShown(on)
-        Say(guild, not mates and "Not in a guild" or (on and (#mates .. " online") or "nobody else online"), on and "green" or "muted", on and 48 + 14 or 48)
+        -- Orders waiting on you come first, in gold: the one to-do the guild card has.
+        local orders = Today.Orders()
+        local forYou = orders and orders.you or 0
+        guild.dot:SetShown(on and forYou == 0)
+        if forYou > 0 then
+            Say(guild, forYou .. " for you", "gold", 48)
+        else
+            Say(guild, not mates and "Not in a guild" or (on and (#mates .. " online") or "nobody else online"), on and "green" or "muted", on and 48 + 14 or 48)
+        end
         -- Today's games not played yet, gold while any wait on you.
         local tiles, left = Today.GameTiles(), #Today.Games()
         Say(seg.games, #tiles == 0 and "Turned off" or (left > 0 and (left .. " to play") or "All played"),

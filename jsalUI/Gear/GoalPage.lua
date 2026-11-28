@@ -1441,6 +1441,8 @@ function Gear.GoalView(page, width, height)
             wantPlace = type(Gear.openAt60) == "number" and Gear.openAt60 or nil
             Gear.openAt60, showing, stage, fromCard = nil, true, Goal.BEFORE, true
         end
+        -- Opened from Home's Run next: on Near your level, whatever was shown last.
+        if Gear.openNear then Gear.openNear, showing = nil, false end
         tabs:Pick(showing and "goal" or "near")
         view:SetShown(showing)
         MenuStale(spec)
