@@ -157,12 +157,15 @@ local function OpenPlan()
     if ns.Gear then ns.Gear.openAt60 = true end
     Window.Open("gear")
 end
--- A text's whole width, as it would be with room enough: the game's own measure, else a guess from its letters.
+-- A text's whole width, as it would be with room enough: the game's own measure, else a guess from its letters;
+-- a little over either, as the game's letters run a few percent wider than a guess or the sim's.
 local function Whole(t, perLetter)
     local w = t.GetUnboundedStringWidth and t:GetUnboundedStringWidth()
-    if type(w) == "number" and w > 0 then return w end
-    local plain = (t:GetText() or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
-    return Style.Wide(t, #plain * perLetter)
+    if not (type(w) == "number" and w > 0) then
+        local plain = (t:GetText() or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+        w = Style.Wide(t, #plain * perLetter)
+    end
+    return w * 1.05 + 2
 end
 ns.EndgameWhole = Whole
 
@@ -201,7 +204,7 @@ function ns.EndgameGoal(parent, width)
     sentence:SetWidth(inner)
     sentence:SetJustifyH("LEFT")
     local track = card:CreateTexture(nil, "ARTWORK")
-    track:SetColorTexture(Style.Color("line"))
+    track:SetColorTexture(Style.Color("cardLine"))
     track:SetHeight(3)
     local you = Style.Dot(card, 11, "OVERLAY")
     you:Paint("gold")
@@ -449,7 +452,8 @@ local function NameButton(parent)
     b.text:SetPoint("LEFT")
     b.text:SetWordWrap(false)
     b:SetScript("OnEnter", Guard(function(self)
-        self.text:SetTextColor(Style.Color("text"))
+        -- A muted name lights up; one in its quality's colour keeps it.
+        if not self.rgb then self.text:SetTextColor(Style.Color("text")) end
         if not self.item then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetItemByID(self.item)
@@ -458,7 +462,7 @@ local function NameButton(parent)
         GameTooltip:Show()
     end))
     b:SetScript("OnLeave", Guard(function(self)
-        self.text:SetTextColor(Style.Color(self.color or "muted"))
+        if not self.rgb then self.text:SetTextColor(Style.Color("muted")) end
         GameTooltip:Hide()
     end))
     b:SetScript("OnClick", Guard(function(self) if self.piece then Go(self.piece) end end))
@@ -518,10 +522,18 @@ function ns.EndgameSources(parent, gap)
     local function Name(card)
         return card.Take("name", function() return NameButton(card) end)
     end
-    local function Named(card, p, colorKey)
+    -- A name's button for piece `p`: muted, or with `quality` in its quality's colour (set as the text's own
+    -- colour, not in its words, so a button used again for a muted name has no colour left over).
+    local function Named(card, p, quality)
         local b = Name(card)
-        b.item, b.piece, b.color = p.id, p, colorKey
-        b.text:SetTextColor(Style.Color(colorKey or "muted"))
+        b.item, b.piece, b.rgb = p.id, p, nil
+        if quality then
+            local hex = Style.Quality(p.quality or 1)
+            b.rgb = { tonumber(hex:sub(1, 2), 16) / 255, tonumber(hex:sub(3, 4), 16) / 255, tonumber(hex:sub(5, 6), 16) / 255 }
+            b.text:SetTextColor(b.rgb[1], b.rgb[2], b.rgb[3])
+        else
+            b.text:SetTextColor(Style.Color("muted"))
+        end
         return b
     end
 
@@ -550,7 +562,7 @@ function ns.EndgameSources(parent, gap)
             b:SetSize(w + 1, LINE)
             b:SetPoint("TOPLEFT", card, "TOPLEFT", PAD + bx, -(top + brow * LINE))
             last = { b = b, x = bx, row = brow }
-            x, row, shown = bx + w + 4, brow, i
+            x, row, shown = bx + w + 1, brow, i
         end
         if shown < #list then
             local more = Words(card, 13, "muted")
@@ -596,20 +608,28 @@ function ns.EndgameSources(parent, gap)
             local pic = card.Take("pic", function() return Pic(card, 20) end)
             pic:Item(p.id, p.quality, p)
             pic:SetPoint("TOPLEFT", PAD, -y)
+            local b = Named(card, p, true)
+            b.text:SetText(ns.EndgameItemName(p.id) or "...")
+            -- The name and "<dungeon> · 16%" on one line where both fit whole; else the dungeon's words on a second
+            -- line under the name, so neither is cut (the name only where it's wider than the whole line).
+            local row = inner - 28
+            local nameW = math.min(row, Whole(b.text, 7))
             local right = Words(card, 12, "muted")
             local chance = line.chance and line.chance > 0 and (" · %d%%"):format(math.max(1, math.floor(line.chance + 0.5))) or ""
             right:SetText((line.dungeon or "A dungeon") .. chance)
-            right:SetJustifyH("RIGHT")
-            local rightW = math.min(math.floor(inner * 0.55), Whole(right, 6.2))
-            right:SetWidth(rightW + 2)
-            right:SetPoint("TOPRIGHT", -PAD, -(y + 4))
-            local b = Named(card, p)
-            b.color = nil
-            b.text:SetText(Hex(p.quality) .. (ns.EndgameItemName(p.id) or "...") .. "|r")
-            local room = inner - 28 - rightW - 10
-            b.text:SetWidth(room)
-            b:SetSize(room, 20)
+            local rightW = math.min(row, Whole(right, 6.2))
+            right:SetWidth(rightW)
+            b.text:SetWidth(nameW)
+            b:SetSize(nameW, 20)
             b:SetPoint("TOPLEFT", PAD + 28, -y)
+            if nameW + 10 + rightW <= row then
+                right:SetJustifyH("RIGHT")
+                right:SetPoint("TOPRIGHT", -PAD, -(y + 4))
+            else
+                right:SetJustifyH("LEFT")
+                right:SetPoint("TOPLEFT", PAD + 28, -(y + 20))
+                y = y + 16
+            end
             y = y + 26
         end
         return y + 8
@@ -667,9 +687,8 @@ function ns.EndgameSources(parent, gap)
                 local at = craft and skills[craft]
                 local paren = craft and ("(%s%s)"):format(craft, at and (", you're at %d"):format(at) or "") or nil
                 local order = orders and not from.bound
-                local b = Named(card, p)
-                b.color = nil
-                b.text:SetText(Hex(p.quality) .. (ns.EndgameItemName(p.id) or "...") .. "|r")
+                local b = Named(card, p, true)
+                b.text:SetText(ns.EndgameItemName(p.id) or "...")
                 local nameW = Whole(b.text, 7)
                 local note = Words(card, 13, "muted")
                 note:SetText(paren or "")

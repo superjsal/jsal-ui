@@ -104,7 +104,9 @@ Window.Page("endgame", function(page)
             At(fold, 0, y)
             y = y + fold.Paint() + GAP
         end
-        right = column.Paint(Characters(), 2 * (colW + GAP), under, height - under, true)
+        -- COOLDOWNS under the three cards keeps room for a few characters' lines even where that's past the
+        -- page's foot: the page then scrolls rather than squeeze the card.
+        right = column.Paint(Characters(), 2 * (colW + GAP), under, math.max(height - under, 240), true)
         return math.max(y - GAP, right)
     end
 
