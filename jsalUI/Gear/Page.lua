@@ -559,6 +559,22 @@ local function NearRuns(slotRows, plans, tops)
     local runs, other, unknown = Goal.Runs(rows, Goal.BEFORE)
     return { rows = rows, runs = runs, other = other, unknown = unknown, slots = #rows, done = 0 }
 end
+-- Home's Run next card reads the same: Run next for the plans given, by the lines below.
+ns.Gear.NearRuns = NearRuns
+
+-- A line for every place an item goes: both rings and both trinkets get their own, numbered, as the
+-- character pane shows them. { slot, equip, key, label } each; the page's lines and Home's Run next.
+function ns.Gear.PlaceRows()
+    local rows = {}
+    for _, s in ipairs(ns.Gear.SLOTS) do
+        for n, equip in ipairs(s.equip) do
+            local pair = #s.equip > 1
+            rows[#rows + 1] = { slot = s, equip = equip, key = pair and (s.key .. n) or s.key,
+                                label = pair and ("%s %d"):format(s.label, n) or s.label }
+        end
+    end
+    return rows
+end
 
 Window.Page("gear", function(page)
     local G = ns.Gear
@@ -790,21 +806,11 @@ Window.Page("gear", function(page)
     local hero = NearHero(view, width, P)
     local bodyH = height - P.TOP - NEAR_HERO_H - P.HERO_GAP - P.FOOT
     local rowH = math.max(28, math.min(38, math.floor((bodyH - 3 * P.HEAD_H) / P.PLACES)))
-    -- A line for every place an item goes: both rings and both trinkets get their own,
-    -- numbered, as the character pane shows them.
-    local slotRows, byKey, firstRow = {}, {}, {}
-    for _, s in ipairs(G.SLOTS) do
-        for n, equip in ipairs(s.equip) do
-            local pair = #s.equip > 1
-            local row = {
-                slot = s, equip = equip,
-                key = pair and (s.key .. n) or s.key,
-                label = pair and ("%s %d"):format(s.label, n) or s.label,
-            }
-            slotRows[#slotRows + 1] = row
-            byKey[row.key] = row
-            firstRow[s.key] = firstRow[s.key] or row.key
-        end
+    -- A line for every place an item goes (Gear.PlaceRows).
+    local slotRows, byKey, firstRow = G.PlaceRows(), {}, {}
+    for _, row in ipairs(slotRows) do
+        byKey[row.key] = row
+        firstRow[row.slot.key] = firstRow[row.slot.key] or row.key
     end
     -- A click on a line picks its slot; on the picked one, back to Run next.
     local lines = P.SlotList(view, rowH, function(i)
@@ -1320,7 +1326,18 @@ Window.Page("gear", function(page)
             runs:Paint(NearRuns(slotRows, showing, tops))
         end
     end
-    page.Refresh = function() Paint() end
+    page.Refresh = function()
+        -- Asked from elsewhere (Home's Run next) to open on a place's upgrades: that place's line is picked;
+        -- asked with false, on Run next with no line picked.
+        if G.openPlace ~= nil then
+            chosen = nil
+            for _, row in ipairs(slotRows) do
+                if row.equip == G.openPlace then chosen = row.key end
+            end
+            G.openPlace = nil
+        end
+        Paint()
+    end
     if G.GoalView then G.GoalView(page, width, height) end
 
     -- Items the game hadn't loaded arrive one by one, and gear changes: the

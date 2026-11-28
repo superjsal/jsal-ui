@@ -3,7 +3,7 @@
 -- counted), with what players catch there; WHAT HELPS, your pole and lure and the next upgrades with
 -- where each comes from; and the road to 300 across the bottom, a sign where it's time to change water
 -- and a gold stop for each rank still to learn (a trainer's, the Expert book, Nat Pagle's quest). The
--- Professions page draws the top (the name, your skill, the row of professions) and hands the rest
+-- Professions page draws the top (the row of professions, Fishing's tab with your skill) and hands the rest
 -- here. Built once, when Fishing is first chosen; drawn when it's chosen, from what's read then.
 local _, ns = ...
 -- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
@@ -247,16 +247,11 @@ end
 ---------------------------------------------------------------------------
 
 -- Makes Fishing's parts on the Professions page. `o`: the page's width, where the cards start down
--- it (bodyY), a card's width, where the right card starts, and the skill's number at the top right.
+-- it (bodyY), a card's width, and where the right card starts.
 function FishingPage.Build(page, o)
     local width, bodyY, cardW, rightX = o.width, o.bodyY, o.cardW, o.rightX
     local view = { parts = {} }
     local function Part(region) view.parts[#view.parts + 1] = region return region end
-
-    -- Under your skill at the top right: what your pole and lure add.
-    local bonus = Part(Style.Text(page, 13, "muted"))
-    bonus:SetPoint("TOPRIGHT", o.points, "BOTTOMRIGHT", 0, -4)
-    bonus:SetJustifyH("RIGHT")
 
     local nowHead = Part(Style.Section(page, cardW))
     nowHead.title:SetText("DO THIS NOW")
@@ -610,8 +605,6 @@ function FishingPage.Build(page, o)
         self.shown = true
         local pole, lureOn = ns.Fishing.Held()
         self.words = ns.Fishing.BonusWords(current.bonus, pole and pole.bonus or 0, lureOn)
-        bonus:SetText(current.bonus ~= 0 and ("%+d from %s"):format(current.bonus, self.words) or "")
-        bonus:SetShown(current.bonus ~= 0)
         local here = ns.Fishing.Here()
         local cook = ns.Fishing.CookNeeds()
         local left = PaintNow(current, here, cook)

@@ -3163,26 +3163,84 @@ Window.Page("journal", function(page)
     -- A card a character, three across, the highest first: who it is and its
     -- level, then where it is, its gold, its rested XP (at 60, the reputation
     -- it shows as its XP bar) and its professions, each in the same place on
-    -- every card.
-    local C = { cards = {}, GAP = 16, H = 200, TOP = 42, PROFS = 3, TRACK = 96, REP = 56, ACROSS = 3,
-                CLASSES = "Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES" }
+    -- every card. Those still levelling are ON THE ROAD, those at 60 under a
+    -- heading of their own, AT 60. A character saved at level 1 is left out
+    -- (a test character, or one made and left), unless it's the one you're on.
+    local C = { cards = {}, GAP = 16, H = 200, HEAD = 30, FOOT = 30, PROFS = 3, REP = 56, ACROSS = 3, X_W = 30,
+                CLASSES = "Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES",
+                -- What forgetting takes, a short line each: one long line wrapped to the
+                -- width of "Forget <name>" stood a word or two a line.
+                FORGETS = { "Its card, raids and cooldowns,", "and its recipes in Crafting profit.", "It comes back if you log in on it." } }
     C.W = math.floor((width - 2 * C.GAP) / 3)
-    local charCount = Style.Text(chars, 17, "text", nil, true)
-    charCount:SetPoint("TOPLEFT", 0, 0)
-    local charGold = Style.Text(chars, 13, "muted")
-    charGold:SetPoint("BOTTOMLEFT", charCount, "BOTTOMRIGHT", 12, 1)
-    C.rows = math.max(1, math.floor((height - 52 - C.TOP - 30 + C.GAP) / (C.H + C.GAP)))
+    C.ROOM = height - 52
+    -- How many there are and their gold between them, at the right of the tab row.
+    C.head = CreateFrame("Frame", nil, chars)
+    C.head:SetSize(math.floor(width / 2), 30)
+    C.head:SetPoint("TOPRIGHT", chars, "TOPRIGHT", 0, 44)
+    local charCount = Style.Text(C.head, 14, "text", nil, true)
+    local charGold = Style.Text(C.head, 14, "muted")
+    charGold:SetPoint("RIGHT")
+    charGold:SetJustifyH("RIGHT")
+    charCount:SetJustifyH("RIGHT")
+    C.road = Style.Section(chars, width)
+    C.road.title:SetText("ON THE ROAD")
+    C.sixty = Style.Section(chars, width)
+    C.sixty.title:SetText("AT 60")
+    -- As many rows as fit under one heading; two headings share them.
+    C.rows = math.max(1, math.floor((C.ROOM - C.HEAD - C.FOOT + C.GAP) / (C.H + C.GAP)))
+
+    -- The x on a card: muted, red under the pointer, and once clicked it reads
+    -- "Sure?" for three seconds on that card alone; a click then forgets.
+    function C.PaintX(card)
+        local sure = C.armed ~= nil and C.armed.name == card.who
+        card.x.mark:SetShown(not sure)
+        card.x.sure:SetShown(sure)
+        local colour = card.x.over and "red" or "muted"
+        card.x.mark:SetTextColor(Style.Color(colour))
+        card.x.sure:SetTextColor(Style.Color(colour))
+        card.xW = sure and math.max(C.X_W, math.ceil(Style.Wide(card.x.sure, 31)) + 6) or C.X_W
+        card.x:SetSize(card.xW, 44)
+        C.Fit(card)
+    end
+    -- The name and the line under it keep clear of the level, and the level
+    -- of the x. Their room is the same while the x reads "Sure?", which is a
+    -- few points wider: the level moves into the gap left beside them.
+    function C.Fit(card)
+        local right = card.x:IsShown() and (6 + C.X_W + 4) or 16
+        card.level:ClearAllPoints()
+        if card.x:IsShown() then
+            card.level:SetPoint("TOPRIGHT", card.x, "TOPLEFT", -4, -4)
+        else
+            card.level:SetPoint("TOPRIGHT", -16, -18)
+        end
+        local room = C.W - 72 - right - math.ceil(Style.Wide(card.level, 34)) - 10
+        card.name:SetWidth(room)
+        card.sub:SetWidth(room)
+    end
+    function C.Arm(card)
+        local who, mark = card.who, {}
+        if not who then return end
+        if C.armed and C.armed.name == who then
+            C.armed = nil
+            GameTooltip:Hide()
+            J.Forget(who)
+            page.Refresh()
+            return
+        end
+        C.armed = { name = who, mark = mark }
+        for _, other in ipairs(C.cards) do C.PaintX(other) end
+        Compat.After(3, function()
+            if not (C.armed and C.armed.mark == mark) then return end
+            C.armed = nil
+            for _, other in ipairs(C.cards) do C.PaintX(other) end
+        end)
+    end
+
     for i = 1, C.rows * C.ACROSS do
         local c = CreateFrame("Frame", nil, chars)
         c:SetSize(C.W, C.H)
-        c:SetPoint("TOPLEFT", ((i - 1) % C.ACROSS) * (C.W + C.GAP), -(C.TOP + math.floor((i - 1) / C.ACROSS) * (C.H + C.GAP)))
-        Style.Box(c, 6, "well", "cardLine")
-        -- The one you're on has a gold edge and a tag.
-        c.edge = c:CreateTexture(nil, "ARTWORK")
-        c.edge:SetColorTexture(Style.Color("gold"))
-        c.edge:SetPoint("TOPLEFT", 0, -4)
-        c.edge:SetPoint("BOTTOMLEFT", 0, 4)
-        c.edge:SetWidth(3)
+        -- The one you're on has a gold line round it, the rest their card's.
+        c.box = Style.Box(c, 6, "well", "cardLine")
         -- Its class's picture, in a line of the class's colour.
         c.face = CreateFrame("Frame", nil, c)
         c.face:SetSize(44, 44)
@@ -3193,25 +3251,47 @@ Window.Page("journal", function(page)
         c.face.icon:SetPoint("TOPLEFT", 1, -1)
         c.face.icon:SetPoint("BOTTOMRIGHT", -1, 1)
         c.face.icon:SetTexture(C.CLASSES)
+        -- The x that forgets it, at the top right, as tall as the name's line.
+        c.x = CreateFrame("Button", nil, c)
+        c.xW = C.X_W
+        c.x:SetSize(C.X_W, 44)
+        c.x:SetPoint("TOPRIGHT", -6, -14)
+        c.x.mark = Style.Text(c.x, 18, "muted")
+        c.x.mark:SetPoint("CENTER")
+        c.x.mark:SetText("×")
+        c.x.sure = Style.Text(c.x, 12, "muted", nil, true)
+        c.x.sure:SetPoint("CENTER")
+        c.x.sure:SetText("Sure?")
+        c.x.sure:Hide()
+        c.x:SetScript("OnEnter", Guard(function(self)
+            self.over = true
+            C.PaintX(c)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText("Forget " .. (c.who or ""), Style.Color("text"))
+            local r, g, b = Style.Color("muted")
+            for _, line in ipairs(C.FORGETS) do GameTooltip:AddLine(line, r, g, b) end
+            GameTooltip:Show()
+        end))
+        c.x:SetScript("OnLeave", Guard(function(self)
+            self.over = false
+            C.PaintX(c)
+            GameTooltip:Hide()
+        end))
+        c.x:SetScript("OnClick", Guard(function() C.Arm(c) end))
         c.level = Style.Text(c, 27, "text", nil, true)
-        c.level:SetPoint("TOPRIGHT", -16, -18)
         c.level:SetJustifyH("RIGHT")
-        c.name = Style.Text(c, 16, "text", nil, true)
+        c.name = Style.Text(c, 17, "text", nil, true)
         c.name:SetPoint("TOPLEFT", 72, -14)
-        c.name:SetWidth(C.W - 72 - 16 - 50)
         c.name:SetJustifyH("LEFT")
         c.name:SetWordWrap(false)
-        -- Under the name: its class, and when you last played it, or a tag
-        -- for the one you're on.
+        -- Under the name: its class, and when you last played it, or
+        -- "playing now" in gold for the one you're on.
         c.sub = Style.Text(c, 12, "muted")
         c.sub:SetPoint("TOPLEFT", 72, -39)
-        c.now = Style.Tag(c, "playing now", true)
-        c.now:SetPoint("LEFT", c.sub, "RIGHT", 8, 0)
-        local rule = c:CreateTexture(nil, "ARTWORK")
-        rule:SetColorTexture(Style.Color("line"))
-        rule:SetPoint("TOPLEFT", 16, -70)
-        rule:SetPoint("TOPRIGHT", -16, -70)
-        rule:SetHeight(1)
+        c.sub:SetJustifyH("LEFT")
+        c.sub:SetWordWrap(false)
+        c.now = Style.Text(c, 12, "gold")
+        c.now:SetText("playing now")
         local function Label(text, y)
             local t = Style.Text(c, 12, "muted")
             t:SetPoint("TOPLEFT", 16, y)
@@ -3229,8 +3309,8 @@ Window.Page("journal", function(page)
         c.gold:SetJustifyH("RIGHT")
         c.restLabel = Label("Rested", -106)
         c.track = CreateFrame("Frame", nil, c)
-        c.track:SetSize(C.TRACK, 6)
-        c.track:SetPoint("TOPLEFT", 80, -111)
+        c.track:SetSize(96, 6)
+        c.track:SetPoint("TOPLEFT", 136, -111)
         Style.Fill(c.track, "window")
         c.bar = c.track:CreateTexture(nil, "ARTWORK")
         c.bar:SetPoint("TOPLEFT")
@@ -3254,9 +3334,14 @@ Window.Page("journal", function(page)
         c.repWord = Style.Text(c, 12, "text")
         c.repWord:SetPoint("TOPRIGHT", -16, -106)
         c.repWord:SetJustifyH("RIGHT")
-        -- Its professions, a line each: the name, a bar for how far through
-        -- the rank it is, and the skill. In the same place at every level,
-        -- so a card at 60 is the same shape as any other.
+        -- A rule, then its professions, a line each: the name, a bar for how
+        -- far through the rank it is, and the skill. In the same place at
+        -- every level, so a card at 60 is the same shape as any other.
+        local rule = c:CreateTexture(nil, "ARTWORK")
+        rule:SetColorTexture(Style.Color("line"))
+        rule:SetPoint("TOPLEFT", 16, -124)
+        rule:SetPoint("TOPRIGHT", -16, -124)
+        rule:SetHeight(1)
         c.profs = {}
         for k = 1, C.PROFS do
             local p = { name = Style.Text(c, 12, "text"), skill = Style.Text(c, 12, "text"), track = CreateFrame("Frame", nil, c) }
@@ -3326,6 +3411,78 @@ Window.Page("journal", function(page)
         card.repName:SetText(rep.name or "")
     end
 
+    -- One card painted with a character: `me` is the one you're on.
+    function C.PaintCard(card, c, me)
+        card:Show()
+        local mine = c.name == me
+        card.who = c.name
+        card.box:Paint(nil, mine and "gold" or "cardLine")
+        -- The one you're on has no x: its next save would bring it back.
+        card.x:SetShown(not mine and c.name ~= nil)
+        card.name:SetText(ClassColor(c.classFile) .. (c.name or "?") .. "|r")
+        local class = c.class or ""
+        card.now:SetShown(mine)
+        if mine then
+            card.sub:SetText(class ~= "" and (class .. "  ·") or "")
+            card.now:ClearAllPoints()
+            card.now:SetPoint("TOPLEFT", 72 + (class ~= "" and (math.ceil(Style.Wide(card.sub, #class * 6 + 10)) + 5) or 0), -39)
+        else
+            card.sub:SetText(class .. (c.updated and ((class ~= "" and "  ·  " or "") .. "played " .. Ago(c.updated)) or ""))
+        end
+        -- The class's picture is a part of one sheet of them all.
+        local coords = CLASS_ICON_TCOORDS and c.classFile and CLASS_ICON_TCOORDS[c.classFile]
+        local colour = RAID_CLASS_COLORS and c.classFile and RAID_CLASS_COLORS[c.classFile]
+        card.face.icon:SetShown(coords ~= nil)
+        if coords then card.face.icon:SetTexCoord(coords[1], coords[2], coords[3], coords[4]) end
+        for _, edge in ipairs(card.face.edges) do
+            if colour then edge:SetColorTexture(colour.r, colour.g, colour.b) else edge:SetColorTexture(Style.Color("lineStrong")) end
+        end
+        card.level:SetText(c.level or "?")
+        -- A character too low to have done much is quieter.
+        card.level:SetTextColor(Style.Color((c.level or 0) >= 10 and "text" or "muted"))
+        card.where:SetText(c.zone or "somewhere")
+        -- Nothing to show is said in grey, so it steps back.
+        local money = c.money or 0
+        card.gold:SetText(money > 0 and Compat.Money(money) or "no gold")
+        card.gold:SetTextColor(Style.Color(money > 0 and "text" or "muted"))
+        -- Rested: a bar, and how much of a level it is at the line's right;
+        -- the bar where the professions' bars are, ending sooner where the
+        -- words need the room. At 60, where there's no level left to rest
+        -- for, the reputation in its place.
+        local rested = J.RestedNow(c)
+        local at60 = (c.level or 0) >= 60
+        card.restLabel:SetShown(not at60)
+        card.rest:SetShown(not at60)
+        C.PaintRep(card, c, at60)
+        card.track:SetShown(rested ~= nil)
+        card.rest:ClearAllPoints()
+        if rested then
+            card.rest:SetPoint("TOPRIGHT", -16, -106)
+            card.rest:SetText(rested >= 1.5 and ("|cff" .. Style.Quality(3) .. "fully rested|r") or ("%d%% of a level"):format(math.floor(rested * 100)))
+            local room = math.min(C.W - 86, C.W - 16 - 10 - math.ceil(Style.Wide(card.rest, 70))) - 136
+            card.track:SetWidth(room)
+            card.bar:SetWidth(math.max(1, room * math.min(1, rested / 1.5)))
+        else
+            card.rest:SetPoint("TOPLEFT", 80, -106)
+            card.rest:SetText(at60 and "" or "not known yet")
+        end
+        local profs = c.professions or {}
+        if ns.Professions and ns.Professions.CardOrder then profs = ns.Professions.CardOrder(profs) end
+        card.none:SetShown(#profs == 0)
+        for k, p in ipairs(card.profs) do
+            local known = profs[k]
+            for _, region in ipairs({ p.name, p.skill, p.track }) do region:SetShown(known ~= nil) end
+            if known then
+                local skill, cap = known.skill or 0, known.cap or 0
+                p.name:SetText(known.name or "")
+                p.skill:SetText(cap > 0 and ("%d |cff9a9688/ %d|r"):format(skill, cap) or tostring(skill))
+                p.track:SetShown(cap > 0)
+                if cap > 0 then p.bar:SetWidth(math.max(1, (C.W - 136 - 16 - 70) * math.min(1, skill / cap))) end
+            end
+        end
+        C.PaintX(card)
+    end
+
     local function PaintCharacters()
         -- This character saved afresh, then all of them: as Pretend gives them.
         local known
@@ -3335,83 +3492,64 @@ Window.Page("journal", function(page)
             J.SaveCharacter()
             known = J.Characters()
         end
-        local list, total = {}, 0
+        local me = Compat.MyName()
+        local road, sixty, total = {}, {}, 0
         for _, c in pairs(known) do
-            list[#list + 1] = c
-            total = total + (c.money or 0)
+            if c.name == me or c.level ~= 1 then
+                local group = (c.level or 0) >= 60 and sixty or road
+                group[#group + 1] = c
+                total = total + (c.money or 0)
+            end
         end
-        table.sort(list, function(a, b)
+        local function Higher(a, b)
             if (a.level or 0) ~= (b.level or 0) then return (a.level or 0) > (b.level or 0) end
             return (a.name or "") < (b.name or "")
-        end)
-        charCount:SetText(("%d character%s"):format(#list, #list == 1 and "" or "s"))
-        charGold:SetText(#list > 1 and (Compat.Money(total) .. " between them") or "")
-        local me = Compat.MyName()
-        for i, card in ipairs(C.cards) do
-            local c = list[i]
-            card:SetShown(c ~= nil)
-            if c then
-                local mine = c.name == me
-                card.edge:SetShown(mine)
-                card.now:SetShown(mine)
-                card.name:SetText(ClassColor(c.classFile) .. (c.name or "?") .. "|r")
-                card.sub:SetText((c.class or "") .. ((not mine and c.updated) and ("  ·  played " .. Ago(c.updated)) or ""))
-                -- The class's picture is a part of one sheet of them all.
-                local coords = CLASS_ICON_TCOORDS and c.classFile and CLASS_ICON_TCOORDS[c.classFile]
-                local colour = RAID_CLASS_COLORS and c.classFile and RAID_CLASS_COLORS[c.classFile]
-                card.face.icon:SetShown(coords ~= nil)
-                if coords then card.face.icon:SetTexCoord(coords[1], coords[2], coords[3], coords[4]) end
-                for _, edge in ipairs(card.face.edges) do
-                    if colour then edge:SetColorTexture(colour.r, colour.g, colour.b) else edge:SetColorTexture(Style.Color("lineStrong")) end
-                end
-                card.level:SetText(c.level or "?")
-                -- A character too low to have done much is quieter.
-                card.level:SetTextColor(Style.Color((c.level or 0) >= 10 and "text" or "muted"))
-                card.where:SetText(c.zone or "somewhere")
-                -- Nothing to show is said in grey, so it steps back.
-                local money = c.money or 0
-                card.gold:SetText(money > 0 and Compat.Money(money) or "no gold")
-                card.gold:SetTextColor(Style.Color(money > 0 and "text" or "muted"))
-                -- Rested: a bar, and how much of a level it is. At 60, where
-                -- there's no level left to rest for, the reputation in its
-                -- place.
-                local rested = J.RestedNow(c)
-                local at60 = (c.level or 0) >= 60
-                card.restLabel:SetShown(not at60)
-                card.rest:SetShown(not at60)
-                C.PaintRep(card, c, at60)
-                card.track:SetShown(rested ~= nil)
-                card.rest:ClearAllPoints()
-                if rested then
-                    card.bar:SetWidth(math.max(1, C.TRACK * math.min(1, rested / 1.5)))
-                    card.rest:SetPoint("LEFT", card.track, "RIGHT", 10, 0)
-                    card.rest:SetText(rested >= 1.5 and ("|cff" .. Style.Quality(3) .. "fully rested|r") or ("%d%% of a level"):format(math.floor(rested * 100)))
-                else
-                    card.rest:SetPoint("TOPLEFT", 80, -106)
-                    card.rest:SetText((c.level or 0) >= 60 and "" or "not known yet")
-                end
-                local profs = c.professions or {}
-                if ns.Professions and ns.Professions.CardOrder then profs = ns.Professions.CardOrder(profs) end
-                card.none:SetShown(#profs == 0)
-                for k, p in ipairs(card.profs) do
-                    local known = profs[k]
-                    for _, region in ipairs({ p.name, p.skill, p.track }) do region:SetShown(known ~= nil) end
-                    if known then
-                        local skill, cap = known.skill or 0, known.cap or 0
-                        p.name:SetText(known.name or "")
-                        p.skill:SetText(cap > 0 and ("%d |cff9a9688/ %d|r"):format(skill, cap) or tostring(skill))
-                        p.track:SetShown(cap > 0)
-                        if cap > 0 then p.bar:SetWidth(math.max(1, (C.W - 136 - 16 - 70) * math.min(1, skill / cap))) end
+        end
+        table.sort(road, Higher)
+        table.sort(sixty, Higher)
+        local count = #road + #sixty
+        charCount:SetText(("%d character%s"):format(count, count == 1 and "" or "s"))
+        charGold:SetShown(count > 1)
+        charCount:ClearAllPoints()
+        if count > 1 then
+            charGold:SetText("· " .. Compat.Money(total) .. " between them")
+            charCount:SetPoint("RIGHT", charGold, "LEFT", -5, 0)
+        else
+            charCount:SetPoint("RIGHT")
+        end
+        -- Each group under its heading, a row at a time while the rows fit
+        -- above the foot; a group with no room for a row has no heading. Those
+        -- on the road leave room for a row at 60, so neither group is left out.
+        local y, used = 0, 0
+        for _, group in ipairs({ { road, C.road, #sixty > 0 and (C.GAP + C.HEAD + C.H) or 0 }, { sixty, C.sixty, 0 } }) do
+            local list, head, room = group[1], group[2], C.ROOM - group[3]
+            local fits = #list > 0 and used < #C.cards and y + C.HEAD + C.H + C.FOOT <= room
+            head:SetShown(fits)
+            if fits then
+                head:ClearAllPoints()
+                head:SetPoint("TOPLEFT", 0, -y)
+                y = y + C.HEAD
+                local first = 1
+                while first <= #list and used < #C.cards and y + C.H + C.FOOT <= room do
+                    for k = first, math.min(#list, first + C.ACROSS - 1) do
+                        if used < #C.cards then
+                            used = used + 1
+                            local card = C.cards[used]
+                            card:ClearAllPoints()
+                            card:SetPoint("TOPLEFT", (k - first) * (C.W + C.GAP), -y)
+                            C.PaintCard(card, list[k], me)
+                        end
                     end
+                    y = y + C.H + C.GAP
+                    first = first + C.ACROSS
                 end
             end
         end
-        local shown = math.min(#list, #C.cards)
-        local lines = math.ceil(shown / C.ACROSS)
+        for k = used + 1, #C.cards do C.cards[k]:Hide() end
         charFoot:ClearAllPoints()
-        charFoot:SetPoint("TOPLEFT", 0, -(C.TOP + lines * (C.H + C.GAP) - C.GAP + 14))
-        charFoot:SetText((#list > #C.cards and ("And %d more. "):format(#list - #C.cards) or "")
-            .. "A character joins the list the first time you log in on it.")
+        charFoot:SetPoint("TOPLEFT", 0, -((used > 0 and (y - C.GAP) or 0) + 14))
+        charFoot:SetText((count > used and ("And %d more. "):format(count - used) or "")
+            .. "Alts show up once you log in on them.")
     end
 
     Paint = function()
