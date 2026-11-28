@@ -396,32 +396,43 @@ local function MakeBits(sheet)
     bits.prices:SetWordWrap(true)
 end
 
--- A material's line: "×374 · 60s", or "×374 · have 120" where you hold some of it, the sum for the rest at the
--- right; one you make says what from, and what of that you hold.
+-- What of a material you make you hold and what's still to buy: "you have 107, buy 362 at ~95c each".
+local function HaveBuy(have, need, each)
+    local buy = need - have
+    local words = have > 0 and ("you have %d"):format(have) or nil
+    if buy <= 0 then return words or "you have them all" end
+    local buying = ("buy %d"):format(buy) .. (each and (" at ~%s each"):format(Coins(each)) or "")
+    return words and (words .. ", " .. buying) or buying
+end
+
+-- A material's line: "×374", or "×374 · have 120" where you hold some of it, the sum for the rest at the right,
+-- and under it the price of one ("~60s each"). One you make says instead what it's made from, what of that you
+-- hold and what's still to buy: "Smelt 469 from Copper Ore: you have 107, buy 362 at ~95c each".
+local MINING_LINE = 186
 local function MatSpec(m)
     local s = { item = m.item, icon = Compat.ItemIcon(m.item), name = Compat.ItemName(m.item) or "...", tag = m.how == "craft" and "make" or m.how }
     local need = math.ceil(m.need - 1e-6)
-    if m.have > 0 then
-        s.detail = ("×%d · have %d"):format(need, m.have)
-    elseif m.each then
-        s.detail = ("×%d · %s"):format(need, Coins(m.each))
-    else
-        s.detail = ("×%d"):format(need)
-    end
+    s.detail = m.have > 0 and ("×%d · have %d"):format(need, m.have) or ("×%d"):format(need)
     if not m.each then
         s.tag, s.cost, s.costTone, s.sub = nil, "no price", "muted", "No price seen yet, so not counted"
     elseif m.have >= m.need then
         s.cost, s.costTone = "have them all", "muted"
     else
         s.cost = Coins(m.cost)
+        s.sub = (m.how == "vendor" and "%s each" or "~%s each"):format(Coins(m.each))
     end
     if m.made and #m.made > 0 then
+        local make = math.ceil(m.need - m.have - 1e-6)
+        local smelt = Professions.MadeBy and Professions.MadeBy(MINING_LINE, m.item)
         local from = {}
         for _, part in ipairs(m.made) do
-            from[#from + 1] = ("%d %s at ~%s"):format(math.ceil(part.need - 1e-6), Compat.ItemName(part.item) or "...", Coins(part.each))
-                .. (part.have > 0 and (", have %d"):format(part.have) or "")
+            local partNeed = math.ceil(part.need - 1e-6)
+            local name = Compat.ItemName(part.item) or "..."
+            -- The count only where it isn't one for one ("200 Runecloth" for 40 bolts).
+            if partNeed ~= make then name = ("%d %s"):format(partNeed, name) end
+            from[#from + 1] = ("%s: %s"):format(name, HaveBuy(part.have, partNeed, part.each))
         end
-        s.sub = "You make them: " .. table.concat(from, "; ")
+        s.sub = ("%s %d from %s"):format(smelt and "Smelt" or "Make", make, table.concat(from, "; "))
     end
     return s
 end
