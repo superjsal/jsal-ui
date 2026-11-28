@@ -3166,10 +3166,8 @@ Window.Page("journal", function(page)
     -- every card. Those still levelling are ON THE ROAD, those at 60 under a
     -- heading of their own, AT 60. A character saved at level 1 is left out
     -- (a test character, or one made and left), unless it's the one you're on.
-    -- Its professions are a line each, PROF_LINE apart; with four, TIGHT apart, so the card keeps its
-    -- height and the tab its rows. A fifth (two primaries and Cooking, First Aid and Fishing) is a small
-    -- "+1 more" after the fourth's name, naming it in a tooltip.
-    local C = { cards = {}, GAP = 16, H = 200, HEAD = 30, FOOT = 30, PROFS = 4, PROF_LINE = 20, TIGHT = 15, REP = 56, ACROSS = 3, X_W = 30,
+    -- Of its professions, three: see C.Pick.
+    local C = { cards = {}, GAP = 16, H = 200, HEAD = 30, FOOT = 30, PROFS = 3, REP = 56, ACROSS = 3, X_W = 30,
                 CLASSES = "Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES",
                 -- What forgetting takes, a short line each: one long line wrapped to the
                 -- width of "Forget <name>" stood a word or two a line.
@@ -3220,17 +3218,31 @@ Window.Page("journal", function(page)
         card.name:SetWidth(room)
         card.sub:SetWidth(room)
     end
-    -- A card's profession lines, `pitch` apart from under the rule: the name, its bar, the skill.
-    function C.PlaceProfs(card, pitch)
-        for k, p in ipairs(card.profs) do
-            local y = -134 - (k - 1) * pitch
-            p.name:ClearAllPoints()
-            p.name:SetPoint("TOPLEFT", 16, y)
-            p.skill:ClearAllPoints()
-            p.skill:SetPoint("TOPRIGHT", -16, y)
-            p.track:ClearAllPoints()
-            p.track:SetPoint("TOPLEFT", 136, y - 5)
+    -- The three professions a card shows: the primaries (two at most), higher skill first, then
+    -- Cooking or Fishing, whichever is higher. First Aid, which most have high and few look
+    -- at, shows only when that leaves a line free: the other of Cooking and Fishing first,
+    -- then First Aid.
+    local SECONDARY = { Cooking = true, Fishing = true, ["First Aid"] = true }
+    function C.Pick(list)
+        local primary, other, aid = {}, {}, {}
+        for i, p in ipairs(list or {}) do
+            local o = { p = p, at = i, skill = p.skill or 0 }
+            if p.name == "First Aid" then aid[#aid + 1] = o
+            elseif SECONDARY[p.name] then other[#other + 1] = o
+            else primary[#primary + 1] = o end
         end
+        local function Higher(a, b)
+            if a.skill ~= b.skill then return a.skill > b.skill end
+            return a.at < b.at
+        end
+        table.sort(primary, Higher)
+        table.sort(other, Higher)
+        local out = {}
+        for k = 1, math.min(2, #primary) do out[#out + 1] = primary[k].p end
+        for _, o in ipairs(other) do out[#out + 1] = o.p end
+        for _, o in ipairs(aid) do out[#out + 1] = o.p end
+        for k = #out, C.PROFS + 1, -1 do out[k] = nil end
+        return out
     end
     function C.Arm(card)
         local who, mark = card.who, {}
@@ -3360,6 +3372,10 @@ Window.Page("journal", function(page)
         c.profs = {}
         for k = 1, C.PROFS do
             local p = { name = Style.Text(c, 12, "text"), skill = Style.Text(c, 12, "text"), track = CreateFrame("Frame", nil, c) }
+            p.y = -134 - (k - 1) * 20
+            p.name:SetPoint("TOPLEFT", 16, p.y)
+            p.skill:SetPoint("TOPRIGHT", -16, p.y)
+            p.track:SetPoint("TOPLEFT", 136, p.y - 5)
             p.name:SetWidth(112)
             p.name:SetJustifyH("LEFT")
             p.name:SetWordWrap(false)
@@ -3372,27 +3388,6 @@ Window.Page("journal", function(page)
             p.bar:SetColorTexture(Style.Color("gold"))
             c.profs[k] = p
         end
-        C.PlaceProfs(c, C.PROF_LINE)
-        -- A profession past the fourth: "+1 more" after the fourth's name, and under the pointer
-        -- its name and skill.
-        c.more = Style.Text(c, 11, "muted")
-        c.more:SetText("+1 more")
-        c.more:Hide()
-        c.moreTip = CreateFrame("Frame", nil, c)
-        c.moreTip:SetAllPoints(c.more)
-        c.moreTip:EnableMouse(true)
-        c.moreTip:Hide()
-        c.moreTip:SetScript("OnEnter", Guard(function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            local tr, tg, tb = Style.Color("text")
-            local mr, mg, mb = Style.Color("muted")
-            for _, p in ipairs(c.extra or {}) do
-                local skill, cap = p.skill or 0, p.cap or 0
-                GameTooltip:AddDoubleLine(p.name or "", cap > 0 and ("%d / %d"):format(skill, cap) or tostring(skill), tr, tg, tb, mr, mg, mb)
-            end
-            GameTooltip:Show()
-        end))
-        c.moreTip:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
         c.none = Style.Text(c, 12, "muted")
         c.none:SetPoint("TOPLEFT", 16, -134)
         c.none:SetText("no professions yet")
@@ -3498,35 +3493,18 @@ Window.Page("journal", function(page)
             card.rest:SetPoint("TOPLEFT", 80, -106)
             card.rest:SetText(at60 and "" or "not known yet")
         end
-        local profs = c.professions or {}
-        if ns.Professions and ns.Professions.CardOrder then profs = ns.Professions.CardOrder(profs) end
+        local profs = C.Pick(c.professions)
         card.none:SetShown(#profs == 0)
-        C.PlaceProfs(card, #profs > 3 and C.TIGHT or C.PROF_LINE)
         for k, p in ipairs(card.profs) do
             local known = profs[k]
             for _, region in ipairs({ p.name, p.skill, p.track }) do region:SetShown(known ~= nil) end
             if known then
                 local skill, cap = known.skill or 0, known.cap or 0
-                p.name:SetWidth(112)
                 p.name:SetText(known.name or "")
                 p.skill:SetText(cap > 0 and ("%d |cff9a9688/ %d|r"):format(skill, cap) or tostring(skill))
                 p.track:SetShown(cap > 0)
                 if cap > 0 then p.bar:SetWidth(math.max(1, (C.W - 136 - 16 - 70) * math.min(1, skill / cap))) end
             end
-        end
-        -- Past the fourth: "+1 more" after the fourth's name, the name cut short of it if need be.
-        card.extra = {}
-        for k = C.PROFS + 1, #profs do card.extra[#card.extra + 1] = profs[k] end
-        local more = #card.extra > 0
-        card.more:SetShown(more)
-        card.moreTip:SetShown(more)
-        if more then
-            local last = card.profs[C.PROFS].name
-            card.more:SetText(("+%d more"):format(#card.extra))
-            local nameW = math.min(112 - 6 - math.ceil(Style.Wide(card.more, 42)), math.ceil(Style.Wide(last, 60)))
-            last:SetWidth(nameW)
-            card.more:ClearAllPoints()
-            card.more:SetPoint("LEFT", last, "LEFT", nameW + 6, 0)
         end
         C.PaintX(card)
     end
