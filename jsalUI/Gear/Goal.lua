@@ -1185,7 +1185,8 @@ end
 -- of the game; places are counted as the At 60 view counts them. Kept until the plans or the set
 -- chosen change. nil for a tree WoWSims has no set for.
 -- { at, of, chosen (the slots with a piece chosen; the rest of `of` are a set of yours' empty places), name,
--- own, empty (a set of yours with no pieces yet), runs, other, unknown }
+-- own, empty (a set of yours with no pieces yet), places (each place with a piece chosen: true), runs, other,
+-- unknown }
 local summary, summaryKey
 function Goal.Summary()
     local keptChoice = ns.char and type(ns.char.prebis) == "table" and ns.char.prebis or {}
@@ -1208,13 +1209,14 @@ function Goal.Summary()
     if main > 0 and C_Item and C_Item.GetItemInfoInstant then loc = select(4, C_Item.GetItemInfoInstant(main)) end
     local mainEntry = main > 0 and Gear.Lookup(main) or nil
     local twoHand = loc == "INVTYPE_2HWEAPON" or (mainEntry and mainEntry.slotType == 17) or false
-    local out = { at = 0, of = 0, name = name, own = own, rows = {} }
+    local out = { at = 0, of = 0, name = name, own = own, rows = {}, places = {} }
     local pieces = 0
     for i, equip in ipairs(SET_EQUIP) do
         local slot, id = slotOf[equip], ids[i] or 0
         local pair = #slot.equip > 1
         if id > 0 then
             pieces = pieces + 1
+            out.places[equip] = true
             out.of = out.of + 1
             local wearing = false
             for _, place in ipairs(pair and slot.equip or { equip }) do

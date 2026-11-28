@@ -368,10 +368,9 @@ function ns.JournalByBoss(view, width, height, Repaint)
         W.totalWipes:SetText(tostring(total.wipes))
         W.totalWipes:SetTextColor(Style.Color(total.wipes > 0 and "red" or "muted"))
         local notes = {}
-        if at60 and dividedAt then notes[#notes + 1] = "Dungeons from before 60 are further down." end
-        if game then notes[#notes + 1] = "Kills from before this version count, with no date." end
+        if at60 and dividedAt then notes[#notes + 1] = "Pre-60 dungeons are further down." end
+        if game then notes[#notes + 1] = "Kills from before this patch count, undated." end
         if W.offset > 0 or W.offset + used < #items then notes[#notes + 1] = "Scroll for the rest." end
-        notes[#notes + 1] = "Click a dungeon to open or close it."
         W.foot:ClearAllPoints()
         W.foot:SetPoint("TOPLEFT", 0, -(B.TOP + y + 14))
         W.foot:SetText(#items > 0 and table.concat(notes, " ") or "")
