@@ -159,6 +159,25 @@ local function TopLevel(char)
     return top
 end
 
+-- A character forgotten by the account: its line (its card on the Journal's Characters tab, its raids
+-- and cooldowns on the Endgame page) and its recipes in Crafting profit. The one way a character is
+-- dropped: a remade one starting fresh, and the x on a card. Its recipes go from its realm's list,
+-- from one kept under the realm's name written another way ("Some Realm") and from the one kept while
+-- no realm was known (""), so they aren't moved back from there. Crafting profit's kept rows are let
+-- go, so the recipes leave its page too.
+function ns.ForgetCharacter(db, name)
+    if type(db) ~= "table" or type(name) ~= "string" or name == "" then return end
+    if type(db.characters) == "table" then db.characters[name] = nil end
+    local all = type(db.craftKnown) == "table" and db.craftKnown or {}
+    local realm = Compat.Realm()
+    for key, list in pairs(all) do
+        if type(list) == "table" and (key == "" or key == realm or (Compat.RealmKey and Compat.RealmKey(key) == realm)) then
+            list[name] = nil
+        end
+    end
+    if ns.CraftProfit then ns.CraftProfit.changes = (ns.CraftProfit.changes or 0) + 1 end
+end
+
 function ns.StartFreshIfRemade(char, db)
     if ns.Pretend and ns.Pretend.on then return false end
     local guid = Compat.GUID("player")
@@ -179,19 +198,7 @@ function ns.StartFreshIfRemade(char, db)
     Fill(char, CHAR_DEFAULTS)
     char.guid = guid
     local name = Compat.MyName()
-    if name then
-        if type(db.characters) == "table" then db.characters[name] = nil end
-        -- Its recipes go from its realm's list, from one kept under the realm's name written
-        -- another way ("Some Realm") and from the one kept while no realm was known (""), so
-        -- they aren't moved back from there.
-        local all = type(db.craftKnown) == "table" and db.craftKnown or {}
-        local realm = Compat.Realm()
-        for key, list in pairs(all) do
-            if type(list) == "table" and (key == "" or key == realm or (Compat.RealmKey and Compat.RealmKey(key) == realm)) then
-                list[name] = nil
-            end
-        end
-    end
+    if name then ns.ForgetCharacter(db, name) end
     return true
 end
 

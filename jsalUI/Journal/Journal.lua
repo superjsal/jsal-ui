@@ -162,6 +162,22 @@ local function Characters()
 end
 Journal.Characters = Characters
 
+-- Forget a character (its card, its raids and cooldowns, its recipes) by the account's one way
+-- (ns.ForgetCharacter, Core.lua). Never the one you're on: its next save would bring it back.
+-- While pretending, it goes from the pretended copies only, and nothing saved changes. Gives
+-- whether it went.
+function Journal.Forget(name)
+    if type(name) ~= "string" or name == "" or name == Compat.MyName() then return false end
+    if ns.Pretend and ns.Pretend.on then
+        local made = ns.Pretend.Characters()
+        if made[name] == nil then return false end
+        made[name] = nil
+        return true
+    end
+    ns.ForgetCharacter(ns.db, name)
+    return true
+end
+
 -- The reputation this character shows as its XP bar, for its card at 60:
 -- the faction's ID, its name as the game gave it, the standing as a number
 -- (1 Hated to 8 Exalted, so the card takes its word from the game, in the
