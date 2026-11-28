@@ -574,12 +574,16 @@ def main():
         "    -- 1 for another currency, the faction of that standing or 0; a vendor not in it",
         "    -- asks coin alone), q its quest, zone and side, d the one mob or chest that",
         "    -- drops it and its zone, w when it drops from many (true, or the chances",
-        "    -- Wowhead gives: k how it is worded, 1 by name, 2 bosses, 3 many with none at",
-        "    -- 1%; then the likeliest three, each a name, zone and chance in tenths of a",
-        "    -- percent), h the holiday it is had during alone (the",
+        "    -- Wowhead gives: first how it is worded, 1 by name, 2 bosses, 3 many with none",
+        "    -- at 1%; then the likeliest three, each its number in mobs below and its chance",
+        "    -- in tenths of a percent), h the holiday it is had during alone (the",
         "    -- game's ID for it: events below).",
         "    recipes = {",
     ]
+    # Each creature a drop from many names, once ({name, zone}), by its place in `mobs`.
+    mobs = sorted({(n, zone) for entry in recipes.values() if entry.get("w") not in (None, True)
+                   for n, zone, _c in entry["w"][1]})
+    mob_at = {mob: i + 1 for i, mob in enumerate(mobs)}
     for spell in sorted(recipes):
         entry, parts = recipes[spell], []
         if "v" in entry:
@@ -596,12 +600,20 @@ def main():
             parts.append("w = true")
         elif "w" in entry:
             kind, kept = entry["w"]
-            body = [f"k = {kind}"] + [f"{lua_string(n)}, {zone}, {c}" for n, zone, c in kept]
+            body = [str(kind)] + [f"{mob_at[(n, zone)]}, {c}" for n, zone, c in kept]
             parts.append("w = { " + ", ".join(body) + " }")
         if "h" in entry:
             parts.append(f"h = {entry['h']}")
         lines.append(f"        [{spell}] = {{ " + ", ".join(parts) + " },")
     used_factions = sorted({f for entry in recipes.values() for f in entry.get("s", [])[2::3] if f})
+    lines += [
+        "    },",
+        "    -- Each creature a drop from many names, numbered from 1 (w above gives the",
+        "    -- number): its name, and its zone (area ID) as its Wowhead page gives first.",
+        "    mobs = {",
+    ]
+    for i in range(0, len(mobs), 4):
+        lines.append("        " + " ".join(f"{lua_string(n)}, {zone}," for n, zone in mobs[i:i + 4]))
     lines += [
         "    },",
         "    -- A faction a standing is with, by the game's ID: its English name, for when the",
