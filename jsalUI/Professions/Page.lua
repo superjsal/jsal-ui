@@ -741,7 +741,8 @@ end
 
 ---------------------------------------------------------------------------
 -- A round "+" that puts something on the shopping list, gold under the pointer; once listed, a green tick. A click
--- runs its `go` where it has one (a material's in DO THIS NOW), else tops up the road's steps it holds (`steps`).
+-- runs its `go` where it has one (a material's in DO THIS NOW, a row's at the cap), else tops up the road's steps it
+-- holds (`steps`).
 -- `size` is PLUS unless said; `tip`, where set, is its tooltip's words while it isn't listed.
 ---------------------------------------------------------------------------
 local function Plus(parent, size)
@@ -787,6 +788,8 @@ local function Plus(parent, size)
     b:SetListed(false)
     return b
 end
+-- The same "+" on the page at a profession's cap (AtCapPage.lua), made as its cards are.
+ns.ProfessionsPlus = Plus
 
 ---------------------------------------------------------------------------
 -- Where a material comes from, by your professions, the same for DO THIS NOW's tags and the materials card's

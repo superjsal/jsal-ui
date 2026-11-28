@@ -215,7 +215,8 @@ function AtCap.MatsFor(recipe)
 end
 
 -- FOR ENDGAME: the profession's crafts on your Gear plan ({ recipe, slot ("your chest"), learn }) and on your
--- raid-night list ({ recipe, item, learn, place }), each as the Gear plan and the Endgame page have them now. An
+-- raid-night list ({ recipe, item, learn, place, want, short }), each as the Gear plan and the Endgame page have
+-- them now (a line's want and short as raid night counts them at this call). An
 -- enchant has no place on the Gear plan, so Enchanting's first list is nil. `known` is nil until the profession's
 -- window has been seen: the lists are the same, with no `learn`. Kept until the recipes known, the Gear plan, what
 -- you wear, your standing or the raid-night list change: a repaint with none of them changed reads only the list.
@@ -230,13 +231,22 @@ function AtCap.Endgame(line, known)
     end
     local count = 0
     for _ in pairs(known or {}) do count = count + 1 end
-    local items = {}
-    for i, l in ipairs(lines or {}) do items[i] = tostring(l.item) end
+    local items, counts = {}, {}
+    for i, l in ipairs(lines or {}) do
+        items[i] = tostring(l.item)
+        counts[l.item] = l
+    end
     local planOn = Goal ~= nil and Goal.running and Goal.Wanted ~= nil
     local planStamp = planOn and Gear and ((Gear.Stamp and Gear.Stamp()) or Gear.planStamp) or nil
     local key = table.concat({ line, tostring(known ~= nil), count, tostring(faction), stamp, worn, tostring(planOn),
         tostring(planStamp), table.concat(items, ",") }, ";")
-    if endedKey == key and ended and ended.known == known then return ended.plan, ended.night end
+    if endedKey == key and ended and ended.known == known then
+        for _, e in ipairs(ended.night) do
+            local l = counts[e.item]
+            e.want, e.short = l and l.want, l and l.short
+        end
+        return ended.plan, ended.night
+    end
     local recipes = ns.Professions.Recipes(line) or {}
     local makes = {}
     for _, recipe in ipairs(recipes) do
@@ -266,7 +276,7 @@ function AtCap.Endgame(line, known)
         local recipe = makes[l.item]
         if recipe then
             local learn, p = Learn(recipe, known, faction)
-            night[#night + 1] = { recipe = recipe, item = l.item, learn = learn, place = p }
+            night[#night + 1] = { recipe = recipe, item = l.item, learn = learn, place = p, want = l.want, short = l.short }
         end
     end
     ended, endedKey = { known = known, plan = plan, night = night }, key
