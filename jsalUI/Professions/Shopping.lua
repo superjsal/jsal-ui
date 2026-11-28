@@ -825,7 +825,14 @@ local function Build()
         end
         armed = 0
         frame.clear:SetLabel("Clear")
-        ns.char.shopping = nil
+        -- The list shown: while a beta pretends a side or a skill, its copy in memory, and the saved one is left
+        -- as it is.
+        local kept = ns.Pretend and ns.Pretend.ShoppingList and ns.Pretend.ShoppingList()
+        if kept then
+            for key in pairs(kept) do kept[key] = nil end
+        else
+            ns.char.shopping = nil
+        end
         Paint()
     end))
 end
