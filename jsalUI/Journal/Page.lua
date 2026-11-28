@@ -3166,7 +3166,10 @@ Window.Page("journal", function(page)
     -- every card. Those still levelling are ON THE ROAD, those at 60 under a
     -- heading of their own, AT 60. A character saved at level 1 is left out
     -- (a test character, or one made and left), unless it's the one you're on.
-    local C = { cards = {}, GAP = 16, H = 200, HEAD = 30, FOOT = 30, PROFS = 3, REP = 56, ACROSS = 3, X_W = 30,
+    -- Every profession a character has shows, five at most (two primaries, then Cooking, First Aid and
+    -- Fishing), PROF_LINE apart: a card is H tall with three or fewer, and every card grows a line for each
+    -- past three that any character has, so all keep one shape.
+    local C = { cards = {}, GAP = 16, H = 200, HEAD = 30, FOOT = 30, PROFS = 5, PROF_LINE = 20, REP = 56, ACROSS = 3, X_W = 30,
                 CLASSES = "Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES",
                 -- What forgetting takes, a short line each: one long line wrapped to the
                 -- width of "Forget <name>" stood a word or two a line.
@@ -3345,7 +3348,7 @@ Window.Page("journal", function(page)
         c.profs = {}
         for k = 1, C.PROFS do
             local p = { name = Style.Text(c, 12, "text"), skill = Style.Text(c, 12, "text"), track = CreateFrame("Frame", nil, c) }
-            p.y = -134 - (k - 1) * 20
+            p.y = -134 - (k - 1) * C.PROF_LINE
             p.name:SetPoint("TOPLEFT", 16, p.y)
             p.skill:SetPoint("TOPRIGHT", -16, p.y)
             p.track:SetPoint("TOPLEFT", 136, p.y - 5)
@@ -3507,6 +3510,12 @@ Window.Page("journal", function(page)
         end
         table.sort(road, Higher)
         table.sort(sixty, Higher)
+        -- The cards' height: a line for each profession past three that any of them has.
+        local most = 0
+        for _, list in ipairs({ road, sixty }) do
+            for _, c in ipairs(list) do most = math.max(most, #(c.professions or {})) end
+        end
+        local high = C.H + C.PROF_LINE * math.max(0, math.min(most, C.PROFS) - 3)
         local count = #road + #sixty
         charCount:SetText(("%d character%s"):format(count, count == 1 and "" or "s"))
         charGold:SetShown(count > 1)
@@ -3521,26 +3530,27 @@ Window.Page("journal", function(page)
         -- above the foot; a group with no room for a row has no heading. Those
         -- on the road leave room for a row at 60, so neither group is left out.
         local y, used = 0, 0
-        for _, group in ipairs({ { road, C.road, #sixty > 0 and (C.GAP + C.HEAD + C.H) or 0 }, { sixty, C.sixty, 0 } }) do
+        for _, group in ipairs({ { road, C.road, #sixty > 0 and (C.GAP + C.HEAD + high) or 0 }, { sixty, C.sixty, 0 } }) do
             local list, head, room = group[1], group[2], C.ROOM - group[3]
-            local fits = #list > 0 and used < #C.cards and y + C.HEAD + C.H + C.FOOT <= room
+            local fits = #list > 0 and used < #C.cards and y + C.HEAD + high + C.FOOT <= room
             head:SetShown(fits)
             if fits then
                 head:ClearAllPoints()
                 head:SetPoint("TOPLEFT", 0, -y)
                 y = y + C.HEAD
                 local first = 1
-                while first <= #list and used < #C.cards and y + C.H + C.FOOT <= room do
+                while first <= #list and used < #C.cards and y + high + C.FOOT <= room do
                     for k = first, math.min(#list, first + C.ACROSS - 1) do
                         if used < #C.cards then
                             used = used + 1
                             local card = C.cards[used]
                             card:ClearAllPoints()
                             card:SetPoint("TOPLEFT", (k - first) * (C.W + C.GAP), -y)
+                            card:SetHeight(high)
                             C.PaintCard(card, list[k], me)
                         end
                     end
-                    y = y + C.H + C.GAP
+                    y = y + high + C.GAP
                     first = first + C.ACROSS
                 end
             end
