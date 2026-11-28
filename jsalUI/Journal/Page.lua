@@ -3166,7 +3166,7 @@ Window.Page("journal", function(page)
     -- every card. Those still levelling are ON THE ROAD, those at 60 under a
     -- heading of their own, AT 60. A character saved at level 1 is left out
     -- (a test character, or one made and left), unless it's the one you're on.
-    local C = { cards = {}, GAP = 16, H = 200, HEAD = 30, FOOT = 30, PROFS = 3, REP = 56, ACROSS = 3, X_W = 24,
+    local C = { cards = {}, GAP = 16, H = 200, HEAD = 30, FOOT = 30, PROFS = 3, REP = 56, ACROSS = 3, X_W = 30,
                 CLASSES = "Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES",
                 FORGETS = "Its card, raids and cooldowns, and its recipes in Crafting profit. It comes back if you log in on it." }
     C.W = math.floor((width - 2 * C.GAP) / 3)
@@ -3196,14 +3196,15 @@ Window.Page("journal", function(page)
         local colour = card.x.over and "red" or "muted"
         card.x.mark:SetTextColor(Style.Color(colour))
         card.x.sure:SetTextColor(Style.Color(colour))
-        card.xW = sure and math.max(C.X_W, math.ceil(Style.Wide(card.x.sure, 34)) + 12) or C.X_W
+        card.xW = sure and math.max(C.X_W, math.ceil(Style.Wide(card.x.sure, 31)) + 6) or C.X_W
         card.x:SetSize(card.xW, 44)
         C.Fit(card)
     end
     -- The name and the line under it keep clear of the level, and the level
-    -- of the x.
+    -- of the x. Their room is the same while the x reads "Sure?", which is a
+    -- few points wider: the level moves into the gap left beside them.
     function C.Fit(card)
-        local right = card.x:IsShown() and (6 + card.xW + 4) or 16
+        local right = card.x:IsShown() and (6 + C.X_W + 4) or 16
         card.level:ClearAllPoints()
         if card.x:IsShown() then
             card.level:SetPoint("TOPRIGHT", card.x, "TOPLEFT", -4, -4)
@@ -3253,7 +3254,7 @@ Window.Page("journal", function(page)
         c.xW = C.X_W
         c.x:SetSize(C.X_W, 44)
         c.x:SetPoint("TOPRIGHT", -6, -14)
-        c.x.mark = Style.Text(c.x, 14, "muted")
+        c.x.mark = Style.Text(c.x, 18, "muted")
         c.x.mark:SetPoint("CENTER")
         c.x.mark:SetText("×")
         c.x.sure = Style.Text(c.x, 12, "muted", nil, true)
@@ -3307,7 +3308,7 @@ Window.Page("journal", function(page)
         c.restLabel = Label("Rested", -106)
         c.track = CreateFrame("Frame", nil, c)
         c.track:SetSize(96, 6)
-        c.track:SetPoint("TOPLEFT", 80, -111)
+        c.track:SetPoint("TOPLEFT", 136, -111)
         Style.Fill(c.track, "window")
         c.bar = c.track:CreateTexture(nil, "ARTWORK")
         c.bar:SetPoint("TOPLEFT")
@@ -3443,7 +3444,7 @@ Window.Page("journal", function(page)
         card.gold:SetText(money > 0 and Compat.Money(money) or "no gold")
         card.gold:SetTextColor(Style.Color(money > 0 and "text" or "muted"))
         -- Rested: a bar, and how much of a level it is at the line's right;
-        -- the bar ends where the professions' bars do, or sooner where the
+        -- the bar where the professions' bars are, ending sooner where the
         -- words need the room. At 60, where there's no level left to rest
         -- for, the reputation in its place.
         local rested = J.RestedNow(c)
@@ -3456,7 +3457,7 @@ Window.Page("journal", function(page)
         if rested then
             card.rest:SetPoint("TOPRIGHT", -16, -106)
             card.rest:SetText(rested >= 1.5 and ("|cff" .. Style.Quality(3) .. "fully rested|r") or ("%d%% of a level"):format(math.floor(rested * 100)))
-            local room = math.min(C.W - 86, C.W - 16 - 10 - math.ceil(Style.Wide(card.rest, 70))) - 80
+            local room = math.min(C.W - 86, C.W - 16 - 10 - math.ceil(Style.Wide(card.rest, 70))) - 136
             card.track:SetWidth(room)
             card.bar:SetWidth(math.max(1, room * math.min(1, rested / 1.5)))
         else
@@ -3515,18 +3516,19 @@ Window.Page("journal", function(page)
             charCount:SetPoint("RIGHT")
         end
         -- Each group under its heading, a row at a time while the rows fit
-        -- above the foot; a group with no room for a row has no heading.
+        -- above the foot; a group with no room for a row has no heading. Those
+        -- on the road leave room for a row at 60, so neither group is left out.
         local y, used = 0, 0
-        for _, group in ipairs({ { road, C.road }, { sixty, C.sixty } }) do
-            local list, head = group[1], group[2]
-            local fits = #list > 0 and used < #C.cards and y + C.HEAD + C.H + C.FOOT <= C.ROOM
+        for _, group in ipairs({ { road, C.road, #sixty > 0 and (C.GAP + C.HEAD + C.H) or 0 }, { sixty, C.sixty, 0 } }) do
+            local list, head, room = group[1], group[2], C.ROOM - group[3]
+            local fits = #list > 0 and used < #C.cards and y + C.HEAD + C.H + C.FOOT <= room
             head:SetShown(fits)
             if fits then
                 head:ClearAllPoints()
                 head:SetPoint("TOPLEFT", 0, -y)
                 y = y + C.HEAD
                 local first = 1
-                while first <= #list and used < #C.cards and y + C.H + C.FOOT <= C.ROOM do
+                while first <= #list and used < #C.cards and y + C.H + C.FOOT <= room do
                     for k = first, math.min(#list, first + C.ACROSS - 1) do
                         if used < #C.cards then
                             used = used + 1
