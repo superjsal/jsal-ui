@@ -972,8 +972,10 @@ function Paint()
             return STOP_H
         end
         -- A last step that reaches the cap is the road's end and the cap's sign: ringed in gold,
-        -- with no second sign after it saying the same number, as on the Professions page.
-        local reached = more and not endsShort and skill < cap and #road - 1 <= MAX_STEPS and (road[#road].to or 0) >= cap
+        -- with no second sign after it saying the same number, as on the Professions page. A road with no step
+        -- (a fork's way with nothing on it) has no last step to ring.
+        local last = road[#road]
+        local reached = more and not endsShort and skill < cap and #road - 1 <= MAX_STEPS and last ~= nil and (last.to or 0) >= cap
         for i = 2, #road do
             if i - 1 > MAX_STEPS then break end
             local step = road[i]
