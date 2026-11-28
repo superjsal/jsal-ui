@@ -1,52 +1,60 @@
 -- The Crafting profit page: every recipe your characters know, one row each,
--- with what it costs to make, what it sells for, the profit and when its
--- prices were seen. A click on a column's heading sorts by it, a second
--- click the other way. Above the list: a button per profession, a switch to
--- hide what loses money, and a search box. "+" on a row adds the craft to
--- the shopping list. At the page's foot, one quiet line opens the
--- Professions page, where this character's road to each profession's cap is,
--- the cheapest or the one counting what its crafts sell for. It opens in a
--- window of its own.
+-- with what it costs to make, what it sells for and the profit. A click on a
+-- column's heading sorts by it, a second click the other way. Sorted by
+-- profit, the list is in three groups under headings of their own: what makes
+-- money, what loses it (its heading hides those rows or shows them again) and
+-- what has no price yet. Over the list: how many make a profit and how old the
+-- prices are, the search box at its right, then a button per profession and
+-- the two tabs on one line. "+" on a row adds the craft to the shopping list.
+-- At the page's foot, one quiet line opens the Professions page, where this
+-- character's road to each profession's cap is, the cheapest or the one
+-- counting what its crafts sell for. It opens in a window of its own.
 local _, ns = ...
 -- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
 local Guard = ns.Guard or function(fn) return fn end
 local Style, Compat, Window = ns.Style, ns.Compat, ns.Window
 
 -- Rows and text a size up from the first build.
-local ROW_H, LIST_TOP, FOOT_H = 32, 150, 34
--- A line of the professions' buttons.
-local CHIP_ROW = 32
+local ROW_H, LIST_TOP, FOOT_H = 32, 132, 34
+-- The professions' buttons: where their first line starts under the title, and each line's height.
+local CHIPS_TOP, CHIP_ROW = 66, 32
+-- The search box, at the title's right.
+local SEARCH_W = 200
 local DAY = 86400
 
 -- The page's parts, filled in as it's built.
-local P = { rows = {}, chips = {}, heads = {} }
+local P = { rows = {}, groups = {}, chips = {}, heads = {} }
 
 -- The columns: what each sorts by and its heading (the name starts at 32,
--- after the icon).
+-- after the icon). The three numbers share the room from the names to the "+".
 local COLUMNS = { { key = "name", label = "RECIPE", left = true },
-                  { key = "cost", label = "TO MAKE", right = 480 }, { key = "sells", label = "SELLS FOR", right = 335 },
-                  { key = "profit", label = "PROFIT", right = 185 }, { key = "age", label = "SEEN", right = 50 } }
+                  { key = "cost", label = "TO MAKE", right = 360 }, { key = "sells", label = "SELLS FOR", right = 220 },
+                  { key = "profit", label = "PROFIT", right = 80 } }
+local SORTS = {}
+for _, col in ipairs(COLUMNS) do SORTS[col.key] = true end
 -- How wide a number column is. Gold, silver and copper with their coins run to
 -- about 110: at 86, 90 apart, "+1g 80s 58c" ran into SELLS FOR.
 local CELL_W = 135
 -- Where a number column's text ends: measured from the list's right edge,
 -- so a wider window gives the room to the names.
 local function ColumnX(c) return P.width - COLUMNS[c].right end
--- Columns read lowest first when first clicked: names, costs, and the most
--- recently seen prices. The list opens with the highest profit first.
-local LOW_FIRST = { name = true, cost = true, age = true }
+-- Columns read lowest first when first clicked: names and costs. The list
+-- opens with the highest profit first.
+local LOW_FIRST = { name = true, cost = true }
 
 -- How the page is set: sort, direction, profession, hiding what loses
--- money. Kept for the account, so it opens as you left it.
+-- money (the Loses money heading's own words). Kept for the account, so it
+-- opens as you left it.
 local function View()
     local v = type(ns.db.craftView) == "table" and ns.db.craftView or {}
     ns.db.craftView = v
     return v
 end
 
+-- A sort kept from a column the page no longer has (SEEN, until it went) opens on profit again.
 local function Sort(v)
     local s = v.sort
-    if type(s) ~= "table" or not s.key then
+    if type(s) ~= "table" or not SORTS[s.key] then
         s = { key = "profit", desc = true }
         v.sort = s
     end
@@ -124,7 +132,6 @@ end
 -- What a row is sorted by in a column, or nil when it has none.
 local function Value(row, key)
     if key == "name" then return (Name(row)):lower() end
-    if key == "age" then return row.cost and row.sells and row.age or nil end
     return row[key]
 end
 
@@ -178,6 +185,11 @@ local function Tooltip(self)
         local right = part.each and (Money(math.floor(part.each * part.count + 0.5)) .. "  " .. how) or "not seen"
         GameTooltip:AddDoubleLine(part.count .. " " .. ItemName(part.item), right, 0.93, 0.9, 0.84, 0.6, 0.59, 0.53)
     end
+    -- How old its oldest price is, red once it's old (its profit is then muted on the row).
+    if row.cost and row.sells then
+        local when = "Prices seen " .. Compat.DaysAgo(math.floor((row.age or 0) / DAY))
+        if row.old then GameTooltip:AddLine(when, 0.94, 0.48, 0.4) else GameTooltip:AddLine(when, 0.6, 0.59, 0.53) end
+    end
     local who = ns.CraftProfit.KnownBy(row.spell)
     if #who > 0 then
         GameTooltip:AddLine("Known by " .. table.concat(who, ", "), 0.6, 0.59, 0.53, true)
@@ -199,7 +211,7 @@ local function Row(i)
     r.icon:SetPoint("LEFT", 0, 0)
     r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     r.cells = {}
-    for c = 1, 5 do
+    for c = 1, #COLUMNS do
         local t = Style.Text(r, 13, "secondary")
         t:SetWordWrap(false)
         -- A number column holds its own width, so nothing runs into the next.
@@ -209,12 +221,9 @@ local function Row(i)
     r.cells[1]:SetPoint("LEFT", 36, 0)
     r.cells[1]:SetWidth(P.width - 36 - COLUMNS[2].right - 110)
     r.cells[1]:SetJustifyH("LEFT")
-    r.heading = Style.Text(r, 11, "gold", nil, true)
-    r.heading:SetPoint("LEFT", 0, -2)
-    r.note = Style.Text(r, 11, "muted")
-    r.note:SetPoint("RIGHT", -8, -2)
     r.rule = Style.Rule(r, "BOTTOM", "line")
-    r.add = Style.Button(r, "+", "plain", 24)
+    -- On every row, so plain at rest and gold under the pointer.
+    r.add = Style.Button(r, "+", "gilt", 24)
     r.add:SetHeight(24)
     r.add:SetPoint("RIGHT", -14, 0)
     r.add:SetScript("OnClick", Guard(function(self)
@@ -242,39 +251,82 @@ local function Cell(r, c, text, colour)
     t:SetTextColor(Style.Color(colour or "secondary"))
 end
 
--- A heading row between what has a price and what hasn't.
-local function PaintHeading(r, count)
-    r.data = nil
-    r.icon:Hide()
-    r.add:Hide()
-    for _, t in ipairs(r.cells) do t:SetText("") end
-    r.heading:SetText("NOT PRICED YET")
-    r.note:SetText(count .. " · search these at the auction house and they count")
-    r.heading:Show()
-    r.note:Show()
+-- The list's groups, sorted by profit: each heading's words, their colour and the muted note after its count.
+-- A profit of nothing goes with what loses money, as hiding those always took it.
+local GROUPS = {
+    makes = { words = "Makes money", colour = "green" },
+    loses = { words = "Loses money", colour = "red", note = "fine while leveling" },
+    none = { words = "Not priced yet", colour = "secondary", note = "search these at the auction house and they count" },
+}
+local function GroupOf(row)
+    if row.profit == nil then return "none" end
+    return row.profit > 0 and "makes" or "loses"
+end
+
+-- A group's heading, one in each place on the list that needs one: a frame of its own, so the quiet words
+-- at the Loses money heading's right ("Hide these", "Show these") take a click, lighter under the pointer.
+local function Group(i)
+    local g = P.groups[i]
+    if g then return g end
+    g = CreateFrame("Frame", nil, P.list)
+    g:SetSize(P.width - 8, ROW_H)
+    g:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
+    g.title = Style.Text(g, 13, "text", nil, true)
+    g.title:SetPoint("BOTTOMLEFT", 0, 6)
+    g.note = Style.Text(g, 12, "muted")
+    g.note:SetPoint("BOTTOMLEFT", g.title, "BOTTOMRIGHT", 10, 0)
+    g.toggle = CreateFrame("Button", nil, g)
+    g.toggle:SetHeight(20)
+    g.toggle:SetPoint("BOTTOMRIGHT", -14, 2)
+    g.toggle.text = Style.Text(g.toggle, 12, "muted")
+    g.toggle.text:SetPoint("RIGHT")
+    g.toggle:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
+    g.toggle:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("muted")) end))
+    g.toggle:SetScript("OnClick", Guard(function()
+        local v = View()
+        v.hide = not v.hide
+        P.Paint(true, true)
+    end))
+    g:EnableMouseWheel(true)
+    g:SetScript("OnMouseWheel", Guard(function(_, delta) P.Wheel(delta) end))
+    P.groups[i] = g
+    return g
+end
+
+local function PaintGroup(g, entry)
+    local look = GROUPS[entry.group]
+    g.key = entry.group
+    g.title:SetText(look.words)
+    g.title:SetTextColor(Style.Color(look.colour))
+    g.note:SetText(look.note and (entry.count .. " · " .. look.note) or tostring(entry.count))
+    local hides = entry.group == "loses"
+    g.toggle:SetShown(hides)
+    if hides then
+        g.toggle.text:SetText(entry.hidden and "Show these" or "Hide these")
+        g.toggle:SetWidth(Style.Wide(g.toggle.text, 70) + 4)
+    end
 end
 
 local function PaintProfitCells(r, row)
-    if row.cost then Cell(r, 2, Money(row.cost)) else Cell(r, 2, "–", "muted") end
-    if row.sells then Cell(r, 3, Money(row.sells))
+    -- What it costs and sells for are quieter on a row that loses money, so its red profit is what's read.
+    local quiet = row.profit ~= nil and row.profit <= 0 and "muted" or nil
+    if row.cost then Cell(r, 2, Money(row.cost), quiet) else Cell(r, 2, "–", "muted") end
+    if row.sells then Cell(r, 3, Money(row.sells), quiet)
     else Cell(r, 3, row.item and "not seen" or "no item", "muted") end
     if row.profit then
         local colour = row.old and "muted" or (row.profit > 0 and "green" or (row.profit < 0 and "red" or "secondary"))
         Cell(r, 4, (row.profit > 0 and "+" or "") .. Money(row.profit), colour)
+    elseif row.missing then
+        -- What has no price is named in the tooltip: a material's name here ran
+        -- across the other columns.
+        Cell(r, 4, "needs a price", "muted")
     else
         Cell(r, 4, "")
     end
-    -- What has no price is named in the tooltip: a material's name here ran
-    -- across the other columns.
-    if row.missing then Cell(r, 5, "needs a price", "muted")
-    elseif row.cost and row.sells then Cell(r, 5, Compat.DaysAgo(math.floor((row.age or 0) / DAY)), row.old and "red" or "muted")
-    else Cell(r, 5, "") end
 end
 
 local function PaintRow(r, row)
     r.data = row
-    r.heading:Hide()
-    r.note:Hide()
     r.icon:Show()
     r.icon:SetTexture(row.item and Compat.ItemIcon(row.item) or select(2, Compat.SpellInfo(row.spell)))
     local text = ("|cff%s%s|r"):format(Colour(row), Name(row))
@@ -294,7 +346,7 @@ end
 -- on each open is slow enough to feel, so they're kept: while you type in
 -- the search box, and otherwise until a recipe is learned, a price is seen or
 -- you're at the auction house (ns.CraftProfit.Holds), or an hour has gone by,
--- as the SEEN column counts in days. Sorting and the list keep each paint.
+-- as a price's age is told in days. Sorting and the list keep each paint.
 local KEEP_FOR = 3600
 -- Working them out is spread over frames, this many milliseconds of each at most (the Gear plan's
 -- own measure): every recipe costed in the one call was the page's longest frame by far. The
@@ -369,25 +421,24 @@ Step = Guard(function()
     if open then P.Paint(true, true) end
 end)
 
--- The rows for the profession chosen and the search. The last value is true while there are no
--- rows to show because they're still being worked out.
+-- The rows for the profession chosen and the search, what loses money among them too (the list hides
+-- those under their own heading). The last value is true while there are no rows to show because
+-- they're still being worked out.
 local function Pick(v, keep)
     local all, names, count = Rows(v, keep)
-    if not all then return {}, {}, names or {}, {}, 0, count, true end
+    if not all then return {}, {}, names or {}, {}, count, true end
     local counts = {}
     for _, row in ipairs(all) do counts[row.line] = (counts[row.line] or 0) + 1 end
     if v.line and not counts[v.line] then v.line = nil end
+    -- (The game gives nil for an empty box's words.)
     local find = P.search and strtrim(P.search:GetText() or ""):lower() or ""
-    local shown, losing = {}, 0
+    local shown = {}
     for _, row in ipairs(all) do
-        local loses = row.profit ~= nil and row.profit <= 0
-        if loses then losing = losing + 1 end
-        if (not v.line or row.line == v.line) and not (loses and v.hide)
-            and (find == "" or (Name(row)):lower():find(find, 1, true)) then
+        if (not v.line or row.line == v.line) and (find == "" or (Name(row)):lower():find(find, 1, true)) then
             shown[#shown + 1] = row
         end
     end
-    return shown, all, names or {}, counts, losing, count
+    return shown, all, names or {}, counts, count
 end
 
 ---------------------------------------------------------------------------
@@ -487,14 +538,23 @@ local function ChipWidth(c, widest)
     return math.max(60, math.floor(Style.Wide(c.label, #widest * 8) + 24))
 end
 
+-- How wide the tabs at the buttons' right are (a guess until the game has measured them).
+local function TabsWide()
+    local w = P.tabs and P.tabs:GetWidth()
+    if type(w) ~= "number" or w <= 0 or w > P.width / 2 then return 260 end
+    return w
+end
+
 -- `counts`: each profession's rows on the list tab shown, and `total` all of them.
--- As many lines as they need: what's under them moves down to make room.
+-- As many lines as they need, each short of the tabs at the first line's right: what's under them
+-- moves down to make room.
 -- `working`: the rows aren't in yet, so each button reads its profession alone, switched on.
 local function PaintChips(v, counts, total, working)
     local lines, mine = ChipLines()
     local most = 0
     for _, line in ipairs(lines) do most = most + #ns.ProfessionData[line].recipes end
     local tail = "  |cff" .. Style.hex.muted
+    local room = P.width - TabsWide() - 16
     local x, row = 0, 0
     P.chipsEnd = 0
     for i = 1, math.max(#lines + 1, #P.chips) do
@@ -521,9 +581,9 @@ local function PaintChips(v, counts, total, working)
             -- One that can't be picked is dimmed (its words stay muted) so beside a lit one it reads as off.
             c:SetAlpha(why and 0.55 or 1)
             c:SetWidth(w)
-            if x > 0 and x + w > P.width then x, row = 0, row + 1 end
+            if x > 0 and x + w > room then x, row = 0, row + 1 end
             c:ClearAllPoints()
-            c:SetPoint("TOPLEFT", P.page.heading, "BOTTOMLEFT", x, -58 - row * CHIP_ROW)
+            c:SetPoint("TOPLEFT", P.page.heading, "BOTTOMLEFT", x, -CHIPS_TOP - row * CHIP_ROW)
             c:SetSelected(why == nil and v.line == line)
             x = x + w + 8
             if row == 0 then P.chipsEnd = x - 8 end
@@ -577,8 +637,23 @@ local function PricesFrom(count)
     return "Prices from your own auction house searches. With Auctionator installed, its prices are used."
 end
 
--- `working`: the rows aren't in yet, so the heading says what the page is, with no counts.
-local function PaintFoot(v, all, names, losing, count, working)
+-- How fresh the prices of the rows listed are, for the header's line: seen today when every priced
+-- row's were, else the oldest's age in days (each row's own is in its tooltip). Nil with none priced.
+local function Freshness(rows)
+    local oldest
+    for _, row in ipairs(rows) do
+        if row.cost and row.sells then oldest = math.max(oldest or 0, row.age or 0) end
+    end
+    if not oldest then return nil end
+    local days = math.floor(oldest / DAY)
+    if days <= 0 then return "prices seen today" end
+    return days == 1 and "prices up to 1 day old" or ("prices up to %d days old"):format(days)
+end
+
+-- The header, and the small print read at the foot. `shown`: the rows listed (the profession and the
+-- search, whatever is hidden), whose prices' age the line under the title says.
+-- `working`: the rows aren't in yet, so the title says what the page is, with no counts.
+local function PaintFoot(v, all, shown, names, count, working)
     local nameList = #names > 0 and (#names == 1 and names[1] or (table.concat(names, ", ", 1, #names - 1) .. " and " .. names[#names])) or nil
     local who = nameList and ("Known by " .. nameList .. ". Each character's recipes count once it logs in with this on.")
         or "Open each of your professions once and its recipes show here."
@@ -587,18 +662,18 @@ local function PaintFoot(v, all, names, losing, count, working)
     local cut = math.floor(ns.ItemPrices.CUT * 100 + 0.5)
     local making = 0
     for _, row in ipairs(all) do if row.profit and row.profit > 0 then making = making + 1 end end
+    local line = { v.all and "Recipes in your professions, known or not" or "Recipes your characters know",
+        ("after the auction house's %d%%"):format(cut) }
     if working then
         P.title:SetText("Crafting profit")
-        P.sub:SetText((v.all and "Of the recipes in your professions, known or not, after the auction house takes %d%%."
-            or "Of the recipes your characters know, after the auction house takes %d%%."):format(cut))
     else
-        P.title:SetText(making == 1 and "1 recipe makes a profit" or (making .. " recipes make a profit"))
-        P.sub:SetText((v.all and "Of the %d recipes in your professions, known or not, after the auction house takes %d%%."
-            or "Of the %d your characters know, after the auction house takes %d%%."):format(#all, cut))
+        -- The rest in the title's own colour, set as plainly as the number's.
+        P.title:SetText(("|cff%s%d|r|cff%s of %d %s|r"):format(Style.hex.green, making, Style.hex.text, #all,
+            #all == 1 and "recipe makes a profit" or "recipes make a profit"))
+        line[#line + 1] = Freshness(shown)
     end
+    P.sub:SetText(table.concat(line, " · "))
     P.tabs:Pick(v.all and "all" or "known")
-    P.hide.label:SetText(working and "Hide what loses money" or ("Hide what loses money (%d)"):format(losing))
-    P.hide.switch:SetOn(v.hide and true or false)
 end
 
 -- The names a list is still waiting for, asked of the game in one go through the one door for
@@ -629,22 +704,34 @@ end
 -- changed). It went back to the top each time, under whoever was reading it.
 function P.Paint(keep, stay)
     local v = View()
-    local shown, all, names, counts, losing, count, working = Pick(v, keep)
+    local shown, all, names, counts, count, working = Pick(v, keep)
     local s = Sort(v)
     SortRows(shown, s)
     PaintChips(v, counts, #all, working)
     PaintHeads(v)
-    PaintFoot(v, all, names, losing, count, working)
-    -- With the list sorted by its main number, what has no price waits
-    -- under a heading of its own.
-    local split = s.key == "profit"
-    local entries, at = {}, nil
-    for i, row in ipairs(shown) do
-        if split and not at and Value(row, s.key) == nil then
-            at = i
-            entries[#entries + 1] = { heading = #shown - i + 1 }
+    PaintFoot(v, all, shown, names, count, working)
+    -- Sorted by profit, the list is in its groups, each under its heading with its count, in the
+    -- order the sort puts them (what has no price always last). Hidden, what loses money keeps its
+    -- heading and count and its rows go. Sorted any other way, it's one list, everything in it.
+    local entries = {}
+    if s.key == "profit" then
+        local sizes = {}
+        for _, row in ipairs(shown) do
+            local group = GroupOf(row)
+            sizes[group] = (sizes[group] or 0) + 1
         end
-        entries[#entries + 1] = row
+        local last
+        for _, row in ipairs(shown) do
+            local group = GroupOf(row)
+            local hidden = group == "loses" and v.hide == true
+            if group ~= last then
+                last = group
+                entries[#entries + 1] = { group = group, count = sizes[group], hidden = hidden }
+            end
+            if not hidden then entries[#entries + 1] = row end
+        end
+    else
+        for i, row in ipairs(shown) do entries[i] = row end
     end
     if not stay then P.offset = 0 end
     P.entries = entries
@@ -666,17 +753,22 @@ function P.PaintList()
     P.offset = math.max(0, math.min(P.offset or 0, #entries - P.visible))
     for slot = 1, P.visible do
         local entry = entries[P.offset + slot]
-        local r = (entry or P.rows[slot]) and Row(slot)
-        if entry and entry.heading then
-            PaintHeading(r, entry.heading)
-            r:Show()
+        -- (A row is made for every place in use, a heading's too, so the rows run on unbroken from the first.)
+        local r, g = entry and Row(slot) or P.rows[slot], P.groups[slot]
+        if entry and entry.group then
+            g = Group(slot)
+            PaintGroup(g, entry)
+            g:Show()
         elseif entry then
             PaintRow(r, entry)
             r:Show()
-        elseif r then
+        end
+        -- Whichever of the two this place isn't showing goes.
+        if r and not (entry and not entry.group) then
             r.data = nil
             r:Hide()
         end
+        if g and not (entry and entry.group) then g:Hide() end
     end
     local more = #entries > P.visible
     P.bar:SetShown(more)
@@ -700,14 +792,13 @@ function P.Layout(extra)
         f:ClearAllPoints()
         f:SetPoint(point, H, "BOTTOMLEFT", x, y - extra)
     end
-    At(P.tabs, "TOPLEFT", 0, -93)
-    At(P.search.well, "TOPRIGHT", P.width, -95)
     At(P.rule, "TOPLEFT", 0, -(LIST_TOP - 4))
     At(P.list, "TOPLEFT", 0, -LIST_TOP)
     At(P.empty, "TOPLEFT", 0, -(LIST_TOP + 16))
     P.list:SetHeight(P.listH - extra)
     P.visible = math.max(1, math.floor((P.listH - extra) / ROW_H))
     for i = P.visible + 1, #P.rows do P.rows[i]:Hide() end
+    for i, g in pairs(P.groups) do if i > P.visible then g:Hide() end end
 end
 
 -- The wheel: three rows a turn.
@@ -736,7 +827,7 @@ end
 -- Building.
 ---------------------------------------------------------------------------
 local function Heads(page)
-    for i = 1, 5 do
+    for i = 1, #COLUMNS do
         local h = CreateFrame("Button", nil, page)
         h:SetHeight(20)
         h.text = Style.Text(h, 11, "muted", nil, true)
@@ -768,19 +859,16 @@ local function PickTab(key)
 end
 
 local function Controls(page, width)
-    -- Hide what loses money: a switch and its words, beside the tabs.
-    P.hide = CreateFrame("Frame", nil, page)
-    P.hide:SetSize(320, 20)
+    -- The tabs at the right of the professions' buttons' first line, their middles level.
     P.tabs = Style.Tabs(page, { { "known", "Recipes you know" }, { "all", "All recipes" } }, PickTab)
-    P.tabs:SetPoint("TOPLEFT", page.heading, "BOTTOMLEFT", 0, -93)
-    P.hide:SetPoint("LEFT", P.tabs, "RIGHT", 20, 0)
-    P.hide.switch = Style.Switch(P.hide, function(on) View().hide = on; P.Paint(true) end)
-    P.hide.switch:SetPoint("LEFT")
-    P.hide.label = Style.Text(P.hide, 12, "secondary")
-    P.hide.label:SetPoint("LEFT", P.hide.switch, "RIGHT", 10, 0)
-    -- The search box, with its hint while it's empty.
-    P.search = Style.Field(page, 200)
-    P.search.well:SetPoint("TOPRIGHT", page.heading, "BOTTOMLEFT", width, -95)
+    P.tabs:SetPoint("TOPRIGHT", page.heading, "BOTTOMLEFT", width, -(CHIPS_TOP - 2))
+    -- The search box at the title's right, its foot level with the line under the title, and the
+    -- title and its line kept short of it.
+    P.search = Style.Field(page, SEARCH_W)
+    P.search.well:SetPoint("TOPRIGHT", page.heading, "BOTTOMLEFT", width, -24)
+    P.title:SetWidth(width - SEARCH_W - 24)
+    P.sub:SetWidth(width - SEARCH_W - 24)
+    P.sub:SetWordWrap(false)
     P.search.hint = Style.Text(P.search.well, 12, "muted")
     P.search.hint:SetPoint("LEFT", 8, 0)
     P.search.hint:SetText("Search recipes")
