@@ -476,6 +476,16 @@ function Compat.UseBagItem(bag, slot)
     use(bag, slot)
 end
 
+-- Puts on an item from your bags, by its ID, in `place` (an inventory slot: a ring or trinket's
+-- own) where given. True when the game was asked. Not in a fight, where the game refuses most of
+-- it: the caller checks Compat.InCombat() first.
+function Compat.EquipItem(id, place)
+    local equip = (C_Item and C_Item.EquipItemByName) or EquipItemByName
+    if not equip then return false end
+    equip(id, place)
+    return true
+end
+
 -- The level an item needs to use, or nil while the game hasn't loaded the item yet (it is asked to, and
 -- says so with GET_ITEM_INFO_RECEIVED / ITEM_DATA_LOAD_RESULT): never read as 0.
 function Compat.ItemMinLevel(item)

@@ -1,7 +1,9 @@
 -- The dashboard's first page, Home: who you are and how far through the
 -- level, what's new in this version in a strip under that, what's ready for
--- you right now (a trainer visit, a talent point), where each of your plans
--- stands as a picture, the guild, today's games and the Journal.
+-- you right now (a trainer visit, a talent point, a better piece in your
+-- bags, a profession rank to learn), then YOUR PLANS: your build, your gear
+-- and the dungeons. Your professions, the Journal, the guild and today's
+-- games are a strip at its foot that opens their cards in a side sheet.
 -- ns.Today works out what's waiting; the side menu's badges ask it too.
 local _, ns = ...
 -- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
@@ -133,21 +135,24 @@ function Today.Gear()
 end
 
 -- The dungeons right for your level (from the level each is tuned to, up to
--- five above), the one nearest your level first; and the next one coming. Of two
--- at one level, your side's comes first (the guide's own order, Dungeons.InOrder).
+-- five above), the one nearest your level first; the next one coming; and every
+-- one still ahead of you, the nearest first (the next one coming is its first).
+-- Of two at one level, your side's comes first (the guide's own order,
+-- Dungeons.InOrder).
 function Today.Dungeons()
     if not (ns.Dungeons and ns.Dungeons.running) then return nil end
     local level = UnitLevel("player") or 1
     local faction = Compat.Faction()
-    local fits, coming, place = {}, nil, {}
+    local fits, coming, ahead, place = {}, nil, {}, {}
     local list = ns.Dungeons.InOrder and ns.Dungeons.InOrder(faction) or ns.DungeonData or {}
     for i, d in ipairs(list) do
         place[d] = i
         if not d.raid and (not d.faction or d.faction == faction) then
             if level >= d.level and level <= d.level + 5 then
                 fits[#fits + 1] = d
-            elseif d.level > level and (not coming or d.level < coming.level) then
-                coming = d
+            elseif d.level > level then
+                ahead[#ahead + 1] = d
+                if not coming or d.level < coming.level then coming = d end
             end
         end
     end
@@ -155,7 +160,172 @@ function Today.Dungeons()
         if a.level ~= b.level then return a.level > b.level end
         return place[a] < place[b]
     end)
-    return fits, coming
+    table.sort(ahead, function(a, b)
+        if a.level ~= b.level then return a.level < b.level end
+        return place[a] < place[b]
+    end)
+    return fits, coming, ahead
+end
+
+-- The plans Home waits for, { slot, only } each (`only`: one place of a ring or trinket pair): made
+-- after Home has painted, one at a time and within the Gear plan's own budget a frame (Gear.PLAN_MS),
+-- then Home is painted again. So no plan is made inside Home's paint. False where that can't be done
+-- (no timer), and the caller makes them then.
+local planning
+local function PlanLater(wanted)
+    local G = ns.Gear
+    if not (Compat.After and G.PLAN_MS) then return false end
+    if planning then
+        for _, w in ipairs(wanted) do planning[#planning + 1] = w end
+        return true
+    end
+    planning = {}
+    for i, w in ipairs(wanted) do planning[i] = w end
+    local erred = false
+    local function Step()
+        -- Not in a fight: it waits it out, as the Gear plan's own filling does.
+        if Compat.InCombat() then return Compat.After(1, Step) end
+        local w = planning[1]
+        if w then
+            -- A plan that errors is reported and dropped, so the rest still come and the queue never sticks.
+            local ok, _, more = xpcall(function() return G.SlotPlan(w.slot, true, w.only, G.PLAN_MS) end, ns.Report)
+            erred = erred or not ok
+            if not ok or not more then table.remove(planning, 1) end
+        end
+        if planning[1] then return Compat.After(0, Step) end
+        planning = nil
+        -- After an error, Home isn't painted again from here, so a plan that always errors isn't asked for
+        -- again every frame; the next paint of Home asks once more.
+        if not erred and Window.IsOpen("home") then Window.Refresh() end
+    end
+    Compat.After(0, Step)
+    return true
+end
+
+-- A piece in your bags the Gear plan calls better than what you wear, that you can put on now: the
+-- plan's own row for it, the one its slot list marks "wear it now", scored on WoWSims' weights as
+-- every gain the plan shows. The one that adds most, with its name, quality, slot, the place it goes
+-- (for a ring or trinket, the weaker one's, which the plan weighs it against) and its gain. Nil with
+-- the Gear plan off or nothing better carried. Only the slots a carried piece goes in are looked at,
+-- and only their plans as the Gear plan keeps them: one not kept yet is made after the paint.
+function Today.Upgrade()
+    local G = ns.Gear
+    if not (G and G.running and G.BagsWearable and G.SlotPlan and G.Info and G.SlotOf and G.INVTYPE) then return nil end
+    local level = UnitLevel("player") or 1
+    local best, seen, later = nil, {}, {}
+    local function Weigh(id, info, slot, plan)
+        local place = plan and plan.worn and plan.worn.equip or slot.equip[1]
+        -- A ring or trinket that can be worn only once isn't offered beside the same one (or one that
+        -- shares its limit) worn in the pair's other place: the game would refuse it.
+        if G.Clash and #slot.equip > 1 then
+            for _, equip in ipairs(slot.equip) do
+                local link = equip ~= place and GetInventoryItemLink("player", equip)
+                local other = link and tonumber(link:match("item:(%d+)"))
+                if other and G.Clash(id, other) then return end
+            end
+        end
+        for _, o in ipairs(plan and plan.options or {}) do
+            if o.id == id and o.held and o.better and not o.soon and (o.share or 0) > (best and best.share or -1) then
+                best = { id = id, name = info.name, quality = info.quality, slot = slot, place = place, share = o.share or 0 }
+            end
+        end
+    end
+    for word in G.BagsWearable():gmatch("%d+") do
+        local id = tonumber(word)
+        local info = not seen[id] and G.Info(id) or nil
+        seen[id] = true
+        local slot = info and G.SlotOf(G.INVTYPE[info.equipLoc or ""] or 0)
+        -- The game won't put on a piece above your level, whatever level a beta pretends.
+        if slot and (info.req or 0) <= level then
+            local plan = G.KeptPlan and G.KeptPlan(slot)
+            if plan or not G.KeptPlan then
+                Weigh(id, info, slot, plan or G.SlotPlan(slot, true))
+            else
+                later[#later + 1] = { id = id, info = info, slot = slot }
+            end
+        end
+    end
+    if #later > 0 then
+        local wanted, asked = {}, {}
+        for _, l in ipairs(later) do
+            if not asked[l.slot] then wanted[#wanted + 1], asked[l.slot] = { slot = l.slot }, true end
+        end
+        if not PlanLater(wanted) then
+            for _, l in ipairs(later) do Weigh(l.id, l.info, l.slot, G.SlotPlan(l.slot, true)) end
+        end
+    end
+    return best
+end
+-- Where to go for your upgrades: the Gear plan's own Run next (Gear.NearRuns over the plans it keeps
+-- for each place, Gear.PlaceRows), the dungeon with the most upgrades for you first. Nil with the
+-- Gear plan off; nil and true while plans it hasn't kept yet are made after the paint; true beside an
+-- empty Run next while items are still on their way.
+function Today.Runs()
+    local G = ns.Gear
+    if not (G and G.running and G.NearRuns and G.PlaceRows and G.KeptPlan and G.Pending and ns.GearGoal) then return nil end
+    local rows, plans, later = G.PlaceRows(), {}, {}
+    for _, row in ipairs(rows) do
+        local plan = G.KeptPlan(row.slot, row.equip)
+        if not plan then later[#later + 1] = { slot = row.slot, only = row.equip } end
+        plans[row.key] = plan or G.Pending(row.slot, row.equip)
+    end
+    if #later > 0 then
+        if PlanLater(later) then
+            -- Still to come, unless the timer ran at once and they're made already.
+            for _, row in ipairs(rows) do
+                local plan = G.KeptPlan(row.slot, row.equip)
+                if not plan then return nil, true end
+                plans[row.key] = plan
+            end
+        else
+            for _, row in ipairs(rows) do plans[row.key] = G.SlotPlan(row.slot, true, row.equip) end
+        end
+    end
+    -- With none yet while the game is still sending items, it's still checking, not empty.
+    local result, waiting = G.NearRuns(rows, plans), false
+    for _, plan in pairs(plans) do waiting = waiting or (plan.waiting or 0) > 0 end
+    return result, waiting and #(result.runs or {}) == 0
+end
+
+-- The guild's orders waiting on you, as the guild card's "N for you" counts them (Today.Orders): ones you
+-- accepted and are making for someone, and yours that were sent to you, to mark received. Nil with none,
+-- or Guild Crafts off.
+function Today.ForYou()
+    local O = ns.Orders
+    if not (O and O.running) then return nil end
+    local todo, sent = O.ForMe().todo, O.Mine().sent
+    if #todo + #sent == 0 then return nil end
+    return todo, sent
+end
+
+-- Your professions whose next rank you can learn now: at the skill it's learned at and the level it
+-- asks, as Home's profession card tags it "train" and the Professions page's next rank reads "ready
+-- to train". Each with what to do ("Train Journeyman Leatherworking"), who teaches it, and where, from
+-- the page's own words for the rank (Road.RankWords): a trainer, or a book's seller or a quest's giver.
+function Today.Ranks()
+    local P, Road = ns.Professions, ns.Road
+    if not (P and P.Rank and P.At and P.RANKS) then return {} end
+    local level = UnitLevel("player") or 1
+    local out = {}
+    for _, p in ipairs(P.Cards and P.Cards() or P.Mine()) do
+        local rank = P.Rank(p.cap)
+        local at = rank and rank.next and P.At(p.line, rank)
+        if at and level >= (rank.level or 0) and p.skill >= at then
+            local index = 1
+            for i, r in ipairs(P.RANKS) do if r == rank then index = i end end
+            local doing, trainer, words = "train " .. rank.next, nil, nil
+            if Road and Road.RankWords then doing, trainer, words = Road.RankWords(p.line, rank, index, at) end
+            doing = (doing:gsub(rank.next, rank.next .. " " .. p.name, 1))
+            -- The line under it names who teaches it and where; a book's or a quest's whole words ("The
+            -- Expert Cookbook, sold by Shandrina") are its tooltip.
+            local place = trainer and ns.Trainers and ns.Trainers.Zone and ns.Trainers.Zone(trainer)
+            local who = trainer and trainer.name or words or ""
+            out[#out + 1] = { title = doing:sub(1, 1):upper() .. doing:sub(2), trainer = trainer, name = p.name,
+                              sub = who .. (place and (", " .. place) or ""), short = place and who or nil,
+                              tip = words ~= who and words or nil }
+        end
+    end
+    return out
 end
 
 ---------------------------------------------------------------------------
@@ -490,6 +660,23 @@ local function Ready()
         })
     end)
 
+    -- A better piece in your bags: a click puts it on, in the place the Gear plan weighed it against.
+    -- In a fight, where the game won't, it opens the Gear plan.
+    Try(function()
+        local up = Today.Upgrade()
+        if not up then return end
+        local share = ns.Gear.ShareText and ns.Gear.ShareText(up.share)
+        Add({
+            icon = "gear", title = ("Equip |cff%s%s|r"):format(Style.Quality(up.quality or 1), up.name or ""),
+            sub = up.slot.label .. (share and (" \194\183 " .. share .. " for you") or ""),
+            tip = "In your bags, and better than what you wear by your Gear plan",
+            button = "Put it on",
+            click = function()
+                if Compat.InCombat() or not (Compat.EquipItem and Compat.EquipItem(up.id, up.place)) then Window.Open("gear") end
+            end,
+        })
+    end)
+
     Try(function()
         local count, cost = Today.Training()
         if not count then return end
@@ -507,6 +694,44 @@ local function Ready()
                 if nearest then ns.Trainers.Pin(nearest) else Window.Open("training") end
             end,
         })
+    end)
+
+    -- A profession's next rank to learn: a click puts whoever teaches it on the map.
+    Try(function()
+        for _, r in ipairs(Today.Ranks()) do
+            Add({
+                icon = "professions", title = r.title, sub = r.sub, short = r.short, tip = r.tip,
+                button = r.trainer and "Show on map" or "Open Professions",
+                click = function()
+                    if r.trainer and ns.Trainers then ns.Trainers.Pin(r.trainer) else Window.Open("professions") end
+                end,
+            })
+        end
+    end)
+
+    -- A guild order waiting on you: one to make, or one sent to you to mark received; several, counted.
+    Try(function()
+        local todo, sent = Today.ForYou()
+        if not todo then return end
+        local n = #todo + #sent
+        local one = n == 1 and (todo[1] or sent[1]) or nil
+        local name = one and ns.Orders.Name and ns.Orders.Name(one) or nil
+        local title, sub
+        if one and todo[1] then
+            title = "Make " .. (name or "a guild order") .. ((one.n or 1) > 1 and (" x" .. one.n) or "")
+            sub = ("for %s \194\183 you accepted it"):format(one.by or "a guildmate")
+        elseif one then
+            title = "Mark " .. (name or "your order") .. " received"
+            sub = ("sent by %s"):format(one.c or "a guildmate")
+        else
+            title = Plural(n, "guild order") .. " for you"
+            local parts = {}
+            if #todo > 0 then parts[#parts + 1] = #todo .. " to make" end
+            if #sent > 0 then parts[#parts + 1] = #sent .. " to mark received" end
+            sub = table.concat(parts, " \194\183 ")
+        end
+        Add({ icon = "crafts", title = title, sub = sub, button = "Open Guild Crafts",
+            click = function() Window.Open("guildcrafts") end })
     end)
 
     Try(function()
@@ -533,7 +758,15 @@ end
 -- The page's building blocks.
 ---------------------------------------------------------------------------
 local GAP, PAD = 16, 16
-local HERO_H, READY_H, IDLE_H, PLAN_H, LOW_H = 148, 100, 44, 208, 140
+local HERO_H, READY_H, IDLE_H, LOW_H = 148, 100, 44, 140
+-- A section's cards start this far under the top of its heading: the heading's line and 10 under it.
+local HEAD_H = 24
+-- A line of a card's title (15) and of its smaller words (12 and 13), for a name that takes two.
+local TITLE_LINE, NAME_LINE = 20, 17
+-- The strip at Home's foot; the side sheet it opens, its width and the room between its cards; and
+-- each card's height there.
+local STRIP_H, SHEET_W, SHEET_GAP = 60, 420, 12
+local SHEET_H = { gear = 158, dungeons = 250, professions = 170, journal = 150, guild = 182, games = 188 }
 local WHO_W, PAL_W = 252, 242
 local REST_MIN = 2   -- the least width, in pixels, a rested bar has to be to get its key
 local NAME_LEAST = 15   -- the smallest a long name in the top card steps down to before it's cut
@@ -546,6 +779,38 @@ local function Caps(parent, text, colorKey)
     local t = Style.Text(parent, 11, colorKey or "gold", nil, true)
     t:SetText(text)
     return t
+end
+
+-- How many lines words take in `room`, then given the room to wrap in: measured whole first (a text
+-- with a width set measures no wider than it), and where that's wider, a word at a time, laid out as
+-- the game wraps them, at the spaces. A name too long for its line wraps, never cut.
+local function Lines(text, room, guess)
+    room = math.max(1, room)
+    text:SetWidth(0)
+    local need = Style.Wide(text, guess)
+    if need <= room then
+        text:SetWidth(room)
+        return 1
+    end
+    local whole = text:GetText() or ""
+    local widths, sum = {}, 0
+    for word in whole:gmatch("%S+") do
+        text:SetText(word)
+        widths[#widths + 1] = Style.Wide(text, #word * 7)
+        sum = sum + widths[#widths]
+    end
+    text:SetText(whole)
+    text:SetWidth(room)
+    local space = #widths > 1 and math.max(0, (need - sum) / (#widths - 1)) or 0
+    local lines, at = 1, 0
+    for _, w in ipairs(widths) do
+        if at > 0 and at + space + w > room then
+            lines, at = lines + 1, w
+        else
+            at = at + (at > 0 and space or 0) + w
+        end
+    end
+    return lines
 end
 
 -- A thin bar: how far along something is.
@@ -1126,7 +1391,7 @@ local function ReadyCards(page, width)
     local count = Style.Text(page, 11, "muted", nil, true)
     count:SetPoint("LEFT", head, "RIGHT", 8, 0)
     local box = CreateFrame("Frame", nil, page)
-    box:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -10)
+    box:SetPoint("TOPLEFT", head, "TOPLEFT", 0, -HEAD_H)
     box:SetWidth(width)
     local idle = CreateFrame("Frame", nil, box)
     idle:SetAllPoints()
@@ -1145,7 +1410,7 @@ local function ReadyCards(page, width)
         c.icon:SetPoint("TOPLEFT", 14, -14)
         c.title = Style.Text(c, 15, "text", nil, true)
         c.title:SetPoint("TOPLEFT", 66, -13)
-        c.title:SetWordWrap(false)
+        c.title:SetWordWrap(true)
         c.value = Style.Text(c, 15, "gold", nil, true)
         c.value:SetPoint("TOPRIGHT", -PAD, -13)
         c.value:SetJustifyH("RIGHT")
@@ -1190,31 +1455,53 @@ local function ReadyCards(page, width)
         local ready = Ready()
         local across = math.max(3, math.min(4, #ready))
         local cardW = math.floor((width - GAP * (across - 1)) / across)
-        for i = 1, math.min(#ready, across) do
+        -- How much taller than READY_H the cards are: a title or a line that takes two lines grows them.
+        local grow = 0
+        for i = 1, #ready do
             local item, c = ready[i], Card(i)
-            c:SetSize(cardW, READY_H)
-            c:ClearAllPoints()
-            c:SetPoint("TOPLEFT", (i - 1) * (cardW + GAP), 0)
             c.click, c.tip = item.click, item.tip
             c.icon:SetTexture(OWN .. item.icon)
             c.value:SetText(item.value or "")
             c.title:SetText(item.title)
-            c.title:SetWidth(cardW - 66 - PAD - (item.value and (Style.Wide(c.value, 60) + 10) or 0))
+            -- A title too long for its line (an item's or a profession's name) wraps, never cut.
+            local drop = (Lines(c.title, cardW - 66 - PAD - (item.value and (Style.Wide(c.value, 60) + 10) or 0), #item.title * 8) - 1) * TITLE_LINE
             -- The line under it starts with the talent's picture when it's about one.
             c.talent:SetShown(item.node ~= nil)
             c.pips:SetShown(item.node ~= nil)
+            c.talent:ClearAllPoints()
+            c.talent:SetPoint("TOPLEFT", 66, -37 - drop)
             c.sub:ClearAllPoints()
             c.sub:SetText(item.sub or "")
+            c.sub:SetWordWrap(item.node == nil)
             if item.node then
                 c.talent:Set(item.node.icon)
                 c.sub:SetPoint("LEFT", c.talent, "RIGHT", 7, 0)
                 c.pips:Set(item.rank - 1, item.node.max or item.rank, 1)
-                c.sub:SetWidth(math.min(Style.Wide(c.sub, 100), cardW - 66 - 25 - PAD - 60))
+                -- The talent's name whole, its ranks' pips after it where they fit; where they don't, the
+                -- pips give way (the tooltip has the rank), and a name too long still wraps.
+                local room = cardW - 66 - 25 - PAD
+                c.sub:SetWidth(0)
+                local need = Style.Wide(c.sub, #(item.sub or "") * 6)
+                local pips = need + 8 + (c.pips.wide or 52) <= room
+                c.pips:SetShown(pips)
+                if pips then
+                    c.sub:SetWidth(need)
+                else
+                    c.sub:SetWordWrap(true)
+                    drop = drop + (Lines(c.sub, room, #(item.sub or "") * 6) - 1) * NAME_LINE
+                end
             else
-                c.sub:SetPoint("TOPLEFT", 66, -38)
-                c.sub:SetWidth(cardW - 66 - PAD)
-                if item.short and Style.Wide(c.sub, #(item.sub or "") * 6) > cardW - 66 - PAD then c.sub:SetText(item.short) end
+                c.sub:SetPoint("TOPLEFT", 66, -38 - drop)
+                -- Its short form where the whole doesn't fit on one line; where neither does, two lines.
+                local room = cardW - 66 - PAD
+                local lines = Lines(c.sub, room, #(item.sub or "") * 6)
+                if lines > 1 and item.short then
+                    c.sub:SetText(item.short)
+                    lines = Lines(c.sub, room, #item.short * 6)
+                end
+                drop = drop + (lines - 1) * NAME_LINE
             end
+            grow = math.max(grow, drop)
             c.action:SetShown(not item.primary)
             c.button:SetShown(item.primary == true)
             if item.primary then
@@ -1225,20 +1512,30 @@ local function ReadyCards(page, width)
             end
             c:Show()
         end
-        for i = math.min(#ready, across) + 1, #cards do cards[i]:Hide() end
+        -- Every card is drawn: past a row's worth, the next row, the same size, and what's under moves down.
+        local cardH = READY_H + grow
+        for i = 1, #ready do
+            local c = cards[i]
+            c:SetSize(cardW, cardH)
+            c:ClearAllPoints()
+            c:SetPoint("TOPLEFT", ((i - 1) % across) * (cardW + GAP), -math.floor((i - 1) / across) * (cardH + GAP))
+        end
+        for i = #ready + 1, #cards do cards[i]:Hide() end
         idle:SetShown(#ready == 0)
         count:SetText(#ready > 0 and tostring(#ready) or "")
-        box:SetHeight(#ready == 0 and IDLE_H or READY_H)
+        local rows = math.ceil(#ready / across)
+        box:SetHeight(#ready == 0 and IDLE_H or (rows * cardH + (rows - 1) * GAP))
     end
     return box, Paint, head
 end
 
 ---------------------------------------------------------------------------
--- Your plans, four across. Each builder returns its card and the function
--- that paints it.
+-- Your build and gear (on Home, under YOUR PLANS), and your professions and
+-- the Journal (in the side sheet). Each builder returns its card, `width`
+-- wide and `height` tall, and the function that paints it.
 ---------------------------------------------------------------------------
-local function BuildCard(parent, width)
-    local c = PageCard(parent, "build", "BUILD", "build", width, PLAN_H)
+local function BuildCard(parent, width, height)
+    local c = PageCard(parent, "build", "BUILD", "build", width, height)
     local inner = width - PAD * 2
     c.title = Style.Text(c, 15, "text", nil, true)
     c.title:SetPoint("TOPLEFT", PAD, -46)
@@ -1256,20 +1553,29 @@ local function BuildCard(parent, width)
     -- in a gold line. The next one's name is on READY NOW when a point is
     -- waiting and beside the XP bar's next level when not, so it isn't said
     -- here again.
+    -- As many a row as the card's width holds, and as many rows as its height does (c.high, where
+    -- it's given; five in one row where it isn't): made as they're first shown.
     c.queue = {}
-    for i = 1, 5 do
+    local across = math.max(1, math.floor((width - PAD * 2 + 10) / 44))
+    local function Q(i)
+        if c.queue[i] then return c.queue[i] end
         local q = GameIcon(c, 34)
-        q:SetPoint("TOPLEFT", PAD + (i - 1) * 44, -106)
+        q:SetPoint("TOPLEFT", PAD + ((i - 1) % across) * 44, -106 - math.floor((i - 1) / across) * 56)
         q.level = Style.Text(q, 11, i == 1 and "gold" or "muted", nil, i == 1)
         q.level:SetPoint("TOP", q, "BOTTOM", 0, -3)
         q.level:SetJustifyH("CENTER")
         if i == 1 then Style.SetBorder(q.edges, "gold") end
         c.queue[i] = q
+        return q
     end
 
     return c, function()
         local b = Today.Build()
-        local queue = b and b.next and Today.Queue(5) or {}
+        -- Only rows that fit the card whole, level numbers and all: none where it's too short for one.
+        local rows = c.high and math.max(0, math.floor((c.high - 106 - 12 + 4) / 56)) or 1
+        local most = c.high and across * rows or 5
+        local queue = b and b.next and Today.Queue(most) or {}
+        for i = 1, math.min(#queue, most) do Q(i) end
         local planned = b ~= nil and b.planned > 0
         c.empty:SetText(b and "" or "No talent trees for this class yet.")
         -- A build with no points planned is no build yet, whatever it's called: it's said so, greyed.
@@ -1295,13 +1601,15 @@ local function BuildCard(parent, width)
     end
 end
 
-local function GearCard(parent, width)
-    local c = PageCard(parent, "gear", "GEAR", "gear", width, PLAN_H)
+local function GearCard(parent, width, height)
+    local c = PageCard(parent, "gear", "GEAR", "gear", width, height)
     c.slots = {}
+    -- As many slots a row as the card's width holds.
+    local across = math.max(1, math.floor((width - PAD * 2 + 6) / 36))
     local function Slot(i)
         if c.slots[i] then return c.slots[i] end
         local s = GameIcon(c, 30, "titleBar")
-        s:SetPoint("TOPLEFT", PAD + ((i - 1) % 6) * 36, -50 - math.floor((i - 1) / 6) * 36)
+        s:SetPoint("TOPLEFT", PAD + ((i - 1) % across) * 36, -50 - math.floor((i - 1) / across) * 36)
         -- A gold corner: something you've starred goes in this slot.
         s.star = s:CreateTexture(nil, "OVERLAY")
         s.star:SetSize(7, 7)
@@ -1350,13 +1658,13 @@ local function GearCard(parent, width)
     end
 end
 
-local function ProfessionsCard(parent, width)
-    local c = PageCard(parent, "professions", "PROFESSIONS", "professions", width, PLAN_H)
+local function ProfessionsCard(parent, width, height)
+    local c = PageCard(parent, "professions", "PROFESSIONS", "professions", width, height)
     local barW = width - PAD * 2 - 28 - 10
     c.lines = {}
     for i = 1, 3 do
         local l = { icon = GameIcon(c, 28), name = Style.Text(c, 13, "text", nil, true), count = Style.Text(c, 12, "text"), meter = Meter(c) }
-        local y = -51 - (i - 1) * 47
+        local y = -48 - (i - 1) * 42
         l.icon:SetPoint("TOPLEFT", PAD, y)
         l.name:SetPoint("TOPLEFT", PAD + 38, y + 2)
         l.name:SetWordWrap(false)
@@ -1422,13 +1730,24 @@ local function ProfessionsCard(parent, width)
     end
 end
 
+---------------------------------------------------------------------------
+-- The dungeons, the guild and today's games. Each card is as tall as it's
+-- given (c.high, set before each paint: the room over the strip on Home, its
+-- own height in the side sheet), and shows as much as that holds.
+---------------------------------------------------------------------------
+-- A dungeon for your level, its name over its band; a line of COMING UP.
+local DUNGEON_ROW, AHEAD_ROW = 44, 28
+
+-- The dungeons for your level, a line each with the levels it's right for as a band and a gold mark
+-- where you stand; then COMING UP, a line a dungeon still ahead with the level it's right from, the
+-- nearest first, as many as the card holds, and "and N more" past that.
 local function DungeonsCard(parent, width)
-    local c = PageCard(parent, "dungeons", "DUNGEONS", "dungeons", width, PLAN_H)
+    local c = PageCard(parent, "dungeons", "DUNGEONS", "dungeons", width, LOW_H)
     local bandW = width - PAD * 2 - 66
     c.rows = {}
     for i = 1, 3 do
         local r = { name = Style.Text(c, 13, "text", nil, true), range = Style.Text(c, 12, "muted"), band = CreateFrame("Frame", nil, c) }
-        local y = -44 - (i - 1) * 44
+        local y = -44 - (i - 1) * DUNGEON_ROW
         r.name:SetPoint("TOPLEFT", PAD, y)
         r.name:SetWidth(width - PAD * 2)
         r.name:SetWordWrap(false)
@@ -1448,19 +1767,44 @@ local function DungeonsCard(parent, width)
         r.range:SetJustifyH("RIGHT")
         c.rows[i] = r
     end
-    c.foot = Style.Text(c, 12, "muted")
-    c.foot:SetPoint("BOTTOMLEFT", PAD, 12)
-    c.foot:SetWidth(width - PAD * 2)
-    c.foot:SetWordWrap(false)
+    c.more = Style.Text(c, 12, "muted")
+    c.aheadHead = Caps(c, "COMING UP", "muted")
+    c.aheadRule = c:CreateTexture(nil, "ARTWORK")
+    c.aheadRule:SetColorTexture(Style.Color("line"))
+    c.aheadRule:SetHeight(1)
+    c.ahead = {}
+    local function Ahead(i)
+        if c.ahead[i] then return c.ahead[i] end
+        local a = { name = Style.Text(c, 13, "text"), at = Style.Text(c, 12, "muted") }
+        a.name:SetWordWrap(true)
+        a.name:SetJustifyH("LEFT")
+        a.at:SetJustifyH("RIGHT")
+        a.at:SetWordWrap(false)
+        c.ahead[i] = a
+        return a
+    end
+    c.aheadMore = Style.Text(c, 12, "muted")
 
     return c, function()
-        local fits, coming = Today.Dungeons()
+        local fits, coming, ahead = Today.Dungeons()
         local level = UnitLevel("player") or 1
         c.note:SetText(fits and #fits > 0 and ("for level %d"):format(level) or "")
+        -- With nothing for your level, the next one is the card's first line, and COMING UP the rest.
         c.empty:SetText(not fits and "Turned off. Switch the Dungeon guide on in Settings."
             or (#fits == 0 and (coming and ("Next: %s at %d"):format(coming.name, coming.level) or "Nothing for your level right now.")) or "")
+        if fits and #fits == 0 and coming then
+            local rest = {}
+            for i = 2, #ahead do rest[#rest + 1] = ahead[i] end
+            ahead = rest
+        end
+        -- Where the next thing starts, from the card's top, and the lowest any words may reach. A row for
+        -- your level shows only where its band fits over that; the rest are "and N more".
+        local y = fits and #fits == 0 and (52 + NAME_LINE + 6) or 44
+        local bottom, rows = (c.high or LOW_H) - 12, 0
         for i, r in ipairs(c.rows) do
             local d = fits and fits[i]
+            if d and 76 + (i - 1) * DUNGEON_ROW > bottom then d = nil end
+            if d then rows = i end
             for _, region in ipairs({ r.name, r.range, r.band }) do region:SetShown(d ~= nil) end
             if d then
                 r.name:SetText(d.name)
@@ -1470,17 +1814,58 @@ local function DungeonsCard(parent, width)
                 r.past:SetWidth(math.max(0.001, bandW * part))
                 r.mark:ClearAllPoints()
                 r.mark:SetPoint("LEFT", (bandW - 3) * part, 0)
+                y = 44 + i * DUNGEON_ROW
             end
         end
-        local more = fits and #fits - #c.rows or 0
-        c.foot:SetText(not fits and "" or (more > 0 and ("and %d more for your level"):format(more))
-            or (#fits > 0 and coming and ("then %s at %d"):format(coming.name, coming.level)) or "")
+        local more = fits and #fits - rows or 0
+        if y + NAME_LINE > bottom then more = 0 end
+        c.more:SetText(more > 0 and ("and %d more for your level"):format(more) or "")
+        c.more:ClearAllPoints()
+        c.more:SetPoint("TOPLEFT", PAD, -y)
+        if more > 0 then y = y + NAME_LINE + 6 end
+        -- COMING UP: each line's name wraps in the room its level leaves, and a line shows only where
+        -- it fits whole over the card's foot, with room left for "and N more" while more follow.
+        -- Only where there's room for its heading and a line.
+        ahead = fits and y + 38 + NAME_LINE <= bottom and ahead or {}
+        local any = #ahead > 0
+        c.aheadHead:SetShown(any)
+        c.aheadRule:SetShown(any)
+        local shown = 0
+        if any then
+            y = y + 8
+            c.aheadHead:ClearAllPoints()
+            c.aheadHead:SetPoint("TOPLEFT", PAD, -y)
+            c.aheadRule:ClearAllPoints()
+            c.aheadRule:SetPoint("TOPLEFT", PAD, -(y + 20))
+            c.aheadRule:SetPoint("TOPRIGHT", -PAD, -(y + 20))
+            y = y + 30
+            for i, d in ipairs(ahead) do
+                local a = Ahead(i)
+                a.at:SetText(("at %d"):format(d.level))
+                a.name:SetText(d.name)
+                local lines = Lines(a.name, width - PAD * 2 - Style.Wide(a.at, 36) - 12, #d.name * 7)
+                if y + lines * NAME_LINE + (i < #ahead and AHEAD_ROW or 0) > bottom then break end
+                a.name:ClearAllPoints()
+                a.name:SetPoint("TOPLEFT", PAD, -y)
+                a.at:ClearAllPoints()
+                a.at:SetPoint("TOPRIGHT", -PAD, -(y + 1))
+                a.name:Show()
+                a.at:Show()
+                y = y + AHEAD_ROW + (lines - 1) * NAME_LINE
+                shown = i
+            end
+        end
+        for i = shown + 1, #c.ahead do
+            c.ahead[i].name:Hide()
+            c.ahead[i].at:Hide()
+        end
+        local left = #ahead - shown
+        c.aheadMore:SetText(left > 0 and ("and %d more"):format(left) or "")
+        c.aheadMore:ClearAllPoints()
+        c.aheadMore:SetPoint("TOPLEFT", PAD, -y)
     end
 end
-
----------------------------------------------------------------------------
--- The row under the plans: the guild, today's games, and the Journal.
----------------------------------------------------------------------------
+-- The guild's orders that touch you, as the guild card counts them.
 local ORDER_SIGNS = {
     { key = "you", color = "gold", shape = "full", words = "%d for you" },
     -- Guild Crafts' own step names: asked, being made.
@@ -1488,14 +1873,21 @@ local ORDER_SIGNS = {
     { key = "making", color = "sky", shape = "half", words = "%d being made" },
 }
 
+-- A guildmate's line, from one to the next.
+local MATE_ROW = 24
+
+-- Who's on: a name a line in two columns, in their class's colours, the first filled before the
+-- second; "and N more" past the room. The guild's orders that touch you under a rule at its foot.
 local function GuildCard(parent, width)
     local c = PageCard(parent, "games", "GUILD", "guild", width, LOW_H)
+    local colW = math.floor((width - PAD * 2 - 16) / 2)
     c.names = {}
     local function Name(i)
         if c.names[i] then return c.names[i] end
         local n = { dot = Style.Dot(c, 9), text = Style.Text(c, 13, "text") }
         n.dot:Paint("green")
-        n.text:SetPoint("LEFT", n.dot, "RIGHT", 5, 0)
+        n.text:SetWordWrap(true)
+        n.text:SetJustifyH("LEFT")
         c.names[i] = n
         return n
     end
@@ -1534,52 +1926,58 @@ local function GuildCard(parent, width)
         end
         c.empty:SetText(not mates and "You're not in a guild." or "")
         c.note:SetText(not mates and "" or (#mates == 0 and "nobody else online") or (Style.Tint("green") .. #mates .. " online|r"))
-        -- Their names, in their class's colours, on as many lines as there's
-        -- room for; then how many more there are.
-        local lines = orders and 2 or 3
-        local at, line, shown = PAD, 1, 0
-        for i, mate in ipairs(mates or {}) do
+        local list = mates or {}
+        local top, bottom = 48, (c.high or LOW_H) - (orders and 38 or 0) - 12
+        local col, y, shown = 0, top, 0
+        -- Whether a name `lines` tall fits at y: in the second column, with room for "and N more" under it
+        -- while names follow.
+        local function Fits(i, lines)
+            return y + lines * NAME_LINE + ((col == 1 and i < #list) and MATE_ROW or 0) <= bottom
+        end
+        for i, mate in ipairs(list) do
             local n = Name(i)
             n.text:SetText(ClassTint(mate.class) .. mate.name .. "|r")
-            local wide = 14 + Style.Wide(n.text, #mate.name * 7)
-            local function Room() return width - PAD - at - ((line == lines and i < #mates) and 84 or 0) end
-            if wide > Room() and line < lines then at, line = PAD, line + 1 end
-            if wide > Room() then break end
+            local lines = Lines(n.text, colW - 14, #mate.name * 7)
+            if col == 0 and not Fits(i, lines) then col, y = 1, top end
+            if not Fits(i, lines) then break end
+            local at = PAD + col * (colW + 16)
             n.dot:ClearAllPoints()
-            n.dot:SetPoint("LEFT", c, "TOPLEFT", at, -(34 + line * 22))
+            n.dot:SetPoint("TOPLEFT", c, "TOPLEFT", at, -(y + 4))
+            n.text:ClearAllPoints()
+            n.text:SetPoint("TOPLEFT", c, "TOPLEFT", at + 14, -y)
             n.dot:Show()
             n.text:Show()
-            at, shown = at + wide + 14, i
+            y, shown = y + MATE_ROW + (lines - 1) * NAME_LINE, i
         end
         for i = shown + 1, #c.names do
             c.names[i].dot:Hide()
             c.names[i].text:Hide()
         end
-        local left = #(mates or {}) - shown
+        local left = #list - shown
         c.more:SetText(left > 0 and ("and %d more"):format(left) or "")
         c.more:ClearAllPoints()
-        c.more:SetPoint("LEFT", c, "TOPLEFT", at, -(34 + line * 22))
+        c.more:SetPoint("TOPLEFT", c, "TOPLEFT", PAD + col * (colW + 16), -y)
     end
 end
 
+-- Today's games, a row a game: its tile, its name, and where it stands at the right (Play in gold until
+-- it's played). A click on a row opens the game.
 local function GamesCard(parent, width)
     local c = PageCard(parent, "games", "TODAY'S GAMES", "games", width, LOW_H)
-    local tileW = math.floor((width - PAD * 2 - 20) / 3)
     c.tiles = {}
     for i = 1, 3 do
         local t = CreateFrame("Button", nil, c)
-        t:SetSize(tileW, 78)
-        t:SetPoint("TOPLEFT", PAD + (i - 1) * (tileW + 10), -48)
         t.edges = { Style.Box(t, 5, "titleBar", "line").line }
         t.icon = t:CreateTexture(nil, "ARTWORK")
         t.icon:SetSize(28, 28)
-        t.icon:SetPoint("TOP", 0, -8)
-        t.name = Style.Text(t, 12, "text")
-        t.name:SetPoint("TOP", 0, -40)
-        t.name:SetJustifyH("CENTER")
-        t.state = Style.Text(t, 12, "gold", nil, true)
-        t.state:SetPoint("TOP", 0, -57)
-        t.state:SetJustifyH("CENTER")
+        t.icon:SetPoint("LEFT", 14, 0)
+        t.name = Style.Text(t, 13, "text")
+        t.name:SetPoint("LEFT", 54, 0)
+        t.name:SetWordWrap(false)
+        t.state = Style.Text(t, 13, "gold", nil, true)
+        t.state:SetPoint("RIGHT", -16, 0)
+        t.state:SetJustifyH("RIGHT")
+        t.state:SetWordWrap(false)
         t:SetScript("OnClick", Guard(function(self)
             if self.game and self.game.Open then xpcall(self.game.Open, ns.Report) end
         end))
@@ -1592,26 +1990,36 @@ local function GamesCard(parent, width)
         local games = Today.GameTiles()
         c.empty:SetText(#games == 0 and "Turned off. Switch the daily games on in Settings." or "")
         c.note:SetText(#games > 0 and ns.Games and ns.Games.Until and ("new games in " .. ns.Games.Until(true)) or "")
+        -- Three rows share the card's room under its heading, 60 tall at most; on a short card they close
+        -- up, 24 tall and 4 apart at least.
+        local gapH = (c.high or LOW_H) >= 200 and 10 or 4
+        local rowH = math.max(24, math.min(60, math.floor(((c.high or LOW_H) - 48 - 12 - gapH * 2) / 3)))
         for i, t in ipairs(c.tiles) do
             local game = games[i]
             t:SetShown(game ~= nil)
             if game then
+                t:SetSize(width - PAD * 2, rowH)
+                t:ClearAllPoints()
+                t:SetPoint("TOPLEFT", PAD, -(48 + (i - 1) * (rowH + gapH)))
+                t.icon:SetSize(math.min(28, rowH - 4), math.min(28, rowH - 4))
                 t.game = game.game
                 t.icon:SetTexture(OWN .. game.icon)
                 t.name:SetText(game.label)
                 t.state:SetText(game.state)
                 t.state:SetTextColor(Style.Color(game.tone))
+                t.name:SetWidth(math.max(40, width - PAD * 2 - 54 - 16 - Style.Wide(t.state, #game.state * 7) - 12))
             end
         end
     end
 end
-
 -- The raid skull: a death, in place of the word.
 local DEATH_SKULL = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 
-local function JournalCard(parent, width)
-    local c = PageCard(parent, "journal", "JOURNAL", "journal", width, LOW_H)
-    local MOST, BAR_W, BAR_GAP, CHART_H = 12, 18, 7, 52
+local function JournalCard(parent, width, height)
+    local c = PageCard(parent, "journal", "JOURNAL", "journal", width, height)
+    local MOST, BAR_GAP, CHART_H = 12, 7, 52
+    -- The bars share the card's width.
+    local BAR_W = math.floor((width - PAD * 2 - BAR_GAP * (MOST - 1)) / MOST)
     -- A bar for each of your last levels, as tall as the time it took: this
     -- one in gold, a raid skull over one you died on.
     c.bars = {}
@@ -1720,9 +2128,356 @@ local function News(page, width, onAway)
 end
 
 ---------------------------------------------------------------------------
--- The page: the top card, what's new, Ready now, your plans, the guild,
--- games and Journal. It has the whole width of the dashboard.
+-- RUN NEXT: the dungeon the Gear plan's Run next sends you to for your upgrades,
+-- its levels, the best of them there (its picture, name and +N%) and how many
+-- more; then the next two dungeons with how many each holds for you; your empty
+-- slots in red at the foot. A click opens the Gear plan on Run next; a
+-- dungeon's name opens it in the Dungeon guide.
 ---------------------------------------------------------------------------
+-- The Dungeon guide on a dungeon, its bosses and loot.
+local function OpenDungeon(d)
+    if not (d and ns.Dungeons) then return Window.Open("dungeons") end
+    ns.Dungeons.want, ns.Dungeons.wantTab = d, "bosses"
+    Window.Open("dungeons")
+end
+
+-- Words that open a dungeon in the guide: lit under the pointer.
+local function DungeonLink(parent, size, bold)
+    local b = CreateFrame("Button", nil, parent)
+    b.text = Style.Text(b, size, "text", nil, bold)
+    b.text:SetPoint("LEFT")
+    b.text:SetWordWrap(false)
+    b:SetHeight(size + 6)
+    b:SetScript("OnClick", Guard(function(self) OpenDungeon(self.dungeon) end))
+    b:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("goldHover")) end))
+    b:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("text")) end))
+    function b:Say(words, d, room)
+        self.dungeon = d
+        self.text:SetWidth(0)
+        self.text:SetText(words)
+        local w = math.min(Style.Wide(self.text, #words * 8), room)
+        self.text:SetWidth(w)
+        self:SetWidth(w)
+    end
+    return b
+end
+
+-- A piece line of RUN NEXT, and a dungeon line under THEN.
+local PIECE_ROW, ALSO_ROW, PIECES_MOST = 30, 26, 4
+
+local function RunCard(parent, width)
+    local c = PageCard(parent, "gear", "RUN NEXT", "dungeons", width, LOW_H)
+    c:SetScript("OnClick", Guard(function()
+        -- On Near your level's Run next, whatever was shown last.
+        if ns.Gear then ns.Gear.openAt60, ns.Gear.openNear, ns.Gear.openPlace = nil, true, false end
+        Window.Open("gear")
+    end))
+    c.name = DungeonLink(c, 17, true)
+    c.name:SetPoint("TOPLEFT", PAD, -42)
+    c.levels = Style.Text(c, 13, "muted")
+    c.levels:SetPoint("LEFT", c.name, "RIGHT", 10, 0)
+    -- "3 pieces · 67% a run": the run's odds as the Gear plan's Run next works them out (Goal.Runs).
+    c.odds = Style.Text(c, 12, "muted")
+    c.odds:SetPoint("TOPRIGHT", -PAD, -46)
+    c.odds:SetJustifyH("RIGHT")
+    c.odds:SetWordWrap(false)
+    -- A line a piece: its picture, its name in its quality's colour, what it adds, its boss, and the chance
+    -- a run brings it. A click opens the Gear plan on its place.
+    c.pieces = {}
+    local function Line(i)
+        if c.pieces[i] then return c.pieces[i] end
+        local l = CreateFrame("Button", nil, c)
+        l:SetHeight(PIECE_ROW - 4)
+        l.icon = GameIcon(l, 24, "window")
+        l.icon:SetPoint("LEFT")
+        l.name = Style.Text(l, 13, "text")
+        l.name:SetPoint("LEFT", 34, 0)
+        l.name:SetWordWrap(false)
+        l.gain = Style.Text(l, 13, "green", nil, true)
+        l.gain:SetPoint("LEFT", l.name, "RIGHT", 8, 0)
+        l.boss = Style.Text(l, 12, "muted")
+        l.boss:SetPoint("LEFT", l.gain, "RIGHT", 8, 0)
+        l.boss:SetWordWrap(false)
+        l.chance = Style.Text(l, 12, "text")
+        l.chance:SetPoint("RIGHT")
+        l.chance:SetJustifyH("RIGHT")
+        l:SetScript("OnClick", Guard(function(self)
+            if not ns.Gear then return end
+            ns.Gear.openAt60, ns.Gear.openNear, ns.Gear.openPlace = nil, true, self.place
+            Window.Open("gear")
+        end))
+        l:SetScript("OnEnter", Guard(function(self)
+            if not self.item then return end
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:SetItemByID(self.item)
+            GameTooltip:Show()
+        end))
+        l:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
+        Style.Hover(l)
+        c.pieces[i] = l
+        return l
+    end
+    c.rule = c:CreateTexture(nil, "ARTWORK")
+    c.rule:SetColorTexture(Style.Color("line"))
+    c.rule:SetHeight(1)
+    c.alsoHead = Caps(c, "THEN", "muted")
+    c.also = {}
+    for i = 1, 2 do
+        local a = { name = DungeonLink(c, 13, false), levels = Style.Text(c, 12, "muted"), count = Style.Text(c, 12, "text") }
+        a.levels:SetPoint("LEFT", a.name, "RIGHT", 8, 0)
+        a.count:SetJustifyH("RIGHT")
+        c.also[i] = a
+    end
+    c.emptySign = Sign(c, "red", "outline")
+    c.emptySign:SetPoint("BOTTOMLEFT", PAD, 16)
+    c.emptyText = Style.Text(c, 12, "red")
+    c.emptyText:SetPoint("LEFT", c.emptySign, "RIGHT", 6, 0)
+
+    -- "3 pieces", "1 piece".
+    local function Pieces(n) return n == 1 and "1 piece" or (n .. " pieces") end
+
+    return c, function()
+        local result, checking = Today.Runs()
+        local runs = result and result.runs or {}
+        local run = runs[1]
+        -- Still checking: looked at again in a couple of seconds while Home shows, as the Gear plan does, once
+        -- at a time; it stops when nothing is waited on.
+        if checking and not c.again and Compat.After then
+            c.again = true
+            Compat.After(2.5, function()
+                c.again = false
+                if Window.IsOpen("home") then Window.Refresh() end
+            end)
+        end
+        c.empty:SetText((not ns.Gear or not ns.Gear.running) and "Turned off. Switch the Gear plan on in Settings."
+            or (checking and "Checking your gear plan...") or (not run and "Nothing to chase in dungeons at your level.") or "")
+        for _, region in ipairs({ c.name, c.levels, c.odds }) do region:SetShown(run ~= nil) end
+        c.note:SetText(run and ("for level %d"):format(UnitLevel("player") or 1) or "")
+        local room = width - PAD * 2
+        local slots = Today.Slots()
+        local empty = Today.Gear()
+        local some = slots ~= nil and (empty or 0) > 0
+        -- The lowest any line may reach: over the empty slots' line where it shows.
+        local bottom = (c.high or LOW_H) - (some and 40 or 14)
+        local y, shown = 74, 0
+        if run then
+            local d = run.dungeon
+            c.levels:SetText(d and d.level and (Today.DungeonLevels(d)) or "")
+            c.odds:SetText(Pieces(#run.pieces) .. " \194\183 " .. (run.any and ("%d%% a run"):format(math.max(1, math.floor(run.any * 100 + 0.5))) or "chance not known yet"))
+            c.name:Say(run.name, d, room - Style.Wide(c.levels, 70) - 10 - Style.Wide(c.odds, 120) - 12)
+            for i, p in ipairs(run.pieces) do
+                if i > PIECES_MOST or y + PIECE_ROW > bottom then break end
+                local l = Line(i)
+                local id = p.row.goal.id
+                local name, quality
+                if ns.Gear.ItemInfo then
+                    local n, _, q = ns.Gear.ItemInfo(id)
+                    name, quality = n, q
+                end
+                l.item, l.place = id, p.row.equip
+                l.icon:Set(Compat.ItemIcon and Compat.ItemIcon(id) or nil)
+                local hex = Style.Quality(quality or 1)
+                for _, edge in ipairs(l.icon.edges) do edge:SetColorTexture(Parts(hex)) end
+                l.name:SetText(name and ("|cff%s%s|r"):format(hex, name) or (p.row.label .. " upgrade"))
+                l.gain:SetText(ns.Gear.ShareText and ns.Gear.ShareText(p.row.share) or "")
+                l.boss:SetText(p.boss or "")
+                l.chance:SetText(p.chance and ("%d%%"):format(math.max(1, math.floor(p.chance + 0.5))) or "")
+                -- The name whole where it can be; the boss gives way first.
+                local after = 34 + Style.Wide(l.gain, 40) + 8 + Style.Wide(l.chance, 30) + 12
+                l.name:SetWidth(0)
+                l.name:SetWidth(math.min(Style.Wide(l.name, 160), room - after))
+                l.boss:SetWidth(math.max(1, room - after - l.name:GetWidth() - 8))
+                l.boss:SetShown(room - after - l.name:GetWidth() - 8 >= Style.Wide(l.boss, 60))
+                l:SetWidth(room)
+                l:ClearAllPoints()
+                l:SetPoint("TOPLEFT", PAD, -y)
+                l:Show()
+                y, shown = y + PIECE_ROW, i
+            end
+        end
+        for i = shown + 1, #c.pieces do c.pieces[i]:Hide() end
+        -- THEN: the next two dungeons, where the card has room for them.
+        local also = 0
+        local top = y + 8
+        for i, a in ipairs(c.also) do
+            local r = runs[i + 1]
+            local fits = r ~= nil and top + 26 + (i - 1) * ALSO_ROW + NAME_LINE <= bottom
+            for _, region in ipairs({ a.name, a.levels, a.count }) do region:SetShown(fits) end
+            if fits then
+                also = i
+                a.levels:SetText(r.dungeon and r.dungeon.level and (Today.DungeonLevels(r.dungeon)) or "")
+                a.count:SetText(Pieces(#r.pieces))
+                a.name:Say(r.name, r.dungeon, room - Style.Wide(a.count, 80) - Style.Wide(a.levels, 70) - 26)
+                a.name:ClearAllPoints()
+                a.name:SetPoint("TOPLEFT", PAD, -(top + 26 + (i - 1) * ALSO_ROW))
+                a.count:ClearAllPoints()
+                a.count:SetPoint("TOPRIGHT", -PAD, -(top + 30 + (i - 1) * ALSO_ROW))
+            end
+        end
+        c.rule:SetShown(also > 0)
+        c.alsoHead:SetShown(also > 0)
+        c.rule:ClearAllPoints()
+        c.rule:SetPoint("TOPLEFT", PAD, -top)
+        c.rule:SetPoint("TOPRIGHT", -PAD, -top)
+        c.alsoHead:ClearAllPoints()
+        c.alsoHead:SetPoint("TOPLEFT", PAD, -(top + 6))
+        c.emptySign:SetShown(some)
+        c.emptyText:SetText(some and (empty .. " empty") or "")
+    end
+end
+---------------------------------------------------------------------------
+-- More for today, folded into a strip at Home's foot in New in's shape: a
+-- segment each, its page's tile and name over a picture and a number (the
+-- profession bars, the Journal's last twelve levels as a tiny chart, how many
+-- guildmates are on, how many of today's games are left to play), and a gold
+-- arrow at the right. A segment opens the side sheet with its card at the top;
+-- the arrow opens it in order. Returns the strip and its paint.
+---------------------------------------------------------------------------
+local MORE = {
+    { key = "gear", label = "Gear", icon = "gear", make = GearCard },
+    { key = "dungeons", label = "Dungeons", icon = "dungeons", make = DungeonsCard },
+    { key = "professions", label = "Professions", icon = "professions", make = ProfessionsCard },
+    { key = "journal", label = "Journal", icon = "journal", make = JournalCard },
+    { key = "guild", label = "Guild", icon = "guild", make = GuildCard },
+    { key = "games", label = "Games", icon = "games", make = GamesCard },
+}
+local CHART_MOST, CHART_W, CHART_GAP, CHART_H = 12, 4, 2, 14
+
+local function Strip(page, width, open)
+    local strip = CreateFrame("Frame", nil, page)
+    strip:SetSize(width, STRIP_H)
+    Style.Box(strip, 6, "well", "cardLine")
+    -- Six segments take the whole width: the sheet's own heading names them together.
+    local LEFT, ARROW = 0, 48
+    local each = math.floor((width - LEFT - ARROW) / #MORE)
+    local seg = {}
+    for i, part in ipairs(MORE) do
+        local b = CreateFrame("Button", nil, strip)
+        b:SetSize(each, STRIP_H)
+        b:SetPoint("TOPLEFT", LEFT + (i - 1) * each, 0)
+        if i > 1 then Style.Rule(b, "LEFT", "line") end
+        local tile = b:CreateTexture(nil, "ARTWORK")
+        tile:SetTexture(OWN .. part.icon)
+        tile:SetSize(22, 22)
+        tile:SetPoint("LEFT", 16, 0)
+        b.title = Style.Text(b, 13, "text", nil, true)
+        b.title:SetPoint("TOPLEFT", 48, -13)
+        b.title:SetText(part.label)
+        b.say = Style.Text(b, 12, "text")
+        b.say:SetWordWrap(false)
+        b.plan = part.key
+        b:SetScript("OnClick", Guard(function() open(part.key) end))
+        Style.Hover(b)
+        seg[part.key] = b
+    end
+    -- Gear: its empty slots in red with their sign.
+    local gear = seg.gear
+    gear.sign = Sign(gear, "red", "outline")
+    gear.sign:SetPoint("TOPLEFT", 48, -38)
+    -- Professions: a bar each, no words.
+    local prof = seg.professions
+    prof.bars = {}
+    for j = 1, 3 do
+        local m = Meter(prof)
+        m:SetWidth(28)
+        m:SetHeight(4)
+        m:SetPoint("TOPLEFT", 48 + (j - 1) * 34, -39)
+        prof.bars[j] = m
+    end
+    -- The Journal: a bar a level, as tall as its time, this one gold.
+    local journal = seg.journal
+    journal.bars = {}
+    for j = 1, CHART_MOST do
+        local t = journal:CreateTexture(nil, "ARTWORK")
+        t:SetWidth(CHART_W)
+        t:SetPoint("BOTTOMLEFT", journal, "TOPLEFT", 48 + (j - 1) * (CHART_W + CHART_GAP), -48)
+        journal.bars[j] = t
+    end
+    -- The guild: a green dot, and how many are on.
+    local guild = seg.guild
+    guild.dot = Style.Dot(guild, 9)
+    guild.dot:Paint("green")
+    guild.dot:SetPoint("LEFT", guild, "TOPLEFT", 48, -41)
+    -- The arrow: the sheet in order.
+    local arrow = CreateFrame("Button", nil, strip)
+    arrow:SetSize(ARROW, STRIP_H)
+    arrow:SetPoint("TOPRIGHT")
+    Style.Rule(arrow, "LEFT", "line")
+    arrow.text = Style.Text(arrow, 20, "gold", nil, true)
+    arrow.text:SetPoint("CENTER", 0, 1)
+    arrow.text:SetText("\226\128\185")
+    arrow:SetScript("OnClick", Guard(function() open(nil) end))
+    arrow:SetScript("OnEnter", Guard(function(self) self.text:SetTextColor(Style.Color("goldHover")) end))
+    arrow:SetScript("OnLeave", Guard(function(self) self.text:SetTextColor(Style.Color("gold")) end))
+    strip.arrow, strip.seg = arrow, seg
+
+    -- A segment's words: what it says, in its colour, after `x` from its left.
+    local function Say(b, words, colorKey, x)
+        b.say:SetText(words)
+        b.say:SetTextColor(Style.Color(colorKey))
+        b.say:ClearAllPoints()
+        b.say:SetPoint("LEFT", b, "TOPLEFT", x, -41)
+        b.say:SetShown(words ~= "")
+    end
+
+    return strip, function()
+        -- Gear and Dungeons in their cards' own words.
+        local slots = Today.Slots()
+        local empty = Today.Gear()
+        local some = slots ~= nil and (empty or 0) > 0
+        gear.sign:SetShown(some)
+        Say(gear, some and (empty .. " empty") or (slots and "Every slot filled" or "Turned off"), some and "red" or "muted", some and 48 + 14 or 48)
+        local fits = Today.Dungeons()
+        Say(seg.dungeons, not fits and "Turned off" or (#fits > 0 and (#fits .. " for your level") or "None for your level"),
+            fits and #fits > 0 and "text" or "muted", 48)
+        local P = ns.Professions
+        local mine = P and (P.Cards and P.Cards() or P.Mine()) or {}
+        for j, m in ipairs(prof.bars) do
+            local p = mine[j]
+            m:SetShown(p ~= nil)
+            if p then m:Set(p.cap > 0 and p.skill / p.cap or 0, 28) end
+        end
+        Say(prof, #mine == 0 and "None yet" or "", "muted", 48)
+        local rows = Today.Levels(CHART_MOST)
+        local top = 0
+        for _, row in ipairs(rows or {}) do top = math.max(top, row.seconds) end
+        for j, t in ipairs(journal.bars) do
+            local row = top > 0 and rows[j] or nil
+            t:SetShown(row ~= nil)
+            if row then
+                t:SetHeight(math.max(2, CHART_H * row.seconds / top))
+                t:SetColorTexture(Style.Color(j == #rows and "gold" or "lineStrong"))
+            end
+        end
+        Say(journal, top > 0 and "" or (rows and "Nothing yet" or "Turned off"), "muted", 48)
+        -- The guild card's own count, in its words.
+        local mates = Today.Guildmates()
+        local on = mates ~= nil and #mates > 0
+        -- Orders waiting on you come first, in gold: the one to-do the guild card has.
+        local orders = Today.Orders()
+        local forYou = orders and orders.you or 0
+        guild.dot:SetShown(on and forYou == 0)
+        if forYou > 0 then
+            Say(guild, forYou .. " for you", "gold", 48)
+        else
+            Say(guild, not mates and "Not in a guild" or (on and (#mates .. " online") or "nobody else online"), on and "green" or "muted", on and 48 + 14 or 48)
+        end
+        -- Today's games not played yet, gold while any wait on you.
+        local tiles, left = Today.GameTiles(), #Today.Games()
+        Say(seg.games, #tiles == 0 and "Turned off" or (left > 0 and (left .. " to play") or "All played"),
+            left > 0 and "gold" or "muted", 48)
+    end
+end
+
+---------------------------------------------------------------------------
+-- The page: the top card, what's new, Ready now, YOUR PLANS (your build, your
+-- gear and the dungeons), and the strip of more for today at its foot, which
+-- opens its cards in a side sheet over the page's right. It has the whole
+-- width of the dashboard.
+---------------------------------------------------------------------------
+local Home = {}
+ns.Home = Home
+
 Window.Page("home", function(page)
     local width = Window.fullWidth
     local paints = {}
@@ -1732,42 +2487,118 @@ Window.Page("home", function(page)
 
     local plansHead = Caps(page, "YOUR PLANS")
     local plans = CreateFrame("Frame", nil, page)
-    plans:SetPoint("TOPLEFT", plansHead, "BOTTOMLEFT", 0, -10)
-    plans:SetSize(width, PLAN_H)
-    local planW = math.floor((width - GAP * 3) / 4)
-    for i, make in ipairs({ BuildCard, GearCard, ProfessionsCard, DungeonsCard }) do
-        local card, paint = make(plans, planW)
-        card:SetPoint("TOPLEFT", (i - 1) * (planW + GAP), 0)
-        paints[#paints + 1] = paint
-    end
-
-    local lower = CreateFrame("Frame", nil, page)
-    lower:SetPoint("TOPLEFT", plans, "BOTTOMLEFT", 0, -GAP)
-    lower:SetSize(width, LOW_H)
+    plans:SetWidth(width)
+    -- Your build, narrow, and RUN NEXT the rest of the width.
     local lowW = math.floor((width - GAP * 2) / 3)
-    for i, make in ipairs({ GuildCard, GamesCard, JournalCard }) do
-        local card, paint = make(lower, lowW)
-        card:SetPoint("TOPLEFT", (i - 1) * (lowW + GAP), 0)
-        paints[#paints + 1] = paint
-    end
+    local planCards = {}
+    local build, paintBuild = BuildCard(plans, lowW, LOW_H)
+    build:SetPoint("TOPLEFT")
+    local run, paintRun = RunCard(plans, width - lowW - GAP)
+    run:SetPoint("TOPLEFT", lowW + GAP, 0)
+    planCards[1], planCards[2] = build, run
+    paints[#paints + 1] = paintBuild
+    paints[#paints + 1] = paintRun
 
-    -- With what's new showing, the sections under it sit a little closer, so
-    -- the page still ends where it did.
+    -- The side sheet: its cards are made the first time it opens, and painted only while it's open.
+    -- `first` is the card at its top (nil: in order).
+    local made, first
+    local function Fill(sheet)
+        sheet:Title("More for today")
+        sheet:Note("A card opens its page.")
+        if not made then
+            made = {}
+            for _, part in ipairs(MORE) do
+                local high = SHEET_H[part.key]
+                local card, paint = part.make(sheet.body, sheet.bodyWidth, high)
+                card:SetHeight(high)
+                card.high = high
+                made[part.key] = { card = card, paint = paint }
+            end
+        end
+        local order = { first }
+        for _, part in ipairs(MORE) do
+            if part.key ~= first then order[#order + 1] = part.key end
+        end
+        local y = 0
+        for i, key in ipairs(order) do
+            local part = made[key]
+            part.card:ClearAllPoints()
+            part.card:SetPoint("TOPLEFT", 0, -y)
+            xpcall(part.paint, ns.Report)
+            y = y + SHEET_H[key] + (i < #order and SHEET_GAP or 0)
+        end
+        return y
+    end
+    -- Opens the sheet with `key`'s card at the top; the same again closes it (`keep`: it stays open).
+    local function Open(key, keep)
+        local open = Style.Sheet.IsOpen("home")
+        if open and first == key and not keep then return Style.Sheet.Close() end
+        first = key
+        if open then return Style.Sheet.Refresh() end
+        Style.Sheet.Open(page, SHEET_W, Fill, "home")
+    end
+    Home.OpenSheet = function(key) Open(key, true) end
+    Home.SheetMade = function() return made ~= nil end
+
+    local strip, paintStrip = Strip(page, width, Open)
+    paints[#paints + 1] = paintStrip
+
+    -- What you wear or carry changed while Home shows (a piece put on from Ready now): Home is painted
+    -- again a frame later, once the Gear plan has heard of it too, so the Equip card goes. Listened for
+    -- only while Home is on screen.
+    local watch, due = CreateFrame("Frame"), false
+    local function Watch(on)
+        if on then
+            watch:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+            watch:RegisterEvent("BAG_UPDATE_DELAYED")
+        else
+            watch:UnregisterAllEvents()
+        end
+    end
+    watch:SetScript("OnEvent", Guard(function()
+        if due or not Compat.After then return end
+        due = true
+        Compat.After(0, function()
+            due = false
+            if Window.IsOpen("home") then Window.Refresh() end
+        end)
+    end))
+    page:HookScript("OnShow", Guard(function() Watch(true) end))
+    page:HookScript("OnHide", Guard(function() Watch(false) end))
+    Watch(true)
+
+    -- With what's new showing, the sections under it sit a little closer. YOUR PLANS' cards take the
+    -- room between Ready now (as tall as its cards are) and the strip at the page's foot.
     local news
     local function Lay()
         local showing = NewsWanted()
         local gap = showing and GAP or 24
         news:SetShown(showing)
+        local readyY = HERO_H + (showing and (GAP + NEWS_H) or 0) + gap
         readyHead:ClearAllPoints()
-        readyHead:SetPoint("TOPLEFT", 0, -(HERO_H + (showing and (GAP + NEWS_H) or 0) + gap))
+        readyHead:SetPoint("TOPLEFT", 0, -readyY)
+        local plansY = readyY + HEAD_H + ready:GetHeight() + gap
         plansHead:ClearAllPoints()
-        plansHead:SetPoint("TOPLEFT", ready, "BOTTOMLEFT", 0, -gap)
+        plansHead:SetPoint("TOPLEFT", 0, -plansY)
+        plans:ClearAllPoints()
+        plans:SetPoint("TOPLEFT", 0, -(plansY + HEAD_H))
+        local stripY = Window.contentHeight - STRIP_H
+        strip:ClearAllPoints()
+        strip:SetPoint("TOPLEFT", 0, -stripY)
+        -- Never over the strip: with Ready now on two rows, YOUR PLANS' cards are shorter and show less.
+        local high = math.max(80, stripY - gap - plansY - HEAD_H)
+        plans:SetHeight(high)
+        for _, card in ipairs(planCards) do
+            card:SetHeight(high)
+            card.high = high
+        end
     end
-    news = News(page, width, Lay)
+    news = News(page, width, function() page.Refresh() end)
 
     page.Refresh = function()
-        Lay()
         paintReady()
+        Lay()
         for _, paint in ipairs(paints) do xpcall(paint, ns.Report) end
+        if Style.Sheet.IsOpen("home") then Style.Sheet.Refresh() end
     end
 end, nil, true)
