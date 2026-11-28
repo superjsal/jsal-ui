@@ -1154,7 +1154,7 @@ local function FillFind(sheet, state)
                         local line = (standing and YourStanding(standing)) or (notGold and "Not bought with gold") or "No standing needed"
                         lay.Box(zone and (v.name .. ", " .. zone) or v.name, line, VendorPin(v))
                     else
-                        lay.Box("A vendor not in the lists yet", "Wowhead's lists don't say who sells these", nil)
+                        lay.Box("Where isn't known yet", "Wowhead's lists don't say", nil)
                     end
                     for _, p in ipairs(list) do
                         local need, tone

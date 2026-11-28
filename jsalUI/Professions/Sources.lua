@@ -25,6 +25,27 @@ local function With(name, area)
     return zone and (name .. ", " .. zone) or name
 end
 
+-- A drop chance kept in tenths of a percent, as words: "4.1%", "under 0.1%".
+local function Percent(tenths)
+    if tenths < 1 then return "under 0.1%" end
+    return ("%d.%d%%"):format(math.floor(tenths / 10), tenths % 10)
+end
+
+-- What a drop from many says, from the chances Wowhead gives (RecipeSources' w): a few creatures by name, bosses,
+-- or many with no clear share. Nil where no chance is known (w = true). `names` is how many creatures to name.
+local function DropWords(w, names)
+    if type(w) ~= "table" or not w[1] then return nil end
+    if w.k == 3 then
+        return ("Rare drop from many mobs, %s each"):format(w.e and w.e >= 1 and ("about " .. Percent(w.e)) or "under 0.1%")
+    end
+    local parts = {}
+    for i = 1, math.min(#w, names * 3), 3 do parts[#parts + 1] = w[i] .. " " .. Percent(w[i + 2]) end
+    return (w.k == 2 and "Drops from bosses: " or "Drops from ") .. table.concat(parts, ", ")
+end
+
+-- The same, short, for the line under a recipe: the likeliest two by name. Nil where no chance is known.
+function Sources.DropLine(w) return DropWords(w, 2) end
+
 -- The holidays' names as the game's calendar gives them, in the player's language, by the game's ID for each:
 -- read from the calendar's next twelve months the first time a name is asked for, and again a minute on while one
 -- is missing (the calendar fills in once the game has sent it). Its words are never compared: a holiday is known
@@ -273,7 +294,7 @@ function Where(spell, faction)
     local quest, open = Quest(entry, faction)
     if quest and open then return quest end
     if entry.d then return "Drops from " .. With(entry.d[1], entry.d[2]) end
-    if entry.w then return "World drop" end
+    if entry.w then return DropWords(entry.w, 2) or "World drop" end
     if others > 0 then return ("Sold to the %s only"):format(OtherSide(faction)) end
     if quest then return ("From a %s quest only"):format(OtherSide(faction)) end
     return nil
@@ -346,7 +367,15 @@ function Sources.Tooltip(tooltip, spell, faction)
         Add(("From a %s quest only"):format(OtherSide(faction)), 0.6, 0.59, 0.53)
     end
     if entry.d then Add("Drops from " .. With(entry.d[1], entry.d[2])) end
-    if entry.w then Add("World drop") end
+    if type(entry.w) == "table" and entry.w[1] then
+        -- Each creature kept, with its zone and chance, under one heading; then that the chances are early.
+        Add(entry.w.k == 3 and DropWords(entry.w, 0) or (entry.w.k == 2 and "Drops from bosses" or "Drops from"))
+        if entry.w.k == 3 then Add("Likeliest from", 0.6, 0.59, 0.53) end
+        for i = 1, #entry.w, 3 do Add(With(entry.w[i], entry.w[i + 1]) .. " · " .. Percent(entry.w[i + 2])) end
+        Add("Chances from Wowhead, still early", 0.6, 0.59, 0.53)
+    elseif entry.w then
+        Add("World drop")
+    end
     return added
 end
 
