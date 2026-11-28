@@ -172,6 +172,13 @@ function NextLevel:OnEnable() end
 
 local LAST_LEVEL = 60
 
+-- The levels a dungeon is right for, as the Dungeon guide says them: from the level it's tuned to, up to five
+-- above, never past the last level ("21 to 26", "58 to 60", a level 60 one "60"). Its top comes second.
+function Today.DungeonLevels(d)
+    local top = math.min(d.level + 5, LAST_LEVEL)
+    return top > d.level and ("%d to %d"):format(d.level, top) or tostring(d.level), top
+end
+
 -- Spells at an odd level are trained on the next even one, as the Training
 -- Planner counts its stops.
 local function Stop(level)
@@ -1457,8 +1464,9 @@ local function DungeonsCard(parent, width)
             for _, region in ipairs({ r.name, r.range, r.band }) do region:SetShown(d ~= nil) end
             if d then
                 r.name:SetText(d.name)
-                r.range:SetText(("%d to %d"):format(d.level, d.level + 5))
-                local part = math.max(0, math.min(1, (level - d.level) / 5))
+                local words, top = Today.DungeonLevels(d)
+                r.range:SetText(words)
+                local part = top > d.level and math.max(0, math.min(1, (level - d.level) / (top - d.level))) or 1
                 r.past:SetWidth(math.max(0.001, bandW * part))
                 r.mark:ClearAllPoints()
                 r.mark:SetPoint("LEFT", (bandW - 3) * part, 0)

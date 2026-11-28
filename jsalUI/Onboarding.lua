@@ -120,7 +120,7 @@ function Setup.Read()
         local fits, coming = Today.Dungeons()
         local here = fits and fits[1]
         if here then
-            read.dungeon = { title = here.name, value = ("%d to %d"):format(here.level, here.level + 5) }
+            read.dungeon = { title = here.name, value = Today.DungeonLevels and (Today.DungeonLevels(here)) or ("%d to %d"):format(here.level, here.level + 5) }
         elseif coming then
             read.dungeon = { title = coming.name, value = "opens at " .. coming.level }
         end
