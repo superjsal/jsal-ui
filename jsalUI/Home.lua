@@ -1825,8 +1825,9 @@ local function DungeonsCard(parent, width)
         if more > 0 then y = y + NAME_LINE + 6 end
         -- COMING UP: each line's name wraps in the room its level leaves, and a line shows only where
         -- it fits whole over the card's foot, with room left for "and N more" while more follow.
-        -- Only where there's room for its heading and a line.
-        ahead = fits and y + 38 + NAME_LINE <= bottom and ahead or {}
+        -- Only where there's room for its heading and a line, and for "and N more" under it while more follow.
+        local all = ahead
+        ahead = fits and y + 38 + NAME_LINE + (#ahead > 1 and AHEAD_ROW or 0) <= bottom and ahead or {}
         local any = #ahead > 0
         c.aheadHead:SetShown(any)
         c.aheadRule:SetShown(any)
@@ -1859,10 +1860,22 @@ local function DungeonsCard(parent, width)
             c.ahead[i].name:Hide()
             c.ahead[i].at:Hide()
         end
-        local left = #ahead - shown
+        -- A first name too long to fit takes the heading with it: never COMING UP over "and N more" alone.
+        if shown == 0 then
+            c.aheadHead:Hide()
+            c.aheadRule:Hide()
+        end
+        local left = shown > 0 and #ahead - shown or 0
         c.aheadMore:SetText(left > 0 and ("and %d more"):format(left) or "")
         c.aheadMore:ClearAllPoints()
         c.aheadMore:SetPoint("TOPLEFT", PAD, -y)
+        -- No room for COMING UP: the next one alone, in one line under the rows, as the empty card says it.
+        local soon = all and all[1]
+        if shown == 0 and soon and fits and #fits > 0 and y + 8 + NAME_LINE <= bottom then
+            c.aheadMore:SetText(("Next: %s at %d"):format(soon.name, soon.level))
+            c.aheadMore:ClearAllPoints()
+            c.aheadMore:SetPoint("TOPLEFT", PAD, -(y + 8))
+        end
     end
 end
 -- The guild's orders that touch you, as the guild card counts them.
