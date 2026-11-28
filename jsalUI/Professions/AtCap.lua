@@ -192,8 +192,9 @@ function AtCap.Find(line, known)
 end
 
 -- Whether you know a recipe, can learn it at a trainer, or have its paper still to find: "know", "trainer" or
--- "find".
+-- "find"; nil while what you know hasn't been seen (`known` nil).
 local function Learn(recipe, known, faction)
+    if not known then return nil end
     if known[recipe.spell] then return "know" end
     local p = Place(recipe, faction)
     if p and p.key == "trainer" then return "trainer", p end
@@ -216,7 +217,8 @@ end
 
 -- FOR ENDGAME: the profession's crafts on your Gear plan ({ recipe, slot ("your chest"), learn }) and on your
 -- raid-night list ({ recipe, item, learn, place }), each as the Gear plan and the Endgame page have them now. An
--- enchant has no place on the Gear plan, so Enchanting's first list is nil.
+-- enchant has no place on the Gear plan, so Enchanting's first list is nil. `known` is nil until the profession's
+-- window has been seen: the lists are the same, with no `learn`.
 function AtCap.Endgame(line, known)
     local faction = Compat.Faction and Compat.Faction() or nil
     local recipes = ns.Professions.Recipes(line) or {}

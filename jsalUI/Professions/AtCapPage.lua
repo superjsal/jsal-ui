@@ -412,7 +412,9 @@ end
 -- What a Gear plan line's tag says: "you know it", "at a trainer", "formula to find".
 local function PlanSpec(e, line)
     local s = { recipe = e.recipe, side = e.slot }
-    if e.learn == "know" then
+    if not e.learn then
+        return s
+    elseif e.learn == "know" then
         s.tag, s.tagTone = "you know it", "green"
     elseif e.learn == "trainer" then
         s.tag, s.tagTone = "at a trainer", "plain"
@@ -426,7 +428,9 @@ end
 -- while you're short; else how it's had.
 local function NightSpec(e, line)
     local s = { recipe = e.recipe }
-    if e.learn == "know" then
+    if not e.learn then
+        return s
+    elseif e.learn == "know" then
         local n = ns.AtCap.MatsFor(e.recipe)
         s.side, s.sideTone = ("you know it, mats for %d"):format(n), n > 0 and "green" or "secondary"
     elseif e.learn == "trainer" then
@@ -944,7 +948,7 @@ function View.Build(page, width)
     -- ctx: { line, name, known (spell -> true, nil before the window's been seen), trainer, y (where the first card
     -- starts), bottom (the furthest down the last may end) }.
     function v.Paint(ctx)
-        local plan, night = ns.AtCap.Endgame(ctx.line, ctx.known or {})
+        local plan, night = ns.AtCap.Endgame(ctx.line, ctx.known)
         state = { line = ctx.line, name = ctx.name, trainer = ctx.trainer, endgame = { plan = plan, night = night },
                   findParts = state and state.findParts, endParts = state and state.endParts }
         local y = ctx.y
