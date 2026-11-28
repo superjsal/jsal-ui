@@ -253,7 +253,7 @@ end
 -- standing they ask, "Meilosh · needs Honored", or "pattern ~9g 80s at auction" for a dropped pattern bought
 -- there ("pattern at auction · price not seen yet" while none has been seen). It names the pattern, so the price
 -- isn't read as the craft's own. Nil for any other step. The second result is what the line keeps where the whole
--- doesn't fit: the standing alone, "Needs Honored", or "pattern at auction".
+-- doesn't fit: the standing alone, "Needs Honored", the price alone, "pattern ~9g 80s", or "pattern at auction".
 function Road.Where(step)
     if not step.buy then return nil end
     local recipe = step.recipe
@@ -269,7 +269,8 @@ function Road.Where(step)
     end
     if recipe.how == 3 then
         local cost = Professions.PatternCost and Professions.PatternCost(recipe)
-        if cost then return "pattern ~" .. Compat.Money(cost) .. " at auction", "pattern at auction" end
+        -- Where the whole doesn't fit, the price stays and "at auction" goes (it's in the stop's tooltip).
+        if cost then return "pattern ~" .. Compat.Money(cost) .. " at auction", "pattern ~" .. Compat.Money(cost) end
         return "pattern at auction · price not seen yet", "pattern at auction"
     end
     return nil
