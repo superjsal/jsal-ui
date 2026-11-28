@@ -604,12 +604,24 @@ end
 ---------------------------------------------------------------------------
 -- Where to go: the rows still to fill, a dungeon's pieces together.
 ---------------------------------------------------------------------------
+-- A piece worth this share of all you wear or more puts its run before runs of pieces worth less.
+local MATTERS = 0.01
+
 -- From a stage's rows: `runs`, a dungeon or raid each with its pieces ({ row, boss, more,
--- chance }), the share of runs that bring at least one (`any`, from the chances known), most
--- pieces first; `other`, the rows got another way; and how many have no known source. Before
--- raids only dungeons are runs; with raids, both.
-function Goal.Runs(rows, stage)
-    local by, runs, other, unknown = {}, {}, {}, 0
+-- chance, places: how many places it fills }) and the share of runs that bring at least one
+-- (`any`, from the chances known);
+-- `other`, the rows got another way; and how many have no known source. Before raids only
+-- dungeons are runs; with raids, both.
+-- The order: most pieces, then the likelier `any`, then the larger sum of the pieces' known
+-- chances, then the lower dungeon level (a place the guide has no level for after those it has),
+-- then the name. With `worth` (a row's share of all you wear, or nil), the runs with a piece of
+-- known worth then trade places among themselves: a run with a piece worth 1% or more before one
+-- whose pieces are all worth less, then by what a run is worth (each piece's chance times its
+-- share, added up; a chance not known adds nothing), then by the rule before. A run with no piece
+-- of known worth (WoWSims' own pick the weights can't rank) keeps its place by the rule before.
+-- The same item in both places of a pair (two of one ring) is one piece, at its own chance.
+function Goal.Runs(rows, stage, worth)
+    local by, runs, other, unknown, had = {}, {}, {}, 0, {}
     for _, row in ipairs(rows) do
         local from = row.goal and Goal.From(row.goal.e)
         if from and not row.done then
@@ -620,23 +632,33 @@ function Goal.Runs(rows, stage)
                 for _, r in ipairs(from.runs) do
                     if stage == Goal.RAIDS or not r.raid then
                         local piece = pieces[r.name]
-                        if not piece then
-                            piece = { row = row, boss = r.boss, best = r.chance or 0, more = -1, miss = 1 }
-                            pieces[r.name] = piece
-                            local run = by[r.name]
-                            if not run then
-                                run = { name = r.name, dungeon = r.dungeon, raid = r.raid, pieces = {} }
-                                by[r.name] = run
-                                runs[#runs + 1] = run
+                        if piece == nil then
+                            -- The same item for another place of a pair: the piece it is fills one more.
+                            local key = r.name .. ":" .. tostring(row.goal.id)
+                            local same = had[key]
+                            if same then
+                                same.places, piece = same.places + 1, false
+                            else
+                                piece = { row = row, boss = r.boss, best = r.chance or 0, more = -1, miss = 1, places = 1 }
+                                had[key] = piece
+                                local run = by[r.name]
+                                if not run then
+                                    run = { name = r.name, dungeon = r.dungeon, raid = r.raid, pieces = {} }
+                                    by[r.name] = run
+                                    runs[#runs + 1] = run
+                                end
+                                run.pieces[#run.pieces + 1] = piece
                             end
-                            run.pieces[#run.pieces + 1] = piece
+                            pieces[r.name] = piece
                         end
                         -- Several bosses of one dungeon: named by the likeliest, the chances together.
-                        piece.more = piece.more + 1
-                        if (r.chance or 0) > piece.best then piece.boss, piece.best = r.boss, r.chance end
-                        if r.chance and r.chance > 0 then
-                            piece.miss = piece.miss * (1 - math.min(r.chance, 100) / 100)
-                            piece.known = true
+                        if piece then
+                            piece.more = piece.more + 1
+                            if (r.chance or 0) > piece.best then piece.boss, piece.best = r.boss, r.chance end
+                            if r.chance and r.chance > 0 then
+                                piece.miss = piece.miss * (1 - math.min(r.chance, 100) / 100)
+                                piece.known = true
+                            end
                         end
                     end
                 end
@@ -659,13 +681,50 @@ function Goal.Runs(rows, stage)
             return a.row.equip < b.row.equip
         end)
     end
+    local sum, level = {}, {}
+    for _, run in ipairs(runs) do
+        sum[run] = 0
+        for _, piece in ipairs(run.pieces) do sum[run] = sum[run] + (piece.chance or 0) end
+        level[run] = run.dungeon and run.dungeon.level or math.huge
+    end
     table.sort(runs, function(a, b)
         if #a.pieces ~= #b.pieces then return #a.pieces > #b.pieces end
         if (a.any or 0) ~= (b.any or 0) then return (a.any or 0) > (b.any or 0) end
+        if sum[a] ~= sum[b] then return sum[a] > sum[b] end
+        if level[a] ~= level[b] then return level[a] < level[b] end
         return a.name < b.name
     end)
+    if worth then
+        local at, weighed, value, place, matters = {}, {}, {}, {}, {}
+        for i, run in ipairs(runs) do
+            local total, known, big = 0, false, false
+            for _, piece in ipairs(run.pieces) do
+                local share = worth(piece.row)
+                if share and share > 0 then
+                    known = true
+                    if share >= MATTERS then big = true end
+                    if piece.chance then total = total + piece.chance / 100 * share end
+                end
+            end
+            if known then
+                at[#at + 1], weighed[#weighed + 1] = i, run
+                value[run], place[run], matters[run] = total, i, big
+            end
+        end
+        table.sort(weighed, function(a, b)
+            if matters[a] ~= matters[b] then return matters[a] end
+            if value[a] ~= value[b] then return value[a] > value[b] end
+            return place[a] < place[b]
+        end)
+        for k, i in ipairs(at) do runs[i] = weighed[k] end
+    end
     return runs, other, unknown
 end
+
+-- A row's worth to Goal.Runs, as At 60 works it out: its share of all you wear. Before raids,
+-- where Home's and Endgame's cards (Goal.Summary) follow At 60's first run; the raids' stage keeps
+-- pieces first.
+local function Share(row) return row.share end
 
 ---------------------------------------------------------------------------
 -- The goal, both stages: kept until something it's worked out from changes
@@ -711,7 +770,7 @@ local function StageRows(ctx, stage)
             if row.done then done = done + 1 end
         end
     end
-    local runs, other, unknown = Goal.Runs(rows, stage)
+    local runs, other, unknown = Goal.Runs(rows, stage, stage == Goal.BEFORE and Share or nil)
     return { rows = rows, done = done, slots = slots, runs = runs, other = other, unknown = unknown }
 end
 
@@ -855,7 +914,7 @@ local function SetRows(ctx, ids, own, base, estimated, baseEstimated)
             if row.done then done = done + 1 end
         end
     end
-    local runs, other, unknown = Goal.Runs(rows, Goal.BEFORE)
+    local runs, other, unknown = Goal.Runs(rows, Goal.BEFORE, Share)
     return { rows = rows, done = done, slots = slots, runs = runs, other = other, unknown = unknown }
 end
 
@@ -1186,9 +1245,12 @@ function Goal.Wanted(id)
 end
 
 -- Where your set stands before raids, for Home's card at 60, without working the goal out: which
--- of the set's pieces you wear, and where the rest are got. Nothing is scored and no item is asked
--- of the game; places are counted as the At 60 view counts them. Kept until the plans or the set
--- chosen change. nil for a tree WoWSims has no set for.
+-- of the set's pieces you wear, and where the rest are got. Places are counted as the At 60 view
+-- counts them. The runs are in At 60's order: only the set's pieces still to get are scored, each
+-- against what you wear in its place, for its share of all you wear (the slot's "+N%"), and no
+-- slot's other pieces. A piece the game hasn't sent yet has no worth until it comes, and the
+-- summary is worked out again when next asked. Kept until the plans or the set chosen change. nil
+-- for a tree WoWSims has no set for.
 -- { at, of, chosen (the slots with a piece chosen; the rest of `of` are a set of yours' empty places), name,
 -- own, empty (a set of yours with no pieces yet), places (each place with a piece chosen: true), runs, other,
 -- unknown }
@@ -1245,9 +1307,24 @@ function Goal.Summary()
     end
     out.empty = pieces == 0
     out.chosen = pieces
-    out.runs, out.other, out.unknown = Goal.Runs(out.rows, Goal.BEFORE)
+    -- Each piece's share, as At 60 works it out (SetRows): what it adds over what you wear in its
+    -- place, of all you wear. One with no stats has none.
+    local weights = Gear.Weights(Gear.Spec())
+    local total = weights and Gear.WornTotal(weights) or 0
+    local scoring = { weights = weights }
+    for _, row in ipairs(total > 0 and out.rows or {}) do
+        local id = row.goal.id
+        local stats = Gear.Stats(id)
+        if stats and not Gear.NoStats(id) then
+            local worn = Worn(row.equip, row.slot, scoring)
+            row.share = ((Gear.Score(stats, weights, row.slot.dps) or 0) - worn.score) / total
+        elseif not stats and not Gear.GivenUp(id) then
+            waiting = true
+        end
+    end
+    out.runs, out.other, out.unknown = Goal.Runs(out.rows, Goal.BEFORE, Share)
     summary = out
-    -- A stand-in still waiting is worked out again when next asked, once its slot's pieces are in.
+    -- A stand-in or a piece still waiting is worked out again when next asked, once they're in.
     if waiting then summaryKey = nil end
     return out
 end

@@ -1428,16 +1428,17 @@ local function NearWhere(view, width, height, top)
     empty:SetWidth(width)
     empty:SetJustifyH("LEFT")
     empty:SetText("Nothing to go and get that we know of yet.")
-    -- Each piece once, in the order given, with how many places it fills.
+    -- Each piece once, in the order given, with how many places it fills (a run's piece says, Goal.Runs).
     local function Once(list, Row)
         local out, at = {}, {}
         for _, item in ipairs(list) do
             local row = Row(item)
             local id = row.goal.id
+            local places = type(item.places) == "number" and item.places or 1
             if at[id] then
-                at[id].n = at[id].n + 1
+                at[id].n = at[id].n + places
             else
-                at[id] = { row = row, n = 1, item = item }
+                at[id] = { row = row, n = places, item = item }
                 out[#out + 1] = at[id]
             end
         end
