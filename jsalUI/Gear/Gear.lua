@@ -1133,7 +1133,7 @@ local function OtherSources()
     -- The places that are a dungeon or a raid: the dungeon guide's, and the ones Wowhead names that
     -- the guide lists under another name or not at all.
     instance = { ["Ahn'Qiraj"] = true, ["Ruins of Ahn'Qiraj"] = true, ["Naxxramas"] = true, ["Blackrock Spire"] = true,
-                 ["The Temple of Atal'Hakkar"] = true }
+                 ["Dire Maul"] = true, ["The Temple of Atal'Hakkar"] = true }
     for _, d in ipairs(ns.DungeonData or {}) do
         instance[d.name] = true
         if d.raid then raidPlace[d.name] = true end

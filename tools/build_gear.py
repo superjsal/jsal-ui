@@ -1043,8 +1043,10 @@ def place_name(zone, zones, npc=None, obj=None, item=None):
     """A Wowhead zone's name as a place: one of the guide's dungeons by the guide's name, and in a zone of wings, the
     wing of the creature (`npc`) or object (`obj`) that drops it, else the wing whose lists have the `item`; anything
     else by zones.json ("" for none). A creature Wowhead gives no zone for (a boss its dungeon's page doesn't list:
-    tools/wowhead/bosses.py's NPC_ID) is in the one dungeon whose lists have the item, if there is one. And whether it
-    needed a wing it didn't find."""
+    tools/wowhead/bosses.py's NPC_ID) is in the one dungeon whose lists have the item, if there is one. A piece in a
+    zone of wings whose wing isn't found is the whole instance: zones.json's name for it, else the name its wings
+    share before ": " in the guide ("Dire Maul: East" and the rest are "Dire Maul"). And whether it needed a wing it
+    didn't find."""
     w = wings()
     if not zone and npc and item is not None:
         mine = {x for x in w["lists"].get(item, ()) if x in w["names"]}
@@ -1060,7 +1062,9 @@ def place_name(zone, zones, npc=None, obj=None, item=None):
             lfg = mine[0] if len(mine) == 1 else None
         if lfg is not None:
             return here[lfg], False
-        return zones.get(str(zone), ""), True
+        shared = {name.split(": ")[0] for name in here.values() if ": " in name}
+        whole = shared.pop() if len(shared) == 1 and all(": " in name for name in here.values()) else ""
+        return zones.get(str(zone)) or whole, True
     return (zones.get(str(zone), "") if zone else ""), False
 
 
