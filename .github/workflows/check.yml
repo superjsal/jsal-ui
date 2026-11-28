@@ -68,14 +68,26 @@ jobs:
           if [ "$bad" -ne 0 ]; then exit 1; fi
           echo "The toc lists $(wc -l <<< "$listed") files, and they are all the addon's Lua files."
 
+      # A branch push of a commit that already carries a version tag: the packager says "Found future tag,
+      # not packaging" and builds nothing, because the tag's own run builds and checks that zip.
+      - name: Is this commit a tagged release
+        id: tagged
+        run: |
+          if [[ "$GITHUB_REF" != refs/tags/* ]] && git describe --exact-match --tags --match 'v*' HEAD >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "HEAD is $(git describe --exact-match --tags --match 'v*' HEAD); its tag's run builds the zip."
+          fi
+
       # The same packager as a release, with -d so nothing is uploaded anywhere.
       - name: Build the zip
+        if: steps.tagged.outputs.skip != 'true'
         uses: BigWigsMods/packager@v2
         with:
           args: -d
 
       # One folder, jsalUI, with the toc at its top, and none of what .pkgmeta leaves out.
       - name: The zip holds jsalUI and nothing else
+        if: steps.tagged.outputs.skip != 'true'
         run: |
           shopt -s nullglob
           zips=(.release/*.zip)
