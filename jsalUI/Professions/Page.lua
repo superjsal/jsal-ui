@@ -1217,20 +1217,32 @@ local function BuildRoad(page, width)
         GameTooltip:Show()
     end))
     rankSign:SetScript("OnLeave", Guard(function() GameTooltip:Hide() end))
-    -- `o` as Paint has it, the stop it follows (`after`, 0 for before the first), the columns' width and the lane's.
-    local function PlaceRank(o, rankWords, after, col, laneW)
+    -- `o` as Paint has it, the stop it follows (`after`, 0 for before the first), how many stops (`n`), the columns'
+    -- width. Between two stops it has the gap between their signs; before the first or after the last, the half
+    -- column from the lane's edge to that sign.
+    local function PlaceRank(o, rankWords, after, n, col)
         local rank = o.rank
         local word = rank and rank.next or (rankWords:sub(1, 1):upper() .. rankWords:sub(2))
         local tag = rankSign.tag
+        local room, x
+        if after <= 0 then
+            room = col / 2 - DOT / 2
+            x = room / 2
+        elseif after >= n then
+            room = col / 2 - DOT / 2
+            x = (n - 0.5) * col + DOT / 2 + room / 2
+        else
+            room, x = col - DOT, after * col
+        end
         tag:Say(word)
-        if after > 0 and tag.wide + SPARE > col - DOT then tag:Say(word:sub(1, 1)) end
+        if tag.wide + SPARE > room then tag:Say(word:sub(1, 1)) end
         rankSign:SetSize(tag.wide, tag:GetHeight())
+        -- Over the stops, whose columns are buttons the full height of the lane, so it has the pointer.
+        rankSign:SetFrameLevel((lane:GetFrameLevel() or 0) + 5)
         rankSign.title = rankWords:sub(1, 1):upper() .. rankWords:sub(2)
         rankSign.who, rankSign.trainer = o.rankWho, o.rankTrainer
         local place = o.rankTrainer and ns.Trainers and ns.Trainers.Zone(o.rankTrainer)
         rankSign.place = place and ("In " .. place) or nil
-        local half = tag.wide / 2
-        local x = math.max(half, math.min(laneW - half, after * col))
         rankSign:ClearAllPoints()
         rankSign:SetPoint("CENTER", lane, "TOPLEFT", x, -(DOT / 2))
         rankSign:Show()
@@ -1657,7 +1669,7 @@ local function BuildRoad(page, width)
         -- The next rank's sign on the line, after the stop that reaches it.
         rankSign:Hide()
         for i, item in ipairs(items) do
-            if item.rank then PlaceRank(o, rankWords, item.rank == "first" and 0 or i, col, math.max(inner, laneW)) end
+            if item.rank then PlaceRank(o, rankWords, item.rank == "first" and 0 or i, n, col) end
         end
         -- The line through the signs, gold up to yours.
         track:SetShown(n > 1)
@@ -1854,7 +1866,9 @@ local function BuildSources(page, width)
 
     -- `o`: the materials ({ item, need, have }, most still to get first), the cap or the fork they run to, the
     -- road's crafting steps and whether the list is on. `room`: the height it may take. Returns its height.
-    function v.Paint(o, room)
+    -- `least`: the rows a column lists before "and N more" whatever the room (SRC_LEAST unless said).
+    function v.Paint(o, room, least)
+        least = least or SRC_LEAST
         title:SetText((o.waits and ("EVERYTHING TO THE FORK AT %d") or "EVERYTHING TO %d"):format(o.at) .. " \194\183 BY WHERE IT COMES FROM")
         add:SetShown(o.shopOn and #o.crafting > 0)
         if o.shopOn and #o.crafting > 0 then
@@ -1870,7 +1884,7 @@ local function BuildSources(page, width)
         -- Room for a line at a column's foot only where one has a line to say there.
         local footed = #groups.make > 0 or #groups.vendor > 0
         local rowsBase = room - top - SRC_HEAD - PAD
-        local fit = math.max(SRC_LEAST, math.floor((rowsBase - (footed and (LINE12 + 4) or 0)) / SRC_ROW))
+        local fit = math.max(least, math.floor((rowsBase - (footed and (LINE12 + 4) or 0)) / SRC_ROW))
         -- Columns a source: one each, and a free one to the source that most needs it, while any are free.
         local cols = {}
         for _, key in ipairs(order) do cols[key] = 1 end
@@ -1941,7 +1955,7 @@ local function BuildSources(page, width)
             -- Its rows have the room the foot leaves.
             local rowsRoom = rowsBase - (footTall > 0 and (footTall + 4) or 0)
             -- Its rows, down a column and on into the next it has; where the last can't hold the rest, how many more.
-            -- A column lists SRC_LEAST rows (or all it has) before it moves on or says how many more, room or not.
+            -- A column lists `least` rows (or all it has) before it moves on or says how many more, room or not.
             local c, y, i, gy, inCol = 0, 0, 1, 0, 0
             while i <= #list do
                 local e = list[i]
@@ -1951,7 +1965,7 @@ local function BuildSources(page, width)
                 local rowH = SRC_ROW + tall - LINE13
                 local lastCol = c + 1 >= cols[key]
                 local after = (#list > i and lastCol) and SRC_ROW or 0
-                local full = y + rowH + after > rowsRoom and inCol >= SRC_LEAST
+                local full = y + rowH + after > rowsRoom and inCol >= least
                 if full and not lastCol then
                     c, y, inCol = c + 1, 0, 0
                 else
@@ -2383,6 +2397,12 @@ Window.Page("professions", function(page)
             y = y + roadH + GAP
             if src then
                 local srcH = sources.Paint(src, Window.contentHeight - y - FOOT_LINE)
+                -- Where even that runs past the window, fewer rows a column, down to one, and "and N more".
+                local fewer = SRC_LEAST
+                while fewer > 1 and y + srcH + 6 + LINE12 > Window.contentHeight do
+                    fewer = fewer - 1
+                    srcH = sources.Paint(src, Window.contentHeight - y - FOOT_LINE, fewer)
+                end
                 sources.card:SetHeight(srcH)
                 sources.card:ClearAllPoints()
                 sources.card:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -y)
