@@ -366,13 +366,14 @@ local function NearHero(view, width, P)
 end
 
 -- The three slots whose best upgrade adds the most, most first: each slot's upgrade as its line shows it
--- (Gear.Tops), with the same +N%. A piece that is the best of two places (one ring for both fingers) is listed
--- once, by its slot's name without the number.
+-- (Gear.Tops), with the same +N%. Only one with a share to say: with nothing worn that counts, no upgrade has
+-- one, none is bigger than another, and the card lists none. A piece that is the best of two places (one ring
+-- for both fingers) is listed once, by its slot's name without the number.
 local function Wins(slotRows, plans, tops)
     local list, at = {}, {}
     for _, row in ipairs(slotRows) do
         local plan, top = plans[row.key], tops[row.key]
-        if top and plan and not plan.twoHand then
+        if top and plan and not plan.twoHand and top.share and top.share > 0 then
             if at[top.id] then
                 at[top.id].label = row.slot.label
             else
@@ -382,8 +383,7 @@ local function Wins(slotRows, plans, tops)
         end
     end
     table.sort(list, function(a, b)
-        local sa, sb = a.top.share or 0, b.top.share or 0
-        if sa ~= sb then return sa > sb end
+        if a.top.share ~= b.top.share then return a.top.share > b.top.share end
         return a.equip < b.equip
     end)
     for i = #list, 4, -1 do list[i] = nil end
@@ -544,9 +544,11 @@ local function PaintNearLines(lines, slotRows, plans, chosen, P, tops, taken)
 end
 
 -- Where to get them, for Near your level: each slot's best upgrade (`tops`, Gear.Tops), in the shape At 60's
--- rows are, and their runs.
+-- rows are, and their runs. The page passes the tops it has worked out for its paint; Home's card, which has
+-- none, gets them worked out here.
 local function NearRuns(slotRows, plans, tops)
     local Goal = ns.GearGoal
+    tops = tops or ns.Gear.Tops(slotRows, plans)
     local rows = {}
     for _, row in ipairs(slotRows) do
         local plan = plans[row.key]
