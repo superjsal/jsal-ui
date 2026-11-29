@@ -7,7 +7,9 @@
 "1.60.1.70888",
 "1.60.1.70938",
 "1.60.1.70959",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71091",
+"1.60.1.71139"
 ],
 "creatures": {
 "1007": "Mosshide Gnoll",
@@ -15,6 +17,7 @@
 "10181": "Lady Sylvanas Windrunner",
 "1020": "Mottled Raptor",
 "1021": "Mottled Screecher",
+"1022": "Mottled Scytheclaw",
 "10220": "Halycon",
 "1023": "Mottled Razormaw",
 "1024": "Bluegill Murloc",
@@ -23,6 +26,8 @@
 "10363": "General Drakkisath",
 "1037": "Dragonmaw Battlemaster",
 "1040": "Fen Creeper",
+"10432": "Vectus",
+"10506": "Kirtonos the Herald",
 "1051": "Dark Iron Dwarf",
 "1052": "Dark Iron Saboteur",
 "1053": "Dark Iron Tunneler",
@@ -31,8 +36,14 @@
 "10556": "Lazy Peon",
 "1057": "Dragonmaw Bonewarder",
 "10605": "Scarlet Medic",
+"10648": "Xavaric",
 "10668": "Beaten Corpse",
+"10678": "Plagued Hatchling",
 "10717": "Temporal Parasite",
+"10738": "High Chief Winterfall",
+"10806": "Ursius",
+"10807": "Brumeran",
+"10811": "Archivist Galford",
 "1084": "Young Sawtooth Crocolisk",
 "1085": "Elder Stranglethorn Tiger",
 "10902": "Andorhal Tower One",
@@ -61,17 +72,22 @@
 "1157": "Cursed Sailor",
 "1158": "Cursed Marine",
 "1161": "Stonesplinter Trogg",
+"11611": "Cavalier Durgen",
+"11613": "Huntsman Radley",
 "1162": "Stonesplinter Scout",
 "11627": "Tamed Kodo",
 "1163": "Stonesplinter Skullthumper",
 "1164": "Stonesplinter Bonesnapper",
 "1166": "Stonesplinter Seer",
+"11740": "Dredge Striker",
 "1178": "Mo'grosh Ogre",
 "1179": "Mo'grosh Enforcer",
 "118": "Prowler",
 "1180": "Mo'grosh Brute",
 "11836": "Captured Rabid Thistle Bear",
 "11858": "Grundig Darkcloud",
+"11878": "Nathanos Blightcaller",
+"11881": "Twilight Geolord",
 "11910": "Grimtotem Ruffian",
 "11911": "Grimtotem Mercenary",
 "11912": "Grimtotem Brute",
@@ -84,7 +100,12 @@
 "1200": "Morbent Fel",
 "1201": "Snow Leopard",
 "12046": "Gor'marok the Ravager",
+"1205": "Grawmug",
+"1206": "Gnasher",
+"1207": "Brawler",
 "121": "Defias Pathstalker",
+"12178": "Tortured Druid",
+"12179": "Tortured Sentinel",
 "122": "Defias Highwayman",
 "12201": "Princess Theradras",
 "12297": "Cured Gazelle",
@@ -92,6 +113,7 @@
 "12423": "Guard Roberts",
 "12427": "Mountaineer Dolf",
 "12428": "Deathguard Kel",
+"12429": "Sentinel Shaya",
 "12430": "Grunt Kor'ja",
 "12580": "Reginald Windsor",
 "126": "Murloc Coastrunner",
@@ -99,7 +121,16 @@
 "12856": "Ashenvale Outrunner",
 "12902": "Lorgus Jett",
 "13017": "Enthralled Deeprun Rat",
+"13154": "Commander Louis Philips",
+"13320": "Commander Karl Philips",
 "13696": "Noxxious Scion",
+"13756": "PvP Graveyard Credit Marker",
+"13778": "PvP Tower Credit Marker",
+"13796": "PvP Mine Credit Marker",
+"14026": "Trigger Guse",
+"14027": "Trigger Mulverick",
+"14028": "Trigger Jeztor",
+"14030": "Trigger Slidore",
 "1426": "Riverpaw Miner",
 "1501": "Mindless Zombie",
 "1502": "Wretched Zombie",
@@ -114,6 +145,10 @@
 "1537": "Scarlet Zealot",
 "1538": "Scarlet Friar",
 "1563": "Bloodsail Swashbuckler",
+"16031": "Ysida Harmon",
+"16080": "Mor Grayhoof",
+"16097": "Isalien",
+"16118": "Kormok",
 "1660": "Scarlet Bodyguard",
 "1662": "Captain Perrine",
 "1664": "Captain Vachon",
@@ -126,13 +161,16 @@
 "1746": "Deathguard Cyrus",
 "1754": "Lord Gregor Lescovar",
 "1755": "Marzon the Silent Blade",
+"17689": "<TXT>Crown Guard Capture Quest Doodad",
 "1769": "Moonrage Whitescalp",
 "17804": "Squire Rowe",
 "1783": "Skeletal Flayer",
 "1791": "Slavering Ghoul",
 "1816": "Diseased Grizzly",
 "1817": "Diseased Wolf",
+"1826": "Scarlet Mage",
 "1831": "Scarlet Hunter",
+"1833": "Scarlet Knight",
 "185335": "Summoned Incubus",
 "1888": "Dalaran Watcher",
 "1889": "Dalaran Wizard",
@@ -159,6 +197,7 @@
 "2152": "Gnarlpine Ambusher",
 "2164": "Rabid Thistle Bear",
 "2167": "Blackwood Pathfinder",
+"217305": "Ancient Fire Elemental",
 "2181": "Stormscale Myrmidon",
 "2182": "Stormscale Sorceress",
 "2183": "Stormscale Warrior",
@@ -206,7 +245,15 @@
 "247001": "Saturated Remnant",
 "247003": "Seeking Remnant",
 "247126": "Atrexis the Grave Knight",
+"248366": "Fraxinus",
+"248395": "Tainted Shrubbery",
+"2487": "Fleet Master Seahorn",
 "249228": "Fleshflay Ravener",
+"249229": "Felguard Sentinel",
+"249237": "Eternal Sentry",
+"249247": "Forgotten Soldier",
+"249551": "Blackthorne Cultist",
+"2496": "Baron Revilgaz",
 "250282": "Vile Fin Seer",
 "250283": "Vile Fin Attacker",
 "2505": "Saltwater Snapjaw",
@@ -220,8 +267,10 @@
 "251261": "Hippogryph Matriarch",
 "251284": "Hippogryph Protector",
 "251291": "Hippogryph Youth",
+"251340": "Stalker",
 "251404": "Cirrusfly Queen",
 "251448": "Al'Aketh Neophyte",
+"251488": "Ghansurok",
 "251662": "Living Lightning",
 "251676": "Wind Hollow",
 "251684": "Strange Hermit",
@@ -229,7 +278,10 @@
 "251903": "Rathiril Sunlance",
 "251918": "Highlands Bandit",
 "251968": "Ayessa Dawnsinger",
+"252063": "Deadwood Den Guardian",
 "252068": "Al'Aketh Stormcaller",
+"252096": "Deadwood Fel-Tender",
+"252116": "Deadwood Totemic",
 "252383": "Valennia Stormfist",
 "252448": "Alvarion Windfield",
 "252475": "Elaadrin Evengale",
@@ -240,12 +292,16 @@
 "252800": "Aamelia Windfield",
 "252802": "Hungry Bandit",
 "252863": "Ferauu the Bludgeon",
+"253215": "Ravasaur Matriarch",
+"253281": "Fillion Flamebreeze",
 "253431": "Gelkis Captive",
+"253446": "Haggard Bones",
 "253524": "Bristleback Nomad",
 "253525": "Bristleback Thornweaver",
 "253526": "Bristleback Skullcrusher",
 "254283": "Outcast Scout",
 "254284": "Outcast Marauder",
+"254501": "Tree Branch",
 "254560": "Twilight Shadowmancer",
 "254566": "Rowdy Rose",
 "254567": "Terrible Tulip",
@@ -256,6 +312,7 @@
 "254797": "Lost One",
 "2548": "Captain Keelhaul",
 "2550": "Captain Stillwater",
+"255038": "Veteran of the Third War",
 "255373": "Strashaz Enchantress",
 "2554": "Witherbark Axe Thrower",
 "2555": "Witherbark Witch Doctor",
@@ -323,11 +380,16 @@
 "2595": "Daggerspine Raider",
 "2596": "Daggerspine Sorceress",
 "259620": "Lumina Windsinger",
+"259875": "Chieftain Deeproar",
+"259876": "Deadwood Death Mystic",
 "259897": "Old Fire-Eye",
 "260042": "Captain Dreadrise",
 "260146": "Sully McCleary",
 "260353": "Saltseer Coroner",
 "260383": "Sergeant Ulka",
+"260422": "Ashen Acolyte",
+"260440": "Brashann Grimdark",
+"260674": "Ve'han Talongrasp",
 "260857": "Tazzik",
 "260931": "Clubtoe",
 "260968": "Twilight Mauler",
@@ -339,29 +401,47 @@
 "261711": "Empowered Brute",
 "261813": "Venomridge",
 "262006": "Twilight Ritual Circle",
+"262036": "Ruined Ballista",
+"262037": "Roosting Duskbat",
+"262049": "Spirit of the Stag",
 "262169": "Twilight Ritualist",
 "262473": "Cinderscale Whelp",
 "262477": "Cinderscale Warrior",
 "263190": "Tan'jani",
 "263389": "Enraged Apparition",
 "263390": "Tormented Soul",
+"263426": "Mazzogore the Weak",
+"263427": "Bethra'zel the Feeble",
+"263614": "Wounded Soldier",
 "263615": "Krek the Noxious",
+"263806": "[DNT] Kill Credit: Work Stations Disrupted [Vessel]",
+"263807": "[DNT] Kill Credit: Work Stations Disrupted [Alchemy]",
+"263808": "[DNT] Kill Credit: Work Stations Disrupted [Disease]",
 "264079": "Gloomrise Hatchling",
 "264082": "Broodmother Valraxx",
 "264083": "Gloomrise Soldier",
 "2643": "Vilebranch Berserker",
+"264306": "Awakened Fel Ash Slime",
+"264352": "[DNT] Kill Credit: Work Stations Disrupted [Slime]",
 "2645": "Vilebranch Shadow Hunter",
+"264508": "Blackthorne Courier",
+"264570": "Blackthorne Adept",
 "2646": "Vilebranch Blood Drinker",
 "2647": "Vilebranch Soul Eater",
 "264712": "High Priestess Lorthuna",
+"264715": "Wisp",
 "2648": "Vilebranch Aman'zasi Guard",
+"264867": "Ghansurok",
 "264936": "Earthseer Farsen",
 "2655": "Green Sludge",
 "2656": "Jade Ooze",
 "266216": "Lord Tomas",
 "266849": "Ridgeshade Lurker",
 "266850": "Ridgeshade Creeper",
+"266886": "Ruined Flying Machine",
+"266887": "Ruined Catapult",
 "267006": "Dark Neophyte",
+"267439": "Doomguard Xarkul",
 "268423": "Zalfan Moonshadow",
 "268622": "Encroaching Soldier",
 "268623": "Outraged Pillager",
@@ -369,10 +449,12 @@
 "268831": "Plains Prowler",
 "2691": "Highvale Outrunner",
 "269175": "Carnivorous Weed",
+"269185": "Headsplitter",
 "2692": "Highvale Scout",
 "2693": "Highvale Marksman",
 "2694": "Highvale Ranger",
 "270201": "Al'Aketh Brawler",
+"270418": "Credit",
 "270419": "Credit",
 "270420": "Credit",
 "270421": "Credit",
@@ -561,6 +643,7 @@
 "5858": "Searing Lava Spider",
 "589": "Defias Pillager",
 "590": "Defias Looter",
+"5993": "Helboar",
 "6": "Kobold Vermin",
 "6004": "Shadowsworn Cultist",
 "6005": "Shadowsworn Thug",
@@ -628,18 +711,24 @@
 "735": "Murloc Streamrunner",
 "7358": "Amnennar the Coldbringer",
 "736": "Panther",
+"7438": "Winterfall Ursa",
+"7439": "Winterfall Shaman",
 "7440": "Winterfall Den Watcher",
 "7441": "Winterfall Totemic",
 "7442": "Winterfall Pathfinder",
 "7445": "Elder Shardtooth",
+"7449": "Chillwind Ravager",
 "7450": "Ragged Owlbeast",
 "7451": "Raging Owlbeast",
+"7453": "Moontouched Owlbeast",
+"7454": "Berserk Owlbeast",
 "747": "Marsh Murloc",
 "750": "Marsh Inkspewer",
 "751": "Marsh Flesheater",
 "752": "Marsh Oracle",
 "7583": "Sprinkle",
 "7668": "Servant of Razelikh",
+"7669": "Servant of Grol",
 "767": "Swamp Jaguar",
 "7670": "Servant of Allistarj",
 "7725": "Grimtotem Raider",
@@ -661,11 +750,16 @@
 "80": "Kobold Laborer",
 "822": "Young Forest Bear",
 "8518": "Rynthariel the Keymaster",
+"8563": "Woodsman",
+"8564": "Ranger",
+"8565": "Pathstrider",
 "858": "Sorrow Spinner",
 "8596": "Plaguehound Runt",
 "8597": "Plaguehound",
 "8598": "Frenzied Plaguehound",
+"8600": "Plaguebat",
 "8601": "Noxious Plaguebat",
+"8602": "Monstrous Plaguebat",
 "8612": "Screecher Spirit",
 "8890": "Anvilrage Warden",
 "8891": "Anvilrage Guardsman",
@@ -694,6 +788,7 @@
 "938": "Kurzen Commando",
 "939": "Kurzen Elite",
 "941": "Kurzen Headshrinker",
+"9454": "Xavathras",
 "95": "Defias Smuggler",
 "9518": "Rakaiah",
 "9563": "Ragged John",
@@ -3820,6 +3915,29 @@
 "i",
 5833,
 4
+]
+],
+"xp": [
+0,
+1.0
+]
+},
+"1193": {
+"items": [
+15994,
+3829
+],
+"level": 60,
+"obj": [
+[
+"i",
+15994,
+1
+],
+[
+"i",
+3829,
+1
 ]
 ],
 "xp": [
@@ -26428,6 +26546,25 @@
 1.0
 ]
 },
+"4621": {
+"level": 60,
+"obj": [
+[
+"k",
+2496,
+1
+],
+[
+"k",
+2487,
+1
+]
+],
+"xp": [
+7,
+1.0
+]
+},
 "463": {
 "level": 21,
 "next": 276,
@@ -33188,6 +33325,23 @@
 1.0
 ]
 },
+"5521": {
+"items": [
+12844
+],
+"level": 60,
+"obj": [
+[
+"i",
+12844,
+25
+]
+],
+"xp": [
+6,
+1.0
+]
+},
 "5522": {
 "items": [
 13761
@@ -34232,6 +34386,15 @@
 1.0
 ]
 },
+"5666": {
+"level": 15,
+"next": 5664,
+"race": 8,
+"xp": [
+2,
+1.0
+]
+},
 "5669": {
 "level": 15,
 "next": 5668,
@@ -34267,6 +34430,15 @@
 ],
 "xp": [
 5,
+1.0
+]
+},
+"5670": {
+"level": 15,
+"next": 5668,
+"race": 5,
+"xp": [
+2,
 1.0
 ]
 },
@@ -34367,6 +34539,15 @@
 ]
 },
 "5686": {
+"level": 25,
+"next": 5685,
+"race": 5,
+"xp": [
+2,
+1.0
+]
+},
+"5687": {
 "level": 25,
 "next": 5685,
 "race": 5,
@@ -34503,6 +34684,14 @@
 "race": 16,
 "xp": [
 2,
+1.0
+]
+},
+"5707": {
+"level": 35,
+"race": 16,
+"xp": [
+0,
 1.0
 ]
 },
@@ -39837,6 +40026,34 @@
 1.0
 ]
 },
+"66281": {
+"level": 60,
+"xp": [
+0,
+1.0
+]
+},
+"66286": {
+"level": 60,
+"xp": [
+0,
+1.0
+]
+},
+"66287": {
+"level": 60,
+"xp": [
+0,
+1.0
+]
+},
+"66289": {
+"level": 60,
+"xp": [
+0,
+1.0
+]
+},
 "6629": {
 "level": 18,
 "obj": [
@@ -39853,6 +40070,27 @@
 ],
 "xp": [
 5,
+1.0
+]
+},
+"66290": {
+"level": 60,
+"xp": [
+0,
+1.0
+]
+},
+"66292": {
+"level": 60,
+"xp": [
+0,
+1.0
+]
+},
+"66294": {
+"level": 60,
+"xp": [
+0,
 1.0
 ]
 },
@@ -40472,6 +40710,13 @@
 ],
 "xp": [
 6,
+1.0
+]
+},
+"6841": {
+"level": 55,
+"xp": [
+3,
 1.0
 ]
 },
@@ -42934,6 +43179,111 @@
 2.375
 ]
 },
+"7483": {
+"items": [
+18332,
+18335,
+14344,
+12938
+],
+"level": 60,
+"obj": [
+[
+"i",
+18332,
+1
+],
+[
+"i",
+18335,
+1
+],
+[
+"i",
+14344,
+2
+],
+[
+"i",
+12938,
+2
+]
+],
+"xp": [
+2,
+2.0
+]
+},
+"7484": {
+"items": [
+18333,
+18335,
+14344,
+12753
+],
+"level": 60,
+"obj": [
+[
+"i",
+18333,
+1
+],
+[
+"i",
+18335,
+1
+],
+[
+"i",
+14344,
+4
+],
+[
+"i",
+12753,
+2
+]
+],
+"xp": [
+2,
+2.0
+]
+},
+"7485": {
+"items": [
+18334,
+18335,
+14344,
+12735
+],
+"level": 60,
+"obj": [
+[
+"i",
+18334,
+1
+],
+[
+"i",
+18335,
+1
+],
+[
+"i",
+14344,
+2
+],
+[
+"i",
+12735,
+1
+]
+],
+"xp": [
+2,
+2.0
+]
+},
 "7487": {
 "items": [
 18412
@@ -44902,6 +45252,29 @@
 "level": 60,
 "xp": [
 5,
+1.0
+]
+},
+"77690": {
+"items": [
+13965,
+11815
+],
+"level": 60,
+"obj": [
+[
+"i",
+13965,
+1
+],
+[
+"i",
+11815,
+1
+]
+],
+"xp": [
+0,
 1.0
 ]
 },
@@ -51996,6 +52369,41 @@
 1.0
 ]
 },
+"82662": {
+"items": [
+217281,
+3855,
+7941,
+7945
+],
+"level": 40,
+"obj": [
+[
+"i",
+217281,
+4
+],
+[
+"i",
+3855,
+4
+],
+[
+"i",
+7941,
+2
+],
+[
+"i",
+7945,
+2
+]
+],
+"xp": [
+5,
+1.0
+]
+},
 "82665": {
 "items": [
 217281,
@@ -52862,6 +53270,23 @@
 1.0
 ]
 },
+"8324": {
+"items": [
+20404
+],
+"level": 59,
+"obj": [
+[
+"i",
+20404,
+10
+]
+],
+"xp": [
+0,
+1.0
+]
+},
 "833": {
 "level": 10,
 "obj": [
@@ -53206,11 +53631,39 @@
 1.0
 ]
 },
+"8378": {
+"level": 60,
+"xp": [
+5,
+1.0
+]
+},
+"8379": {
+"level": 60,
+"xp": [
+5,
+1.0
+]
+},
 "838": {
 "level": 55,
 "next": 964,
 "xp": [
 1,
+1.0
+]
+},
+"8381": {
+"level": 60,
+"xp": [
+5,
+1.0
+]
+},
+"8382": {
+"level": 60,
+"xp": [
+5,
 1.0
 ]
 },
@@ -53314,6 +53767,41 @@
 ],
 "xp": [
 3,
+1.0
+]
+},
+"8388": {
+"items": [
+20560,
+20559,
+20558,
+274895
+],
+"level": 60,
+"obj": [
+[
+"i",
+20560,
+3
+],
+[
+"i",
+20559,
+3
+],
+[
+"i",
+20558,
+3
+],
+[
+"i",
+274895,
+3
+]
+],
+"xp": [
+5,
 1.0
 ]
 },
@@ -55278,6 +55766,30 @@
 2.0
 ]
 },
+"84196": {
+"items": [
+16677,
+16674
+],
+"level": 60,
+"obj": [
+[
+"i",
+16677,
+1
+],
+[
+"i",
+16674,
+1
+]
+],
+"race": 6130900294268439629,
+"xp": [
+2,
+2.0
+]
+},
 "84197": {
 "items": [
 16686,
@@ -55457,6 +55969,30 @@
 1.0
 ]
 },
+"84204": {
+"items": [
+16677,
+16674
+],
+"level": 60,
+"obj": [
+[
+"i",
+16677,
+1
+],
+[
+"i",
+16674,
+1
+]
+],
+"race": 12261800583900083122,
+"xp": [
+2,
+1.0
+]
+},
 "84205": {
 "items": [
 16686,
@@ -55544,6 +56080,30 @@
 [
 "i",
 16666,
+1
+]
+],
+"race": 12261800583900083122,
+"xp": [
+2,
+1.0
+]
+},
+"84209": {
+"items": [
+16698,
+16700
+],
+"level": 60,
+"obj": [
+[
+"i",
+16698,
+1
+],
+[
+"i",
+16700,
 1
 ]
 ],
@@ -57171,6 +57731,24 @@
 1.0
 ]
 },
+"85442": {
+"items": [
+19016
+],
+"level": 60,
+"next": 85441,
+"obj": [
+[
+"i",
+19016,
+1
+]
+],
+"xp": [
+0,
+1.0
+]
+},
 "8545": {
 "items": [
 3860
@@ -57675,6 +58253,13 @@
 1.0
 ]
 },
+"86326": {
+"level": 60,
+"xp": [
+5,
+1.0
+]
+},
 "8635": {
 "level": 60,
 "xp": [
@@ -57995,7 +58580,7 @@
 "items": [
 279171
 ],
-"level": 51,
+"level": 41,
 "obj": [
 [
 "i",
@@ -58031,7 +58616,7 @@
 "items": [
 279229
 ],
-"level": 51,
+"level": 41,
 "obj": [
 [
 "i",
@@ -61542,6 +62127,13 @@
 2.0
 ]
 },
+"89340": {
+"level": 60,
+"xp": [
+0,
+1.0
+]
+},
 "8935": {
 "items": [
 16713,
@@ -61691,6 +62283,31 @@
 [
 "i",
 16692,
+1
+]
+],
+"race": 12261800583900083122,
+"xp": [
+7,
+2.0
+]
+},
+"8941": {
+"items": [
+16713,
+16712
+],
+"level": 60,
+"next": 8930,
+"obj": [
+[
+"i",
+16713,
+1
+],
+[
+"i",
+16712,
 1
 ]
 ],
@@ -61944,6 +62561,37 @@
 2.0
 ]
 },
+"8951": {
+"items": [
+16715,
+16719,
+16718
+],
+"level": 60,
+"next": 8960,
+"obj": [
+[
+"i",
+16715,
+1
+],
+[
+"i",
+16719,
+1
+],
+[
+"i",
+16718,
+1
+]
+],
+"race": 6130900294268439629,
+"xp": [
+7,
+2.0
+]
+},
 "8952": {
 "items": [
 16675,
@@ -61966,6 +62614,37 @@
 [
 "i",
 16679,
+1
+]
+],
+"race": 6130900294268439629,
+"xp": [
+7,
+2.0
+]
+},
+"8953": {
+"items": [
+16682,
+16687,
+16689
+],
+"level": 60,
+"next": 8960,
+"obj": [
+[
+"i",
+16682,
+1
+],
+[
+"i",
+16687,
+1
+],
+[
+"i",
+16689,
 1
 ]
 ],
@@ -62063,6 +62742,37 @@
 ]
 ],
 "race": 6130900294268439629,
+"xp": [
+7,
+2.0
+]
+},
+"8957": {
+"items": [
+16670,
+16668,
+16669
+],
+"level": 60,
+"next": 8960,
+"obj": [
+[
+"i",
+16670,
+1
+],
+[
+"i",
+16668,
+1
+],
+[
+"i",
+16669,
+1
+]
+],
+"race": 12261800583900083122,
 "xp": [
 7,
 2.0
@@ -62880,6 +63590,126 @@
 1.0
 ]
 },
+"9000": {
+"items": [
+16677,
+16674
+],
+"level": 60,
+"obj": [
+[
+"i",
+16677,
+1
+],
+[
+"i",
+16674,
+1
+]
+],
+"race": 6130900294268439629,
+"xp": [
+2,
+2.0
+]
+},
+"9001": {
+"items": [
+16686,
+16688
+],
+"level": 60,
+"obj": [
+[
+"i",
+16686,
+1
+],
+[
+"i",
+16688,
+1
+]
+],
+"race": 6130900294268439629,
+"xp": [
+2,
+2.0
+]
+},
+"9003": {
+"items": [
+16693,
+16690
+],
+"level": 60,
+"obj": [
+[
+"i",
+16693,
+1
+],
+[
+"i",
+16690,
+1
+]
+],
+"race": 6130900294268439629,
+"xp": [
+2,
+2.0
+]
+},
+"9007": {
+"items": [
+16720,
+16706
+],
+"level": 60,
+"obj": [
+[
+"i",
+16720,
+1
+],
+[
+"i",
+16706,
+1
+]
+],
+"race": 12261800583900083122,
+"xp": [
+2,
+2.0
+]
+},
+"9008": {
+"items": [
+16677,
+16674
+],
+"level": 60,
+"obj": [
+[
+"i",
+16677,
+1
+],
+[
+"i",
+16674,
+1
+]
+],
+"race": 12261800583900083122,
+"xp": [
+2,
+2.0
+]
+},
 "901": {
 "items": [
 5089
@@ -62896,6 +63726,78 @@
 "xp": [
 4,
 1.0
+]
+},
+"9010": {
+"items": [
+16707,
+16721
+],
+"level": 60,
+"obj": [
+[
+"i",
+16707,
+1
+],
+[
+"i",
+16721,
+1
+]
+],
+"race": 12261800583900083122,
+"xp": [
+2,
+2.0
+]
+},
+"9012": {
+"items": [
+16698,
+16700
+],
+"level": 60,
+"obj": [
+[
+"i",
+16698,
+1
+],
+[
+"i",
+16700,
+1
+]
+],
+"race": 12261800583900083122,
+"xp": [
+2,
+2.0
+]
+},
+"9014": {
+"items": [
+16686,
+16688
+],
+"level": 60,
+"obj": [
+[
+"i",
+16686,
+1
+],
+[
+"i",
+16688,
+1
+]
+],
+"race": 12261800583900083122,
+"xp": [
+2,
+2.0
 ]
 },
 "9015": {
@@ -63208,6 +64110,14 @@
 "race": 12261800583900083122,
 "xp": [
 5,
+1.0
+]
+},
+"9032": {
+"level": 60,
+"next": 8961,
+"xp": [
+2,
 1.0
 ]
 },
@@ -65217,6 +66127,52 @@
 1.0
 ]
 },
+"9204": {
+"items": [
+22622,
+13422
+],
+"level": 60,
+"obj": [
+[
+"i",
+22622,
+1
+],
+[
+"i",
+13422,
+40
+]
+],
+"xp": [
+0,
+1.0
+]
+},
+"9205": {
+"items": [
+22623,
+13890
+],
+"level": 60,
+"obj": [
+[
+"i",
+22623,
+1
+],
+[
+"i",
+13890,
+30
+]
+],
+"xp": [
+0,
+1.0
+]
+},
 "92064": {
 "level": 56,
 "next": 96559,
@@ -65270,6 +66226,23 @@
 ],
 "xp": [
 5,
+2.0
+]
+},
+"92067": {
+"items": [
+249695
+],
+"level": 55,
+"obj": [
+[
+"i",
+249695,
+1
+]
+],
+"xp": [
+0,
 2.0
 ]
 },
@@ -68989,6 +69962,14 @@
 "race": 12261800583900083122,
 "xp": [
 4,
+1.0
+]
+},
+"93314": {
+"level": 60,
+"next": 99600,
+"xp": [
+0,
 1.0
 ]
 },
@@ -82804,6 +83785,13 @@
 1.0
 ]
 },
+"96915": {
+"level": 60,
+"xp": [
+0,
+1.0
+]
+},
 "96930": {
 "level": 58,
 "next": 96931,
@@ -87078,7 +88066,7 @@
 ]
 ],
 "xp": [
-0,
+1,
 1.0
 ]
 },
@@ -87804,6 +88792,23 @@
 1.0
 ]
 },
+"98529": {
+"items": [
+16885
+],
+"level": 60,
+"obj": [
+[
+"i",
+16885,
+5
+]
+],
+"xp": [
+0,
+1.0
+]
+},
 "98545": {
 "items": [
 282065
@@ -88362,6 +89367,13 @@
 "level": 60,
 "xp": [
 1,
+1.0
+]
+},
+"98917": {
+"level": 60,
+"xp": [
+7,
 1.0
 ]
 },
@@ -89557,6 +90569,6 @@
 ]
 }
 },
-"revision": "423d6c9645cd102406782e7400805a7c738e2d69",
+"revision": "62b0bbc6786fb719ace03c57b39f3255e908f06f",
 "source": "EG Link output: World of Warcraft: Forever (Efficient Games, CC BY 4.0)"
 }

@@ -7,11 +7,15 @@
 1355|Cook Ghilm|2|Journeyman Cook
 1383|Snarl|2|Journeyman Blacksmith
 1385|Brawn|2|Journeyman Leatherworking
-1430|Tomas|2|Journeyman Cook
+1386|Rogvar|4|Artisan Alchemist
+1430|Tomas|1|Apprentice Cook
 1632|Adele Fielder|1|Apprentice Leatherworking
+1651|Lee Brown|1|Apprentice Fishing
 2329|Michelle Belle|1|Apprentice First Aid
+2399|Daryl Stack|4|Artisan Tailoring
 2798|Pand Stonebinder|2|Journeyman First Aid
-2834|Myizz Luckycatch|2|Journeyman Fishing
+2834|Myizz Luckycatch|1|Apprentice Fishing
+2836|Brikk Keencraft|4|Artisan Blacksmith
 2855|Snang|1|Apprentice Tailoring
 2857|Thund|1|Apprentice Engineer
 2998|Karn Stonehoof|2|Journeyman Blacksmith
@@ -24,8 +28,11 @@
 3087|Crystal Boughman|2|Journeyman Cook
 3174|Dwukk|1|Apprentice Blacksmith
 3175|Krunn|2|Journeyman Mining
-3185|Mishiki|2|Journeyman Herbalism
+3179|Harold Riggs|2|Journeyman Fishing
+3184|Miao'zan|1|Apprentice Alchemist
+3185|Mishiki|1|Apprentice Herbalism
 3191|Cook Torka|1|Apprentice Cook
+3332|Lumak|2|Journeyman Fishing
 3345|Godan|2|Journeyman Enchanting
 3347|Yelmak|2|Journeyman Alchemist
 3355|Saru Steelfury|3|Expert Blacksmith
@@ -48,7 +55,7 @@
 4586|Graham Van Talen|1|Apprentice Engineer
 4591|Mary Edras|2|Journeyman First Aid
 4596|James Van Brunt|2|Journeyman Blacksmith
-4598|Brom Killian|2|Journeyman Mining
+4598|Brom Killian|4|Artisan Mining
 4605|Basil Frye|1|Apprentice Blacksmith
 4609|Doctor Marsh|2|Journeyman Alchemist
 4611|Doctor Herbert Halsey|3|Expert Alchemist
@@ -81,6 +88,7 @@
 11026|Sprite Jumpsprocket|1|Apprentice Engineer
 11028|Jemma Quikswitch|1|Apprentice Engineer
 11031|Franklin Lloyd|2|Journeyman Engineer
+11044|Doctor Martin Felben|1|Apprentice Alchemist
 11046|Whuut|1|Apprentice Alchemist
 11047|Kray|1|Apprentice Alchemist
 11048|Victor Ward|1|Apprentice Tailoring
@@ -92,17 +100,22 @@
 11081|Faldron|2|Journeyman Leatherworking
 11084|Tarn|2|Journeyman Leatherworking
 11096|Randal Worth|1|Apprentice Leatherworking
+11098|Hahrana Ironhide|4|Artisan Leatherworking
 12032|Lui'Mala|2|Journeyman Fishing
 247223|Nancy Songflower|1|Apprentice Herbalism
 247226|Kelsey Fargo|1|Apprentice Mining
 247227|Riley Peltskinner|1|Apprentice Skinning
+249235|Kaylaena Springwhisper|1|Apprentice Engineer
 251905|Zerril Softbreeze|2|Journeyman Cook
 251992|Fenn Fairweather|2|Journeyman Fishing
 251993|Indari Sunseam|1|Apprentice Leatherworking
 252376|Emerii Tallgust|2|Journeyman Leatherworking
+252380|Othesia Evengale|2|Journeyman Tailoring
+253004|Iaadaria Bitterwind|1|Apprentice Alchemist
 256655|Gorg|2|Journeyman Cook
 256658|Gur'dok|1|Apprentice Blacksmith
 257003|Ishlee Breezewhisper|2|Journeyman Skinning
+257004|Eaysaa Brightgust|1|Apprentice Enchanting
 257006|Nyalah Brightfire|2|Journeyman Cook
 257007|Melasa Fairmend|2|Journeyman First Aid
 257008|Baelann Swiftcurrent|2|Journeyman Fishing
@@ -110,6 +123,7 @@
 257019|Nyassa Swiftdraught|1|Apprentice Alchemist
 257021|Halassa Fernbreeze|1|Apprentice Herbalism
 257024|Mendalass Tattermend|2|Journeyman Skinning
+259250|Alphonse Dumas|1|Apprentice Blacksmith
 260558|Krix|2|Journeyman Fishing
 265944|William Pickman|1|Apprentice Cook
 266881|Pa'zula|1|Apprentice Enchanting
