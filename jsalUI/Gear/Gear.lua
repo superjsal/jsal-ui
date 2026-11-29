@@ -2239,6 +2239,18 @@ function Gear.Plan(slot, spec, only, rest)
     local casts = Main(CASTS)
     local asking = 0
     local changesFrom = { worn = worn.stats, weights = weights, dps = slot.dps }
+    -- A two-hander's "+N" is against both hands too, as its share is (and the star's line,
+    -- Gear.StarGains): the off hand's stats are lost with it, not its weapon damage.
+    local changesFrom2H = changesFrom
+    local offStats = offScore > 0 and Stats(offLink)
+    if offStats then
+        local both = {}
+        for key, value in pairs(worn.stats or {}) do both[key] = value end
+        for key, value in pairs(offStats) do
+            if key ~= "ITEM_MOD_DAMAGE_PER_SECOND_SHORT" then both[key] = (both[key] or 0) + value end
+        end
+        changesFrom2H = { worn = both, weights = weights, dps = slot.dps }
+    end
     for _, c in ipairs(candidates) do
         if rest then t = t + rest() end
         if c.id ~= wornID and not (otherID and Gear.Clash(c.id, otherID)) and not seen[c.id] then
@@ -2286,7 +2298,7 @@ function Gear.Plan(slot, spec, only, rest)
                 if c.added or stars[c.id] or score > bar + 0.01 then
                     c.score, c.stats = score, stats
                     c.better = score > bar + 0.01
-                    c.changesFrom = changesFrom
+                    c.changesFrom = c.slotType == 17 and changesFrom2H or changesFrom
                     setmetatable(c, LAZY_CHANGES)
                     c.soon = (c.req or 0) > level
                     c.starred = stars[c.id] == true
