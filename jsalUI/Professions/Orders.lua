@@ -632,6 +632,28 @@ function Orders.Signature()
     return Code(count) .. "." .. Code(sum)
 end
 
+-- A short fingerprint of which orders are kept and how each stands: two books
+-- with as many orders and revisions can still hold different ones (each missed
+-- one while the other was away). It covers what decides which telling of an
+-- order wins (its revision, when it changed, its crafter, its state), so books
+-- that have settled on the same tellings match. Its own field in the hello,
+-- after the rest: the signature keeps the shape older versions read.
+function Orders.Hash()
+    local book = On() and Book()
+    if not book then return "" end
+    Prune(book)
+    local keys = {}
+    for id, o in pairs(book) do
+        local state, crafter = type(o.s) == "string" and o.s or "", type(o.c) == "string" and o.c or ""
+        keys[#keys + 1] = table.concat({ tostring(id), Code(tonumber(o.r) or 0), Code(tonumber(o.e) or 0), state, crafter }, ";")
+    end
+    if #keys == 0 then return "" end
+    table.sort(keys)
+    local text, h = table.concat(keys, "~"), 5381
+    for i = 1, #text do h = (h * 33 + text:byte(i)) % 2147483647 end
+    return Code(h)
+end
+
 local function Totals(sig)
     local c, s = (sig or ""):match("^(%w+)%.(%w+)$")
     return tonumber(c or "", 36), tonumber(s or "", 36)
@@ -640,16 +662,25 @@ end
 local asked, answered, lastAsk = {}, {}, -ASK_ANYONE
 
 -- The Guild tab heard a guildmate's hello: ask for their orders when they
--- have heard of more than we have. One guildmate at a time: a login brings
--- the whole guild's answers at once, and the first list usually has it all.
-function Orders.HeardHello(name, sig, target)
+-- have heard of more than we have, or of as many but not the same ones (their
+-- `hash` isn't ours; an older version sends none). One guildmate at a time: a
+-- login brings the whole guild's answers at once, and the first list usually
+-- has it all. Two books that can't agree (one holds an order the other won't
+-- take) ask each other no more than the waits below allow.
+function Orders.HeardHello(name, sig, target, hash)
     if not On() or not sig or sig == "" or name == Compat.MyName() then return end
     local count, sum = Totals(sig)
     if not count then return end
     local myCount, mySum = Totals(Orders.Signature())
-    if count <= (myCount or 0) and sum <= (mySum or 0) then return end
+    local bigger = count > (myCount or 0) or sum > (mySum or 0)
+    if not bigger then
+        if count ~= myCount or sum ~= mySum then return end
+        if type(hash) ~= "string" or not hash:match("^%w+$") or #hash > 8 then return end
+    end
     local now = GetTime()
     if (asked[name] or -ASK_AGAIN) + ASK_AGAIN > now or lastAsk + ASK_ANYONE > now then return end
+    -- Our own fingerprint only once the waits allow an ask: a login brings a hello from everyone.
+    if not bigger and hash == Orders.Hash() then return end
     asked[name], lastAsk = now, now
     Comms.Send("OQ", "", "WHISPER", target or name)
 end
