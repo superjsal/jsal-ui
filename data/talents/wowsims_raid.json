@@ -130,12 +130,6 @@
     },
     {
       "class": "priest",
-      "name": "Smite",
-      "talents": "525235031030001001-30515100002-3",
-      "sets": []
-    },
-    {
-      "class": "priest",
       "name": "Disc",
       "talents": "005025021330011531-335001030301",
       "sets": [
