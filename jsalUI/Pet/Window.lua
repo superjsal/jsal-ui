@@ -743,6 +743,17 @@ local function IsOpen()
     return ui.window ~= nil and ui.window:IsShown() == true
 end
 
+-- Stopped on an error, its window goes too: the pen, or the pet out with you, stayed on screen, and
+-- /jsal pet only said it was off. Hidden, not forgotten: ns.db.petShown is kept as it was, so the
+-- pen left out comes back after the /reload that turns the part on again.
+function Pet:OnDisable()
+    if IsOpen() then
+        local shown = ns.db.petShown
+        ui.window:Hide()
+        ns.db.petShown = shown
+    end
+end
+
 -- /jsal pet, the dashboard's menu and Today all come here: its window opens,
 -- or closes if it was open.
 function Pet.Open()

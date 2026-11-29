@@ -281,15 +281,24 @@ local DEPTH = 2
 -- the cost, how ("vendor", "auction" or "craft") and the age of the oldest
 -- price behind it, and the recipe where it's made; or nil and the item nobody has a price for.
 local Cost
-local function ItemCost(item, makers, depth)
+-- Whether a recipe takes something being made further up (`making`): two recipes that make each
+-- other (a transmute and its way back) costed a material from the very thing being made.
+local function Circular(recipe, making)
+    if not making then return false end
+    for _, reagent in ipairs(recipe.reagents) do
+        if making[reagent.item] then return true end
+    end
+    return false
+end
+local function ItemCost(item, makers, depth, making)
     local best, how, age = ns.ItemPrices.Of(item)
     local maker
     -- Every known recipe that makes it is tried, and the cheapest counts. Not one that waits on a long
     -- cooldown (the one road's rule, Professions.LongWait): an Arcanite Bar comes once in two days, so
     -- the three an Arcanite Rod takes, and every rod after, are bought.
     for _, recipe in ipairs(depth < DEPTH and makers[item] or {}) do
-        if not Professions.LongWait(recipe) then
-            local made, missing, madeAge = Cost(recipe, makers, depth + 1)
+        if not Professions.LongWait(recipe) and not Circular(recipe, making) then
+            local made, missing, madeAge = Cost(recipe, makers, depth + 1, making)
             if not missing then
                 made = made / math.max(1, recipe.makes or 1)
                 if not best or made < best then best, how, age, maker = made, "craft", madeAge, recipe end
@@ -302,10 +311,13 @@ end
 
 -- What a craft's materials cost, the first material with no price, and the
 -- age of the oldest price used.
-function Cost(recipe, makers, depth)
+function Cost(recipe, makers, depth, making)
     local total, missing, oldest = 0, nil, 0
+    making = making or {}
+    local mine = recipe.item and not making[recipe.item]
+    if mine then making[recipe.item] = true end
     for _, reagent in ipairs(recipe.reagents) do
-        local each, how, age = ItemCost(reagent.item, makers, depth or 0)
+        local each, how, age = ItemCost(reagent.item, makers, depth or 0, making)
         if each then
             total = total + each * reagent.count
             oldest = math.max(oldest, age)
@@ -313,6 +325,7 @@ function Cost(recipe, makers, depth)
             missing = missing or how
         end
     end
+    if mine then making[recipe.item] = nil end
     return math.floor(total + 0.5), missing, oldest
 end
 CraftProfit.Cost = Cost
@@ -394,8 +407,9 @@ end
 -- what one made material is made from are Parts(made, 1), priced as that material's own price was.
 function CraftProfit.Parts(recipe, depth)
     local makers, parts = PriceMakers(), {}
+    local making = recipe.item and { [recipe.item] = true } or nil
     for _, reagent in ipairs(recipe.reagents) do
-        local each, how, _, made = ItemCost(reagent.item, makers, depth or 0)
+        local each, how, _, made = ItemCost(reagent.item, makers, depth or 0, making)
         parts[#parts + 1] = { item = reagent.item, count = reagent.count, each = each, how = each and how or nil, made = made }
     end
     return parts

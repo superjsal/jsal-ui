@@ -624,7 +624,10 @@ function Flight:OnEnable()
         events:RegisterEvent("PLAYER_CONTROL_GAINED")
         events:SetScript("OnEvent", ns.Safe(self, function(_, event)
             if not Flight.running then return end
-            if event == "PLAYER_CONTROL_LOST" and pending then
+            -- Only once the taxi has the player: controls taken a moment before it does (or by a stun
+            -- after the click) started a bar whose first tick landed it. The check every tenth of a
+            -- second carries on and starts it then.
+            if event == "PLAYER_CONTROL_LOST" and pending and Compat.OnTaxi() then
                 Start(pending)
             elseif event == "PLAYER_CONTROL_GAINED" and current and not Compat.OnTaxi() and not Settling() then
                 Flight.Land()

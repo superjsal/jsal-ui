@@ -1427,18 +1427,24 @@ local function VendorOffer()
         if wanted then
             local short = wanted - Compat.ItemCount(item, true)
             if short > 0 then
-                local name, price, stack
+                -- `left`: how many the vendor has, -1 when there's no end to them. One sold for tokens
+                -- (an extended cost) isn't offered: the button buys with gold only. Left out, a vendor
+                -- with two in stock was asked for ninety, and a token item was bought as if free.
+                local name, price, stack, left, tokens
                 local info = C_MerchantFrame and C_MerchantFrame.GetItemInfo and C_MerchantFrame.GetItemInfo(i)
                 if info then
-                    name, price, stack = info.name, info.price, info.stackCount
+                    name, price, stack, left, tokens = info.name, info.price, info.stackCount, info.numAvailable, info.hasExtendedCost
                 else
-                    local n, _, p, q = GetMerchantItemInfo(i)
-                    name, price, stack = n, p, q
+                    local n, _, p, q, a, _, _, e = GetMerchantItemInfo(i)
+                    name, price, stack, left, tokens = n, p, q, a, e
                 end
                 stack = math.max(1, stack or 1)
                 local buys = math.ceil(short / stack)
-                offer[#offer + 1] = { index = i, item = item, name = name, count = buys * stack, stack = stack, cost = (price or 0) * buys }
-                total = total + (price or 0) * buys
+                if left and left >= 0 then buys = math.min(buys, left) end
+                if buys > 0 and not tokens then
+                    offer[#offer + 1] = { index = i, item = item, name = name, count = buys * stack, stack = stack, cost = (price or 0) * buys }
+                    total = total + (price or 0) * buys
+                end
             end
         end
     end

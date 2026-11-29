@@ -13,8 +13,18 @@ ns.Games = Games
 local FIRST_DAY = 20764
 local DAY = 86400
 
+-- The next reset as last told: a nil or 0 from the reset clock (early after login, say) read as
+-- "the reset is now", which put the day back by one for part of the day, and each game then
+-- started the day afresh.
+local knownReset
 function Games.Today()
-    local nextReset = Compat.ServerTime() + (Compat.SecondsUntilDailyReset() or 0)
+    local now, left = Compat.ServerTime(), Compat.SecondsUntilDailyReset()
+    if left and left > 0 then
+        knownReset = now + left
+    elseif knownReset then
+        while knownReset <= now do knownReset = knownReset + DAY end
+    end
+    local nextReset = knownReset or now
     return math.max(1, math.floor(nextReset / DAY) - FIRST_DAY + 1)
 end
 
