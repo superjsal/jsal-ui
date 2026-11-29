@@ -105,7 +105,7 @@ it sets off puts on you (`data\spells\SpellMisc.csv`, cut to ID, DifficultyID, D
 rows with a duration, and `SpellDuration.csv`), or a weapon stone's or oil's seconds (`SpellEffect` 54). Potions,
 runes, explosives and anything under two minutes are used in the moment. Which spec each talent tree and each At 60
 set is sits at the top of the tool. A spec WoWSims gives no list for has none (Retribution paladins' are per build
-file; Elemental shamans have none). `tools\what_changed.py` says when files that name consumables change upstream.
+file). `tools\what_changed.py` says when files that name consumables change upstream.
 
 ## Long profession cooldowns
 
