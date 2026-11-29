@@ -743,7 +743,9 @@ function PalRun:OnEnable()
     local events = CreateFrame("Frame")
     events:RegisterEvent("PLAYER_REGEN_DISABLED")
     events:SetScript("OnEvent", ns.Safe(self, function()
-        if ui.frame then ui.frame:Hide() end
+        -- At once, not faded: the fight's lockdown is about to start, and a fading window still had the
+        -- keyboard for a moment of it.
+        if ui.frame then (ui.frame.HideNow or ui.frame.Hide)(ui.frame) end
     end))
 end
 

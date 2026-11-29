@@ -610,7 +610,9 @@ function DailyWord:OnEnable()
     local events = CreateFrame("Frame")
     events:RegisterEvent("PLAYER_REGEN_DISABLED")
     events:SetScript("OnEvent", ns.Safe(self, function()
-        if frame then frame:Hide() end
+        -- At once, not faded: the fight's lockdown is about to start, and a fading window still had the
+        -- keyboard for a moment of it.
+        if frame then (frame.HideNow or frame.Hide)(frame) end
     end))
 end
 
