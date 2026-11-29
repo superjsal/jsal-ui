@@ -138,6 +138,15 @@ function Gear.Tidy(equipSlot)
     local level = UnitLevel("player") or 1
     local weights = Gear.Weights()
     local worn = Worn(slot, weights)
+    -- A one-hander once you dual wield goes in either hand: its star stays till what you wear in the
+    -- other hand is as good too.
+    local otherHand
+    if (slot.key == "main" or slot.key == "off") and Gear.DualWields(classFile, level) then
+        for _, s in ipairs(Gear.SLOTS) do
+            if (s.key == "main" or s.key == "off") and s ~= slot then otherHand = s end
+        end
+    end
+    local otherWorn = otherHand and Worn(otherHand, weights)
     local wearing = {}
     for _, e in ipairs(slot.equip) do
         local link = GetInventoryItemLink and GetInventoryItemLink("player", e)
@@ -153,6 +162,10 @@ function Gear.Tidy(equipSlot)
             local stats = t and Gear.Fits(slot, t, classFile, level) and weights and Gear.Stats(id)
             -- One the game lists no stats for (Gear.NoStats) can't be weighed, so its star stays.
             local score = stats and not Gear.NoStats(id) and Gear.Score(stats, weights, slot.dps)
+            if score and worn.link and worn.score >= score and t == 13 and otherWorn then
+                local there = Gear.Score(stats, weights, otherHand.dps)
+                if not (otherWorn.link and otherWorn.score >= there) then score = nil end
+            end
             if score and worn.link and worn.score >= score then reason = "what you wear there is as good for your spec" end
         end
         if reason then

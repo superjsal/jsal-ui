@@ -235,14 +235,18 @@ function Today.Upgrade(skip)
         local id = tonumber(word)
         local info = not seen[id] and G.Info(id) or nil
         seen[id] = true
-        local slot = info and G.SlotOf(G.INVTYPE[info.equipLoc or ""] or 0)
-        -- The game won't put on a piece above your level, whatever level a beta pretends.
-        if slot and (info.req or 0) <= level and not (skip and skip[slot.key]) then
-            local plan = G.KeptPlan and G.KeptPlan(slot)
-            if plan or not G.KeptPlan then
-                Weigh(id, info, slot, plan or G.SlotPlan(slot, true))
-            else
-                later[#later + 1] = { id = id, info = info, slot = slot }
+        -- A one-hander once you dual wield is weighed in both hands (Gear.SlotsOf).
+        local kind = info and G.INVTYPE[info.equipLoc or ""] or 0
+        local slots = not info and {} or G.SlotsOf and G.SlotsOf(kind) or { G.SlotOf(kind) }
+        for _, slot in ipairs(slots) do
+            -- The game won't put on a piece above your level, whatever level a beta pretends.
+            if (info.req or 0) <= level and not (skip and skip[slot.key]) then
+                local plan = G.KeptPlan and G.KeptPlan(slot)
+                if plan or not G.KeptPlan then
+                    Weigh(id, info, slot, plan or G.SlotPlan(slot, true))
+                else
+                    later[#later + 1] = { id = id, info = info, slot = slot }
+                end
             end
         end
     end

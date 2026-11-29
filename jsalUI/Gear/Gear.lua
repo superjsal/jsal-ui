@@ -176,6 +176,24 @@ function Gear.SlotOf(invType)
     end
 end
 
+-- Every slot an item of an inventory type can go in for you: its own, and for a one-handed
+-- weapon once you dual wield, the off hand after the main hand. A one-hander is weighed in both,
+-- as a ring is against the weaker of yours: one better than your off hand's weapon but not your
+-- main hand's is still an upgrade.
+function Gear.SlotsOf(invType)
+    local slot = Gear.SlotOf(invType)
+    if not slot then return {} end
+    if invType == 13 then
+        local _, classFile = UnitClass("player")
+        if Gear.DualWields(classFile, Gear.Level()) then
+            for _, s in ipairs(Gear.SLOTS) do
+                if s.key == "off" then return { slot, s } end
+            end
+        end
+    end
+    return { slot }
+end
+
 -- Whether an item of an inventory type fits a slot, a one-handed weapon in
 -- the off hand once you dual wield included.
 local function Fits(slot, invType, classFile, level)
@@ -1733,7 +1751,8 @@ end
 -- Whether a piece is better for you than what you wear where it goes: true (then its gain) or
 -- false, or nil when that can't be told (it isn't worn, the game hasn't loaded it, or your spec has
 -- no weights). For a dungeon's loot, which has the item's slot, class and subclass from the game. A
--- ring or trinket is measured against the weaker of your two.
+-- ring or trinket is measured against the weaker of your two, a two-hander against both hands (it
+-- takes the off hand too), and a one-hander once you dual wield in whichever hand it does best in.
 --
 -- It's the Gear plan's answer: better when it scores more than what you wear, however little, and
 -- then how much, as a share of all you wear's score (Gear.WornTotal), so the dungeon guide can say
@@ -1963,10 +1982,12 @@ end
 -- Where a piece would go and its stats, for weighing it against what you wear there: false when
 -- it isn't for you there (your class can't wear it, the off hand under a two-hander, or it's what
 -- you wear), nil when that can't be told or it isn't loaded. Gear.Better and Gear.Uncounted both
--- start here, so they weigh the same pieces.
+-- start here, so they weigh the same pieces. The third value is the off hand, for a one-hander
+-- once you dual wield (Gear.SlotsOf) and not under a two-hander: it's weighed there too.
 local function Placed(id, equipLoc, classID, subclassID, quiet)
     local invType = Gear.INVTYPE[equipLoc or ""]
-    local slot = invType and Gear.SlotOf(invType)
+    local slots = invType and Gear.SlotsOf(invType) or {}
+    local slot, other = slots[1], slots[2]
     if not slot then return nil end
     local classFile, level = ClassFile(), Gear.Level()
     if Gear.ForClass(classFile, level, classID, subclassID, invType) == false
@@ -1975,22 +1996,45 @@ local function Placed(id, equipLoc, classID, subclassID, quiet)
     if Gear.HasSkillFor(id) == false then return false end
     -- Nothing goes in the off hand under a two-hander.
     if slot.key == "off" and Gear.TwoHander() then return false end
+    if other and Gear.TwoHander() then other = nil end
     local weights = Gear.Weights()
     local stats = weights and Stats(id, quiet)
     if not stats then return nil end
-    for _, equip in ipairs(slot.equip) do
-        local link = GetInventoryItemLink and GetInventoryItemLink("player", equip)
-        if link and tonumber(link:match("item:(%d+)")) == id then return false end
+    for _, s in ipairs(slots) do
+        for _, equip in ipairs(s.equip) do
+            local link = GetInventoryItemLink and GetInventoryItemLink("player", equip)
+            if link and tonumber(link:match("item:(%d+)")) == id then return false end
+        end
     end
-    return slot, stats
+    return slot, stats, other
 end
 
-function Gear.Better(id, equipLoc, classID, subclassID, quiet)
-    local slot, stats = Placed(id, equipLoc, classID, subclassID, quiet)
+-- A piece weighed where it goes (Placed), by the slot's plan: whether it's better, its share, and
+-- the slot and plan that say so. A one-hander once you dual wield is weighed in both hands and the
+-- hand it does best in answers: better there before not, then the bigger share (a piece no worse
+-- than one hand's before one worse than the other's).
+local function Weighed(id, equipLoc, classID, subclassID, quiet)
+    local slot, stats, other = Placed(id, equipLoc, classID, subclassID, quiet)
     if not slot then return slot end
+    local kind = Gear.INVTYPE[equipLoc or ""]
     local plan = Gear.SlotPlan(slot, true)
-    if not plan.Would then return false end
-    return plan.Would(stats)
+    local better, share = false, nil
+    if plan.Would then better, share = plan.Would(stats, kind) end
+    local offPlan = other and Gear.SlotPlan(other, true)
+    if offPlan and offPlan.Would then
+        local b, s = offPlan.Would(stats, kind)
+        if (b and not better) or (b == better and (s or 0) > (share or 0)) then
+            slot, plan, better, share = other, offPlan, b, s
+        end
+    end
+    return better, share, slot, plan, stats
+end
+
+-- The third value is the slot that answered (for a one-hander once you dual wield, the hand it
+-- does best in), for Gear.ItemShare to find the plan's own row there.
+function Gear.Better(id, equipLoc, classID, subclassID, quiet)
+    local better, share, slot = Weighed(id, equipLoc, classID, subclassID, quiet)
+    return better, share, slot
 end
 
 -- The stats a piece gains over what you wear, as keys, when every one of them is a stat your
@@ -1998,10 +2042,9 @@ end
 -- Weighed against the same piece you wear as Gear.Better weighs it, so it can never be a piece
 -- the marks call better or worse. Nil for any other piece, and while one isn't loaded.
 function Gear.Uncounted(id, equipLoc, classID, subclassID, quiet)
-    local slot, stats = Placed(id, equipLoc, classID, subclassID, quiet)
+    local _, _, slot, plan, stats = Weighed(id, equipLoc, classID, subclassID, quiet)
     if not slot then return nil end
-    local plan = Gear.SlotPlan(slot, true)
-    return plan.Uncounted and plan.Uncounted(stats) or nil
+    return plan.Uncounted and plan.Uncounted(stats, Gear.INVTYPE[equipLoc or ""]) or nil
 end
 
 -- Whether a piece is better than what you wear, and its share, as its Gear plan row says it: the
@@ -2009,9 +2052,9 @@ end
 -- tooltip and the quest reward arrows both read this, so a reward's arrow and its tooltip's
 -- number can't disagree.
 function Gear.ItemShare(id, equipLoc, classID, subclassID, quiet)
-    local better, share = Gear.Better(id, equipLoc, classID, subclassID, quiet)
+    local better, share, slot = Gear.Better(id, equipLoc, classID, subclassID, quiet)
     if better == nil then return nil end
-    local slot = Gear.SlotOf(Gear.INVTYPE[equipLoc or ""] or 0)
+    slot = slot or Gear.SlotOf(Gear.INVTYPE[equipLoc or ""] or 0)
     local plan = slot and Gear.SlotPlan(slot, true)
     for _, o in ipairs(plan and plan.options or {}) do
         if o.id == id then return o.better, o.share end
@@ -2052,18 +2095,20 @@ function Gear.BagsWearable()
     return table.concat(ids, " ")
 end
 
+-- The second value is each one's inventory type, by ID.
 function Gear.Held(slot, classFile, level)
-    local out, C = {}, ns.Compat
-    if not (C and C.BagSize and C.BagItem and Gear.Info) then return out end
+    local out, types, C = {}, {}, ns.Compat
+    if not (C and C.BagSize and C.BagItem and Gear.Info) then return out, types end
     for _, b in ipairs(BagItems()) do
         local info, invType = b.info, b.invType
         if Fits(slot, invType, classFile, level)
             and (Gear.ForClass(classFile, level, info.classID, info.subclassID, invType) ~= false
                  or Gear.CanWear(classFile, level, info.classID, info.subclassID)) then
             out[#out + 1] = b.id
+            types[b.id] = invType
         end
     end
-    return out
+    return out, types
 end
 
 -- How long each part of the plans took in one pass, added up over the slots,
@@ -2105,6 +2150,12 @@ function Gear.Plan(slot, spec, only, rest)
         if not worn or score < worn.score then worn = { link = link, equip = equip, stats = stats, score = score or 0 } end
     end
     local wornID = worn.link and tonumber(worn.link:match("item:(%d+)"))
+    -- A two-hander takes the off hand too, so in the main hand it's weighed against what you wear in
+    -- both: one that beats your one-hander but not it and your shield together is no upgrade. `Bar`
+    -- is the score a piece of an inventory type must beat here.
+    local offLink = slot.key == "main" and GetInventoryItemLink and GetInventoryItemLink("player", 17) or nil
+    local offScore = offLink and Gear.Score(Stats(offLink) or {}, weights, "oh") or 0
+    local function Bar(kind) return kind == 17 and worn.score + offScore or worn.score end
     -- A ring or trinket that can be worn only once, worn in the pair's other place, isn't an
     -- upgrade for this one, nor one that can't be worn beside it (Gear.Clash).
     local otherID
@@ -2124,7 +2175,7 @@ function Gear.Plan(slot, spec, only, rest)
     -- when they aren't better for this spec.
     for id, a in pairs(added) do
         if Fits(slot, a.t, classFile, level) then
-            local c = Gear.Lookup(id) or { id = id, req = a.req or 0, kind = "", place = "" }
+            local c = Gear.Lookup(id) or { id = id, req = a.req or 0, kind = "", place = "", slotType = a.t }
             c.added = true
             candidates[#candidates + 1] = c
         end
@@ -2132,10 +2183,12 @@ function Gear.Plan(slot, spec, only, rest)
     -- What's in your bags that goes here, whatever its level or where it
     -- came from: you can put it on now.
     local held = {}
-    for _, id in ipairs(Gear.Held(slot, classFile, level)) do
+    local carried, carriedTypes = Gear.Held(slot, classFile, level)
+    for _, id in ipairs(carried) do
         if not held[id] then
             held[id] = true
-            candidates[#candidates + 1] = Gear.Lookup(id) or { id = id, req = 0, kind = "", place = "" }
+            candidates[#candidates + 1] = Gear.Lookup(id)
+                or { id = id, req = 0, kind = "", place = "", slotType = carriedTypes and carriedTypes[id] }
         end
     end
     -- A piece you starred shows in its slot whatever its level, so its star can be taken off there:
@@ -2229,9 +2282,10 @@ function Gear.Plan(slot, spec, only, rest)
                 end
             else
                 local score = Gear.Score(stats, weights, slot.dps) or 0
-                if c.added or stars[c.id] or score > worn.score + 0.01 then
+                local bar = Bar(c.slotType)
+                if c.added or stars[c.id] or score > bar + 0.01 then
                     c.score, c.stats = score, stats
-                    c.better = score > worn.score + 0.01
+                    c.better = score > bar + 0.01
                     c.changesFrom = changesFrom
                     setmetatable(c, LAZY_CHANGES)
                     c.soon = (c.req or 0) > level
@@ -2263,16 +2317,18 @@ function Gear.Plan(slot, spec, only, rest)
         o.unmet = not o.held and Gear.OutOfReach(o) or nil
         o.lacks = o.unmet and Gear.Lacks(o) or nil
         anyMain = anyMain or Main(o.stats)
-        o.share = (total > 0 and o.score > worn.score + 0.01) and (o.score - worn.score) / total or nil
+        local bar = Bar(o.slotType)
+        o.share = (total > 0 and o.score > bar + 0.01) and (o.score - bar) / total or nil
     end
     -- Whether a piece with these stats is an upgrade, then its gain as a share of all you wear's
     -- score (nil when you wear nothing that counts): for a dungeon's loot, which may not be in the
     -- plan's own lists of items. (See Gear.Better.)
     -- When it scores under what you wear, how much worse comes back with the
     -- no, as a share below nothing: for a piece you starred that what you
-    -- wear has since passed.
-    local function Would(stats)
-        local gain = (Gear.Score(stats, weights, slot.dps) or 0) - worn.score
+    -- wear has since passed. `kind`, its inventory type where known: a
+    -- two-hander is weighed against both hands (Bar).
+    local function Would(stats, kind)
+        local gain = (Gear.Score(stats, weights, slot.dps) or 0) - Bar(kind)
         if gain <= 0.01 or not (Main(stats) or not anyMain) then
             if gain < -0.01 then
                 local total = Gear.WornTotal(weights)
@@ -2286,9 +2342,10 @@ function Gear.Plan(slot, spec, only, rest)
     -- What a piece with these stats gains over what you wear in stats your spec's weights give
     -- nothing, as their keys, when that's all that changes: it loses nothing and gains no stat the
     -- weights count at all, however little. Such a piece scores the same as what you wear, so
-    -- Would says it isn't better, and it isn't worse either. Nil for any other piece.
-    local function Uncounted(stats)
-        if not (weights and stats) then return nil end
+    -- Would says it isn't better, and it isn't worse either. Nil for any other piece, and for a
+    -- two-hander while you wear something in the off hand: it loses that.
+    local function Uncounted(stats, kind)
+        if not (weights and stats) or (kind == 17 and offLink) then return nil end
         local keys, gained = {}, {}
         for key in pairs(stats) do keys[key] = true end
         for key in pairs(worn.stats) do keys[key] = true end
