@@ -50,13 +50,12 @@ local showAllUnlearned = false
 local DETAIL_H = 42
 local SOURCE = { [1] = "Trainer", [2] = "Vendor pattern", [3] = "Drop", [4] = "Quest" }
 -- The plain word for where a recipe comes from. A pattern the recipe data calls a vendor's only because nothing else
--- is known of it reads "Pattern" unless a vendor is known for it.
+-- is known of it reads "Pattern" unless a vendor is known for it; one that comes out of a container, "Container".
 local function SourceWord(recipe)
-    if recipe.how == 2 then
-        local data = ns.RecipeSources
-        local entry = data and data.recipes and data.recipes[recipe.spell]
-        if not (entry and entry.v) then return "Pattern" end
-    end
+    local data = ns.RecipeSources
+    local entry = data and data.recipes and data.recipes[recipe.spell]
+    if recipe.how == 2 and not (entry and entry.v) then return "Pattern" end
+    if recipe.how ~= 1 and entry and entry.b and not entry.v then return "Container" end
     return SOURCE[recipe.how] or "Other"
 end
 
