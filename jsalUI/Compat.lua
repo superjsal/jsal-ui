@@ -630,6 +630,15 @@ function Compat.ItemName(item)
     return name
 end
 
+-- A currency's name by its ID (Merchant's Favor), the game's; nil where the game gives none.
+function Compat.CurrencyName(id)
+    local get = C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo
+    if not get then return nil end
+    local ok, info = pcall(get, id)
+    local name = ok and type(info) == "table" and Compat.Plain(info.name) or nil
+    return type(name) == "string" and name ~= "" and name or nil
+end
+
 function Compat.ItemIcon(item)
     if C_Item and C_Item.GetItemIconByID then return C_Item.GetItemIconByID(item) end
     return GetItemIcon and GetItemIcon(item)

@@ -209,11 +209,18 @@ local function StandingTone(n)
     return "green"
 end
 
+-- What a vendor who doesn't take gold takes instead, in words ("30 Merchant's Favor"); nil where that isn't known.
+local function Paid(p)
+    local S = ns.RecipeSourceText
+    return S and S.Price and p.vendor and S.Price(p.vendor) or nil
+end
+
 -- What a vendor asks of you, in a few words, and their colour: "no standing needed", "needs Honored with Timbermaw
--- Hold" (red while you're short, green once you hold it), "not bought with gold".
+-- Hold" (red while you're short, green once you hold it), what they take instead of gold where it's known ("30
+-- Merchant's Favor"), else "not bought with gold".
 local function Asks(p, short)
     local S = ns.RecipeSourceText
-    if p.notGold then return "not bought with gold", "muted" end
+    if p.notGold then return Paid(p) or "not bought with gold", "muted" end
     if not p.asks then return "no standing needed", "muted" end
     local word = S.StandingWord(p.asks) or ""
     local name = p.faction and S.FactionName(p.faction) or nil
@@ -884,12 +891,16 @@ local function Layout(parts, width)
             right = right + (right > 0 and 8 or 0) + r.tag.wide
         end
         r.need:SetShown(s.need ~= nil)
+        local needH = 0
         if s.need then
-            r.need:SetText(s.need)
             r.need:SetTextColor(Style.Color(s.needTone or "muted"))
             r.need:ClearAllPoints()
             r.need:SetPoint("TOPRIGHT", -(plusW + (right > 0 and right + 8 or 0)), -(SROW_PAD + 3))
-            right = right + (right > 0 and 8 or 0) + Style.Wide(r.need, #s.need * 6)
+            -- At most half the row: longer words (a vendor's long currency) wrap under it, never over the name.
+            local most = math.max(60, math.floor((width - 30 - plusW) / 2) - right - (right > 0 and 8 or 0))
+            local wide
+            needH, wide = Wrap(r.need, s.need, most, LINE12 + 1)
+            right = right + (right > 0 and 8 or 0) + wide
         end
         right = right + plusW
         r.name:SetTextColor(Style.Color(s.dim and "muted" or "text"))
@@ -907,7 +918,7 @@ local function Layout(parts, width)
             r.where:SetPoint("TOPLEFT", 30, -(h + 1))
             h = h + 1 + WrapWhere(r.where, s, width - 30 - plusW - SPARE, LINE12 + 1)
         end
-        h = h + SROW_PAD
+        h = math.max(h, SROW_PAD + 3 + needH) + SROW_PAD
         r:SetHeight(h)
         r:ClearAllPoints()
         r:SetPoint("TOPLEFT", 0, -lay.y)
@@ -1155,7 +1166,7 @@ local function FillFind(sheet, state)
                     for _, p in ipairs(list) do
                         local need, tone
                         if p.asks then need, tone = Asks(p, true) end
-                        if p.notGold then need, tone = "not for gold", "muted" end
+                        if p.notGold then need, tone = Paid(p) or "not for gold", "muted" end
                         lay.Row({ recipe = p.recipe, need = need, needTone = tone, price = p.price and Compat.Money(p.price) or nil,
                                   add = PaperAdd(p, state.line) })
                     end

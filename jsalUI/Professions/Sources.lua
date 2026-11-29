@@ -1,5 +1,6 @@
 -- Where a recipe comes from, by name: the vendor who sells it and for how
--- much, the quest that gives it, or the mob that drops it. The profession
+-- much, the quest that gives it, the mob that drops it, or the container it
+-- comes out of. The profession
 -- panel's "Not learned yet" list uses it for the line under each recipe, the
 -- tooltip and the map pin. The data is in RecipeSources.lua.
 local _, ns = ...
@@ -236,18 +237,24 @@ end
 
 -- The vendors that sell a recipe to your side, the ones that never run out
 -- first and then the cheapest, and how many sell it only to the other side.
+-- One who takes something other than coin has `amount` and `paid` where the
+-- data knows what (RecipeSources' x: an item's ID, or a currency's negated).
 function Sources.Vendors(spell, faction)
     local data = Data()
     local entry = data and data.recipes[spell]
     local mine, others = {}, 0
     if not (entry and entry.v) then return mine, others end
     local side = SIDE[faction]
+    local takes = {}
+    for i = 1, #(entry.x or {}), 3 do takes[entry.x[i]] = i end
     for i = 1, #entry.v, 3 do
         local npc = data.npcs[entry.v[i]]
         if npc then
             if npc[3] == 0 or not side or npc[3] == side then
+                local at = takes[entry.v[i]]
                 mine[#mine + 1] = { id = entry.v[i], name = npc[1], area = npc[2], map = npc[4], x = npc[5], y = npc[6],
-                                    copper = entry.v[i + 1], stock = entry.v[i + 2] }
+                                    copper = entry.v[i + 1], stock = entry.v[i + 2],
+                                    amount = at and entry.x[at + 1] or nil, paid = at and entry.x[at + 2] or nil }
             else
                 others = others + 1
             end
@@ -262,11 +269,39 @@ function Sources.Vendors(spell, faction)
     return mine, others
 end
 
+-- What a vendor asks for a pattern, in words: its coin ("2g 31s"), else what
+-- they take instead and how many ("30 Merchant's Favor"), its name the game's.
+-- Nil where the data has no amount for that vendor, or the game hasn't named
+-- the item yet.
+function Sources.Price(v)
+    if not v then return nil end
+    if (v.copper or 0) > 0 then return Compat.Money(v.copper) end
+    if not (v.amount and v.paid) then return nil end
+    -- (A currency by its own door, an item by the item door: never one's ID asked of the other.)
+    local get
+    if v.paid < 0 then get = Compat.CurrencyName else get = Compat.ItemName end
+    local name = get and get(math.abs(v.paid)) or nil
+    return name and (v.amount .. " " .. name) or nil
+end
+
+-- The container a recipe comes out of, by name: the game's, else the English
+-- one the data keeps while the game hasn't sent it. Nil for none.
+function Sources.Box(spell)
+    local data = Data()
+    local entry = data and data.recipes and data.recipes[spell]
+    local box = entry and entry.b
+    if not box then return nil end
+    return (Compat.ItemName and Compat.ItemName(box)) or (data.boxes and data.boxes[box]) or nil
+end
+
+-- What a container's recipe says: "Found in Small Brown-wrapped Package".
+function Sources.FoundIn(name) return "Found in " .. name end
+
 -- How a recipe is come by, for sorting the ones not learned yet: "vendor"
 -- (someone sells it to your side for coin alone; that vendor comes back
 -- too), "other" (only the other side can get it), or "hard" (a drop, a
--- quest, a vendor who wants a standing or another currency, or nothing
--- known).
+-- quest, a container, a vendor who wants a standing or another currency, or
+-- nothing known).
 function Sources.Kind(spell, faction)
     local data = Data()
     local entry = data and data.recipes[spell]
@@ -279,7 +314,7 @@ function Sources.Kind(spell, faction)
     end
     if mine[1] then return "hard" end
     local quest, open = Quest(entry, faction)
-    if (quest and open) or entry.d or entry.w then return "hard" end
+    if (quest and open) or entry.d or entry.w or entry.b then return "hard" end
     if others > 0 or quest then return "other" end
     return "hard"
 end
@@ -302,13 +337,16 @@ function Where(spell, faction)
     if mine[1] then
         local v = mine[1]
         local line = "Sold by " .. With(v.name, v.area)
-        if v.copper > 0 then line = line .. " · " .. Compat.Money(v.copper) end
+        local price = Sources.Price(v)
+        if price then line = line .. " · " .. price end
         if v.stock > 0 then line = line .. " · limited" end
         if #mine > 1 then line = line .. (" · +%d more"):format(#mine - 1) end
         return line
     end
     local quest, open = Quest(entry, faction)
     if quest and open then return quest end
+    local box = Sources.Box(spell)
+    if box then return Sources.FoundIn(box) end
     if entry.d then return "Drops from " .. With(entry.d[1], entry.d[2]) end
     if entry.w then return DropWords(entry.w, 2) or "World drop" end
     if others > 0 then return ("Sold to the %s only"):format(OtherSide(faction)) end
@@ -326,20 +364,22 @@ function Sources.BuyNote(spell)
     local v = Sources.Vendors(spell, faction)[1]
     if not v then return Sources.Line(spell, faction) end
     local note = "Buy the pattern from " .. With(v.name, v.area)
-    if v.copper > 0 then note = note .. " · " .. Compat.Money(v.copper) end
+    local price = Sources.Price(v)
+    if price then note = note .. " · " .. price end
     if v.stock > 0 then note = note .. " · limited" end
     return note
 end
 
 -- The same in its parts, for a tooltip that gives each a line: who sells it
--- to you and where, the price when there is one, and whether their stock
--- runs out. Nil with the switch off, or when no vendor sells it to your
--- side.
+-- to you and where, the price when there is one, whether their stock runs
+-- out, and what they take instead of coin, in words, where known ("30
+-- Merchant's Favor"). Nil with the switch off, or when no vendor sells it to
+-- your side.
 function Sources.BuyFrom(spell)
     if not (ns.ProfWindow and ns.ProfWindow.On("sources")) then return nil end
     local v = Sources.Vendors(spell, Compat.Faction() or nil)[1]
     if not v then return nil end
-    return With(v.name, v.area), v.copper > 0 and v.copper or nil, v.stock > 0
+    return With(v.name, v.area), v.copper > 0 and v.copper or nil, v.stock > 0, v.copper <= 0 and Sources.Price(v) or nil
 end
 
 -- Who the map pin for a pattern would go on: the first vendor who sells it
@@ -369,7 +409,8 @@ function Sources.Tooltip(tooltip, spell, faction)
     for i, v in ipairs(mine) do
         if i > 6 then Add(("and %d more %s"):format(#mine - 6, (#mine - 6 == 1 and "vendor" or "vendors")), 0.6, 0.59, 0.53); break end
         local line = "Sold by " .. With(v.name, v.area)
-        if v.copper > 0 then line = line .. " · " .. Compat.Money(v.copper) end
+        local price = Sources.Price(v)
+        if price then line = line .. " · " .. price end
         if v.stock > 0 then line = line .. (" · only %d in stock"):format(v.stock) end
         Add(line)
     end
@@ -382,6 +423,8 @@ function Sources.Tooltip(tooltip, spell, faction)
     elseif quest then
         Add(("From a %s quest only"):format(OtherSide(faction)), 0.6, 0.59, 0.53)
     end
+    local box = Sources.Box(spell)
+    if box then Add(Sources.FoundIn(box)) end
     if entry.d then Add("Drops from " .. With(entry.d[1], entry.d[2])) end
     local list = type(entry.w) == "table" and Droppers(entry.w) or {}
     if list[1] then

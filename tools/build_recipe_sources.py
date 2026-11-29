@@ -24,6 +24,12 @@ recipe only such a pattern teaches is no recipe to send anyone after. And a patt
 had only during a holiday (data/professions/holidays.json, a hand list) carries the holiday, so the
 addon says "Only during Winter Veil" and never puts it on a road.
 
+A pattern that comes out of a container (Wowhead's lists give the container as an item, kind 3: Small
+Brown-wrapped Package, Decoded True Believer Clippings) keeps that item's ID (`b`), and its English name for
+when the game hasn't named it yet. A vendor who wants something other than coin keeps what and how many where
+EG Link saw it (`x`: its costItems, an item or a currency and the amount); one EG Link never saw sell it keeps
+only that it isn't for coin.
+
 Who drops a pattern is from its own item page on Wowhead Forever, "Dropped by"
 (data/professions/wowhead-recipe-drops.json: tools/wowhead/places.js run on the pattern items, folded
 in with tools/wowhead/merge_places.py --out). Wowhead's recipe lists leave the droppers out where there
@@ -170,6 +176,23 @@ def eglink_sellers(items, known, sellers):
             other = bool(sale.get("costItems")) or copper == 0
             added.setdefault(item, []).append((int(npc_id), (copper, stock, other, 0)))
     return added, npcs
+
+
+def eglink_costs():
+    """What EG Link's players paid where it wasn't coin: {(npc, item): (amount, what)}, `what` the item's ID, or
+    the currency's ID negated. Only a sale with one such cost, of a known amount."""
+    if not EGLINK.exists():
+        return {}
+    out = {}
+    for npc_id, v in json.loads(EGLINK.read_text(encoding="utf-8"))["vendors"].items():
+        for item, sale in (v.get("sells") or {}).items():
+            paid = sale.get("costItems") or []
+            if len(paid) != 1 or int(paid[0].get("amount") or 0) <= 0:
+                continue
+            what = int(paid[0].get("itemId") or 0) or -int(paid[0].get("currencyId") or 0)
+            if what:
+                out[(int(npc_id), int(item))] = (int(paid[0]["amount"]), what)
+    return out
 
 
 def eglink_unlimited():
@@ -385,6 +408,8 @@ def build():
 
     recipes, used, unmatched = {}, set(), 0
     pooled = {}
+    # What each vendor who doesn't want coin takes, where EG Link saw it; and each container's English name.
+    paid_with, boxes = eglink_costs(), {}
     # Each recipe's pattern items' droppers, for those whose page was read: {spell: {npc: (name, zone)}}, and their
     # pages' rows {spell: {npc: (name, zone, count, kills, class)}}, a creature on two pages kept where seen most.
     dropped_by, odds = {}, {}
@@ -446,6 +471,13 @@ def build():
                     entry["s"] = asks
                 else:
                     entry.pop("s", None)
+                # What each vendor who wants something other than coin takes, where it's known.
+                other = []
+                for npc_id, sale, pattern in pool:
+                    if sale[2] and (npc_id, pattern) in paid_with:
+                        other += [npc_id, *paid_with[(npc_id, pattern)]]
+                if other:
+                    entry["x"] = other
             vendor_ids = {npc_id for npc_id, _ in vendors}
             # Wowhead lists a vendor among a pattern's droppers too (Pix Xizzix, Kendor Kabonka): one who sells
             # it isn't a dropper, so when every mob it names is a seller there is no drop to show.
@@ -457,6 +489,10 @@ def build():
                     entry["q"] = (n, category if category > 0 else 0, quest[0] if quest[0] in (1, 2) else 0)
                 elif kind in (1, 2) and n and ident not in vendor_ids and 2 in source and "d" not in entry:
                     entry["d"] = (n, zone)
+                elif kind == 3 and n and ident and "b" not in entry:
+                    # An item it comes out of: a container.
+                    entry["b"] = ident
+                    boxes[ident] = n
             if 2 in source and "d" not in entry and not sold_only:
                 entry["w"] = True
             if spell in holiday_spells:
@@ -518,7 +554,7 @@ def build():
     return {"data": data, "recipes": recipes, "used": used, "eglink": eglink, "holiday": holiday,
             "holiday_name": holiday_name, "holiday_spells": holiday_spells, "events": events, "counts": counts,
             "unmatched": unmatched, "seasonal": seasonal, "unread": unread, "unmarked": unmarked, "changed": changed,
-            "dropped_by": dropped_by, "drop_counts": drop_counts, "chances": chances}
+            "dropped_by": dropped_by, "drop_counts": drop_counts, "chances": chances, "boxes": boxes}
 
 
 def dropped_unsold():
@@ -572,7 +608,10 @@ def main():
         "    -- standing, 4 friendly to 7 exalted, or 1 for another currency; none when coin",
         "    -- is enough), s what each vendor asks besides coin (vendor, standing 4 to 7 or",
         "    -- 1 for another currency, the faction of that standing or 0; a vendor not in it",
-        "    -- asks coin alone), q its quest, zone and side, d the one mob or chest that",
+        "    -- asks coin alone), x what a vendor who doesn't want coin takes, where known",
+        "    -- (vendor, how many, the item's ID or the currency's ID negated), b the",
+        "    -- container it comes out of (its item ID: boxes below), q its quest, zone and",
+        "    -- side, d the one mob or chest that",
         "    -- drops it and its zone, w when it drops from many (true, or the chances",
         "    -- Wowhead gives: first how it is worded, 1 by name, 2 bosses, 3 many with none",
         "    -- at 1%; then the likeliest three, each its number in mobs below and its chance",
@@ -592,6 +631,10 @@ def main():
             parts.append(f"n = {entry['n']}")
         if "s" in entry:
             parts.append("s = { " + ", ".join(str(x) for x in entry["s"]) + " }")
+        if "x" in entry:
+            parts.append("x = { " + ", ".join(str(x) for x in entry["x"]) + " }")
+        if "b" in entry:
+            parts.append(f"b = {entry['b']}")
         if "q" in entry:
             parts.append(f"q = {{ {lua_string(entry['q'][0])}, {entry['q'][1]}, {entry['q'][2]} }}")
         if "d" in entry:
@@ -634,6 +677,14 @@ def main():
         "    events = {",
     ]
     lines += [f"        [{event}] = {lua_string(events[event])}," for event in used_events]
+    used_boxes = sorted({entry["b"] for entry in recipes.values() if "b" in entry})
+    lines += [
+        "    },",
+        "    -- A container a recipe comes out of, by its item ID: its English name, for while the",
+        "    -- game hasn't named it.",
+        "    boxes = {",
+    ]
+    lines += [f"        [{box}] = {lua_string(built['boxes'][box])}," for box in used_boxes]
     lines += [
         "    },",
         "    -- Gear had only during a holiday, by item ID: the holiday's ID.",
@@ -658,6 +709,11 @@ def main():
     print(f"  {len(holiday_spells)} holiday recipes, {len(gear)} holiday gear")
     print(f"  {sum(1 for e in recipes.values() if any(e.get('s', [])[2::3]))} recipes with a faction, {len(used_factions)} factions")
     print(f"  {len(unmarked)} vendor sales no longer limited: EG Link doesn't mark them")
+    paid = sum(len(e.get("x", [])) // 3 for e in recipes.values())
+    unpaid = sum(1 for e in recipes.values() for i in range(0, len(e.get("v", [])), 3)
+                 if e["v"][i + 1] == 0 and e["v"][i] not in e.get("x", [])[0::3])
+    print(f"  {paid} vendor sales not for coin with what they take, {unpaid} with no coin price and nothing known of"
+          f" what they take; {len(used_boxes)} containers, {sum(1 for e in recipes.values() if 'b' in e)} recipes from one")
     print(f"  {len(changed)} vendor prices now the game's own; the 5 biggest changes (item, vendor, was -> now, copper):")
     for _diff, item, npc_id, was, now in sorted(changed, reverse=True)[:5]:
         print(f"    {item} at {npc_id}: {was} -> {now}")

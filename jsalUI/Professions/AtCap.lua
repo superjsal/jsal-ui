@@ -1,6 +1,6 @@
 -- The Professions page at a profession's cap: what's left once there's no next rank. RECIPES TO FIND (what you
 -- know of the profession's recipes, and the rest by where they're had: at a trainer, from a vendor, in a dungeon,
--- world drops, a holiday, raids, a quest, or where isn't known), FOR ENDGAME (its crafts on your Gear plan, and on
+-- world drops, a holiday, raids, a quest, in a container, or where isn't known), FOR ENDGAME (its crafts on your Gear plan, and on
 -- the Endgame page's raid-night list) and WORTH MAKING (the crafts you know that earn the most at the auction house,
 -- by Crafting profit's numbers). This file works the lists out; AtCapPage.lua draws them. Each list is worked out
 -- once for what it's worked out from and kept until that changes, never for each drawing.
@@ -33,6 +33,7 @@ AtCap.GROUPS = {
     { key = "holiday", title = "A holiday", note = "only while it's on" },
     { key = "raid", title = "Raids", note = "who drops it" },
     { key = "quest", title = "From a quest", note = "the quest that gives it" },
+    { key = "container", title = "In a container", note = "what it comes out of" },
     { key = "unknown", title = "Where isn't known", note = "not in Wowhead's lists yet" },
 }
 
@@ -127,6 +128,11 @@ local function Place(recipe, faction)
             p.key, p.where = "quest", With(entry.q[1], entry.q[2])
             return p
         end
+    end
+    local box = S and S.Box and S.Box(recipe.spell)
+    if box then
+        p.key, p.where = "container", S.FoundIn(box)
+        return p
     end
     if entry.d then
         p.key = DUNGEONS[entry.d[2]] and "dungeon" or "world"

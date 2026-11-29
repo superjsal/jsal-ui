@@ -303,11 +303,11 @@ local function Facts(step, trainer)
         end
     elseif step.buy then
         local sources = ns.RecipeSourceText
-        local who, copper, limited
-        if sources and sources.BuyFrom then who, copper, limited = sources.BuyFrom(recipe.spell) end
+        local who, copper, limited, paid
+        if sources and sources.BuyFrom then who, copper, limited, paid = sources.BuyFrom(recipe.spell) end
         local other = not who and sources and sources.BuyNote and sources.BuyNote(recipe.spell)
         if who then
-            facts[#facts + 1] = { "Buy the pattern", copper and Compat.Money(copper) or nil }
+            facts[#facts + 1] = { "Buy the pattern", copper and Compat.Money(copper) or paid }
             facts[#facts + 1] = { who .. (limited and " · limited stock" or ""), tone = "muted" }
         elseif other then
             -- No vendor sells it to you: a drop, a quest, the other side's.

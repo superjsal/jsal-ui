@@ -104,14 +104,17 @@ end
 
 -- Where a recipe you don't know is learned, in a few words: a trainer and the
 -- skill, a pattern and what the cheapest vendor wants for it (and the standing
--- a vendor asks, with whom), a drop, a quest.
+-- a vendor asks, with whom), a drop, a container, a quest.
 local HOW = { [3] = "drop", [4] = "quest" }
 local function LearnNote(recipe)
     if recipe.how == 1 then return "trainer, " .. recipe.learn end
+    local sources = ns.RecipeSourceText
+    if recipe.how == 3 and sources and sources.Box and sources.Box(recipe.spell) then return "container" end
     if recipe.how == 2 then
-        local sources = ns.RecipeSourceText
         local vendor = sources and sources.Vendors and sources.Vendors(recipe.spell, Compat.Faction() or nil)[1]
-        local note = vendor and vendor.copper and vendor.copper > 0 and ("pattern, " .. Money(vendor.copper)) or "pattern"
+        local paid = vendor and sources.Price and sources.Price(vendor)
+        local note = vendor and vendor.copper and vendor.copper > 0 and ("pattern, " .. Money(vendor.copper))
+            or (paid and ("pattern, " .. paid)) or "pattern"
         local standing = sources and sources.Standing and sources.Standing(recipe.spell, Compat.Faction() or nil)
         return standing and (note .. " · " .. standing) or note
     end
