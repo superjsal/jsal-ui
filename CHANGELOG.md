@@ -1,10 +1,7 @@
-# jsal.ui 0.3.65
+# jsal.ui 0.3.66
 
-Restart the game for this one.
-
-- Dungeons: inside a dungeon a quest log shows each quest's objectives, a line each, with who drops what you need. A boss on the Dungeons map opens a sheet of its own.
-- Professions: every recipe says where to get it: the vendor and their price (tokens like Merchant's Favor included), the creature that drops it and how often, or the container it comes in. Mining's leveling path names its veins and where to smelt.
-- Gear plan: a two-hander is weighed against the one-hander and shield or off hand it replaces, and a dual wielder's one-hander against either hand. Dire Maul pieces that are really world drops no longer say Dire Maul.
-- At 60: Home's Ready now, RAID NIGHT and RUN NEXT show what a level 60 does, and the run worth most to you comes first.
-- Shorter, plainer words on Training, Dungeons, Guild Crafts, Games, Settings and the welcome.
+- Gear plan: stat weights, best sets and raid consumables are WoWSims Forever's newest, with warlock and Retribution paladin weights worked out again. The Smite priest build for 60 is gone, as WoWSims dropped it.
+- Gear plan: the Stormwind and Orgrimmar honor vendors now offer only the Premier pieces they really sell. Before, the plan sent you there for old honor gear they don't have.
+- Gear plan: a starred two-hander now loses its star once the one-hander and off hand you wear are as good together. Before, it kept its star.
+- Professions and Training: data from Forever's newest game build. Leatherworking's Centaur Hoofwarmers pattern is at its trainers, and Stormwind's mage portal trainer shows prices.
 - And a few smaller fixes. Everything in this version: jsal.io/jsal-ui/updates
