@@ -264,6 +264,8 @@ function Sources.Vendors(spell, faction)
         local la, lb = a.stock > 0, b.stock > 0
         if la ~= lb then return lb end
         if a.copper ~= b.copper then return a.copper < b.copper end
+        -- The same token for fewer: 15 Carved Centaur Totem before 60.
+        if a.paid and a.paid == b.paid and a.amount ~= b.amount then return (a.amount or 0) < (b.amount or 0) end
         return a.id < b.id
     end)
     return mine, others
@@ -271,8 +273,8 @@ end
 
 -- What a vendor asks for a pattern, in words: its coin ("2g 31s"), else what
 -- they take instead and how many ("30 Merchant's Favor"), its name the game's.
--- Nil where the data has no amount for that vendor, or the game hasn't named
--- the item yet.
+-- Nil where the data has no amount for that vendor; "30 ..." while the game
+-- hasn't named the item yet (asking it to), as other names not in yet read.
 function Sources.Price(v)
     if not v then return nil end
     if (v.copper or 0) > 0 then return Compat.Money(v.copper) end
@@ -281,7 +283,7 @@ function Sources.Price(v)
     local get
     if v.paid < 0 then get = Compat.CurrencyName else get = Compat.ItemName end
     local name = get and get(math.abs(v.paid)) or nil
-    return name and (v.amount .. " " .. name) or nil
+    return v.amount .. " " .. (name or "...")
 end
 
 -- The container a recipe comes out of, by name: the game's, else the English
