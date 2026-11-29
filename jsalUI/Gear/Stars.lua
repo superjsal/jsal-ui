@@ -193,14 +193,27 @@ function Gear.Tidy(equipSlot)
             reason = "you wear it now"
         else
             local t = TypeOf(id)
-            local stats = t and Gear.Fits(slot, t, classFile, level) and weights and Gear.Stats(id)
+            -- A two-hander takes both hands, so it's weighed against what you wear in both, as Gear.Better
+            -- weighs it, whichever hand just changed.
+            local here, hereWorn = slot, worn
+            if t == 17 and slot.key == "off" then
+                here = Gear.SlotOf(t)
+                hereWorn = here and weights and Worn(here, weights)
+            end
+            local stats = t and here and Gear.Fits(here, t, classFile, level) and weights and Gear.Stats(id)
             -- One the game lists no stats for (Gear.NoStats) can't be weighed, so its star stays.
-            local score = stats and not Gear.NoStats(id) and Gear.Score(stats, weights, slot.dps)
-            if score and worn.link and worn.score >= score and t == 13 and otherWorn then
+            local score = stats and not Gear.NoStats(id) and Gear.Score(stats, weights, here.dps)
+            local bar = hereWorn and hereWorn.score
+            if score and t == 17 and here.key == "main" then
+                local offLink = GetInventoryItemLink and GetInventoryItemLink("player", 17)
+                local offStats = offLink and Gear.Stats(offLink)
+                if offStats then bar = bar + (Gear.Score(offStats, weights, "oh") or 0) end
+            end
+            if score and hereWorn.link and bar >= score and t == 13 and otherWorn then
                 local there = Gear.Score(stats, weights, otherHand.dps)
                 if not (otherWorn.link and otherWorn.score >= there) then score = nil end
             end
-            if score and worn.link and worn.score >= score then reason = "what you wear there is as good for your spec" end
+            if score and hereWorn.link and bar >= score then reason = "what you wear there is as good for your spec" end
         end
         if reason then
             local info = Info(id)
