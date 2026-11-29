@@ -127,9 +127,15 @@ Window.Page("endgame", function(page)
     local ITEM_IN = { GET_ITEM_INFO_RECEIVED = true, ITEM_DATA_LOAD_RESULT = true }
     local events = CreateFrame("Frame")
     local waiting = false
-    events:SetScript("OnEvent", Guard(function(_, event, item)
-        item = ns.Compat.Plains(item)
+    events:SetScript("OnEvent", Guard(function(_, event, item, ok)
+        item, ok = ns.Compat.Plains(item, ok)
         if event == "PLAYER_LEVEL_UP" then reached = tonumber(item) or reached end
+        -- An item the game has no such thing for: not waited on, nor asked for again (EndgameItemName).
+        if event == "ITEM_DATA_LOAD_RESULT" and ok == false and item then
+            ns.EndgameMissing[item] = nil
+            if ns.EndgameRefused then ns.EndgameRefused[item] = true end
+            return
+        end
         if ITEM_IN[event] and not (item and ns.EndgameMissing[item]) then return end
         if waiting then return end
         waiting = true

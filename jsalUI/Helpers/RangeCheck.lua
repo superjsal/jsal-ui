@@ -345,6 +345,7 @@ end
 
 function RangeCheck:OnDisable()
     stopped = true
+    if ns.Unlock and ns.Unlock.Remove then ns.Unlock.Remove("RangeCheck") end
     if self.events then self.events:UnregisterAllEvents() end
     if box then
         box:SetScript("OnUpdate", nil)

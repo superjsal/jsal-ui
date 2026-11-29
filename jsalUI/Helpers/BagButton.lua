@@ -351,6 +351,7 @@ function BagButton:OnEnable()
 end
 
 function BagButton:OnDisable()
+    if ns.Unlock and ns.Unlock.Remove then ns.Unlock.Remove("BagButton") end
     if self.events then self.events:UnregisterAllEvents() end
     if holder then holder:Hide() end
     if panel then panel:Hide() end

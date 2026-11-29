@@ -298,11 +298,14 @@ local MADE = { first = "made for the first time since loading", changed = "made 
 
 -- An item's details, asking the game to load them when it hasn't yet. `missed` counts the
 -- ones it hadn't, so a paint knows whether anything it drew is still to come.
+-- An item the game said it has no such thing for (ITEM_DATA_LOAD_RESULT, false) isn't asked for or
+-- waited on again: it would only be refused again, and each refusal drew the page again.
 local missed = 0
+local refused = {}
 local function ItemInfo(id)
     local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
     local name, link, quality, ilvl, req, class, subclass, stack, equipLoc, texture, _, classID, subclassID = get(id)
-    if not name then
+    if not name and not refused[id] then
         missed = missed + 1
         if C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
     end
@@ -324,7 +327,7 @@ local function Unloaded(d, ask, heard)
     local n = 0
     local missing = ask and Compat.ItemsReady and {} or nil
     local function Look(id)
-        if not get(id) then
+        if not get(id) and not refused[id] then
             n = n + 1
             if missing then missing[#missing + 1] = id elseif ask then request(id) end
         end
@@ -1185,7 +1188,11 @@ Window.Page("dungeons", function(page)
     local waiting
     page:RegisterEvent("GET_ITEM_INFO_RECEIVED")
     pcall(page.RegisterEvent, page, "ITEM_DATA_LOAD_RESULT")
-    page:SetScript("OnEvent", Guard(function(_, event)
+    page:SetScript("OnEvent", Guard(function(_, event, id, ok)
+        if event == "ITEM_DATA_LOAD_RESULT" and Compat.Plain(ok) == false then
+            id = tonumber(Compat.Plain(id))
+            if id then refused[id] = true end
+        end
         -- The quest log changed: the list's marks are read again, a moment later for a run of changes.
         if event == "QUEST_LOG_UPDATE" then
             List.held = nil

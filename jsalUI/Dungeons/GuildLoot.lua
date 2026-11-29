@@ -14,6 +14,9 @@ ns.GuildLoot = GuildLoot
 -- A kill or drop heard again within this many seconds is the same one.
 local SAME = 900
 local CHUNK, MAX_PARTS = 180, 40
+-- At most this many items kept for a boss, and a count of kills or drops at most this: a boss drops a
+-- dozen or so things, and a list heard from a guildmate (an older copy, a bug) can't fill the book.
+local MAX_ITEMS, MAX_COUNT = 60, 10000
 local ASK_AGAIN, ANSWER_AGAIN = 300, 60
 
 local function On()
@@ -62,7 +65,8 @@ end
 -- The group's tag: the first of its members' names, the same for everyone in
 -- it; alone, your own.
 function GuildLoot.GroupTag()
-    local names = { UnitName("player") }
+    -- Your name alone: UnitName gives the realm beside it when there is one, and a table would take both.
+    local names = { Compat.Name("player") }
     local raid = IsInRaid and IsInRaid()
     local count = raid and GetNumGroupMembers() or (GetNumSubgroupMembers and GetNumSubgroupMembers() or 0)
     for i = 1, count do
@@ -73,12 +77,26 @@ function GuildLoot.GroupTag()
     return names[1] or "?"
 end
 
-local heard = {}
+-- What was heard when, for SAME seconds: an older one is let go as the next is heard.
+local heard, heardCount = {}, 0
 local function Fresh(key)
     local now = GetTime()
     if heard[key] and now - heard[key] < SAME then return false end
+    if not heard[key] then heardCount = heardCount + 1 end
     heard[key] = now
+    if heardCount > 200 then
+        heardCount = 0
+        for k, at in pairs(heard) do
+            if now - at >= SAME then heard[k] = nil else heardCount = heardCount + 1 end
+        end
+    end
     return true
+end
+
+local function ItemCount(e)
+    local n = 0
+    for _ in pairs(e.i) do n = n + 1 end
+    return n
 end
 
 local function Changed()
@@ -100,7 +118,8 @@ local function Drop(enc, item, tag)
     local book = GuildLoot.Book()
     if not book or not Fresh("d" .. enc .. ":" .. item .. tag) then return false end
     local e = Entry(book, enc)
-    e.i[item] = (e.i[item] or 0) + 1
+    if not e.i[item] and ItemCount(e) >= MAX_ITEMS then return false end
+    e.i[item] = math.min(MAX_COUNT, (e.i[item] or 0) + 1)
     return true
 end
 
@@ -204,10 +223,16 @@ function GuildLoot.Merge(text)
         local enc, kills = tonumber(enc36, 36), tonumber(k36, 36)
         if enc and kills and Known(enc) then
             local e = Entry(book, enc)
+            kills = math.min(kills, MAX_COUNT)
             if kills > e.k then e.k, any = kills, true end
+            local count = ItemCount(e)
             for item36, n36 in items:gmatch("(%w+)%.(%w+)") do
                 local item, n = tonumber(item36, 36), tonumber(n36, 36)
-                if item and n and n > (e.i[item] or 0) then e.i[item], any = n, true end
+                n = n and math.min(n, MAX_COUNT)
+                if item and n and n > (e.i[item] or 0) and (e.i[item] or count < MAX_ITEMS) then
+                    if not e.i[item] then count = count + 1 end
+                    e.i[item], any = n, true
+                end
             end
         end
     end
@@ -256,11 +281,17 @@ local function Answered(payload, name)
     i, n = tonumber(i), tonumber(n)
     if not sig or n < 1 or n > MAX_PARTS or i < 1 or i > n then return end
     local key = name .. ":" .. sig
+    -- A list half heard is let go a minute after its last piece came.
+    local now = GetTime()
+    for k, p in pairs(partial) do
+        if now - (p.at or now) > 60 then partial[k] = nil end
+    end
     local parts = partial[key]
     if not parts or parts.n ~= n then
         parts = { n = n, got = 0 }
         partial[key] = parts
     end
+    parts.at = now
     if not parts[i] then
         parts[i] = piece
         parts.got = parts.got + 1

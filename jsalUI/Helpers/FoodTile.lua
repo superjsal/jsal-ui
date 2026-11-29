@@ -368,6 +368,7 @@ end
 
 function FoodTile:OnDisable()
     stopped = true
+    if ns.Unlock and ns.Unlock.Remove then ns.Unlock.Remove("FoodTile") end
     if self.events then self.events:UnregisterAllEvents() end
     ns.AfterCombat(function()
         if row then row:Hide() end

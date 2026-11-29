@@ -384,6 +384,7 @@ end
 
 function PetFeed:OnDisable()
     stopped = true
+    if ns.Unlock and ns.Unlock.Remove then ns.Unlock.Remove("PetFeed") end
     if self.events then self.events:UnregisterAllEvents() end
     if not holder then return end
     ns.AfterCombat(function()

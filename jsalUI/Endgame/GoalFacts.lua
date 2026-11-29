@@ -105,7 +105,10 @@ end
 -- An item's name as the Endgame page draws it: the game's (the gear data ships none), or nil while the
 -- game hasn't loaded the item. Each one drawn without is noted, and the page draws again when it comes in.
 ns.EndgameMissing = ns.EndgameMissing or {}
+-- Items the game said it has no such thing for (ITEM_DATA_LOAD_RESULT, false): never asked for again.
+ns.EndgameRefused = ns.EndgameRefused or {}
 function ns.EndgameItemName(id)
+    if id and ns.EndgameRefused[id] then return nil end
     local name = Compat.ItemName(id)
     if not name and id then ns.EndgameMissing[id] = true end
     return name

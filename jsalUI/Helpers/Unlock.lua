@@ -262,17 +262,19 @@ end
 -- and the piece set right for how things are now.
 -- Set while a fight's close hides the overlay (Unlock.Close).
 local closingForFight
+local function PutBack(m)
+    local was = m.staged
+    if not was then return end
+    m.staged = nil
+    if was.strata then was.frame:SetFrameStrata(was.strata) end
+    if was.level then was.frame:SetFrameLevel(was.level) end
+    if was.sampled then
+        if m.piece.sample then m.piece.sample(false) else was.frame:Hide() end
+    end
+end
 local function Unstage(fighting)
     for _, m in pairs(movers or {}) do
-        local was = m.staged
-        if was then
-            m.staged = nil
-            if was.strata then was.frame:SetFrameStrata(was.strata) end
-            if was.level then was.frame:SetFrameLevel(was.level) end
-            if was.sampled then
-                if m.piece.sample then m.piece.sample(false) else was.frame:Hide() end
-            end
-        end
+        PutBack(m)
         if m.piece.refresh and not fighting then m.piece.refresh() end
     end
 end
@@ -638,6 +640,18 @@ function Unlock.Done()
     local back = backTo
     Unlock.Close()
     if back and ns.Window and ns.Window.Open then ns.Window.Open(back) end
+end
+
+-- A piece whose part was switched off (its OnDisable): no longer moved or listed, and its mover
+-- gone if Unlock Mode is open. The part adds it again when it starts.
+function Unlock.Remove(key)
+    pieces[key] = nil
+    local m = movers and movers[key]
+    if not m then return end
+    PutBack(m)
+    m:Hide()
+    movers[key] = nil
+    if picked == m then picked = nil end
 end
 
 function Unlock.IsOpen()

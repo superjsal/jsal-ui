@@ -801,6 +801,7 @@ ns.Command("bar", function()
 end)
 
 function Launcher:OnDisable()
+    if ns.Unlock and ns.Unlock.Remove then ns.Unlock.Remove("QuickButtons") end
     if bar then
         bar:SetScript("OnUpdate", nil)
         bar:Hide()
