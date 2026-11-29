@@ -44,7 +44,12 @@ Outdoors, or nowhere read, it keeps no place.
 A place in one of the guide's dungeons is named as the guide names the dungeon, by Wowhead's zone ID, and
 in Blackrock Spire and Dire Maul, which Wowhead has as one zone each and the guide as a dungeon for each
 wing, by the wing of the creature that drops the piece, by its ID (place_name and WING_NPC below). A boss
-that fights first under another name (build_dungeons.py's FIRST_NAME) is named as the guide's card is.
+that fights first under another name (build_dungeons.py's FIRST_NAME) is named as the guide's card is. A drop
+there whose wing isn't found (Wowhead's summary names only the zone, or a creature WING_NPC hasn't), and whose own
+page's "Dropped by" list is in wowhead-places.json, follows the placeless drops' rule: under MOSTLY_IN_DUNGEONS it
+is a world drop (no place), as most of Dire Maul's are, the zone's creatures dropping a few percent of them;
+over it, the wing its creatures are in. Without a read, or with no wing among its creatures, it stays the whole
+instance ("Dire Maul"), and the build lists it.
 
 A shield's own block ("3 Block" on its tooltip) is left out of the game's item stats and its tables,
 so it comes from Wowhead too: data/gear/wowhead-shields.json, read by tools/wowhead/shields.py for
@@ -984,8 +989,20 @@ WING_NPC = {
         10442, 10447, 10814,                         # Chromatic Whelp, Chromatic Dragonspawn, Chromatic Elite Guard
         10258, 10683,                                # Rookery Guardian, Rookery Hatcher
     },
-    MAUL_EAST: {16097, 13196},     # Isalien, summoned at Alzzin's; Phase Lasher
-    MAUL_WEST: {11480, 11459},     # Arcane Aberration, by the pylons; Ironbark Protector
+    # Dire Maul's below are by how the instance is laid out: Wowhead (Forever's and Classic's) and EG Link give a
+    # creature no wing.
+    MAUL_EAST: {
+        16097, 13196,              # Isalien, summoned at Alzzin's; Phase Lasher
+        # Warpwood Quarter: its treants, and the Wildspawn satyrs.
+        11462, 11464, 13021, 11461, 11465,          # Warpwood Treant, Tangler, Crusher, Guardian, Stomper
+        11451, 11452, 11454, 11455, 11456, 11457, 11453,  # Wildspawn Satyr, Rogue, Betrayer, Felsworn, Shadowstalker,
+                                                          # Hellcaller, Trickster
+    },
+    MAUL_WEST: {
+        11480, 11459,              # Arcane Aberration, by the pylons; Ironbark Protector
+        11483, 11484, 14399,       # Mana Remnant, Residual Monstrosity, Arcane Torrent, by the pylons too
+        11473, 11472, 11475, 11471,  # Eldreth Spectre, Spirit, Phantasm, Apparition, in the Court of the Highborne
+    },
     MAUL_NORTH: {11448},           # Gordok Warlock
 }
 # The same for what is looted from an object, by its object ID.
@@ -1241,17 +1258,20 @@ def place_context(zones):
 
 
 def read_places(path, zones):
-    """Each placeless drop's dungeon places by item ID, from wowhead-places.json; {} without it."""
+    """Each read drop's dungeon places by item ID, from wowhead-places.json, and the IDs whose droppers were read
+    at all (one of those with no places is a world drop); {} and an empty set without it."""
     if not path.exists():
-        return {}
+        return {}, set()
     inside, bosses, levels, sets = place_context(zones)
     read = json.loads(path.read_text(encoding="utf-8"))["items"]
-    out = {}
+    out, seen = {}, set()
     for item_id, entry in read.items():
+        if entry.get("npcs"):
+            seen.add(int(item_id))
         places, _why = placed(entry, zones, inside, bosses, levels, int(item_id) in sets)
         if places:
             out[int(item_id)] = places
-    return out
+    return out, seen
 
 
 def only_quest(item):
@@ -1486,7 +1506,7 @@ def main():
     sys.path.insert(0, str(ROOT / "tools"))
     data = json.loads((SRC / "wowhead-items.json").read_text(encoding="utf-8"))
     zones = json.loads((SRC / "zones.json").read_text(encoding="utf-8"))
-    dungeons_of = read_places(places_file, zones)
+    dungeons_of, read_ids = read_places(places_file, zones)
     placed, to_boss, more = 0, 0, {}
     places, place_index = [], {}
     by_slot, quests = {}, {}
@@ -1496,7 +1516,7 @@ def main():
     moved = {}
     class_of = set_locks(data["items"])
     pct, unique = {}, []
-    block, lost = {}, []
+    block, lost, unlost = {}, [], Counter()
     if SHIELDS.exists():
         block = {int(i): v for i, v in json.loads(SHIELDS.read_text(encoding="utf-8"))["block"].items() if v}
     # The PvP sweep (see the top).
@@ -1540,7 +1560,24 @@ def main():
             limited[item_id] = limits[item_id]
         if ((len(item) > 13 and item[13]) or item_id in limited) and not gone:
             unique.append(item_id)
-        kind, place = where(item, zones, None if gone else lost)
+        missed = []
+        kind, place = where(item, zones, missed)
+        # A drop whose wing isn't found, by its own page's droppers (see the top): a world drop under the rule,
+        # else the first wing they drop it in, the others in `more`. With no wing among them it stays lost.
+        if missed and item_id in read_ids:
+            whole = missed[0][2]
+            in_wings = [p for p in dungeons_of.get(item_id, []) if p.split(" · ")[-1] != whole]
+            if item_id not in dungeons_of:
+                place, missed = "", []
+                unlost["world"] += not gone
+            elif in_wings:
+                place, *others = in_wings
+                if others:
+                    more[item_id] = others
+                missed = []
+                unlost["wing"] += not gone
+        if not gone:
+            lost.extend(missed)
         # "Not known yet", as it was before the PvP sweep and as it is now.
         if kind == "" and item_id not in seasonal - nobody:
             unknown_before.append(item_id)
@@ -1743,6 +1780,9 @@ def main():
                       and {m[0] for m in x[11] or [] if m and m[1] == 1} & RANK_VENDORS)
     if unranked:
         print(f"{len(unranked)} honor vendors' pieces above item level 60 with no PvP rank: " + ", ".join(map(str, unranked)))
+    if unlost:
+        print(f"{sum(unlost.values())} drops in a zone of wings placed by their own page's droppers: "
+              f"{unlost['world']} world drops, {unlost['wing']} in a wing")
     if lost:
         print(f"{len(lost)} drops in a zone of wings whose wing isn't known (WING_NPC): "
               + "; ".join(f"{i} from {who} at {at or 'no name'}" for i, who, at in lost))
