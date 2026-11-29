@@ -1,6 +1,6 @@
 {
-  "source": "github.com/wowsims/forever (MIT licence), ui/specs/*/presets.ts and builds/, the talents each build is simmed with",
-  "commit": "bfd4d29e25a0741de0208ed20c83a764cd8cdf64",
+  "source": "github.com/wowsims/forever (MIT licence), ui/specs/*/presets.ts, defaults.siml and builds/, the talents each build is simmed with",
+  "commit": "0b9749a0819915d51d08582be57fd43499e2a895",
   "builds": [
     {
       "class": "warrior",
@@ -37,7 +37,7 @@
     {
       "class": "paladin",
       "name": "Unsealed Wrath",
-      "talents": "050250002-501-05233011201301351",
+      "talents": "050050002-503-05233011201301351",
       "sets": []
     },
     {
@@ -49,7 +49,7 @@
     {
       "class": "hunter",
       "name": "SV Weave",
-      "talents": "-00530501114-530200230050220151",
+      "talents": "-00530501114-500230230050220151",
       "sets": [
         "weave"
       ]
@@ -81,7 +81,7 @@
     {
       "class": "hunter",
       "name": "SV Melee",
-      "talents": "53200005001-005005-5302002300500221",
+      "talents": "53200005001-005005-5002302300500221",
       "sets": [
         "melee"
       ]
@@ -107,7 +107,7 @@
     {
       "class": "rogue",
       "name": "Subtlety Hemo",
-      "talents": "00530301-320003-305230031321001151",
+      "talents": "00530301-320003-005233031321001151",
       "sets": []
     },
     {
@@ -119,13 +119,13 @@
     {
       "class": "rogue",
       "name": "Hemo Seal Fate",
-      "talents": "0053031121135102-02-0352000313210001",
+      "talents": "0053031121135102-02-0052030313210001",
       "sets": []
     },
     {
       "class": "priest",
       "name": "Shadow",
-      "talents": "00530300103-3-50042201251302051",
+      "talents": "00530200103-3-50042201251312051",
       "sets": []
     },
     {
@@ -166,7 +166,7 @@
     {
       "class": "shaman",
       "name": "Enhancement",
-      "talents": "053303102-053030310051002251-03",
+      "talents": "053303102-053030310051012251-02",
       "sets": []
     },
     {
@@ -250,7 +250,7 @@
     {
       "class": "druid",
       "name": "Moonkin",
-      "talents": "5532220115001351--505302",
+      "talents": "5532220115001321--5553",
       "sets": [
         "balance"
       ]

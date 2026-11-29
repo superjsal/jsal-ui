@@ -12,13 +12,15 @@ ns.ConsumablesData = {
             { 13512, "flask", 7200 },   -- Flask of Supreme Power
             { 13454, "elixir", 3600 },   -- Greater Arcane Elixir
             { 250343, "elixir", 1800 },   -- Elixir of Nature Power
+            { 250337, "elixir", 1800 },   -- Elixir of the Owl
             { 250341, "elixir", 1800 },   -- Greater Mageblood Elixir
             { 13933, "food", 900 },   -- Lobster Stew
-            { 20749, "weapon", 1800 },   -- Brilliant Wizard Oil
+            { 20750, "weapon", 1800 },   -- Wizard Oil
             { 13444, "potion", 0 },   -- Major Mana Potion
             { 250937, "potion", 0 },   -- Major Spellblasting Potion
             { 12662, "rune", 0 },   -- Demonic Rune
             { 260814, "explosive", 0 },   -- SAF-T Clever Dynamite
+            { 8423, "extra", 3600 },   -- Cerebral Cortex Compound
         },
         ["druid/feralcat"] = {
             { 274274, "flask", 7200 },   -- Flask of Natural Aggression
@@ -59,8 +61,9 @@ ns.ConsumablesData = {
         ["mage/dps"] = {
             { 13512, "flask", 7200 },   -- Flask of Supreme Power
             { 13454, "elixir", 3600 },   -- Greater Arcane Elixir
+            { 250348, "elixir", 1800 },   -- Elixir of the Whale
             { 20007, "elixir", 3600 },   -- Mageblood Elixir
-            { 13931, "food", 900 },   -- Nightfin Soup
+            { 13935, "food", 900 },   -- Baked Salmon
             { 20749, "weapon", 1800 },   -- Brilliant Wizard Oil
             { 277502, "weapon", 0 },   -- Scroll of Imbue Precision
             { 13444, "potion", 0 },   -- Major Mana Potion
@@ -90,20 +93,22 @@ ns.ConsumablesData = {
             { 13512, "flask", 7200 },   -- Flask of Supreme Power
             { 9264, "elixir", 1800 },   -- Elixir of Shadow Power
             { 13454, "elixir", 3600 },   -- Greater Arcane Elixir
-            { 250328, "elixir", 1800 },   -- Elixir of Cunning
             { 250341, "elixir", 1800 },   -- Greater Mageblood Elixir
-            { 13931, "food", 900 },   -- Nightfin Soup
-            { 20749, "weapon", 1800 },   -- Brilliant Wizard Oil
+            { 250337, "elixir", 1800 },   -- Elixir of the Owl
+            { 250335, "elixir", 1800 },   -- Elixir of Greater Fortitude
+            { 13935, "food", 900 },   -- Baked Salmon
+            { 20750, "weapon", 1800 },   -- Wizard Oil
             { 13444, "potion", 0 },   -- Major Mana Potion
             { 250937, "potion", 0 },   -- Major Spellblasting Potion
             { 12662, "rune", 0 },   -- Demonic Rune
+            { 8423, "extra", 3600 },   -- Cerebral Cortex Compound
         },
         ["priest/healer"] = {
             { 250351, "elixir", 1800 },   -- Elixir of the Grizzly
             { 250328, "elixir", 1800 },   -- Elixir of Cunning
             { 250341, "elixir", 1800 },   -- Greater Mageblood Elixir
             { 250333, "elixir", 1800 },   -- Greater Cleric's Elixir
-            { 249869, "food", 900 },   -- Sunny Tea
+            { 249870, "food", 900 },   -- Sage's Tea
             { 20748, "weapon", 1800 },   -- Brilliant Mana Oil
             { 13444, "potion", 0 },   -- Major Mana Potion
             { 12662, "rune", 0 },   -- Demonic Rune
@@ -111,7 +116,7 @@ ns.ConsumablesData = {
         ["rogue/dps"] = {
             { 13452, "elixir", 1800 },   -- Elixir of the Mongoose
             { 250335, "elixir", 1800 },   -- Elixir of Greater Fortitude
-            { 250350, "elixir", 1800 },   -- Elixir of Ferocity
+            { 9206, "elixir", 3600 },   -- Elixir of Greater Strength
             { 250072, "food", 900 },   -- Swiftstrike Steak
             { 12643, "weapon", 1800 },   -- Dense Weightstone
             { 12404, "weapon", 1800 },   -- Dense Sharpening Stone
@@ -120,6 +125,21 @@ ns.ConsumablesData = {
             { 250943, "potion", 0 },   -- Major Frenzy Potion
             { 7676, "rune", 0 },   -- Thistle Tea
             { 12460, "extra", 600 },   -- Juju Might
+            { 8412, "extra", 3600 },   -- Ground Scorpok Assay
+            { 12217, "extra", 600 },   -- Dragonbreath Chili
+        },
+        ["shaman/elemental"] = {
+            { 13512, "flask", 7200 },   -- Flask of Supreme Power
+            { 250343, "elixir", 1800 },   -- Elixir of Nature Power
+            { 9155, "elixir", 1800 },   -- Arcane Elixir
+            { 250338, "elixir", 1800 },   -- Elixir of Sages
+            { 250341, "elixir", 1800 },   -- Greater Mageblood Elixir
+            { 250335, "elixir", 1800 },   -- Elixir of Greater Fortitude
+            { 13935, "food", 900 },   -- Baked Salmon
+            { 20750, "weapon", 1800 },   -- Wizard Oil
+            { 13444, "potion", 0 },   -- Major Mana Potion
+            { 12662, "rune", 0 },   -- Demonic Rune
+            { 8423, "extra", 3600 },   -- Cerebral Cortex Compound
         },
         ["shaman/enhancement"] = {
             { 13512, "flask", 7200 },   -- Flask of Supreme Power

@@ -242,7 +242,7 @@ FOREVER = {
     "SHAMAN": [("shaman_elemental", "DefaultEpWeights"), ("shaman_enhancement", "PreBiSEpWeights"), HEALER],
     "MAGE": [("computed", "mage_arcane"), ("computed", "mage_fire"), ("computed", "mage_frost")],
     "WARLOCK": [("computed", "warlock_affliction"), ("computed", "warlock_demonology"), ("computed", "warlock_destruction")],
-    "DRUID": [("druid_balance", "PreBiSEpWeights"), ("druid_feral_ep", "CatEp"), HEALER],
+    "DRUID": [("druid_balance", "DefaultEpWeights"), ("druid_feral_ep", "CatEp"), HEALER],
 }
 # One school's spell damage, like an "of Frozen Wrath" green's: the game names it
 # ITEM_MOD_FROST_DAMAGE_DONE_SHORT (seen in game, 16 Nov 2026, /dump of C_Item.GetItemStats on one),
@@ -399,7 +399,7 @@ PREBIS = {
     "WARRIOR": ([("arms", "Arms", "warrior_dps_prebis_arms", (1,)), ("fury", "Fury", "warrior_dps_prebis_fury", (2,)),
                  ("offensive", "Prot offensive", "warrior_protection_prebis_offensive", (3,)),
                  ("balanced", "Prot balanced", "warrior_protection_prebis_balanced", (3,))], ["arms", "fury", "balanced"]),
-    "DRUID": ([("balance", "Balance", "druid_balance_prebis", (1,)), ("feral", "Feral", "druid_feralcat_pre_raid", (2,))],
+    "DRUID": ([("balance", "Balance", "druid_balance_defaults", (1,)), ("feral", "Feral", "druid_feralcat_pre_raid", (2,))],
               ["balance", "feral", None]),
     "PRIEST": ([("healer", "Healer", "priest_healer_preraid", (1, 2))], ["healer", "healer", None]),
 }
@@ -412,8 +412,10 @@ def slug(name):
 
 
 def read_set(name, items):
-    """A set's 17 item IDs in WoWSims' slot order (0 for an empty place), from its .gear.json or .gear.siml.
-    A .siml names its items: by the name, with "_ilvlN" where two share one; of several, the newest ID."""
+    """A set's 17 item IDs in WoWSims' slot order (0 for an empty place), from its .gear.json or .gear.siml, or the
+    `gear:` block of a spec's defaults.siml. A .siml names its items as WoWSims' own name table does (siml_items.json,
+    its sim/siml/names.json): a name, with "_ilvlN" where two share one. A name the table lacks is matched on the
+    item lists' names, of several the newest ID."""
     folder = SRC / "wowsims-forever" / "sets"
     path = folder / (name + ".gear.json")
     if path.exists():
@@ -421,14 +423,26 @@ def read_set(name, items):
         return (ids + [0] * 17)[:17]
     path = folder / (name + ".gear.siml")
     if not path.exists():
+        # A spec's defaults.siml keeps its set in its `gear:` block, among the rest of its settings.
+        path = folder / (name + ".siml")
+    if not path.exists():
         return None
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if "gear:" in lines:
+        start = lines.index("gear:") + 1
+        end = next((i for i in range(start, len(lines)) if lines[i] and not lines[i][0].isspace()), len(lines))
+        lines = lines[start:end]
+    names = json.loads((folder / "siml_items.json").read_text(encoding="utf-8"))["items"]
     by = {}
     for x in items:
         by.setdefault(slug(x[1]), []).append(x)
     ids = [0] * 17
-    for line in path.read_text(encoding="utf-8").splitlines():
+    for line in lines:
         parts = line.split()
         if len(parts) < 2 or parts[0] not in SET_SLOTS:
+            continue
+        if parts[1] in names:
+            ids[SET_SLOTS.index(parts[0])] = names[parts[1]]
             continue
         key, level = parts[1], None
         m = re.match(r"(.*)_ilvl(\d+)$", key)
