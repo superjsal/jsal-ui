@@ -1043,6 +1043,7 @@ WING_NPC = {
     # creature no wing.
     MAUL_EAST: {
         16097, 13196,              # Isalien, summoned at Alzzin's; Phase Lasher
+        14349,                     # Pimgib, who keeps Lethtendris company (Warcraft Wiki's Pimgib page)
         # Warpwood Quarter: its treants, and the Wildspawn satyrs.
         11462, 11464, 13021, 11461, 11465,          # Warpwood Treant, Tangler, Crusher, Guardian, Stomper
         11451, 11452, 11454, 11455, 11456, 11457, 11453,  # Wildspawn Satyr, Rogue, Betrayer, Felsworn, Shadowstalker,
