@@ -25,10 +25,11 @@
 -- road's steps and the shopping list are kept in memory as for a side. Off as the others are.
 --
 -- /jsal pretend dungeon <name> ("stockade", "sm", "brd") makes the one door for a dungeon's quests in your log
--- (Dungeons.Held, Dungeons.Here) answer as if you were inside that dungeon holding three of its quests: one ready
--- to hand in, one half way through a count, one a boss still to kill. The dungeon quest log shows them, and the
--- Dungeon guide's map marks and boss sheet. /jsal pretend dungeon step finishes the next one still to do. Nothing
--- is read into your quest log or saved; off as the others are.
+-- (Dungeons.Held, Dungeons.Here) answer as if you were inside that dungeon holding up to six of its real quests,
+-- with their real objectives from the data (its items by name, its creatures to kill, each count): a third of them
+-- ready to hand in, the rest part way. The dungeon quest log shows them, and the Dungeon guide's map marks and boss
+-- sheet. /jsal pretend dungeon step does the next objective still to do, and a quest whose last it was is ready to
+-- hand in. Nothing is read into your quest log or saved; off as the others are.
 local _, ns = ...
 local Compat = ns.Compat
 
@@ -378,46 +379,125 @@ local function DungeonNames()
     return table.concat(out, ", ")
 end
 
--- A made-up how-to sentence, about as long as a quest's own.
-local HOW = "Head into %s and see to what's asked of you there. Take your time, mind the pulls, and come back once it's done; you'll be thanked properly then."
+-- An item's name where the game has it loaded, asking it to load one it hasn't.
+local function ItemName(id)
+    local get = (C_Item and C_Item.GetItemInfo) or GetItemInfo
+    local name = get and get(id)
+    if not name and C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(id) end
+    return name
+end
 
--- The made-up quests while pretending dungeon `d`: the first three of its quests for your side (the other side's
--- after, where it has fewer), one ready to hand in, one half way through a count, one a boss still to kill. Each
--- quest's how-to words are the game's while it's really in your log (read by the log), else made up.
+-- A quest's objectives from the data (ns.DungeonQuestNeeds), none done yet: an item by ID or a creature to kill by
+-- name, each with how many (one where the data doesn't know).
+local function Needs(id)
+    local needs = ns.DungeonQuestNeeds and ns.DungeonQuestNeeds[id] or {}
+    local out = {}
+    for i = 1, #needs - 1, 2 do
+        local what, need = needs[i], needs[i + 1]
+        need = need > 0 and need or 1
+        if type(what) == "number" then
+            out[#out + 1] = { item = what, kind = "item", have = 0, need = need, done = false }
+        else
+            out[#out + 1] = { name = what, kind = "monster", have = 0, need = need, done = false }
+        end
+    end
+    return out
+end
+
+-- The kinds of line a quest's objectives make on the dungeon quest log: "boss", "kill", "mobs", "object",
+-- "unknown", or "talk" for a quest with none.
+local function Kinds(d, objectives)
+    local kinds, bosses = {}, {}
+    for _, b in ipairs(d.bosses or {}) do
+        bosses[(b[3] or b[2]):lower()], bosses[b[2]:lower()] = true, true
+    end
+    for _, o in ipairs(objectives) do
+        local from = o.item and ns.DungeonItemFrom and ns.DungeonItemFrom[o.item]
+        if o.kind == "monster" then
+            kinds[bosses[o.name:lower()] and "boss" or "kill"] = true
+        elseif type(from) == "number" then
+            kinds.boss = true
+        elseif type(from) == "string" then
+            kinds[from:find("^click") and "object" or "mobs"] = true
+        else
+            kinds.unknown = true
+        end
+    end
+    if #objectives == 0 then kinds.talk = true end
+    return kinds
+end
+
+-- The quests in your log while pretending dungeon `d`: up to six of its real quests for your side (the other
+-- side's after, where it has fewer), first one of each kind of line so the card shows each, then the rest in the
+-- data's order, those with objectives before those without. A third of them are ready to hand in, each one whose
+-- kinds of line the others show too; the rest are part way: the first objective of several done, the others
+-- about two fifths through their count.
 local function MadeQuests(d)
     local faction = Compat.Faction and Compat.Faction()
     local mine = faction == "Alliance" and 1 or faction == "Horde" and 2 or 0
-    local picked, rest = {}, {}
+    local own, rest = {}, {}
     for _, q in ipairs(ns.DungeonQuests and ns.DungeonQuests[d.id] or {}) do
-        if q[5] == 3 or q[5] == mine then picked[#picked + 1] = q else rest[#rest + 1] = q end
+        local made = { id = q[1], name = q[2], pretend = true, ready = false, objectives = Needs(q[1]) }
+        made.kinds = Kinds(d, made.objectives)
+        if q[5] == 3 or q[5] == mine then own[#own + 1] = made else rest[#rest + 1] = made end
     end
-    for _, q in ipairs(rest) do picked[#picked + 1] = q end
-    local bosses = d.bosses or {}
-    local function Boss(k) local b = bosses[k]; return b and (b[3] or b[2]) or nil end
-    local quests = {}
-    for i = 1, math.min(3, #picked) do
-        local q = picked[i]
-        local quest = { id = q[1], name = q[2], pretend = true, objectives = {} }
-        local first, last, middle = Boss(1), Boss(#bosses), Boss(math.max(1, math.floor((#bosses + 1) / 2)))
-        if i == 1 then
-            quest.ready = true
-            quest.objectives[1] = { text = (first or "Quest items") .. (first and " slain: 1/1" or ": 1/1"), kind = first and "monster" or "item",
-                                    done = true, have = 1, need = 1 }
-        elseif i == 2 then
-            quest.ready = false
-            quest.objectives[1] = { text = "Quest items: 5/10", kind = "item", done = false, have = 5, need = 10 }
-        else
-            quest.ready = false
-            quest.objectives[1] = { text = (last or "Quest items") .. (last and " slain: 0/1" or ": 0/1"), kind = last and "monster" or "item",
-                                    done = false, have = 0, need = 1 }
-            if middle and middle ~= last and middle ~= first then
-                quest.objectives[2] = { text = middle .. " slain: 0/1", kind = "monster", done = false, have = 0, need = 1 }
+    local picked, shown, chosen = {}, {}, {}
+    local function Take(q)
+        if chosen[q] or #picked >= 6 then return end
+        chosen[q] = true
+        picked[#picked + 1] = q
+        for kind in pairs(q.kinds) do shown[kind] = true end
+    end
+    for _, q in ipairs(own) do
+        for kind in pairs(q.kinds) do
+            if not shown[kind] then Take(q) end
+        end
+    end
+    for _, list in ipairs({ own, rest }) do
+        for _, q in ipairs(list) do if not q.kinds.talk then Take(q) end end
+        for _, q in ipairs(list) do Take(q) end
+    end
+    -- In the data's order again.
+    local order = {}
+    for i, q in ipairs(own) do order[q] = i end
+    for i, q in ipairs(rest) do order[q] = #own + i end
+    table.sort(picked, function(a, b) return order[a] < order[b] end)
+    local readies = math.floor(#picked / 3)
+    for _, q in ipairs(picked) do
+        local others = {}
+        for _, other in ipairs(picked) do
+            if other ~= q and not other.ready then
+                for kind in pairs(other.kinds) do others[kind] = true end
             end
         end
-        quest.how = HOW:format(d.name)
-        quests[i] = quest
+        local covered = #q.objectives > 0
+        for kind in pairs(q.kinds) do
+            if not others[kind] then covered = false end
+        end
+        if readies > 0 and covered then
+            q.ready, readies = true, readies - 1
+        end
     end
-    return quests
+    for _, q in ipairs(picked) do
+        for i, o in ipairs(q.objectives) do
+            if q.ready or (i == 1 and #q.objectives > 1) then
+                o.have, o.done = o.need, true
+            else
+                o.have = math.floor(o.need * 2 / 5)
+            end
+        end
+        q.kinds = nil
+    end
+    return picked
+end
+
+-- An objective as the game words it: "Red Wool Bandana: 4/10", "Defias Convict slain: 3/8". An item the game
+-- hasn't loaded yet is "Quest item" until it has.
+local function Words(o)
+    local count = ("%d/%d"):format(o.have, o.need)
+    if o.kind == "monster" then return ("%s slain: %s"):format(o.name, count) end
+    local name = ItemName(o.item)
+    return ("%s: %s"):format(name or "Quest item", count), name ~= nil
 end
 
 -- The dungeon pretended, or nil.
@@ -425,20 +505,29 @@ function Pretend.Dungeon()
     return Pretend.dungeon and Pretend.dungeon.d or nil
 end
 
--- The made-up quests in your log for `d` while it's pretended (copies, so a reader's marks stay its own), else nil.
+-- The pretended quests in your log for `d` while it's pretended (copies, so a reader's marks stay its own), each
+-- objective worded as the game words it, else nil. An item whose name the game is still loading is drawn again a
+-- moment later, once.
 function Pretend.DungeonHeld(d)
     local p = Pretend.dungeon
     if not (p and p.d == d) then return nil end
-    local out = {}
+    local out, waiting = {}, false
     for i, q in ipairs(p.quests) do
         local copy = { objectives = {} }
         for k, v in pairs(q) do if k ~= "objectives" then copy[k] = v end end
         for j, o in ipairs(q.objectives) do
             local oc = {}
             for k, v in pairs(o) do oc[k] = v end
+            local text, named = Words(o)
+            oc.text = text
+            if o.kind == "item" and not named then waiting = true end
             copy.objectives[j] = oc
         end
         out[i] = copy
+    end
+    if waiting and not p.waited and Compat.After then
+        p.waited = true
+        Compat.After(1, function() if Pretend.dungeon == p then Repaint() end end)
     end
     return out
 end
@@ -467,19 +556,25 @@ function Pretend.SetDungeon(d)
     return true
 end
 
--- The next quest still to do completes: every objective of it done, ready to hand in. Returns it, or nil.
+-- The next objective still to do is done, in the first quest still to do; a quest with none left (its last just
+-- done, or a talk-to quest) is ready to hand in. Returns the quest, and the objective done, or nil for none left.
 function Pretend.StepDungeon()
     local p = Pretend.dungeon
     if not p then return nil end
     for _, q in ipairs(p.quests) do
         if not q.ready then
-            q.ready = true
-            for _, o in ipairs(q.objectives) do o.done, o.have = true, o.need end
+            local did
             for _, o in ipairs(q.objectives) do
-                o.text = o.text:gsub("(%d+)%s*/%s*(%d+)%s*$", function(_, need) return need .. "/" .. need end)
+                if not o.done then
+                    o.have, o.done, did = o.need, true, o
+                    break
+                end
             end
+            local left = false
+            for _, o in ipairs(q.objectives) do left = left or not o.done end
+            q.ready = not left
             Repaint()
-            return q
+            return q, did
         end
     end
     return nil
@@ -558,15 +653,17 @@ if ns.IsBeta(ns.version) then
         ns.Print(("Pretending to have %s at %d of %d until /jsal pretend off or a /reload, knowing what its trainers teach up to there. Nothing is saved meanwhile.")
             :format(line == FISHING and "Fishing" or ns.ProfessionData[line].name, s.skill, s.cap))
     end)
-    -- /jsal pretend dungeon <name>: in that dungeon with three of its quests; /jsal pretend dungeon step: the next done.
+    -- /jsal pretend dungeon <name>: in that dungeon with up to six of its quests; /jsal pretend dungeon step: the next
+    -- objective done.
     WithWords("pretend dungeon", function(rest)
         rest = rest or ""
         if rest == "step" then
             if not Pretend.dungeon then
                 return ns.Print("Pretend a dungeon first: /jsal pretend dungeon <name>, e.g. /jsal pretend dungeon stockade.")
             end
-            local q = Pretend.StepDungeon()
-            if q then return ns.Print(("Pretend quest done: %s."):format(q.name)) end
+            local q, o = Pretend.StepDungeon()
+            if q and q.ready then return ns.Print(("Pretend quest ready to hand in: %s."):format(q.name)) end
+            if q then return ns.Print(("Pretend objective done: %s, for %s."):format((Words(o):gsub(":%s*%d+/%d+$", "")), q.name)) end
             return ns.Print("Every pretend quest is done. /jsal pretend off ends it.")
         end
         local d = Pretend.FindDungeon(rest)
@@ -574,7 +671,7 @@ if ns.IsBeta(ns.version) then
             return ns.Print("Pretend which dungeon? /jsal pretend dungeon <name>, e.g. stockade, sm or brd. Dungeons: " .. DungeonNames() .. ".")
         end
         if not Pretend.SetDungeon(d) then return ns.Print(("%s has no quests to pretend. Try another."):format(d.name)) end
-        ns.Print(("Pretending to be in %s with %d of its quests until /jsal pretend off or a /reload. /jsal pretend dungeon step finishes the next one. Nothing is saved meanwhile.")
+        ns.Print(("Pretending to be in %s with %d of its quests until /jsal pretend off or a /reload. /jsal pretend dungeon step does the next objective. Nothing is saved meanwhile.")
             :format(d.name, #Pretend.dungeon.quests))
     end)
     ns.Command("pretend off", function()

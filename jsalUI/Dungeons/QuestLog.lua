@@ -1,18 +1,20 @@
 -- The dungeon quest log: while you're in a dungeon of the guide's and hold at least one of its quests, a card on
--- the screen with them. A heading (the Dungeons tile, the dungeon, "N to do"); TO DO, each quest with what's left
--- of it at the right, under it the boss it needs on the dungeon's numbered sign or the thing to collect with its
--- small gold bar, and under that the quest's own how-to words from the game's quest log; TO HAND IN, each ready
--- quest with a green tick and who gave it ("Given by <giver>, <area>": the data has no hand-in, so never "Hand in
--- to"). A quest that completes moves to TO HAND IN, lit with the gold edge a moment, and the heading counts one
--- fewer. Six quests at most, then "and N more". It's gone the moment you leave the dungeon or the last of its
--- quests is handed in or dropped, and a quest picked up inside brings it up. It drags anywhere, its place kept for
--- the account, and is one of the pieces of jsal.ui's own Unlock Mode; unplaced, it starts above the quick buttons.
+-- the screen with them, a quick look between pulls. A heading (the Dungeons tile, the dungeon, "N to do"); TO DO,
+-- each quest by name with a line under it for each of its objectives: the thing as the game words it, where it
+-- comes from after it, muted (a boss on the dungeon's numbered sign with his name, "from Defias mobs", "click to
+-- loot", or "dropper not known"), and the count at the right; a done one stays, muted, with a tick. A quest with
+-- nothing to do in here (a talk-to quest) is its one line, "nothing in here". TO HAND IN, each ready quest with a
+-- green tick and who gave it ("Given by <giver>, <area>": the data has no hand-in, so never "Hand in to"). A quest
+-- that completes moves to TO HAND IN, lit with the gold edge a moment, and the heading counts one fewer. Six
+-- quests at most, then "and N more". It's gone the moment you leave the dungeon or the last of its quests is
+-- handed in or dropped, and a quest picked up inside brings it up. It drags anywhere, its place kept for the
+-- account, and is one of the pieces of jsal.ui's own Unlock Mode; unplaced, it starts above the quick buttons.
 --
 -- Light: outside a dungeon it hears only PLAYER_ENTERING_WORLD and ZONE_CHANGED_NEW_AREA, is hidden and holds
 -- nothing; inside it hears QUEST_LOG_UPDATE too (which the game also sends for a quest taken or dropped), a run of
 -- them drawn once, 0.2 s later. What it shows comes from the one door for a dungeon's quests in your log
--- (Dungeons.Held), which a pretended dungeon (/jsal pretend dungeon) answers for too. Its lines are made once and
--- reused.
+-- (Dungeons.Held, which adds where each item comes from), which a pretended dungeon (/jsal pretend dungeon)
+-- answers for too. Its quests' blocks and their lines are made once and reused.
 local _, ns = ...
 -- Every script set here goes through jsal.ui's guard, once, where it's set (ns.Guard, Core.lua).
 local Guard = ns.Guard or function(fn) return fn end
@@ -20,52 +22,25 @@ local Style, Compat = ns.Style, ns.Compat
 
 local Log = ns.NewModule("dungeonlog", {
     title = "Dungeon quest log",
-    note = "In a dungeon, a card of its quests in your log: what's left of each, the boss it needs and the quest's own words, and who gave the ones ready to hand in. Drag it anywhere.",
+    note = "In a dungeon, a card of its quests in your log: a line for each thing to do, with the boss, mobs or object it comes from and the count, and who gave the ones ready to hand in. Drag it anywhere.",
 })
 ns.DungeonLog = Log
 
 local W, PAD, INDENT = 348, 16, 39
 local TOP, HEAD_H, SECTION_H = 56, 24, 26
-local SHOWN, BAR_W, LIT = 6, 92, 3
+local SHOWN, LIT = 6, 3
+-- A quest's name line, then a line an objective, and a little room under the last.
+local NAME_H, LINE_H, FOOT_H, TALK_H = 25, 20, 9, 30
+-- An objective line runs from the quest's name to the card's right margin.
+local LINE_W = W - 12 - (INDENT - 6) - (PAD - 6)
 local TILE = "Interface\\AddOns\\jsalUI\\Media\\Icons\\dungeons"
 local MARK = "Interface\\GossipFrame\\ActiveQuestIcon"
 local TICK = "Interface\\RaidFrame\\ReadyCheck-Ready"
 
 -- The card, its parts and what it last showed: `here` the dungeon, `was` each quest's readiness at the last
--- draw, `lit` the quests lit until a time, `how` each quest's how-to words read from the game's log.
+-- draw, `lit` the quests lit until a time.
 local card, events
 local blocks, state = {}, { here = nil }
-
----------------------------------------------------------------------------
--- A quest's how-to words: the game's own, read once.
----------------------------------------------------------------------------
-
--- The objectives sentence the game's quest log shows for a quest in your log (GetQuestLogQuestText's second
--- answer), or nil. The game answers for its quest log's selected quest, so that's set to this one and put back as
--- it was in the same breath.
-function Log.ReadHow(id)
-    local log = C_QuestLog
-    if not (log and log.GetLogIndexForQuestID and GetQuestLogQuestText) then return nil end
-    local index = log.GetLogIndexForQuestID(id)
-    if not (index and index > 0) then return nil end
-    local was = log.GetSelectedQuest and log.GetSelectedQuest()
-    if log.SetSelectedQuest then log.SetSelectedQuest(id) end
-    local ok, _, objectives = pcall(GetQuestLogQuestText, index)
-    if log.SetSelectedQuest and was ~= nil then log.SetSelectedQuest(was) end
-    if ok and type(objectives) == "string" and objectives ~= "" then return objectives end
-    return nil
-end
-
--- A quest's how-to words, kept while you're in the dungeon: they don't change. A pretended quest has the game's
--- while it's really in your log, else its made-up words.
-local function How(q)
-    state.how = state.how or {}
-    local kept = state.how[q.id]
-    if kept then return kept end
-    kept = Log.ReadHow(q.id) or q.how
-    state.how[q.id] = kept
-    return kept
-end
 
 -- Who gave a quest, from ns.DungeonQuestStarts: "Given by Guard Berton, Redridge Mountains"; nil where unknown.
 local function Given(id)
@@ -79,18 +54,21 @@ local function Given(id)
     return "Given by " .. s[2]
 end
 
--- What a quest still to do is after: its first objective not done.
-local function Next(q)
-    for _, o in ipairs(q.objectives) do
-        if not o.done then return o end
-    end
-    return nil
-end
-
--- An objective's thing as the game words it, its count taken off: "Red Wool Bandana: 4/10" is "Red Wool Bandana".
+-- An objective's thing as the game words it, its count taken off: "Red Wool Bandana: 4/10" is "Red Wool Bandana",
+-- and a creature to kill without the "slain" the count says already ("Defias Convict slain: 3/8").
 local function Thing(o)
     local text = o.text or ""
-    return text:match("^(.-):%s*%d+%s*/%s*%d+%s*$") or text:match("^%d+%s*/%s*%d+%s+(.+)$") or text
+    text = text:match("^(.-):%s*%d+%s*/%s*%d+%s*$") or text:match("^%d+%s*/%s*%d+%s+(.+)$") or text
+    if o.kind == "monster" then text = text:gsub("%s+slain$", "") end
+    return text
+end
+
+-- A text's whole width as set, past any width its box has; about a letter's worth a letter where the game can't say.
+local function Natural(text)
+    local w = text.GetUnboundedStringWidth and text:GetUnboundedStringWidth()
+    if type(w) ~= "number" or w <= 0 then w = text.GetStringWidth and text:GetStringWidth() end
+    if type(w) ~= "number" or w <= 0 then w = #(text:GetText() or "") * 6.5 end
+    return math.ceil(w)
 end
 
 ---------------------------------------------------------------------------
@@ -158,8 +136,8 @@ function Log.Frame()
     return card
 end
 
--- A quest's block, made once and reused: its line (the quest mark, the name, the count or a tick), the line under
--- it (a boss on its sign, a thing with its bar, or who gave it), and the how-to words under that.
+-- A quest's block, made once and reused: its line (the quest mark, the name, a tick when it's ready or "nothing in
+-- here"), who gave it under a ready one, and its objectives' lines (Line).
 local function Block(i)
     if blocks[i] then return blocks[i] end
     local b = CreateFrame("Frame", nil, card)
@@ -177,44 +155,113 @@ local function Block(i)
     b.name = Style.Text(b, 13, "text", nil, true)
     b.name:SetPoint("TOPLEFT", INDENT - 6, -6)
     b.name:SetWordWrap(false)
-    b.right = Style.Text(b, 13, "text")
-    b.right:SetPoint("TOPRIGHT", -(PAD - 6), -6)
-    b.right:SetJustifyH("RIGHT")
+    b.note = Style.Text(b, 12, "muted")
+    b.note:SetPoint("TOPRIGHT", -(PAD - 6), -7)
+    b.note:SetJustifyH("RIGHT")
     b.tick = b:CreateTexture(nil, "ARTWORK")
     b.tick:SetSize(14, 14)
     b.tick:SetPoint("TOPRIGHT", -(PAD - 6), -6)
     b.tick:SetTexture(TICK)
-    b.sign = CreateFrame("Frame", nil, b)
-    b.sign:SetSize(18, 18)
-    b.sign:SetPoint("TOPLEFT", INDENT - 7, -27)
-    Style.Circle(b.sign, "titleBar", "lineStrong")
-    b.sign.n = Style.Text(b.sign, 11, "secondary", nil, true)
-    b.sign.n:SetPoint("CENTER")
-    b.boss = Style.Text(b, 13, "secondary")
-    b.boss:SetPoint("LEFT", b.sign, "RIGHT", 7, 0)
-    b.boss:SetWordWrap(false)
     b.thing = Style.Text(b, 12, "muted")
     b.thing:SetPoint("TOPLEFT", INDENT - 6, -28)
     b.thing:SetWordWrap(false)
-    b.track = b:CreateTexture(nil, "ARTWORK")
-    b.track:SetColorTexture(Style.Color("line"))
-    b.track:SetSize(BAR_W, 5)
-    b.track:SetPoint("TOPRIGHT", -(PAD - 6), -33)
-    b.fill = b:CreateTexture(nil, "OVERLAY")
-    b.fill:SetColorTexture(Style.Color("gold"))
-    b.fill:SetHeight(5)
-    b.fill:SetPoint("LEFT", b.track, "LEFT", 0, 0)
-    b.how = Style.Text(b, 12, "muted")
-    b.how:SetWidth(W - 12 - (INDENT - 6) - (PAD - 6))
-    b.how:SetWordWrap(true)
+    b.thing:SetWidth(LINE_W)
+    b.lines = {}
     blocks[i] = b
     return b
 end
 
--- A text's height once set; a line's worth where the game can't say yet.
-local function High(text)
-    local h = text.GetStringHeight and text:GetStringHeight()
-    return (type(h) == "number" and h > 0) and math.ceil(h) or 15
+-- An objective's line `j` on block `b`, made once and reused: the thing, a boss's sign, the muted words of where it
+-- comes from, and the count or a tick at the right.
+local function Line(b, j)
+    if b.lines[j] then return b.lines[j] end
+    local l = {}
+    l.thing = Style.Text(b, 13, "secondary")
+    l.thing:SetWordWrap(false)
+    l.from = Style.Text(b, 12, "muted")
+    l.from:SetWordWrap(false)
+    l.sign = CreateFrame("Frame", nil, b)
+    l.sign:SetSize(18, 18)
+    Style.Circle(l.sign, "titleBar", "lineStrong")
+    l.sign.n = Style.Text(l.sign, 11, "secondary", nil, true)
+    l.sign.n:SetPoint("CENTER")
+    l.count = Style.Text(b, 13, "text")
+    l.count:SetJustifyH("RIGHT")
+    l.tick = b:CreateTexture(nil, "ARTWORK")
+    l.tick:SetSize(13, 13)
+    l.tick:SetTexture(TICK)
+    b.lines[j] = l
+    return l
+end
+
+-- An objective on its line, `top` down the block: the thing, then where it comes from, then the count, all on the
+-- one line. Where they don't fit, the thing is cut first (to no less than half the line) and then the words.
+local function DrawLine(l, o, d, top)
+    local x = INDENT - 6
+    local thing = Thing(o)
+    l.thing:SetText(thing)
+    l.thing:SetTextColor(Style.Color(o.done and "muted" or "secondary"))
+    l.thing:SetWidth(0)
+    local room = LINE_W
+    l.count:ClearAllPoints()
+    l.count:SetPoint("TOPRIGHT", -(PAD - 6), -(top + 3))
+    l.tick:ClearAllPoints()
+    l.tick:SetPoint("TOPRIGHT", -(PAD - 6), -(top + 4))
+    if o.done then
+        l.count:SetText("")
+        l.tick:Show()
+        room = room - 13 - 8
+    else
+        l.tick:Hide()
+        local count = o.need and o.need > 0 and ("%d|cff%s/%d|r"):format(o.have or 0, Style.hex.muted, o.need) or ""
+        l.count:SetText(count)
+        if count ~= "" then room = room - Natural(l.count) - 8 end
+    end
+    -- Where it comes from: a boss on his sign, with his name unless the thing is him; an item's droppers.
+    local boss = not o.done and o.boss and d and d.bosses and d.bosses[o.boss]
+    local words
+    if boss then
+        local who = boss[3] or boss[2]
+        if who:lower() ~= thing:lower() then words = who end
+    elseif not o.done and o.kind == "item" then
+        words = o.from or "dropper not known"
+    end
+    l.from:SetText(words or "")
+    l.from:SetWidth(0)
+    local thingW = Natural(l.thing)
+    local signW = boss and 18 or 0
+    local wordsW = words and Natural(l.from) or 0
+    local tail = (boss or words) and 8 + signW + (boss and words and 5 or 0) + wordsW or 0
+    if thingW + tail > room then
+        thingW = math.min(thingW, math.max(room - tail, math.floor(room / 2)))
+        wordsW = math.max(0, room - thingW - 8 - signW - (boss and 5 or 0))
+    end
+    l.thing:ClearAllPoints()
+    l.thing:SetPoint("TOPLEFT", x, -(top + 3))
+    l.thing:SetWidth(thingW)
+    l.thing:Show()
+    x = x + thingW + 8
+    l.sign:SetShown(boss and true or false)
+    if boss then
+        l.sign.n:SetText(tostring(o.boss))
+        l.sign:ClearAllPoints()
+        l.sign:SetPoint("TOPLEFT", x, -(top + 1))
+        x = x + 18 + 5
+    end
+    -- Words with too little room to say anything aren't drawn.
+    l.from:SetShown(words ~= nil and wordsW >= 24)
+    l.from:ClearAllPoints()
+    l.from:SetPoint("TOPLEFT", x, -(top + 4))
+    l.from:SetWidth(wordsW)
+    l.count:Show()
+end
+
+local function HideLine(l)
+    l.thing:Hide()
+    l.from:Hide()
+    l.sign:Hide()
+    l.count:Hide()
+    l.tick:Hide()
 end
 
 -- A quest on its block, from `y` down the card; returns the block's height.
@@ -224,54 +271,32 @@ local function DrawQuest(b, q, d, y, lit)
     b.name:SetText(q.name or "")
     b.wash:SetShown(lit)
     b.edge:SetShown(lit)
-    b.sign:Hide()
-    b.boss:SetText("")
+    b.note:SetText("")
     b.thing:SetText("")
-    b.track:Hide()
-    b.fill:Hide()
-    b.how:SetText("")
-    b.how:Hide()
     local h
-    local rightW = 16
+    local used = 0
+    local rightW = 0
     if q.ready then
-        b.right:SetText("")
         b.tick:Show()
-        b.thing:SetWidth(W - 12 - (INDENT - 6) - (PAD - 6))
+        rightW = 14 + 8
         b.thing:SetText(Given(q.id) or "Ready to hand in")
         h = 52
     else
         b.tick:Hide()
-        local o = Next(q)
-        local count = o and o.need and o.need > 0 and ("%d|cff%s/%d|r"):format(o.have or 0, Style.hex.muted, o.need) or ""
-        b.right:SetText(count)
-        local wide = b.right.GetStringWidth and b.right:GetStringWidth()
-        rightW = (type(wide) == "number" and wide or 30) + 8
-        local boss = o and o.boss and d.bosses[o.boss]
-        if boss then
-            b.sign.n:SetText(o.boss)
-            b.sign:Show()
-            b.boss:SetWidth(W - 12 - (INDENT + 18) - (PAD - 6))
-            b.boss:SetText(boss[3] or boss[2])
-        elseif o then
-            b.thing:SetWidth(W - 12 - (INDENT - 6) - (PAD - 6) - BAR_W - 12)
-            b.thing:SetText(Thing(o))
-            if o.need and o.need > 0 then
-                b.track:Show()
-                b.fill:Show()
-                b.fill:SetWidth(math.max(1, BAR_W * math.min(1, (o.have or 0) / o.need)))
+        if #q.objectives == 0 then
+            b.note:SetText("nothing in here")
+            rightW = Natural(b.note) + 8
+            h = TALK_H
+        else
+            for j, o in ipairs(q.objectives) do
+                DrawLine(Line(b, j), o, d, NAME_H + (j - 1) * LINE_H)
             end
-        end
-        local how = How(q)
-        h = 50
-        if how then
-            b.how:SetText(how)
-            b.how:ClearAllPoints()
-            b.how:SetPoint("TOPLEFT", INDENT - 6, -50)
-            b.how:Show()
-            h = 50 + High(b.how) + 10
+            used = #q.objectives
+            h = NAME_H + used * LINE_H + FOOT_H
         end
     end
-    b.name:SetWidth(W - 12 - (INDENT - 6) - (PAD - 6) - rightW)
+    for j = used + 1, #b.lines do HideLine(b.lines[j]) end
+    b.name:SetWidth(LINE_W - rightW)
     b:SetHeight(h)
     b:ClearAllPoints()
     b:SetPoint("TOPLEFT", 6, -y)
@@ -356,7 +381,7 @@ end
 function Log.Check()
     if not (events and Log.running ~= false) then return end
     local d = ns.Dungeons and ns.Dungeons.Here and ns.Dungeons.Here()
-    if d ~= state.here then state.how, state.was, state.lit = nil, nil, nil end
+    if d ~= state.here then state.was, state.lit = nil, nil end
     state.here = d
     if d then
         events:RegisterEvent("QUEST_LOG_UPDATE")
@@ -417,5 +442,5 @@ function Log:OnDisable()
     Log.running = false
     if events then events:UnregisterAllEvents() end
     if card then card:Hide() end
-    state.here, state.how, state.was, state.lit = nil, nil, nil, nil
+    state.here, state.was, state.lit = nil, nil, nil
 end

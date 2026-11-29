@@ -27,6 +27,12 @@ The Lost Dwarves, by theirs), and Blackrock Spire's and Dire Maul's quests go to
 A boss that fights first under another name (FIRST_NAME) also gets what Wowhead lists under that
 name, and a quest item it drops is said to drop from the boss.
 
+What each dungeon quest asks for (data/quests/eglink.json's objectives, else pfQuest's items) and who
+drops each of its items, as one short label for the dungeon quest log (a boss, "from Defias mobs", "click to
+loot"), come from data/dungeons/quest-drops.json (tools/wowhead/quest_drops.js: each dropper with its areas, so
+only the ones in the dungeon count), else data/quests/wowhead-drops.json and EG Link's counts. No drop chances:
+Wowhead counts every kill, players without the quest too, so a boss's quest item would read a third.
+
 Where each quest starts, and the quest before it, comes from data/dungeons/quest-starts.json
 (tools/wowhead/quests.js) and the game's UiMapAssignment table in data/maps/, from
 https://wago.tools/db2/UiMapAssignment/csv?build=<the build below>. Where Wowhead's page names no
@@ -38,6 +44,7 @@ Run: python -I tools/build_dungeons.py
 import csv
 import json
 import pathlib
+import re
 import sys
 
 # python -I leaves this folder off the path, so it's put there for maps.py.
@@ -375,6 +382,201 @@ def build_starts(renamed=None):
     ]
 
 
+# A dropper that makes less than this share of an item's drops in the dungeon is left out of its label: a rare
+# that dropped a Red Wool Bandana eleven times doesn't name the Stockade's. Where the rest make less than half of
+# them, the item drops all over the world and gets no label.
+FEW = 0.03
+
+
+def lower(text):
+    return (text or "").lower()
+
+
+def dropper_rows(item, zones, read, drops, eglink):
+    """Who drops `item` in the dungeons whose Wowhead zones are `zones`: ([(creature, drops, kills)], [(object, found,
+    opened)]),
+    and where it was read. The fresh read (tools/wowhead/quest_drops.js) keeps each dropper's areas, so only those in
+    the dungeon count (one with no area is kept); the older drops read and EG Link's counts have no area."""
+    got = read.get(str(item))
+    if got and not got.get("missing") and (got.get("npcs") or got.get("objects")):
+        def inside(rows):
+            return [(r[0], r[1] or 1, r[2]) for r in rows if not r[3] or set(r[3]) & zones]
+        return inside(got.get("npcs") or []), inside(got.get("objects") or []), "read"
+    got = drops.get(str(item))
+    if got and (got.get("npcs") or got.get("objects")):
+        return ([(r[0], r[1], r[2]) for r in got.get("npcs") or []], [(r[0], r[1], r[2]) for r in got.get("objects") or []],
+                "drops")
+    got = eglink["drops"].get(str(item))
+    if got:
+        named = [(eglink["creatures"].get(npc), n[0], n[1]) for npc, n in got.items()]
+        named = [r for r in named if r[0]]
+        if named:
+            return named, [], "eglink"
+    return [], [], None
+
+
+def family(names):
+    """The word most of `names` share, first word or last ("Defias", "Scarlet"), or None."""
+    for at in (0, -1):
+        words = {}
+        for n in names:
+            w = n.split()[at] if len(n.split()) > 1 else None
+            if w:
+                words[w] = words.get(w, 0) + 1
+        if words:
+            best = max(words, key=lambda w: (words[w], w))
+            if words[best] >= 2 and words[best] * 2 >= len(names):
+                return best
+    return None
+
+
+def label(item, name, places, read, drops, eglink):
+    """One short label for who drops `item` (named `name`) for the quests of `places` ((LFG ID, bosses, zone read)):
+    a boss's encounter ID, words ("from Defias mobs", "from Hamhock", "click to loot", "click Ancient Chest"), or
+    None where nobody's known. The boss is the one who drops at least half of it; an object, where more is found
+    in objects than dropped by creatures; else the creatures, named or by the word they share."""
+    zones = {WOWHEAD_ZONE[lfg] for lfg, _, _ in places}
+    boss_of = {}
+    for _, bosses, z in places:
+        for _, encounter, boss in bosses:
+            for n in (boss, NPC_NAME.get(encounter), FIRST_NAME.get(encounter)):
+                if n:
+                    boss_of[lower(n)] = encounter
+    npcs, objects, _ = dropper_rows(item, zones, read, drops, eglink)
+    by_npc, by_object = sum(r[1] for r in npcs), sum(r[1] for r in objects)
+    if objects and by_object >= by_npc:
+        # The one kind of thing it lies in, found in most of them; a chest's odd bar of silver is no quest's.
+        per_object = {}
+        for what, n, opened in objects:
+            got = per_object.setdefault(what, [0, 0])
+            got[0], got[1] = got[0] + n, got[1] + (opened or n)
+        top = max(per_object, key=lambda w: (per_object[w][0], w))
+        if per_object[top][0] * 2 < by_object or per_object[top][0] * 2 < per_object[top][1]:
+            return None
+        if lower(top) == lower(name) or len(top) > 22:
+            return "click to loot"
+        return "click " + top
+    if npcs:
+        per_boss = {}
+        for who, n, _ in npcs:
+            if lower(who) in boss_of:
+                per_boss[boss_of[lower(who)]] = per_boss.get(boss_of[lower(who)], 0) + n
+        if per_boss:
+            boss = max(per_boss, key=lambda b: (per_boss[b], -b))
+            if per_boss[boss] * 2 >= by_npc:
+                return boss
+        trash = [(who, n) for who, n, _ in npcs if lower(who) not in boss_of]
+        total = sum(n for _, n in trash) or 1
+        trash = sorted(((who, n) for who, n in trash if n >= total * FEW), key=lambda r: (-r[1], r[0]))
+        # Those few must make most of its drops: leather that every beast in the world drops names nobody.
+        if trash and sum(n for _, n in trash) * 2 < total:
+            return None
+        if trash:
+            names = [who for who, _ in trash]
+            if len(names) == 1:
+                return "from " + names[0]
+            word = family(names)
+            if word:
+                return f"from {word} mobs"
+            if len(names) == 2:
+                return f"from {names[0]}, {names[1]}"
+            return f"from {names[0]} and others"
+    # Nobody read: an item named for one of the dungeon's bosses is his, by the boss's whole name as words ("Head
+    # of Targorr", not "Hakkari Coin" for Hakkar) or, for a titled one, as "of <last word>" at the end ("Gem of
+    # Cobrahn", "Head of Rend Blackhand", "Skull of the Coldbringer"; not "Fetish of Hakkar" for the Avatar of
+    # Hakkar, whose name is all title).
+    named = lower(name)
+    for _, bosses, _ in places:
+        for _, encounter, boss in bosses:
+            for n in (boss, NPC_NAME.get(encounter)):
+                if not n:
+                    continue
+                last = re.escape(lower(n.split()[-1]))
+                if re.search(r"(^|[^a-z'])" + re.escape(lower(n)) + r"($|[^a-z])", named) or (
+                        len(n.split()) > 1 and " of " not in lower(n) and len(last) >= 5 and re.search(r"\bof ([a-z]+ )?" + last + "$", named)):
+                    return encounter
+    return None
+
+
+def pack(entries, width=116):
+    """Table entries several to a line, to keep the file small: these two tables are read by code, not people."""
+    lines, line = [], ""
+    for e in entries:
+        if line and len(line) + 1 + len(e) > width:
+            lines.append(line)
+            line = ""
+        line = f"{line} {e}" if line else f"    {e}"
+    return lines + ([line] if line else [])
+
+
+def build_needs(quest_places):
+    """What each dungeon quest asks for and who drops each of its items, for the dungeon quest log and
+    /jsal pretend dungeon: ns.DungeonQuestNeeds by quest, its objectives in order (an item by ID, a creature to kill
+    by name, each with its count), and ns.DungeonItemFrom by item, its label."""
+    eg = json.loads((ROOT / "data" / "quests" / "eglink.json").read_text(encoding="utf-8"))
+    pf = json.loads((ROOT / "data" / "quests" / "pfquest.json").read_text(encoding="utf-8"))["quests"]
+    read_path = SRC / "quest-drops.json"
+    read = json.loads(read_path.read_text(encoding="utf-8"))["items"] if read_path.exists() else {}
+    drops = json.loads((ROOT / "data" / "quests" / "wowhead-drops.json").read_text(encoding="utf-8"))["items"]
+    eglink = {"drops": json.loads((ROOT / "data" / "quests" / "eglink-drops.json").read_text(encoding="utf-8"))["items"],
+              "creatures": eg["creatures"]}
+    names = {}
+    with open(ROOT / "data" / "professions" / "ItemSparse.csv", newline="", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            names[int(r["ID"])] = r["Display_lang"]
+    need_lines, item_places, kills = [], {}, 0
+    for qid in sorted(quest_places):
+        obj = (eg["quests"].get(str(qid)) or {}).get("obj") or []
+        parts = []
+        for kind, thing, count in obj:
+            if kind == "i":
+                parts += [str(thing), str(count)]
+                item_places.setdefault(thing, []).extend(quest_places[qid])
+            elif kind == "k" and eg["creatures"].get(str(thing)):
+                parts += [lua_string(eg["creatures"][str(thing)]), str(count)]
+                kills += 1
+        if not obj:
+            # pfQuest has the items, not how many: 0 says the count isn't known.
+            for thing in (pf.get(str(qid)) or {}).get("items", {}):
+                parts += [thing, "0"]
+                item_places.setdefault(int(thing), []).extend(quest_places[qid])
+        if parts:
+            need_lines.append(f"[{qid}]={{{','.join(parts)}}},")
+    from_lines, bosses, words, objects, unknown, fresh = [], 0, 0, 0, 0, 0
+    for item in sorted(item_places):
+        name = names.get(item) or (drops.get(str(item)) or {}).get("name") or ""
+        said = label(item, name, item_places[item], read, drops, eglink)
+        if str(item) in read and not read[str(item)].get("missing"):
+            fresh += 1
+        if said is None:
+            unknown += 1
+            continue
+        if isinstance(said, int):
+            bosses += 1
+            from_lines.append(f"[{item}]={said},")
+        else:
+            objects += said.startswith("click")
+            words += not said.startswith("click")
+            from_lines.append(f"[{item}]={lua_string(said)},")
+    print(f"{len(need_lines)} dungeon quests' objectives ({len(item_places)} items, {kills} kills); "
+          f"{len(from_lines)} items with a label ({bosses} a boss, {words} creatures, {objects} an object), "
+          f"{unknown} \"dropper not known\"; {fresh} items from quest-drops.json")
+    return [
+        "",
+        "-- By quest ID: what it asks for, in its objectives' order: an item by ID or a creature to kill by name, then",
+        "-- how many (0 where it isn't known). From EG Link's objectives, else pfQuest's items.",
+        "ns.DungeonQuestNeeds = {",
+        *pack(need_lines),
+        "}",
+        "",
+        "-- By item ID: who drops it in its quest's dungeon: the boss's encounter ID, or words for the dungeon quest log",
+        "-- (\"from Defias mobs\", \"click to loot\"). None: not known. No drop chances: Wowhead counts every kill.",
+        "ns.DungeonItemFrom = {",
+        *pack(from_lines),
+        "}",
+    ]
+
+
 def first_name_drops(drops, first, zone, listed, gear):
     """A boss's drops with those Wowhead lists under the name it fights under first: that name's own
     list in the dungeon's read, where it has one, and the uncommon-or-better items the Gear plan's
@@ -419,6 +621,8 @@ def build_loot(rows):
                 if listed is not None and not any(row[0] == q["row"][0] for row in listed):
                     listed.append(q["row"])
     loot_lines, quest_lines, trash_lines = [], [], []
+    # Each quest's dungeons, for who drops its items there.
+    quest_places = {}
     holiday_names = {}
     items = quests = trashed = 0
     unmatched, unread, empty = [], [], []
@@ -466,6 +670,7 @@ def build_loot(rows):
                 continue
             seen.add((q[1], side, classes))
             qs.append([q[0], q[1], q[2], q[3], side, classes])
+            quest_places.setdefault(q[0], []).append((lfg_id, bosses, z))
             if q[0] in HOLIDAY_QUESTS:
                 holiday_names[q[0]] = q[1]
         if qs:
@@ -504,6 +709,7 @@ def build_loot(rows):
         *holiday_lines,
         "}",
         *build_starts(renamed),
+        *build_needs(quest_places),
     ]
     LOOT_OUT.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(f"{items} drops, {trashed} dungeon-wide pieces and {quests} quests -> {LOOT_OUT.relative_to(ROOT)}")

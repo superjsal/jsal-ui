@@ -1,0 +1,67 @@
+// Reads who drops each item a dungeon quest asks for, from Wowhead Forever's item pages, for
+// data/dungeons/quest-drops.json (the dungeon quest log's "from Defias mobs" and "click to loot").
+// Run in the browser on a www.wowhead.com/forever page, after the window.__questDropIds line
+// tools/wowhead/quest_drops.py prints. For each item: its name, every creature Wowhead lists under
+// "Dropped by" and every object under "Contained in", each with how many times it dropped, in how
+// many kills or openings, and the areas it's in (so the build counts only the ones in the dungeon).
+// One page every 10 seconds; when the site asks for a confirmation the batch stops and sends what it
+// read to tools/wowhead/receive.py (start it first, writing to a scratch file), and
+// `python -I tools/wowhead/quest_drops.py --merge <that file>` folds it in. Then build_dungeons.py.
+const wait = ms => new Promise(r => setTimeout(r, ms));
+// The page's text, or null when Wowhead has no such item (404); a confirmation page stops the batch.
+async function page(url) {
+  const r = await fetch(url);
+  const t = await r.text();
+  if (t.includes('<title>Human Verification')) throw new Error('blocked at ' + url);
+  if (r.status === 404) return null;
+  if (r.status !== 200) throw new Error('blocked at ' + url);
+  return t;
+}
+const grab = (t, id) => {
+  const i = t.indexOf("id: '" + id + "'");
+  if (i < 0) return null;
+  const m = /data:\s*\[/g; m.lastIndex = i;
+  const r = m.exec(t);
+  if (!r) return null;
+  const s = r.index + r[0].length - 1;
+  let d = 0;
+  for (let p = s; p < t.length; p++) {
+    const c = t[p];
+    if (c === '[') d++;
+    else if (c === ']') { d--; if (d === 0) { try { return JSON.parse(t.slice(s, p + 1)); } catch (e) { return null; } } }
+  }
+  return null;
+};
+// { name, npcs: [[name, dropped, kills, [area, ...]], ...], objects: [[name, found, opened, [area, ...]], ...] }
+function readItem(t) {
+  const title = (/<title>(.*?) - Item - WoW Forever/.exec(t) || [])[1] || null;
+  const rows = list => (list || []).filter(o => o.name)
+    .map(o => [o.name, o.count || 0, o.outof || 0, o.location || []]);
+  return { name: title && title.replace(/&#039;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&'),
+           npcs: rows(grab(t, 'dropped-by')), objects: rows(grab(t, 'contained-in-object')) };
+}
+const FETCHED = new Date().toISOString().slice(0, 10);
+window.__questDrops = { done: false, read: 0, left: 0, err: null };
+(async () => {
+  // Pages read are held in the page as they come, so a reload loses only the page in progress;
+  // the next batch picks them up, and the hold is emptied once a batch has gone to the receiver.
+  const store = JSON.parse(localStorage.getItem('jsalQuestDropHeld') || '{}');
+  const todo = window.__questDropIds.filter(id => !(String(id) in store));
+  try {
+    while (todo.length) {
+      const id = todo.shift();
+      __questDrops.left = todo.length;
+      const t = await page('/forever/item=' + id);
+      store[id] = t === null ? { missing: true } : readItem(t);
+      localStorage.setItem('jsalQuestDropHeld', JSON.stringify(store));
+      __questDrops.read++;
+      await wait(10000);
+    }
+  } catch (e) { __questDrops.err = e.message; }
+  __questDrops.done = true;
+  const out = { fetched: FETCHED, items: store };
+  if (__questDrops.err) out.stopped = __questDrops.err;
+  localStorage.removeItem('jsalQuestDropHeld');
+  location.href = 'http://127.0.0.1:8799/#' + encodeURIComponent(JSON.stringify(out));
+})();
+'started: ' + window.__questDropIds.length + ' items; watch window.__questDrops'
