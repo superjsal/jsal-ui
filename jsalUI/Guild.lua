@@ -90,6 +90,10 @@ end
 -- the first seven, and the rest read as missing. `whisper`: it's an answer to
 -- one guildmate, which carries no number.
 local function Status(whisper)
+    -- Which guild orders this player keeps, as a short fingerprint, so books with as many orders but not the
+    -- same ones still catch up. Older versions read the fields by place and stop at the account's number, so
+    -- it goes after that, and only when there are orders.
+    local ordersHash = ns.Orders and ns.Orders.Hash and ns.Orders.Hash() or ""
     local wordDay, wordScore = ns.DailyWord.Result()
     local iconDay, iconScore = ns.IconGuess.Result()
     local word = Guild.Word()
@@ -117,7 +121,7 @@ local function Status(whisper)
         ns.PalRun and ns.PalRun.Signature() or "",
         -- This account's number, on the guild channel only.
         whisper and "" or Person(),
-    }, ";")
+    }, ";") .. (ordersHash ~= "" and ";" .. ordersHash or "")
 end
 
 local Newer = ns.Newer
@@ -244,11 +248,11 @@ function Guild.Day()
 end
 
 local function Store(payload, name, sender)
-    local version, wordDay, wordScore, iconDay, iconScore, guildID, guildScore, average, solved, reports, recipes, _, restartSince, loot, orders, run, person = strsplit(";", payload or "")
+    local version, wordDay, wordScore, iconDay, iconScore, guildID, guildScore, average, solved, reports, recipes, _, restartSince, loot, orders, run, person, ordersHash = strsplit(";", payload or "")
     local runDay, runSteps, runPal = (run or ""):match("^(%d+):(%d+):(.*)$")
     if ns.Crafters then ns.Crafters.HeardHello(name, recipes, sender or name) end
     if ns.GuildLoot then ns.GuildLoot.HeardHello(name, loot, sender or name) end
-    if ns.Orders then ns.Orders.HeardHello(name, orders, sender or name) end
+    if ns.Orders then ns.Orders.HeardHello(name, orders, sender or name, ordersHash) end
     CheckVersion(version, name, restartSince)
     NoteSeen(name, version)
     local before = members[name] or {}
