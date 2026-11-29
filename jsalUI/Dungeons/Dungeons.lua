@@ -553,10 +553,78 @@ local function Matcher(d)
     end
 end
 
+-- The items a quest asks for, in its objectives' order (ns.DungeonQuestNeeds), or nil.
+local function QuestItems(id)
+    local needs = ns.DungeonQuestNeeds and ns.DungeonQuestNeeds[id]
+    if not needs then return nil end
+    local items = {}
+    for i = 1, #needs, 2 do
+        if type(needs[i]) == "number" then items[#items + 1] = needs[i] end
+    end
+    return items
+end
+
+-- The item an item objective asks for, the `k`th of the quest's `count` item objectives: the one the game names as
+-- it does, else, where the data has as many items as the quest has item objectives, the `k`th (the game words it in
+-- the player's language, and an item it hasn't loaded yet has no name).
+local function ObjectiveItem(items, o, k, count)
+    if o.item then return o.item end
+    local name = ObjectiveName(o.text)
+    for _, id in ipairs(items) do
+        local n = ItemName(id)
+        if n and n:lower() == name then return id end
+    end
+    if #items == count then return items[k] end
+    return nil
+end
+
+-- A boss by encounter ID: his place in dungeon `d`'s order, else his name, from whichever dungeon has him.
+local function BossOf(d, encounter)
+    for i, b in ipairs(d.bosses or {}) do
+        if b[1] == encounter then return i end
+    end
+    for _, other in ipairs(ns.DungeonData or {}) do
+        for _, b in ipairs(other.bosses or {}) do
+            if b[1] == encounter then return nil, b[3] or b[2] end
+        end
+    end
+    return nil
+end
+
+-- Where each item objective's item comes from, on the objective: `item` its ID, and from ns.DungeonItemFrom either
+-- `boss` (his place in the dungeon's order, for one still to do) or `from` (the words: "from Defias mobs", "click to
+-- loot"). The data's boss wins over one read off the words; with neither, the card says the dropper isn't known.
+local function Sources(d, q)
+    local items = QuestItems(q.id)
+    if not items then return end
+    local count, k = 0, 0
+    for _, o in ipairs(q.objectives) do
+        if o.kind == "item" then count = count + 1 end
+    end
+    for _, o in ipairs(q.objectives) do
+        if o.kind == "item" then
+            k = k + 1
+            o.item = ObjectiveItem(items, o, k, count)
+            local from = o.item and ns.DungeonItemFrom and ns.DungeonItemFrom[o.item]
+            if type(from) == "number" then
+                local place, name = BossOf(d, from)
+                if place then
+                    o.boss = not o.done and place or nil
+                elseif name then
+                    o.boss, o.from = nil, "from " .. name
+                end
+            elseif type(from) == "string" then
+                o.boss, o.from = nil, from
+            end
+        end
+    end
+end
+
 -- The dungeon's quests in your log, in the data's order: { id, name (the game's, else the data's), ready,
 -- objectives = { { text (as the game words it), kind ("monster", "item", ...), done, have, need, boss (for one
--- still to do, the boss it needs, by its place in the dungeon's order) } } }, and on a pretended quest `how`,
--- its how-to words. Read afresh each time it's asked: the game's quest log is the one place it's kept.
+-- still to do, the boss it needs, by its place in the dungeon's order), and for an item, `item` (its ID where the
+-- data knows it) and `from` (where it comes from, in words: Sources) } } }. Read afresh each time it's asked: the
+-- game's quest log is the one place it's kept.
 function Dungeons.Held(d)
     local list = {}
     if not d then return list end
@@ -586,6 +654,7 @@ function Dungeons.Held(d)
     local Boss = Matcher(d)
     for _, q in ipairs(list) do
         for _, o in ipairs(q.objectives) do o.boss = Boss(o) end
+        Sources(d, q)
     end
     return list
 end

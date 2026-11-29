@@ -106,6 +106,15 @@ keeps what it has read; they confirm it, and running the same script again carri
      `python -I tools/wowhead/merge_quests.py <scratchpad>/items.json --items` (it writes
      `data/dungeons/quest-items.json`). Repeat until the list is empty, then run
      `build_dungeons.py` again.
+   - **Who drops the items dungeon quests ask for (about 435 pages, about 75 minutes, in batches):** for the
+     dungeon quest log's "from Defias mobs" and "click to loot". Start the receiver writing to a scratch file
+     (`python -I tools/wowhead/receive.py <scratchpad>/quest-drops.json`), then in the browser on a
+     wowhead.com/forever page the `window.__questDropIds` line `python -I tools/wowhead/quest_drops.py` prints and
+     the whole of `quest_drops.js`. Watch `window.__questDrops`; on a confirmation it sends what it read. Then
+     `python -I tools/wowhead/quest_drops.py --merge <scratchpad>/quest-drops.json` folds it into
+     `data/dungeons/quest-drops.json` and says how many are left; confirm what the site asks and run the next
+     batch the same way. Then `build_dungeons.py` again: it prints how many items have a label and how many say
+     "dropper not known". Each dropper's areas are kept, so only the ones in the quest's dungeon count.
 4. **Pet abilities (one page, from Petopia, not Wowhead; when a patch changes pets or beasts):**
    - Start the receiver: `python -I tools/wowhead/receive.py data/pets/petopia.json`
    - Open `https://www.wow-petopia.com/forever/abilities.php` in the browser and run the whole of
