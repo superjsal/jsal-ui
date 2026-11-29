@@ -2214,10 +2214,12 @@ function Gear.Plan(slot, spec, only, rest)
                 -- gain, its name "..." till it's in. Left out, a piece whose stats the game was slow to
                 -- send was missing from the slot's list with nothing to say it was there.
                 -- One the game says it has none of isn't one to get, nor one with no stats held in the
-                -- off hand for a spec that doesn't cast (see `casts`).
+                -- off hand for a spec that doesn't cast (see `casts`). One you starred, added or carry
+                -- stays even so: Home counts its star, and here is where it can be taken off.
                 local offered = not unknown or casts or c.slotType ~= 23 or stars[c.id] or held[c.id]
-                local lost = c.gaveUp and not (stars[c.id] or held[c.id] or c.added)
-                if offered and not lost and (unknown or not Gear.Refused(c.id)) then
+                local mine = stars[c.id] or held[c.id] or c.added
+                local lost = c.gaveUp and not mine
+                if offered and not lost and (unknown or mine or not Gear.Refused(c.id)) then
                     c.unloaded = true
                     c.soon = (c.req or 0) > level
                     c.starred = stars[c.id] == true

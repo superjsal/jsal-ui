@@ -130,10 +130,11 @@ local function Recipe(spell)
 end
 
 -- Whether you know a recipe of one of your professions. A skill a beta pretends knows what its trainers
--- teach up to it, and nothing else.
+-- teach up to it and what comes with the profession (no trainer, pattern, drop or quest: Bolt of Linen
+-- Cloth), and nothing else.
 local function Knows(p, recipe)
     local seen = not p.pretend and Professions.Remembered(p.line)
-    return (p.pretend and recipe.how == 1 and recipe.learn <= p.skill)
+    return (p.pretend and (recipe.how == 1 or recipe.how == 0) and recipe.learn <= p.skill)
         or (type(seen) == "table" and type(seen.known) == "table" and seen.known[recipe.spell] and true)
         or (not p.pretend and Compat.KnowsRecipe and Compat.KnowsRecipe(recipe.spell) and true)
         or false
