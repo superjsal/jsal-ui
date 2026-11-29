@@ -62,22 +62,56 @@ end
 -- banner: "+14 AP, +6 Sta", the worn item's name, and whether it's better.
 -- One that isn't says what you'd lose too ("+12 AP, -5 Agi, -5 Int"). Nil
 -- when nothing changes that your spec values, or its stats aren't loaded.
+-- Weighed as the Gear plan's arrow weighs it (Gear.Better): a two-hander
+-- against what you wear in both hands, its name "Item and Shield" (the off
+-- hand's stats are lost with it, but not its weapon damage, which the
+-- line can't set beside a main hand's); a one-hander once you dual wield
+-- against the hand it does best in.
 function Gear.StarGains(id)
-    local slot = Gear.SlotOf(TypeOf(id) or 0)
+    local t = TypeOf(id) or 0
+    local slot = Gear.SlotOf(t)
     local weights = Gear.Weights()
     local stats = Gear.Stats(id)
     if not (slot and weights and stats) then return nil end
     local worn = Worn(slot, weights)
-    local better = (Gear.Score(stats, weights, slot.dps) or 0) > worn.score + 0.01
+    local dps, against, bar = slot.dps, worn.stats, worn.score
+    local over = worn.link and worn.link:match("%[(.-)%]")
+    local score = Gear.Score(stats, weights, dps) or 0
+    if t == 17 and slot.key == "main" then
+        local link = GetInventoryItemLink and GetInventoryItemLink("player", 17)
+        local offStats = link and Gear.Stats(link)
+        if offStats then
+            bar = bar + (Gear.Score(offStats, weights, "oh") or 0)
+            against = {}
+            for key, value in pairs(worn.stats) do against[key] = value end
+            for key, value in pairs(offStats) do
+                if key ~= "ITEM_MOD_DAMAGE_PER_SECOND_SHORT" then against[key] = (against[key] or 0) + value end
+            end
+            local name = link:match("%[(.-)%]")
+            over = over and name and (over .. " and " .. name) or over or name
+        end
+    elseif t == 13 and not Gear.TwoHander() then
+        local other = Gear.SlotsOf(t)[2]
+        if other then
+            local there = Worn(other, weights)
+            local s = Gear.Score(stats, weights, other.dps) or 0
+            local here, away = score > worn.score + 0.01, s > there.score + 0.01
+            if (away and not here) or (away == here and s - there.score > score - worn.score) then
+                dps, against, bar, score = other.dps, there.stats, there.score, s
+                over = there.link and there.link:match("%[(.-)%]")
+            end
+        end
+    end
+    local better = score > bar + 0.01
     local parts = {}
-    local gains = Gear.Gains(stats, worn.stats, weights, slot.dps)
+    local gains = Gear.Gains(stats, against, weights, dps)
     if gains ~= "" then parts[#parts + 1] = gains end
     if not better then
-        local losses = Gear.Losses(stats, worn.stats, weights, slot.dps)
+        local losses = Gear.Losses(stats, against, weights, dps)
         if losses ~= "" then parts[#parts + 1] = losses end
     end
     if #parts == 0 then return nil end
-    return table.concat(parts, ", "), worn.link and worn.link:match("%[(.-)%]"), better
+    return table.concat(parts, ", "), over, better
 end
 
 -- The star's line: "+12 AP over Explorer's League Dustcover", or, for one
@@ -138,6 +172,15 @@ function Gear.Tidy(equipSlot)
     local level = UnitLevel("player") or 1
     local weights = Gear.Weights()
     local worn = Worn(slot, weights)
+    -- A one-hander once you dual wield goes in either hand: its star stays till what you wear in the
+    -- other hand is as good too. Not under a two-hander: nothing goes in the off hand then.
+    local otherHand
+    if (slot.key == "main" or slot.key == "off") and Gear.DualWields(classFile, level) and not Gear.TwoHander() then
+        for _, s in ipairs(Gear.SLOTS) do
+            if (s.key == "main" or s.key == "off") and s ~= slot then otherHand = s end
+        end
+    end
+    local otherWorn = otherHand and Worn(otherHand, weights)
     local wearing = {}
     for _, e in ipairs(slot.equip) do
         local link = GetInventoryItemLink and GetInventoryItemLink("player", e)
@@ -153,6 +196,10 @@ function Gear.Tidy(equipSlot)
             local stats = t and Gear.Fits(slot, t, classFile, level) and weights and Gear.Stats(id)
             -- One the game lists no stats for (Gear.NoStats) can't be weighed, so its star stays.
             local score = stats and not Gear.NoStats(id) and Gear.Score(stats, weights, slot.dps)
+            if score and worn.link and worn.score >= score and t == 13 and otherWorn then
+                local there = Gear.Score(stats, weights, otherHand.dps)
+                if not (otherWorn.link and otherWorn.score >= there) then score = nil end
+            end
             if score and worn.link and worn.score >= score then reason = "what you wear there is as good for your spec" end
         end
         if reason then
