@@ -1,6 +1,6 @@
 {
 "about": "Every vendor players opened on WoW Forever, from EG Link output: World of Warcraft: Forever (https://github.com/JIVESCORP/eg-link-output-wowf), data from Efficient Games (https://efficient.games), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); merged across live builds and reduced to name, spots, repairs and what each sells, with prices, by tools/refresh_eglink.py.",
-"revision": "62b0bbc6786fb719ace03c57b39f3255e908f06f",
+"revision": "58ca87ef508e58bdf2b548f69d5609b75dd4bab7",
 "vendors": {
 "10118": {
 "builds": [
@@ -1127,14 +1127,15 @@
 "1.60.1.70938",
 "1.60.1.70959",
 "1.60.1.71037",
-"1.60.1.71091"
+"1.60.1.71091",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-25",
+"lastSeen": "2026-11-28",
 "name": "Vharr",
 "positions": [
 {
-"mapX": 0.323,
-"mapY": 0.2797,
+"mapX": 0.3235,
+"mapY": 0.2806,
 "uiMap": 1434
 }
 ],
@@ -1147,6 +1148,15 @@
 },
 "name": "Plans: Massive Iron Axe",
 "stack": 1
+},
+"12248": {
+"costs": {
+"6": 28827
+},
+"limited": true,
+"name": "Daring Dirk",
+"stack": 1,
+"stockMax": 1
 },
 "12250": {
 "costs": {
@@ -4057,7 +4067,7 @@
 "1.60.1.71037",
 "1.60.1.71139"
 ],
-"lastSeen": "2026-11-27",
+"lastSeen": "2026-11-28",
 "name": "Edna Mullby",
 "positions": [
 {
@@ -4660,7 +4670,7 @@
 "1.60.1.71091",
 "1.60.1.71139"
 ],
-"lastSeen": "2026-11-26",
+"lastSeen": "2026-11-28",
 "name": "Gunther Weller",
 "positions": [
 {
@@ -4889,7 +4899,7 @@
 "1.60.1.71091",
 "1.60.1.71139"
 ],
-"lastSeen": "2026-11-27",
+"lastSeen": "2026-11-28",
 "name": "Carla Granger",
 "positions": [
 {
@@ -5755,7 +5765,7 @@
 "1.60.1.70938",
 "1.60.1.71139"
 ],
-"lastSeen": "2026-11-26",
+"lastSeen": "2026-11-28",
 "name": "Frederick Stover",
 "positions": [
 {
@@ -5806,6 +5816,15 @@
 },
 "name": "Sharp Arrow",
 "stack": 200
+},
+"287063": {
+"costs": {
+"6": 3251
+},
+"limited": true,
+"name": "Serrated Knife",
+"stack": 1,
+"stockMax": 1
 },
 "3026": {
 "costs": {
@@ -5897,6 +5916,76 @@
 "5": 29986
 },
 "name": "Brigandine Helm",
+"stack": 1
+}
+}
+},
+"1313": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-28",
+"name": "Maria Lumere",
+"positions": [
+{
+"mapX": 0.5562,
+"mapY": 0.8558,
+"uiMap": 1453
+}
+],
+"repairs": false,
+"sells": {
+"18256": {
+"costs": {
+"5": 30000
+},
+"name": "Imbued Vial",
+"stack": 5
+},
+"2449": {
+"costs": {
+"5": 80
+},
+"limited": true,
+"name": "Earthroot",
+"stack": 1,
+"stockMax": 3
+},
+"3371": {
+"costs": {
+"5": 20
+},
+"name": "Empty Vial",
+"stack": 5
+},
+"3372": {
+"costs": {
+"5": 200
+},
+"name": "Leaded Vial",
+"stack": 5
+},
+"765": {
+"costs": {
+"5": 40
+},
+"limited": true,
+"name": "Silverleaf",
+"stack": 1,
+"stockMax": 1
+},
+"8925": {
+"costs": {
+"5": 2500
+},
+"name": "Crystal Vial",
+"stack": 5
+},
+"9301": {
+"costs": {
+"5": 10000
+},
+"name": "Recipe: Elixir of Shadow Power",
 "stack": 1
 }
 }
@@ -6960,13 +7049,14 @@
 "builds": [
 "1.60.1.70790",
 "1.60.1.70862",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-28",
 "name": "Alexandra Bolero",
 "positions": [
 {
-"mapX": 0.5331,
+"mapX": 0.5337,
 "mapY": 0.8173,
 "uiMap": 1453
 }
@@ -9136,8 +9226,8 @@
 "name": "Mystic Yayo'jin",
 "positions": [
 {
-"mapX": 0.7878,
-"mapY": 0.784,
+"mapX": 0.788,
+"mapY": 0.7843,
 "uiMap": 1425
 }
 ],
@@ -11103,16 +11193,153 @@
 }
 }
 },
+"1673": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-28",
+"name": "Alyssa Eva",
+"positions": [
+{
+"mapX": 0.7597,
+"mapY": 0.4528,
+"uiMap": 1431
+}
+],
+"repairs": false,
+"sells": {
+"16583": {
+"costs": {
+"6": 9000
+},
+"name": "Demonic Figurine",
+"stack": 1
+},
+"17020": {
+"costs": {
+"6": 900
+},
+"name": "Arcane Powder",
+"stack": 1
+},
+"17021": {
+"costs": {
+"6": 630
+},
+"name": "Wild Berries",
+"stack": 1
+},
+"17026": {
+"costs": {
+"6": 900
+},
+"name": "Wild Thornroot",
+"stack": 1
+},
+"17028": {
+"costs": {
+"6": 630
+},
+"name": "Holy Candle",
+"stack": 1
+},
+"17029": {
+"costs": {
+"6": 900
+},
+"name": "Sacred Candle",
+"stack": 1
+},
+"17030": {
+"costs": {
+"6": 1800
+},
+"name": "Ankh",
+"stack": 1
+},
+"17031": {
+"costs": {
+"6": 900
+},
+"name": "Rune of Teleportation",
+"stack": 1
+},
+"17032": {
+"costs": {
+"6": 1800
+},
+"name": "Rune of Portals",
+"stack": 1
+},
+"17033": {
+"costs": {
+"6": 1800
+},
+"name": "Symbol of Divinity",
+"stack": 1
+},
+"17034": {
+"costs": {
+"6": 180
+},
+"name": "Maple Seed",
+"stack": 1
+},
+"17035": {
+"costs": {
+"6": 360
+},
+"name": "Stranglethorn Seed",
+"stack": 1
+},
+"17036": {
+"costs": {
+"6": 720
+},
+"name": "Ashwood Seed",
+"stack": 1
+},
+"17037": {
+"costs": {
+"6": 1260
+},
+"name": "Hornbeam Seed",
+"stack": 1
+},
+"17038": {
+"costs": {
+"6": 1800
+},
+"name": "Ironwood Seed",
+"stack": 1
+},
+"21177": {
+"costs": {
+"6": 2700
+},
+"name": "Symbol of Kings",
+"stack": 20
+},
+"5565": {
+"costs": {
+"6": 4500
+},
+"name": "Infernal Stone",
+"stack": 1
+}
+}
+},
 "1682": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-19",
+"lastSeen": "2026-11-28",
 "name": "Yanni Stoutheart",
 "positions": [
 {
-"mapX": 0.3482,
-"mapY": 0.4858,
+"mapX": 0.3476,
+"mapY": 0.4878,
 "uiMap": 1432
 }
 ],
@@ -13237,19 +13464,15 @@
 "233": {
 "builds": [
 "1.60.1.70840",
-"1.60.1.70862"
+"1.60.1.70862",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-07",
+"lastSeen": "2026-11-28",
 "name": "Farmer Saldean",
 "positions": [
 {
-"mapX": 0.5613,
-"mapY": 0.3137,
-"uiMap": 1436
-},
-{
-"mapX": 0.5599,
-"mapY": 0.3125,
+"mapX": 0.56,
+"mapY": 0.3114,
 "uiMap": 1436
 }
 ],
@@ -18748,14 +18971,20 @@
 "1.60.1.70888",
 "1.60.1.70938",
 "1.60.1.70959",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-24",
+"lastSeen": "2026-11-28",
 "name": "Jaquilina Dramet",
 "positions": [
 {
-"mapX": 0.3573,
-"mapY": 0.1072,
+"mapX": 0.3574,
+"mapY": 0.1073,
+"uiMap": 1434
+},
+{
+"mapX": 0.3574,
+"mapY": 0.1061,
 "uiMap": 1434
 }
 ],
@@ -19935,13 +20164,14 @@
 },
 "252449": {
 "builds": [
-"1.60.1.70790"
+"1.60.1.70790",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-05",
+"lastSeen": "2026-11-28",
 "name": "Iallion Featherfall",
 "positions": [
 {
-"mapX": 0.5892,
+"mapX": 0.5895,
 "mapY": 0.7549,
 "uiMap": 2521
 }
@@ -19997,6 +20227,27 @@
 "name": "Hot Spices",
 "stack": 1
 },
+"277113": {
+"costs": {
+"5": 25
+},
+"name": "Apprentice's Herb Pouch",
+"stack": 1
+},
+"277114": {
+"costs": {
+"5": 25
+},
+"name": "Apprentice's Skinning Satchel",
+"stack": 1
+},
+"277115": {
+"costs": {
+"5": 25
+},
+"name": "Apprentice's Mining Pack",
+"stack": 1
+},
 "2880": {
 "costs": {
 "5": 100
@@ -20024,6 +20275,13 @@
 },
 "name": "Salt",
 "stack": 1
+},
+"4536": {
+"costs": {
+"5": 25
+},
+"name": "Shiny Red Apple",
+"stack": 5
 },
 "5956": {
 "costs": {
@@ -24399,14 +24657,15 @@
 },
 "257003": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-19",
+"lastSeen": "2026-11-28",
 "name": "Ishlee Breezewhisper",
 "positions": [
 {
-"mapX": 0.5958,
-"mapY": 0.7603,
+"mapX": 0.5961,
+"mapY": 0.7602,
 "uiMap": 2521
 }
 ],
@@ -24450,13 +24709,22 @@
 "name": "Eaysaa Brightgust",
 "positions": [
 {
-"mapX": 0.5915,
-"mapY": 0.7636,
+"mapX": 0.5914,
+"mapY": 0.7639,
 "uiMap": 2521
 }
 ],
 "repairs": false,
 "sells": {
+"10938": {
+"costs": {
+"5": 800
+},
+"limited": true,
+"name": "Lesser Magic Essence",
+"stack": 1,
+"stockMax": 1
+},
 "10940": {
 "costs": {
 "5": 800
@@ -24493,6 +24761,51 @@
 },
 "name": "Formula: Enchant Chest - Minor Intellect",
 "stack": 1
+}
+}
+},
+"257005": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-28",
+"name": "Valiena Swiftgale",
+"positions": [
+{
+"mapX": 0.592,
+"mapY": 0.7631,
+"uiMap": 2521
+}
+],
+"repairs": false,
+"sells": {
+"18256": {
+"costs": {
+"5": 30000
+},
+"name": "Imbued Vial",
+"stack": 5
+},
+"3371": {
+"costs": {
+"5": 20
+},
+"name": "Empty Vial",
+"stack": 5
+},
+"3372": {
+"costs": {
+"5": 200
+},
+"name": "Leaded Vial",
+"stack": 5
+},
+"8925": {
+"costs": {
+"5": 2500
+},
+"name": "Crystal Vial",
+"stack": 5
 }
 }
 },
@@ -25243,14 +25556,15 @@
 },
 "258306": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-18",
+"lastSeen": "2026-11-28",
 "name": "Granny Finespindle",
 "positions": [
 {
-"mapX": 0.3915,
-"mapY": 0.3394,
+"mapX": 0.3936,
+"mapY": 0.3383,
 "uiMap": 1455
 }
 ],
@@ -25438,14 +25752,15 @@
 "258568": {
 "builds": [
 "1.60.1.70938",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-28",
 "name": "Antonio Bolero",
 "positions": [
 {
-"mapX": 0.5357,
-"mapY": 0.8195,
+"mapX": 0.5359,
+"mapY": 0.8188,
 "uiMap": 1453
 }
 ],
@@ -27584,14 +27899,15 @@
 },
 "263570": {
 "builds": [
-"1.60.1.70790"
+"1.60.1.70790",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-05",
+"lastSeen": "2026-11-28",
 "name": "Creeg Bothunk",
 "positions": [
 {
-"mapX": 0.6503,
-"mapY": 0.3464,
+"mapX": 0.6501,
+"mapY": 0.3457,
 "uiMap": 1413
 }
 ],
@@ -28063,14 +28379,15 @@
 "1.60.1.70862",
 "1.60.1.70888",
 "1.60.1.70959",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-23",
+"lastSeen": "2026-11-28",
 "name": "Winklespark",
 "positions": [
 {
-"mapX": 0.6253,
-"mapY": 0.3762,
+"mapX": 0.626,
+"mapY": 0.3758,
 "uiMap": 1413
 }
 ],
@@ -28196,14 +28513,20 @@
 "265576": {
 "builds": [
 "1.60.1.70959",
-"1.60.1.71091"
+"1.60.1.71091",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-25",
+"lastSeen": "2026-11-28",
 "name": "Rettrick",
 "positions": [
 {
-"mapX": 0.5168,
-"mapY": 0.2873,
+"mapX": 0.5166,
+"mapY": 0.2877,
+"uiMap": 1446
+},
+{
+"mapX": 0.5173,
+"mapY": 0.2871,
 "uiMap": 1446
 }
 ],
@@ -29530,14 +29853,20 @@
 },
 "270780": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-28",
 "name": "Qujo",
 "positions": [
 {
-"mapX": 0.7791,
-"mapY": 0.7801,
+"mapX": 0.7794,
+"mapY": 0.7797,
+"uiMap": 1425
+},
+{
+"mapX": 0.7781,
+"mapY": 0.7788,
 "uiMap": 1425
 }
 ],
@@ -29690,13 +30019,14 @@
 },
 "271465": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-28",
 "name": "Falfaan Halfwind",
 "positions": [
 {
-"mapX": 0.5945,
+"mapX": 0.5939,
 "mapY": 0.7578,
 "uiMap": 2521
 }
@@ -29763,14 +30093,15 @@
 },
 "271478": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-28",
 "name": "Elaria Anvilwind",
 "positions": [
 {
-"mapX": 0.5955,
-"mapY": 0.7603,
+"mapX": 0.5954,
+"mapY": 0.7608,
 "uiMap": 2521
 }
 ],
@@ -29903,19 +30234,15 @@
 },
 "271483": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-28",
 "name": "Ergaan Eastwind",
 "positions": [
 {
-"mapX": 0.5963,
-"mapY": 0.7598,
-"uiMap": 2521
-},
-{
 "mapX": 0.5972,
-"mapY": 0.7589,
+"mapY": 0.7588,
 "uiMap": 2521
 }
 ],
@@ -32171,14 +32498,15 @@
 "2847": {
 "builds": [
 "1.60.1.71037",
-"1.60.1.71091"
+"1.60.1.71091",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-25",
+"lastSeen": "2026-11-28",
 "name": "Jansen Underwood",
 "positions": [
 {
-"mapX": 0.2903,
-"mapY": 0.7545,
+"mapX": 0.2905,
+"mapY": 0.7546,
 "uiMap": 1434
 }
 ],
@@ -32462,14 +32790,15 @@
 "1.60.1.70790",
 "1.60.1.70862",
 "1.60.1.70888",
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-17",
+"lastSeen": "2026-11-28",
 "name": "Innkeeper Farley",
 "positions": [
 {
-"mapX": 0.4376,
-"mapY": 0.6594,
+"mapX": 0.4375,
+"mapY": 0.6588,
 "uiMap": 1429
 }
 ],
@@ -33059,9 +33388,14 @@
 "1.60.1.71091",
 "1.60.1.71139"
 ],
-"lastSeen": "2026-11-27",
+"lastSeen": "2026-11-28",
 "name": "Fyr Mistrunner",
 "positions": [
+{
+"mapX": 0.415,
+"mapY": 0.5388,
+"uiMap": 1456
+},
 {
 "mapX": 0.412,
 "mapY": 0.5329,
@@ -33130,14 +33464,15 @@
 "builds": [
 "1.60.1.70790",
 "1.60.1.70862",
-"1.60.1.70888"
+"1.60.1.70888",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-12",
+"lastSeen": "2026-11-28",
 "name": "Mahu",
 "positions": [
 {
-"mapX": 0.4381,
-"mapY": 0.4472,
+"mapX": 0.4362,
+"mapY": 0.4474,
 "uiMap": 1456
 }
 ],
@@ -36069,14 +36404,15 @@
 "3163": {
 "builds": [
 "1.60.1.70790",
-"1.60.1.70840"
+"1.60.1.70840",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-07",
+"lastSeen": "2026-11-28",
 "name": "Uhgar",
 "positions": [
 {
-"mapX": 0.5208,
-"mapY": 0.4043,
+"mapX": 0.5201,
+"mapY": 0.4058,
 "uiMap": 1411
 }
 ],
@@ -36249,14 +36585,15 @@
 "3165": {
 "builds": [
 "1.60.1.70790",
-"1.60.1.70862"
+"1.60.1.70862",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-07",
+"lastSeen": "2026-11-28",
 "name": "Ghrawt",
 "positions": [
 {
-"mapX": 0.5297,
-"mapY": 0.4111,
+"mapX": 0.5294,
+"mapY": 0.4108,
 "uiMap": 1411
 }
 ],
@@ -37930,12 +38267,12 @@
 "positions": [
 {
 "mapX": 0.523,
-"mapY": 0.6268,
+"mapY": 0.6277,
 "uiMap": 1454
 },
 {
-"mapX": 0.5214,
-"mapY": 0.6218,
+"mapX": 0.5201,
+"mapY": 0.6237,
 "uiMap": 1454
 }
 ],
@@ -38238,6 +38575,75 @@
 },
 "name": "Dried King Bolete",
 "stack": 5
+}
+}
+},
+"3331": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-28",
+"name": "Kareth",
+"positions": [
+{
+"mapX": 0.454,
+"mapY": 0.5564,
+"uiMap": 1454
+}
+],
+"repairs": true,
+"sells": {
+"1198": {
+"name": "Claymore",
+"stack": 1
+},
+"2024": {
+"name": "Espadon",
+"stack": 1
+},
+"2027": {
+"name": "Scimitar",
+"stack": 1
+},
+"2207": {
+"name": "Jambiya",
+"stack": 1
+},
+"2208": {
+"name": "Poniard",
+"stack": 1
+},
+"2209": {
+"name": "Kris",
+"stack": 1
+},
+"2520": {
+"name": "Broadsword",
+"stack": 1
+},
+"2526": {
+"name": "Main Gauche",
+"stack": 1
+},
+"2528": {
+"name": "Falchion",
+"stack": 1
+},
+"2534": {
+"name": "Rondel",
+"stack": 1
+},
+"851": {
+"name": "Cutlass",
+"stack": 1
+},
+"922": {
+"name": "Dacian Falx",
+"stack": 1
+},
+"923": {
+"name": "Longsword",
+"stack": 1
 }
 }
 },
@@ -38617,19 +39023,15 @@
 "1.60.1.70790",
 "1.60.1.70862",
 "1.60.1.70959",
-"1.60.1.71091"
+"1.60.1.71091",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-25",
+"lastSeen": "2026-11-28",
 "name": "Kor'geld",
 "positions": [
 {
-"mapX": 0.5608,
-"mapY": 0.3452,
-"uiMap": 1454
-},
-{
-"mapX": 0.5601,
-"mapY": 0.3398,
+"mapX": 0.5611,
+"mapY": 0.3458,
 "uiMap": 1454
 }
 ],
@@ -39348,24 +39750,15 @@
 "1.60.1.70790",
 "1.60.1.70862",
 "1.60.1.70959",
-"1.60.1.71091"
+"1.60.1.71091",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-25",
+"lastSeen": "2026-11-28",
 "name": "Felika",
 "positions": [
 {
-"mapX": 0.5437,
-"mapY": 0.5712,
-"uiMap": 1454
-},
-{
-"mapX": 0.5398,
-"mapY": 0.5702,
-"uiMap": 1454
-},
-{
-"mapX": 0.5975,
-"mapY": 0.5511,
+"mapX": 0.5839,
+"mapY": 0.5747,
 "uiMap": 1454
 }
 ],
@@ -40424,12 +40817,12 @@
 "1.60.1.70790",
 "1.60.1.71139"
 ],
-"lastSeen": "2026-11-26",
+"lastSeen": "2026-11-28",
 "name": "Barg",
 "positions": [
 {
-"mapX": 0.5164,
-"mapY": 0.2999,
+"mapX": 0.5165,
+"mapY": 0.3,
 "uiMap": 1413
 }
 ],
@@ -44349,13 +44742,14 @@
 "builds": [
 "1.60.1.70790",
 "1.60.1.70862",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-21",
+"lastSeen": "2026-11-28",
 "name": "Vrang Wildgore",
 "positions": [
 {
-"mapX": 0.438,
+"mapX": 0.4378,
 "mapY": 0.1223,
 "uiMap": 1413
 }
@@ -44429,6 +44823,7 @@
 },
 "4777": {
 "costs": {
+"5": 7040,
 "6": 6336
 },
 "limited": true,
@@ -44943,14 +45338,15 @@
 "1.60.1.70840",
 "1.60.1.70862",
 "1.60.1.71037",
-"1.60.1.71091"
+"1.60.1.71091",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-26",
+"lastSeen": "2026-11-28",
 "name": "Grimtak",
 "positions": [
 {
-"mapX": 0.5116,
-"mapY": 0.4256,
+"mapX": 0.5117,
+"mapY": 0.4255,
 "uiMap": 1411
 }
 ],
@@ -45220,14 +45616,15 @@
 "1.60.1.70862",
 "1.60.1.70888",
 "1.60.1.70959",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-24",
+"lastSeen": "2026-11-28",
 "name": "Innkeeper Boorand Plainswind",
 "positions": [
 {
-"mapX": 0.52,
-"mapY": 0.2994,
+"mapX": 0.5197,
+"mapY": 0.2996,
 "uiMap": 1413
 }
 ],
@@ -45334,14 +45731,15 @@
 "3935": {
 "builds": [
 "1.60.1.70790",
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-17",
+"lastSeen": "2026-11-28",
 "name": "Toddrick",
 "positions": [
 {
 "mapX": 0.442,
-"mapY": 0.6598,
+"mapY": 0.6596,
 "uiMap": 1429
 }
 ],
@@ -51380,7 +51778,7 @@
 "1.60.1.71037",
 "1.60.1.71139"
 ],
-"lastSeen": "2026-11-26",
+"lastSeen": "2026-11-28",
 "name": "Salazar Bloch",
 "positions": [
 {
@@ -51430,7 +51828,7 @@
 "limited": true,
 "name": "Scroll of Spirit",
 "stack": 1,
-"stockMax": 2
+"stockMax": 3
 },
 "1478": {
 "costs": {
@@ -51504,6 +51902,7 @@
 "955": {
 "costs": {
 "4": 150,
+"6": 135,
 "7": 135
 },
 "limited": true,
@@ -52631,6 +53030,149 @@
 },
 "name": "Formula: Enchant Chest - Minor Intellect",
 "stack": 1
+}
+}
+},
+"465": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-28",
+"name": "Barkeep Dobbins",
+"positions": [
+{
+"mapX": 0.4387,
+"mapY": 0.658,
+"uiMap": 1429
+}
+],
+"repairs": false,
+"sells": {
+"1179": {
+"costs": {
+"5": 125
+},
+"name": "Ice Cold Milk",
+"stack": 5
+},
+"1205": {
+"costs": {
+"5": 500
+},
+"name": "Melon Juice",
+"stack": 5
+},
+"159": {
+"costs": {
+"5": 25
+},
+"name": "Refreshing Spring Water",
+"stack": 5
+},
+"1645": {
+"costs": {
+"5": 2000
+},
+"name": "Moonberry Juice",
+"stack": 5
+},
+"1707": {
+"costs": {
+"5": 1000
+},
+"name": "Stormwind Brie",
+"stack": 5
+},
+"1708": {
+"costs": {
+"5": 1000
+},
+"name": "Sweet Nectar",
+"stack": 5
+},
+"1939": {
+"costs": {
+"5": 675
+},
+"name": "Skin of Sweet Rum",
+"stack": 1
+},
+"2070": {
+"costs": {
+"5": 25
+},
+"name": "Darnassian Bleu",
+"stack": 5
+},
+"2593": {
+"costs": {
+"5": 150
+},
+"name": "Flask of Stormwind Tawny",
+"stack": 1
+},
+"2594": {
+"costs": {
+"5": 1500
+},
+"name": "Flagon of Dwarven Honeymead",
+"stack": 1
+},
+"2595": {
+"costs": {
+"5": 2000
+},
+"name": "Jug of Badlands Bourbon",
+"stack": 1
+},
+"2596": {
+"costs": {
+"5": 120
+},
+"name": "Skin of Dwarven Stout",
+"stack": 1
+},
+"2723": {
+"costs": {
+"5": 50
+},
+"name": "Bottle of Dalaran Noir",
+"stack": 1
+},
+"3927": {
+"costs": {
+"5": 2000
+},
+"name": "Fine Aged Cheddar",
+"stack": 5
+},
+"414": {
+"costs": {
+"5": 125
+},
+"name": "Dalaran Sharp",
+"stack": 5
+},
+"422": {
+"costs": {
+"5": 500
+},
+"name": "Dwarven Mild",
+"stack": 5
+},
+"8766": {
+"costs": {
+"5": 4000
+},
+"name": "Morning Glory Dew",
+"stack": 5
+},
+"8932": {
+"costs": {
+"5": 4000
+},
+"name": "Alterac Swiss",
+"stack": 5
 }
 }
 },
@@ -54315,14 +54857,20 @@
 },
 "5128": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-18",
+"lastSeen": "2026-11-28",
 "name": "Bombus Finespindle",
 "positions": [
 {
 "mapX": 0.3977,
-"mapY": 0.3413,
+"mapY": 0.3496,
+"uiMap": 1455
+},
+{
+"mapX": 0.3979,
+"mapY": 0.3396,
 "uiMap": 1455
 }
 ],
@@ -54620,6 +55168,65 @@
 }
 }
 },
+"5170": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-28",
+"name": "Hjoldir Stoneblade",
+"positions": [
+{
+"mapX": 0.4532,
+"mapY": 0.0664,
+"uiMap": 1455
+}
+],
+"repairs": true,
+"sells": {
+"2520": {
+"costs": {
+"5": 24628
+},
+"name": "Broadsword",
+"stack": 1
+},
+"2521": {
+"costs": {
+"5": 30896
+},
+"name": "Flamberge",
+"stack": 1
+},
+"2526": {
+"costs": {
+"5": 19336
+},
+"name": "Main Gauche",
+"stack": 1
+},
+"2528": {
+"costs": {
+"5": 51836
+},
+"name": "Falchion",
+"stack": 1
+},
+"2529": {
+"costs": {
+"5": 65031
+},
+"name": "Zweihander",
+"stack": 1
+},
+"2534": {
+"costs": {
+"5": 45431
+},
+"name": "Rondel",
+"stack": 1
+}
+}
+},
 "5175": {
 "builds": [
 "1.60.1.70938"
@@ -54778,12 +55385,12 @@
 "builds": [
 "1.60.1.71139"
 ],
-"lastSeen": "2026-11-27",
+"lastSeen": "2026-11-28",
 "name": "Merill Pleasance",
 "positions": [
 {
-"mapX": 0.6935,
-"mapY": 0.4441,
+"mapX": 0.6921,
+"mapY": 0.4452,
 "uiMap": 1458
 }
 ],
@@ -62022,7 +62629,7 @@
 "1.60.1.71091",
 "1.60.1.71139"
 ],
-"lastSeen": "2026-11-27",
+"lastSeen": "2026-11-28",
 "name": "Innkeeper Allison",
 "positions": [
 {
@@ -62457,14 +63064,15 @@
 "6790": {
 "builds": [
 "1.60.1.70938",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-24",
+"lastSeen": "2026-11-28",
 "name": "Innkeeper Trelayne",
 "positions": [
 {
-"mapX": 0.7398,
-"mapY": 0.4441,
+"mapX": 0.7395,
+"mapY": 0.4449,
 "uiMap": 1431
 }
 ],
@@ -62793,14 +63401,15 @@
 "1.60.1.70790",
 "1.60.1.70840",
 "1.60.1.70862",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-18",
+"lastSeen": "2026-11-28",
 "name": "Innkeeper Grosk",
 "positions": [
 {
-"mapX": 0.5157,
-"mapY": 0.4174,
+"mapX": 0.5154,
+"mapY": 0.4175,
 "uiMap": 1411
 }
 ],
@@ -62914,7 +63523,7 @@
 "1.60.1.71037",
 "1.60.1.71139"
 ],
-"lastSeen": "2026-11-26",
+"lastSeen": "2026-11-28",
 "name": "Innkeeper Gryshka",
 "positions": [
 {
@@ -63128,14 +63737,15 @@
 "builds": [
 "1.60.1.70959",
 "1.60.1.71037",
-"1.60.1.71091"
+"1.60.1.71091",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-25",
+"lastSeen": "2026-11-28",
 "name": "Corporal Bluth",
 "positions": [
 {
-"mapX": 0.3796,
-"mapY": 0.0305,
+"mapX": 0.3799,
+"mapY": 0.0303,
 "uiMap": 1434
 }
 ],
@@ -63620,19 +64230,20 @@
 },
 "7564": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-19",
+"lastSeen": "2026-11-28",
 "name": "Marin Noggenfogger",
 "positions": [
 {
-"mapX": 0.5176,
+"mapX": 0.5174,
 "mapY": 0.2866,
 "uiMap": 1446
 },
 {
-"mapX": 0.5182,
-"mapY": 0.2858,
+"mapX": 0.5179,
+"mapY": 0.2857,
 "uiMap": 1446
 }
 ],
@@ -63640,7 +64251,8 @@
 "sells": {
 "8529": {
 "costs": {
-"5": 3500
+"5": 3500,
+"6": 3150
 },
 "name": "Noggenfogger Elixir",
 "stack": 5
@@ -66919,14 +67531,15 @@
 },
 "8363": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-28",
 "name": "Shadi Mistrunner",
 "positions": [
 {
-"mapX": 0.4052,
-"mapY": 0.6336,
+"mapX": 0.4049,
+"mapY": 0.6353,
 "uiMap": 1456
 }
 ],
@@ -67416,14 +68029,15 @@
 "1.60.1.70840",
 "1.60.1.70862",
 "1.60.1.70888",
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-14",
+"lastSeen": "2026-11-28",
 "name": "Gina MacGregor",
 "positions": [
 {
-"mapX": 0.5757,
-"mapY": 0.5398,
+"mapX": 0.5763,
+"mapY": 0.5394,
 "uiMap": 1436
 }
 ],
@@ -67657,14 +68271,15 @@
 "1.60.1.70840",
 "1.60.1.70862",
 "1.60.1.70888",
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-16",
+"lastSeen": "2026-11-28",
 "name": "Innkeeper Heather",
 "positions": [
 {
-"mapX": 0.5284,
-"mapY": 0.537,
+"mapX": 0.5279,
+"mapY": 0.5369,
 "uiMap": 1436
 }
 ],
@@ -67785,14 +68400,15 @@
 "1.60.1.70790",
 "1.60.1.70840",
 "1.60.1.70862",
-"1.60.1.70888"
+"1.60.1.70888",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-13",
+"lastSeen": "2026-11-28",
 "name": "Christopher Hewen",
 "positions": [
 {
-"mapX": 0.5224,
-"mapY": 0.5295,
+"mapX": 0.5226,
+"mapY": 0.5289,
 "uiMap": 1436
 }
 ],

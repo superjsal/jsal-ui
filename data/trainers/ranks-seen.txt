@@ -8,10 +8,11 @@
 1383|Snarl|2|Journeyman Blacksmith
 1385|Brawn|2|Journeyman Leatherworking
 1386|Rogvar|4|Artisan Alchemist
-1430|Tomas|1|Apprentice Cook
+1430|Tomas|2|Journeyman Cook
+1466|Gretta Finespindle|1|Apprentice Leatherworking
 1632|Adele Fielder|1|Apprentice Leatherworking
 1651|Lee Brown|1|Apprentice Fishing
-2329|Michelle Belle|1|Apprentice First Aid
+2329|Michelle Belle|2|Journeyman First Aid
 2399|Daryl Stack|4|Artisan Tailoring
 2798|Pand Stonebinder|2|Journeyman First Aid
 2834|Myizz Luckycatch|1|Apprentice Fishing
@@ -61,7 +62,10 @@
 4611|Doctor Herbert Halsey|3|Expert Alchemist
 4614|Martha Alliestar|1|Apprentice Herbalism
 4616|Lavinia Crowe|2|Journeyman Enchanting
+5127|Fimble Finespindle|2|Journeyman Leatherworking
 5482|Stephen Ryback|2|Journeyman Cook
+5499|Lilyssia Nightbreeze|2|Journeyman Alchemist
+5500|Tel'Athir|1|Apprentice Alchemist
 5513|Gelman Stonehand|2|Journeyman Mining
 5518|Lilliam Sparkspindle|2|Journeyman Engineer
 5564|Simon Tanner|2|Journeyman Leatherworking

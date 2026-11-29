@@ -51,7 +51,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from maps import forever_spot  # noqa: E402
 
-BUILD = "1.60.1.71037"
+BUILD = "1.60.1.71139"
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "data" / "dungeons"
 OUT = ROOT / "jsalUI" / "Dungeons" / "DungeonData.lua"
