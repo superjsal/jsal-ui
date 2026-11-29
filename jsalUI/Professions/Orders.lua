@@ -644,7 +644,8 @@ function Orders.Hash()
     Prune(book)
     local keys = {}
     for id, o in pairs(book) do
-        keys[#keys + 1] = table.concat({ id, Code(tonumber(o.r) or 0), Code(o.e or 0), o.s or "", o.c or "" }, ";")
+        local state, crafter = type(o.s) == "string" and o.s or "", type(o.c) == "string" and o.c or ""
+        keys[#keys + 1] = table.concat({ tostring(id), Code(tonumber(o.r) or 0), Code(tonumber(o.e) or 0), state, crafter }, ";")
     end
     if #keys == 0 then return "" end
     table.sort(keys)
@@ -671,13 +672,15 @@ function Orders.HeardHello(name, sig, target, hash)
     local count, sum = Totals(sig)
     if not count then return end
     local myCount, mySum = Totals(Orders.Signature())
-    if count <= (myCount or 0) and sum <= (mySum or 0) then
+    local bigger = count > (myCount or 0) or sum > (mySum or 0)
+    if not bigger then
         if count ~= myCount or sum ~= mySum then return end
         if type(hash) ~= "string" or not hash:match("^%w+$") or #hash > 8 then return end
-        if hash == Orders.Hash() then return end
     end
     local now = GetTime()
     if (asked[name] or -ASK_AGAIN) + ASK_AGAIN > now or lastAsk + ASK_ANYONE > now then return end
+    -- Our own fingerprint only once the waits allow an ask: a login brings a hello from everyone.
+    if not bigger and hash == Orders.Hash() then return end
     asked[name], lastAsk = now, now
     Comms.Send("OQ", "", "WHISPER", target or name)
 end
