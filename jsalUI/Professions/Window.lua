@@ -316,7 +316,7 @@ local function StartRun(recipeID, count)
     PlaceTimer()
     PaintTimer()
     timer:Show()
-    timer:SetScript("OnUpdate", GuardScript(function() Guard(PaintTimer) end, "OnUpdate"))
+    timer:SetScript("OnUpdate", GuardScript(PaintTimer, "OnUpdate"))
 end
 
 local function OnCast(event, unit, _, spellID)

@@ -686,12 +686,24 @@ end
 -- The names a list is still waiting for, asked of the game in one go through the one door for
 -- items, and the rows on screen drawn again once, when the last has come (or the door's wait is
 -- up): not once for every few that come. A newer list's ask takes over from an older one's.
+-- Each item is asked for once: the list drawn again sorts again, and one the game never sends would
+-- be asked for, waited on and drawn again for as long as the page is open.
+local askedName = {}
 function P.Names(items)
+    local fresh = {}
+    for _, id in ipairs(items) do
+        if not askedName[id] then
+            askedName[id] = true
+            fresh[#fresh + 1] = id
+        end
+    end
+    if not fresh[1] then return end
     P.naming = (P.naming or 0) + 1
     local mine = P.naming
-    Compat.ItemsReady(items, function()
+    Compat.ItemsReady(fresh, function()
         if mine ~= P.naming then return end
-        if Window.IsOpen and Window.IsOpen("craftprofit") and P.entries then P.PaintList() end
+        -- The whole list again, keeping its place: sorted and searched by the names that came.
+        if Window.IsOpen and Window.IsOpen("craftprofit") and P.entries then P.Paint(nil, true) end
     end)
 end
 

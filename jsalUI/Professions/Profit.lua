@@ -534,11 +534,9 @@ end
 function CraftProfit:OnEnable()
     ns.ItemPrices.useAuctionator = true
     local events = CreateFrame("Frame")
-    -- The shopping list hears the auction house too (it starts first): with it on, its ear
-    -- is enough, and no search is read twice.
-    if not (ns.Shopping and ns.Shopping.running) then
-        for _, event in ipairs(ns.ItemPrices.EVENTS) do pcall(events.RegisterEvent, events, event) end
-    end
+    -- The shopping list hears the auction house too: while it runs, its ear is enough and no search
+    -- is read twice (below). Heard here always, so prices are still kept once it's switched off.
+    for _, event in ipairs(ns.ItemPrices.EVENTS) do pcall(events.RegisterEvent, events, event) end
     -- Items arriving are heard here only where there's no door for many at once: with it
     -- (Compat.ItemsReady) the page asks for a list's names in one go and hears of them there, so
     -- nothing of this runs for every item the game loads while you play.
@@ -568,7 +566,7 @@ function CraftProfit:OnEnable()
                     if page and page.PaintList and ns.Window.IsOpen("craftprofit") then page.PaintList() end
                 end))
             end
-        else
+        elseif not (ns.Shopping and ns.Shopping.running) then
             ns.ItemPrices.OnAuctionEvent(event, arg1)
         end
     end))
