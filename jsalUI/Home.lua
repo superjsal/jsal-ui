@@ -241,7 +241,9 @@ function Today.Upgrade(skip)
         for _, slot in ipairs(slots) do
             -- The game won't put on a piece above your level, whatever level a beta pretends.
             if (info.req or 0) <= level and not (skip and skip[slot.key]) then
-                local plan = G.KeptPlan and G.KeptPlan(slot)
+                local plan, due
+                if G.KeptPlan then plan, due = G.KeptPlan(slot) end
+                if due and G.Refill then G.Refill() end
                 if plan or not G.KeptPlan then
                     Weigh(id, info, slot, plan or G.SlotPlan(slot, true))
                 else
@@ -268,12 +270,16 @@ end
 function Today.Runs()
     local G = ns.Gear
     if not (G and G.running and G.NearRuns and G.PlaceRows and G.KeptPlan and G.Pending and ns.GearGoal) then return nil end
-    local rows, plans, later = G.PlaceRows(), {}, {}
+    local rows, plans, later, stale = G.PlaceRows(), {}, {}, false
     for _, row in ipairs(rows) do
-        local plan = G.KeptPlan(row.slot, row.equip)
+        local plan, due = G.KeptPlan(row.slot, row.equip)
         if not plan then later[#later + 1] = { slot = row.slot, only = row.equip } end
+        stale = stale or due
         plans[row.key] = plan or G.Pending(row.slot, row.equip)
     end
+    -- One due to be made again (the items it waited for have come) is shown as kept meanwhile, and the
+    -- Gear plan's own remaking is started: Home never started it, and "Checking..." could stay.
+    if stale and G.Refill then G.Refill() end
     if #later > 0 then
         if PlanLater(later) then
             -- Still to come, unless the timer ran at once and they're made already.
