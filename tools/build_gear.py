@@ -110,7 +110,10 @@ its item set's other pieces, else data/gear/pvp-sides.json's, by its set's or it
 Wowhead names no vendor for takes the one its set's others are sold by. An epic Premier piece, which Wowhead's lists
 give no source, is the upgrade of its rare one with the Premier Emboldened Seal of its slot, and takes the seal's rank
 (seal_upgrades). And a PvP piece no one sells, an older ID the game keeps for a piece now sold under a newer one
-(Lieutenant Commander's Chain Pauldrons, 16427, where Captain Dirgehammer sells 23307), is left out (unsold).
+(Lieutenant Commander's Chain Pauldrons, 16427, where Wowhead has Captain Dirgehammer sell 23307), is left out
+(unsold). So is the honor vendors' old stock, 23307 with it, which Forever's vendors no longer sell (stale_honor,
+HONOR_VENDORS); the Premier pieces Wowhead names no seller for take the vendor seen selling them in the game
+(SEEN_SELLERS).
 
 A piece that needs a profession to be worn (Bloodvine Goggles and Lens: Engineering 300; Gnomish and Goblin
 gadgets; the Lucky Fishing Hat: Fishing) has it in the game's ItemSparse (RequiredSkill, RequiredSkillRank), and
@@ -178,6 +181,23 @@ PVP_SIDES = SRC / "pvp-sides.json"
 EGLINK_VENDORS = ROOT / "data" / "vendors" / "eglink-vendors.json"
 # ItemSparse's Flags_0 bit for a piece whose price is refundable (bought with honor): every Premier piece has it.
 REFUNDABLE = 0x1000
+# The honor vendors in Stormwind and Orgrimmar, by NPC ID: PVP_VENDORS less the battlegrounds' quartermasters, whose
+# stock EG Link has. Forever sells only its Premier pieces there, but Wowhead's lists still give them the old honor
+# stock (Knight-Lieutenant's, Marshal's, Field Marshal's, Warlord's ...), which no one sells: Captain Dirgehammer's
+# window shows "Page 1 of 2", ten Premier pieces a page, where Wowhead lists 274 old pieces under him (stale_honor).
+HONOR_VENDORS = {12777, 12782, 12805, 12792, 14581, 12799, 12793}
+# Premier pieces Wowhead names no seller for, by item ID, and the vendor that sells them (NPC ID, named in
+# VENDOR_NAMES), read off the vendors' windows in Stormwind on 25 Nov 2026, as a hunter: Captain Dirgehammer's page 1
+# of 2 (the eight Premier Chainmail pieces), Captain O'Neal's page 1 of 3 (ten Premier Grand Marshal's weapons) and
+# Master Sergeant Biggins' (the Premier Master Sergeant's Insignia). Only what those windows showed. Biggins' Premier
+# Sergeant's Cape and Cloak are left out: Wowhead has two pieces of each name and nothing tells the Alliance's apart.
+# Dirgehammer's two "Premier Emboldened ..." pieces aren't in Wowhead's lists at all.
+SEEN_SELLERS = {272737: 12777, 272736: 12777, 272712: 12777, 272735: 12777, 272713: 12777, 272830: 12777,
+                272715: 12777, 272734: 12777,
+                272858: 12782, 272849: 12782, 272848: 12782, 272850: 12782, 272840: 12782, 272851: 12782,
+                272846: 12782, 272859: 12782, 272856: 12782, 272839: 12782,
+                274969: 12781}
+VENDOR_NAMES = {12777: "Captain Dirgehammer", 12782: "Captain O'Neal", 12781: "Master Sergeant Biggins"}
 
 STAMINA_SHARE = 0.1
 MAIN_STATS = ("ITEM_MOD_STRENGTH_SHORT", "ITEM_MOD_AGILITY_SHORT", "ITEM_MOD_SPELL_DAMAGE_DONE_SHORT",
@@ -681,8 +701,8 @@ def unsold(items, pvp, sellers):
     """The IDs of the PvP pieces no one sells: no source on Wowhead's lists, no vendor of EG Link's (`sellers`), and a
     PvP rank or a battleground faction's standing in the game's ItemSparse. They are the older IDs the game keeps for
     pieces it now sells under newer ones: the first rare honor sets (Lieutenant Commander's Chain Pauldrons, 16427,
-    item level 63, where Captain Dirgehammer sells 23307, Lieutenant Commander's Chain Shoulders, 71, the piece the
-    game's item set holds), the epic sets' first belts and bracers, the first Sergeant Major's Capes; and the
+    item level 63, where Wowhead has Captain Dirgehammer sell 23307, Lieutenant Commander's Chain Shoulders, 71, the
+    piece the game's item set holds, itself old stock no one sells now: stale_honor), the epic sets' first belts and bracers, the first Sergeant Major's Capes; and the
     battleground sets of a class the side had none of (Highlander's Mail, Defiler's Lamellar: Rutherford Twing, whose
     whole stock EG Link has, sells every other Defiler's piece Wowhead lists, and not those)."""
     table = sparse()
@@ -691,6 +711,36 @@ def unsold(items, pvp, sellers):
         row = table.get(x[0])
         if (x[0] in pvp and not x[10] and not sellers.get(x[0]) and row
                 and (row[3] > SPARSE_RANK_BELOW or row[4] in BATTLEGROUND_FACTIONS)):
+            out.add(x[0])
+    return out
+
+
+def stale_honor(items, upgrades, sellers):
+    """The IDs of the old honor stock no one sells (HONOR_VENDORS): pieces every vendor Wowhead names for is an honor
+    vendor, that no vendor of EG Link's (`sellers`) sells, that aren't a seal's upgrade (`upgrades`), and whose price
+    the game's ItemSparse doesn't make refundable (REFUNDABLE), as it does every Premier piece's and Brave
+    Stonehide's Greater Insignia of the Horde's. With them, a bought piece Wowhead names no vendor for whose item
+    set's sold pieces are all such stock (the first Sergeant Major's and First Sergeant's gauntlets and boots, item
+    level 51), which set_vendors would give their vendor; one whose set has a piece still sold keeps it (Premier
+    Chain Headguard, which ItemSparse hasn't, of Lady Palanseer's Premier Chain set)."""
+    table = sparse()
+    out = set()
+
+    def unflagged(x):
+        row = table.get(x[0])
+        return x[0] not in upgrades and not sellers.get(x[0]) and not (row and row[5] & REFUNDABLE)
+
+    for x in items:
+        at = vendor_ids(x)
+        if at and at <= HONOR_VENDORS and unflagged(x):
+            out.add(x[0])
+    set_of, set_pieces = item_sets()
+    by_id = {x[0]: x for x in items}
+    for x in items:
+        if vendor_ids(x) or x[0] not in set_of or not {3, 5} & set(x[10] or []) or not unflagged(x):
+            continue
+        sold = [i for i in set_pieces[set_of[x[0]]] if i in by_id and vendor_ids(by_id[i])]
+        if sold and all(i in out for i in sold):
             out.add(x[0])
     return out
 
@@ -1531,12 +1581,14 @@ def main():
     levels = read_levels()
     seasonal = seasonal | {i for i, v in levels.items() if v.get("sod")}
     junk = {x[0] for x in data["items"] if placeholder(x, levels)} - seasonal
-    nobody = unsold(data["items"], pvp, sellers) - seasonal - junk
-    # A Season of Discovery piece, a placeholder or a PvP piece no one sells is left out, but its place
-    # keeps its number, so no other line's moves.
+    stale = stale_honor(data["items"], upgrades, sellers) - seasonal - junk
+    nobody = (unsold(data["items"], pvp, sellers) | stale) - seasonal - junk
+    # A Season of Discovery piece, a placeholder or a PvP piece no one sells (the honor vendors' old stock with
+    # them) is left out, but its place keeps its number, so no other line's moves.
     dropped = sorted(x for x in data["items"] if x[0] in seasonal)
     fake = sorted(x for x in data["items"] if x[0] in junk)
-    old_pvp = sorted(x for x in data["items"] if x[0] in nobody)
+    old_pvp = sorted(x for x in data["items"] if x[0] in nobody - stale)
+    old_stock = Counter(where(x, zones)[1] or from_set.get(x[0]) or "no place" for x in data["items"] if x[0] in stale)
     seasonal = seasonal | junk | nobody
     unknown_before, unknown_after = [], []
     named = named_boxes(data["items"], levels)
@@ -1585,6 +1637,9 @@ def main():
             kind = "PvP"
         if place == "" and item_id in from_set:
             place = from_set[item_id]
+        seen_at = place == "" and item_id in SEEN_SELLERS
+        if seen_at:
+            place = VENDOR_NAMES[SEEN_SELLERS[item_id]]
         if kind == "" and not gone:
             unknown_after.append(item_id)
         # A raid's piece by another road reads as its raid's (see the top).
@@ -1615,7 +1670,8 @@ def main():
             raid.append(item_id)
         if quest and not gone:
             quests[item_id] = quest
-        if place not in place_index:
+        # A seen seller no other piece names gets its number after the loop, at the end, so no line's moves.
+        if place not in place_index and not seen_at:
             place_index[place] = len(places)
             places.append(place)
         if gone:
@@ -1623,7 +1679,13 @@ def main():
         if item_id in skills:
             skilled[item_id] = skills[item_id]
         by_slot.setdefault(slot, []).append(
-            f"{item_id},{req},{ilvl},{cls},{sub},{side},{reqclass},{quality},{kinds[kind]},{place_index[place] + 1}")
+            (f"{item_id},{req},{ilvl},{cls},{sub},{side},{reqclass},{quality},{kinds[kind]}", place))
+    for entries in by_slot.values():
+        for _line, place in entries:
+            if place not in place_index:
+                place_index[place] = len(places)
+                places.append(place)
+    by_slot = {slot: [f"{line},{place_index[place] + 1}" for line, place in entries] for slot, entries in by_slot.items()}
     # The other dungeons' places by number; one not already named goes at the end, so no line's moves.
     for item_id, others in more.items():
         for other in others:
@@ -1766,6 +1828,9 @@ def main():
           f" Premier epics a seal's upgrade with its rank; {len(old_pvp)} no one sells left out (older IDs of pieces sold"
           " under newer ones, and battleground sets of a class the side had none of): "
           + "; ".join(f"{x[0]} {x[1]}" for x in old_pvp))
+    print(f"{len(stale)} pieces of the honor vendors' old stock left out, which they no longer sell: "
+          + "; ".join(f"{place} {n}" for place, n in sorted(old_stock.items()))
+          + f"; {len([i for i in SEEN_SELLERS if i in kept])} Premier pieces given the vendor seen selling them")
     names = {1: "Alliance", 2: "Horde"}
     print(f"{len(clash)} PvP pieces left for both sides, their standing and their seller disagreeing: "
           + "; ".join(f"{i} {by_id[i][1]}: standing says {names[a]}, seller says {names[b]}" for i, a, b in sorted(clash)))
