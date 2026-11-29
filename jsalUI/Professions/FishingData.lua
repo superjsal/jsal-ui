@@ -5,7 +5,7 @@
 --   zones aren't here until they're measured.
 -- catches: [uiMap] = { catches seen, x, y of the spot fished from most, then each of the most caught
 --   things that aren't junk, item and percent of every catch }. What players caught in Forever: EG Link
---   output (Efficient Games, https://efficient.games, CC BY 4.0), revision 423d6c9.
+--   output (Efficient Games, https://efficient.games, CC BY 4.0), revision 58ca87e.
 -- gear: poles, lures and what's worn, with each one's bonus, what it needs and where it comes from.
 local _, ns = ...
 
@@ -58,29 +58,35 @@ ns.FishingData = {
     catches = {
         [1411] = { 49, 0.587, 0.164, 6303, 94 },
         [1412] = { 69, 0.476, 0.572, 6291, 54, 6289, 43 },
-        [1413] = { 211, 0.634, 0.385, 6361, 27, 6358, 22, 6303, 17, 6522, 14 },
+        [1413] = { 222, 0.635, 0.385, 6361, 28, 6358, 22, 6303, 17, 6522, 14 },
         [1421] = { 9, 0.327, 0.159, 6358, 67, 6289, 11, 6299, 11 },
-        [1424] = { 16, 0.607, 0.298, 21071, 69, 6308, 19, 3820, 6, 21114, 6 },
-        [1434] = { 298, 0.354, 0.100, 6358, 26, 6359, 15, 6362, 13, 3820, 10 },
+        [1424] = { 33, 0.510, 0.670, 21071, 33, 6361, 30, 6358, 12, 6308, 9 },
+        [1434] = { 315, 0.354, 0.100, 6358, 25, 6359, 15, 6362, 14, 3820, 10 },
+        [1435] = { 17, 0.948, 0.440, 6362, 35, 4603, 24, 6358, 18, 6359, 18 },
+        [1439] = { 33, 0.324, 0.441, 12238, 36, 6361, 33, 6303, 18, 6358, 12 },
         [1442] = { 296, 0.502, 0.411, 6308, 53, 6289, 32, 21071, 11, 6359, 1 },
-        [1443] = { 2, 0.218, 0.735, 3820, 50, 6308, 50 },
+        [1443] = { 6, 0.260, 0.756, 6362, 33, 3820, 17, 6308, 17, 6358, 17 },
+        [1444] = { 24, 0.624, 0.525, 13760, 50, 13758, 33, 8365, 8, 6358, 4 },
+        [1445] = { 66, 0.354, 0.335, 8365, 67, 6308, 29, 1710, 2 },
+        [1446] = { 7, 0.685, 0.230, 4603, 43, 6359, 14, 6362, 14, 13754, 14 },
+        [1454] = { 66, 0.710, 0.336, 6289, 52, 6308, 30, 6291, 17, 858, 2 },
         [1456] = { 252, 0.404, 0.619, 6289, 63, 6308, 20, 6291, 16, 3385, 1 },
-        [2521] = { 24, 0.468, 0.489, 6291, 58, 6289, 38 },
-        [2548] = { 68, 0.799, 0.542, 6362, 51, 4603, 16, 6358, 16, 6359, 16 },
+        [2521] = { 88, 0.514, 0.699, 6291, 58, 6289, 38, 2455, 2, 2962, 1 },
+        [2548] = { 160, 0.773, 0.337, 21153, 31, 6362, 28, 6358, 12, 6359, 11 },
     },
     gear = {
-        { item = 6256, kind = "pole", bonus = 0, how = "vendor", copper = 23, sellers = 44 },
+        { item = 6256, kind = "pole", bonus = 0, how = "vendor", copper = 23, sellers = 51 },
         { item = 12225, kind = "pole", bonus = 3, skill = 1, how = "quest", quest = 1141, title = "The Family and the Fishing Pole", from = 10, side = "a" },
-        { item = 6365, kind = "pole", bonus = 5, skill = 10, level = 5, how = "vendor", copper = 901, sellers = 2, seller = "Katoom the Angler", limited = true, side = "h" },
+        { item = 6365, kind = "pole", bonus = 5, skill = 10, level = 5, how = "vendor", copper = 901, sellers = 3, limited = true, side = "h" },
         { item = 285094, kind = "pole", bonus = 15, skill = 50, level = 20, how = "drop", npc = "Lord Angler" },
         { item = 6367, kind = "pole", bonus = 20, skill = 100, level = 25, how = "object", object = "Shellfish Trap", map = 1443 },
         { item = 19022, kind = "pole", bonus = 25, skill = 100, how = "quest", quest = 7815, title = "Snapjaws, Mon!", from = 44, side = "h" },
-        { item = 6529, kind = "lure", bonus = 25, minutes = 10, how = "vendor", copper = 50, sellers = 36 },
-        { item = 6530, kind = "lure", bonus = 50, skill = 50, minutes = 10, how = "vendor", copper = 100, sellers = 43 },
+        { item = 6529, kind = "lure", bonus = 25, minutes = 10, how = "vendor", copper = 50, sellers = 41 },
+        { item = 6530, kind = "lure", bonus = 50, skill = 50, minutes = 10, how = "vendor", copper = 100, sellers = 50 },
         { item = 6811, kind = "lure", bonus = 50, skill = 50, minutes = 10, how = "made", profession = 202 },
-        { item = 6532, kind = "lure", bonus = 75, skill = 100, minutes = 10, how = "vendor", copper = 250, sellers = 35 },
+        { item = 6532, kind = "lure", bonus = 75, skill = 100, minutes = 10, how = "vendor", copper = 250, sellers = 42 },
         { item = 7307, kind = "lure", bonus = 75, skill = 100, minutes = 10, how = "drop", npc = "Rotted One" },
-        { item = 6533, kind = "lure", bonus = 100, skill = 100, minutes = 5, how = "vendor", copper = 250, sellers = 9, limited = true },
+        { item = 6533, kind = "lure", bonus = 100, skill = 100, minutes = 5, how = "vendor", copper = 250, sellers = 13, limited = true },
         { item = 19972, kind = "wear", bonus = 5, skill = 1, how = "quest", quest = 8221, title = "Rare Fish - Keefer's Angelfish", from = 1 },
         { item = 19969, kind = "wear", bonus = 5, skill = 1, how = "quest", quest = 8225, title = "Rare Fish - Brownell's Blue Striped Racer", from = 1 },
     },
