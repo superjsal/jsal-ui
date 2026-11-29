@@ -260,7 +260,9 @@ end
 
 -- And puts every piece back as it was: its own layer, a sample taken away,
 -- and the piece set right for how things are now.
-local function Unstage()
+-- Set while a fight's close hides the overlay (Unlock.Close).
+local closingForFight
+local function Unstage(fighting)
     for _, m in pairs(movers or {}) do
         local was = m.staged
         if was then
@@ -271,7 +273,7 @@ local function Unstage()
                 if m.piece.sample then m.piece.sample(false) else was.frame:Hide() end
             end
         end
-        if m.piece.refresh then m.piece.refresh() end
+        if m.piece.refresh and not fighting then m.piece.refresh() end
     end
 end
 
@@ -489,7 +491,7 @@ local function Build()
         if dragging then Keep(dragging.m) end
         dragging = nil
         if panel then panel:Hide() end
-        Unstage()
+        Unstage(closingForFight)
     end))
 
     -- The panel: what to do, the picked piece's numbers, two switches, and Done.
@@ -620,9 +622,14 @@ function Unlock.Open(back)
     Paint()
 end
 
-function Unlock.Close()
+-- `fighting`: closed by a fight starting. The game's lockdown starts right after that event, while
+-- the pieces still see no fight: none is asked to look again (it could show a tile its own handler
+-- just hid); each settles itself as the fight ends.
+function Unlock.Close(fighting)
     backTo = nil
+    closingForFight = fighting and true or nil
     if overlay then overlay:Hide() end
+    closingForFight = nil
 end
 
 -- The player's Done: closes, and brings the dashboard back on the page that opened it. A fight's
@@ -649,4 +656,4 @@ ns.Command("unlock", function() Unlock.Open() end)
 -- let some pieces be moved in combat.
 local fights = CreateFrame("Frame")
 fights:RegisterEvent("PLAYER_REGEN_DISABLED")
-fights:SetScript("OnEvent", Guard(function() if Unlock.IsOpen() then Unlock.Close() end end))
+fights:SetScript("OnEvent", Guard(function() if Unlock.IsOpen() then Unlock.Close(true) end end))

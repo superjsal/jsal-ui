@@ -634,8 +634,13 @@ local function Build()
     ui.share:SetScript("OnClick", Guard(function()
         if mode ~= "daily" then return Begin("practice", math.random(1, 2000000000)) end
         if not IsInGuild() then return ns.Print("Join a guild to share.") end
-        Compat.SendChat(ShareLine(), "GUILD")
+        -- Today's run, or nothing: left open past the daily reset, there's no run of the new day to share.
         local day, best = PalRun.Result()
+        if not best then
+            ui.share:SetEnabled(false)
+            return
+        end
+        Compat.SendChat(ShareLine(), "GUILD")
         shared = day .. ":" .. best
         ui.share:SetEnabled(false)
     end))

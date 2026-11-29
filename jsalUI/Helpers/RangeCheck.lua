@@ -132,6 +132,8 @@ end
 -- The box.
 ---------------------------------------------------------------------------
 local box, state
+-- Switched off in Settings: Unlock Mode's Done still asks it to look again, and it mustn't show.
+local stopped
 
 local function Paint(new)
     if new == state then return end
@@ -276,7 +278,7 @@ end
 
 -- Shown while a living enemy is targeted; read ten times a second meanwhile.
 function RangeCheck.Update()
-    if not box then return end
+    if stopped or not box then return end
     -- Unlock Mode shows the box whether or not there's a target, to be placed.
     if ns.Unlock and ns.Unlock.IsOpen and ns.Unlock.IsOpen() then return end
     if Wanted() then
@@ -285,7 +287,8 @@ function RangeCheck.Update()
             Paint(RangeCheck.Read())
             box:Show()
         end
-        box:SetScript("OnUpdate", ns.Safe(RangeCheck, Tick))
+        -- Set once: Update runs on every health change of the target, and a new one each time was made for nothing.
+        if not box:GetScript("OnUpdate") then box:SetScript("OnUpdate", ns.Safe(RangeCheck, Tick)) end
     else
         box:SetScript("OnUpdate", nil)
         box:Hide()
@@ -293,6 +296,7 @@ function RangeCheck.Update()
 end
 
 function RangeCheck:OnEnable()
+    stopped = nil
     local _, class = UnitClass("player")
     if class ~= "HUNTER" then return end
     -- The game answers an item's range once it has the item loaded.
@@ -340,6 +344,7 @@ function RangeCheck:OnEnable()
 end
 
 function RangeCheck:OnDisable()
+    stopped = true
     if self.events then self.events:UnregisterAllEvents() end
     if box then
         box:SetScript("OnUpdate", nil)

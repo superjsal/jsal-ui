@@ -110,6 +110,8 @@ end
 -- The tile and its row.
 ---------------------------------------------------------------------------
 local holder, tile, row, glow
+-- Switched off in Settings: Unlock Mode's Done still asks it to look again, and it mustn't show.
+local stopped
 
 -- Points a secure button at a food: cast Feed Pet, then use the food in
 -- that bag slot. Nil clears it. Never in a fight.
@@ -302,7 +304,7 @@ end
 -- Shows or hides the tile for how your pet is now. Never in a fight: secure
 -- buttons can't change then.
 function PetFeed.Update()
-    if not holder or Compat.InCombat() then return end
+    if stopped or not holder or Compat.InCombat() then return end
     -- Unlock Mode shows the tile whether or not it's wanted, to be placed.
     if ns.Unlock and ns.Unlock.IsOpen and ns.Unlock.IsOpen() then return end
     if PetFeed.Wanted() then
@@ -322,6 +324,7 @@ end
 local UNIT = { UNIT_HAPPINESS = "pet", UNIT_AURA = "pet", UNIT_PET = "player" }
 
 function PetFeed:OnEnable()
+    stopped = nil
     -- Hunters only: for any other class nothing is built, and nothing listens (it heard
     -- every aura on everyone nearby, to find it wasn't a hunter's pet's).
     local _, class = UnitClass("player")
@@ -380,6 +383,7 @@ function PetFeed:OnEnable()
 end
 
 function PetFeed:OnDisable()
+    stopped = true
     if self.events then self.events:UnregisterAllEvents() end
     if not holder then return end
     ns.AfterCombat(function()

@@ -140,6 +140,8 @@ end
 -- The tile and its row.
 ---------------------------------------------------------------------------
 local holder, tile, row, glow
+-- Switched off in Settings: Unlock Mode's Done still asks it to look again, and it mustn't show.
+local stopped
 
 -- One food button: the game's secure button, so a click eats it.
 local function FoodButton(i)
@@ -291,7 +293,7 @@ end
 -- Shows or hides the tile for how you are now. Never in a fight: secure
 -- buttons can't change then.
 function FoodTile.Update()
-    if not holder or Compat.InCombat() then return end
+    if stopped or not holder or Compat.InCombat() then return end
     -- Unlock Mode shows the tile whether or not it's wanted, to be placed.
     if ns.Unlock and ns.Unlock.IsOpen and ns.Unlock.IsOpen() then return end
     if FoodTile.Wanted() then
@@ -308,6 +310,7 @@ function FoodTile.Update()
 end
 
 function FoodTile:OnEnable()
+    stopped = nil
     if not holder then Build() end
     Place()
     -- The quick buttons may not have their place yet as the game loads: look again a moment later.
@@ -364,6 +367,7 @@ function FoodTile:OnEnable()
 end
 
 function FoodTile:OnDisable()
+    stopped = true
     if self.events then self.events:UnregisterAllEvents() end
     ns.AfterCombat(function()
         if row then row:Hide() end
