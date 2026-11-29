@@ -1,17 +1,128 @@
 {
 "about": "Every vendor players opened on WoW Forever, from EG Link output: World of Warcraft: Forever (https://github.com/JIVESCORP/eg-link-output-wowf), data from Efficient Games (https://efficient.games), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); merged across live builds and reduced to name, spots, repairs and what each sells, with prices, by tools/refresh_eglink.py.",
-"revision": "423d6c9645cd102406782e7400805a7c738e2d69",
+"revision": "62b0bbc6786fb719ace03c57b39f3255e908f06f",
 "vendors": {
+"10118": {
+"builds": [
+"1.60.1.71037"
+],
+"lastSeen": "2026-11-24",
+"name": "\ub124\uc0ac \uc100\ub3c4\uc1a1",
+"positions": [
+{
+"mapX": 0.5631,
+"mapY": 0.9243,
+"uiMap": 1438
+}
+],
+"repairs": false,
+"sells": {
+"273636": {
+"costs": {
+"6": 270
+},
+"name": "\uc694\ub9ac\uc0ac\uc758 \uce7c",
+"stack": 1
+},
+"6256": {
+"costs": {
+"6": 21
+},
+"name": "\ub09a\uc2ef\ub300",
+"stack": 1
+},
+"6326": {
+"costs": {
+"6": 36
+},
+"name": "\uc870\ub9ac\ubc95: \uc904\ubb34\ub2ac\uace0\ub4f1\uc5b4 \uad6c\uc774",
+"stack": 1
+},
+"6368": {
+"costs": {
+"6": 360
+},
+"name": "\uc870\ub9ac\ubc95: \ubb34\uc9c0\uac1c\ub0a0\uac1c\ub2e4\ub791\uc5b4 \uad6c\uc774",
+"stack": 1
+},
+"6529": {
+"costs": {
+"6": 45
+},
+"name": "\ubc18\uc9dd\uc774\ub294 \ubbf8\ub07c",
+"stack": 1
+},
+"6530": {
+"costs": {
+"6": 90
+},
+"name": "\ud070\uc9c0\ub801\uc774",
+"stack": 1
+},
+"6532": {
+"costs": {
+"6": 225
+},
+"name": "\ud654\ub824\ud55c \ubbf8\ub07c",
+"stack": 1
+},
+"6533": {
+"costs": {
+"6": 225
+},
+"limited": true,
+"name": "\uc561\uccb4\uc5ed\ud559 \ubb3c\uace0\uae30 \uc720\uc778\uae30",
+"stack": 1,
+"stockMax": 2
+}
+}
+},
+"10216": {
+"builds": [
+"1.60.1.71037"
+],
+"lastSeen": "2026-11-24",
+"name": "\uad6c\ubc84 \ube14\ub7fc\ud504",
+"positions": [
+{
+"mapX": 0.3612,
+"mapY": 0.4503,
+"uiMap": 1439
+},
+{
+"mapX": 0.3613,
+"mapY": 0.4489,
+"uiMap": 1439
+}
+],
+"repairs": false,
+"sells": {
+"6256": {
+"costs": {
+"5": 23
+},
+"name": "\ub09a\uc2ef\ub300",
+"stack": 1
+},
+"6529": {
+"costs": {
+"5": 50
+},
+"name": "\ubc18\uc9dd\uc774\ub294 \ubbf8\ub07c",
+"stack": 1
+}
+}
+},
 "10361": {
 "builds": [
 "1.60.1.71037"
 ],
-"lastSeen": "2026-11-23",
+"lastSeen": "2026-11-24",
 "name": "Gruul Darkblade",
 "positions": [
 {
-"mapX": 0.2229,
-"mapY": 0.5116,
+"mapX": 0.2231,
+"mapY": 0.5118,
 "uiMap": 1447
 }
 ],
@@ -77,14 +188,15 @@
 },
 "10369": {
 "builds": [
-"1.60.1.70840"
+"1.60.1.70840",
+"1.60.1.71037"
 ],
-"lastSeen": "2026-11-07",
+"lastSeen": "2026-11-24",
 "name": "Trayexir",
 "positions": [
 {
-"mapX": 0.5645,
-"mapY": 0.7312,
+"mapX": 0.5642,
+"mapY": 0.732,
 "uiMap": 1411
 }
 ],
@@ -363,14 +475,15 @@
 "11116": {
 "builds": [
 "1.60.1.70862",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-21",
+"lastSeen": "2026-11-25",
 "name": "Innkeeper Abeqwa",
 "positions": [
 {
-"mapX": 0.4604,
-"mapY": 0.5142,
+"mapX": 0.4607,
+"mapY": 0.5146,
 "uiMap": 1441
 }
 ],
@@ -584,14 +697,15 @@
 },
 "11185": {
 "builds": [
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-23",
+"lastSeen": "2026-11-24",
 "name": "Xizzer Fizzbolt",
 "positions": [
 {
-"mapX": 0.6084,
-"mapY": 0.3854,
+"mapX": 0.6083,
+"mapY": 0.3855,
 "uiMap": 1452
 }
 ],
@@ -662,6 +776,15 @@
 "stack": 1,
 "stockMax": 3
 },
+"4361": {
+"costs": {
+"5": 480
+},
+"limited": true,
+"name": "Copper Tube",
+"stack": 1,
+"stockMax": 1
+},
 "4364": {
 "costs": {
 "5": 48
@@ -669,7 +792,25 @@
 "limited": true,
 "name": "Coarse Blasting Powder",
 "stack": 1,
-"stockMax": 3
+"stockMax": 4
+},
+"4371": {
+"costs": {
+"5": 800
+},
+"limited": true,
+"name": "Bronze Tube",
+"stack": 1,
+"stockMax": 1
+},
+"4382": {
+"costs": {
+"5": 2400
+},
+"limited": true,
+"name": "Bronze Framework",
+"stack": 1,
+"stockMax": 1
 },
 "4399": {
 "costs": {
@@ -739,19 +880,261 @@
 }
 }
 },
+"11189": {
+"builds": [
+"1.60.1.71091"
+],
+"lastSeen": "2026-11-25",
+"name": "Qia",
+"positions": [
+{
+"mapX": 0.6125,
+"mapY": 0.3721,
+"uiMap": 1452
+}
+],
+"repairs": false,
+"sells": {
+"14481": {
+"costs": {
+"5": 16000
+},
+"name": "Pattern: Runecloth Gloves",
+"stack": 1
+},
+"14526": {
+"costs": {
+"5": 20000
+},
+"name": "Pattern: Mooncloth",
+"stack": 1
+},
+"15740": {
+"costs": {
+"5": 16000
+},
+"name": "Pattern: Frostsaber Boots",
+"stack": 1
+},
+"2320": {
+"costs": {
+"5": 10
+},
+"name": "Coarse Thread",
+"stack": 1
+},
+"2321": {
+"costs": {
+"5": 100
+},
+"name": "Fine Thread",
+"stack": 1
+},
+"2325": {
+"costs": {
+"5": 1000
+},
+"name": "Black Dye",
+"stack": 1
+},
+"250173": {
+"costs": {
+"5": 20000
+},
+"name": "Recipe: Savory Stag Sliders",
+"stack": 1
+},
+"2604": {
+"costs": {
+"5": 50
+},
+"name": "Red Dye",
+"stack": 1
+},
+"2678": {
+"costs": {
+"5": 10
+},
+"name": "Mild Spices",
+"stack": 5
+},
+"2692": {
+"costs": {
+"5": 40
+},
+"name": "Hot Spices",
+"stack": 1
+},
+"2880": {
+"costs": {
+"5": 100
+},
+"name": "Weak Flux",
+"stack": 1
+},
+"2901": {
+"costs": {
+"5": 10
+},
+"name": "Mining Pick",
+"stack": 1
+},
+"2928": {
+"costs": {
+"5": 20
+},
+"name": "Dust of Decay",
+"stack": 1
+},
+"3371": {
+"costs": {
+"5": 20
+},
+"name": "Empty Vial",
+"stack": 5
+},
+"3372": {
+"costs": {
+"5": 200
+},
+"name": "Leaded Vial",
+"stack": 5
+},
+"3466": {
+"costs": {
+"5": 2000
+},
+"name": "Strong Flux",
+"stack": 1
+},
+"3713": {
+"costs": {
+"5": 160
+},
+"name": "Soothing Spices",
+"stack": 1
+},
+"3857": {
+"costs": {
+"5": 500
+},
+"name": "Coal",
+"stack": 1
+},
+"4289": {
+"costs": {
+"5": 50
+},
+"name": "Salt",
+"stack": 1
+},
+"4291": {
+"costs": {
+"5": 500
+},
+"name": "Silken Thread",
+"stack": 1
+},
+"4340": {
+"costs": {
+"5": 350
+},
+"name": "Gray Dye",
+"stack": 1
+},
+"4341": {
+"costs": {
+"5": 500
+},
+"name": "Yellow Dye",
+"stack": 1
+},
+"4342": {
+"costs": {
+"5": 2500
+},
+"name": "Purple Dye",
+"stack": 1
+},
+"4399": {
+"costs": {
+"5": 200
+},
+"name": "Wooden Stock",
+"stack": 1
+},
+"4400": {
+"costs": {
+"5": 2000
+},
+"name": "Heavy Stock",
+"stack": 1
+},
+"6217": {
+"costs": {
+"5": 124
+},
+"name": "Copper Rod",
+"stack": 1
+},
+"6256": {
+"costs": {
+"5": 23
+},
+"name": "Fishing Pole",
+"stack": 1
+},
+"6530": {
+"costs": {
+"5": 100
+},
+"name": "Nightcrawlers",
+"stack": 1
+},
+"6532": {
+"costs": {
+"5": 250
+},
+"name": "Bright Baubles",
+"stack": 1
+},
+"7005": {
+"costs": {
+"5": 10
+},
+"name": "Skinning Knife",
+"stack": 1
+},
+"8343": {
+"costs": {
+"5": 2000
+},
+"name": "Heavy Silken Thread",
+"stack": 1
+},
+"8925": {
+"costs": {
+"5": 2500
+},
+"name": "Crystal Vial",
+"stack": 5
+}
+}
+},
 "1146": {
 "builds": [
 "1.60.1.70888",
 "1.60.1.70938",
 "1.60.1.70959",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-23",
+"lastSeen": "2026-11-25",
 "name": "Vharr",
 "positions": [
 {
-"mapX": 0.3233,
-"mapY": 0.2796,
+"mapX": 0.323,
+"mapY": 0.2797,
 "uiMap": 1434
 }
 ],
@@ -975,14 +1358,15 @@
 "builds": [
 "1.60.1.70888",
 "1.60.1.70938",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-25",
 "name": "Nerrist",
 "positions": [
 {
-"mapX": 0.3267,
-"mapY": 0.2924,
+"mapX": 0.3265,
+"mapY": 0.292,
 "uiMap": 1434
 }
 ],
@@ -1628,6 +2012,177 @@
 }
 }
 },
+"12021": {
+"builds": [
+"1.60.1.71091"
+],
+"lastSeen": "2026-11-24",
+"name": "Daeolyn Summerleaf",
+"positions": [
+{
+"mapX": 0.4506,
+"mapY": 0.3457,
+"uiMap": 1450
+}
+],
+"repairs": false,
+"sells": {
+"11284": {
+"costs": {
+"4": 1000
+},
+"name": "Accurate Slugs",
+"stack": 200
+},
+"11285": {
+"costs": {
+"4": 1000
+},
+"name": "Jagged Arrow",
+"stack": 200
+},
+"11291": {
+"costs": {
+"4": 4500
+},
+"name": "Star Wood",
+"stack": 1
+},
+"1179": {
+"costs": {
+"4": 125
+},
+"name": "Ice Cold Milk",
+"stack": 5
+},
+"1205": {
+"costs": {
+"4": 500
+},
+"name": "Melon Juice",
+"stack": 5
+},
+"15326": {
+"costs": {
+"4": 24811
+},
+"name": "Gleaming Throwing Axe",
+"stack": 1
+},
+"15327": {
+"costs": {
+"4": 24811
+},
+"name": "Wicked Throwing Dagger",
+"stack": 1
+},
+"159": {
+"costs": {
+"4": 25
+},
+"name": "Refreshing Spring Water",
+"stack": 5
+},
+"1645": {
+"costs": {
+"4": 2000
+},
+"name": "Moonberry Juice",
+"stack": 5
+},
+"1708": {
+"costs": {
+"4": 1000
+},
+"name": "Sweet Nectar",
+"stack": 5
+},
+"2515": {
+"costs": {
+"4": 50
+},
+"name": "Sharp Arrow",
+"stack": 200
+},
+"2519": {
+"costs": {
+"4": 50
+},
+"name": "Heavy Shot",
+"stack": 200
+},
+"3030": {
+"costs": {
+"4": 300
+},
+"name": "Razor Arrow",
+"stack": 200
+},
+"3033": {
+"costs": {
+"4": 300
+},
+"name": "Solid Shot",
+"stack": 200
+},
+"3107": {
+"costs": {
+"4": 1830
+},
+"name": "Keen Throwing Knife",
+"stack": 1
+},
+"3108": {
+"costs": {
+"4": 7593
+},
+"name": "Heavy Throwing Dagger",
+"stack": 1
+},
+"3135": {
+"costs": {
+"4": 1830
+},
+"name": "Sharp Throwing Axe",
+"stack": 1
+},
+"3137": {
+"costs": {
+"4": 7593
+},
+"name": "Deadly Throwing Axe",
+"stack": 1
+},
+"4470": {
+"costs": {
+"4": 38
+},
+"name": "Simple Wood",
+"stack": 1
+},
+"4471": {
+"costs": {
+"4": 135
+},
+"name": "Flint and Tinder",
+"stack": 1
+},
+"4497": {
+"costs": {
+"4": 20000
+},
+"name": "Heavy Brown Bag",
+"stack": 1
+},
+"4498": {
+"costs": {
+"4": 2500
+},
+"name": "Brown Leather Satchel",
+"stack": 1
+}
+}
+},
 "12023": {
 "builds": [
 "1.60.1.70790",
@@ -1747,14 +2302,15 @@
 "12027": {
 "builds": [
 "1.60.1.70888",
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-17",
+"lastSeen": "2026-11-26",
 "name": "Tukk",
 "positions": [
 {
-"mapX": 0.2503,
-"mapY": 0.7182,
+"mapX": 0.2504,
+"mapY": 0.7191,
 "uiMap": 1443
 }
 ],
@@ -3498,14 +4054,15 @@
 "1.60.1.70888",
 "1.60.1.70938",
 "1.60.1.70959",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-22",
+"lastSeen": "2026-11-27",
 "name": "Edna Mullby",
 "positions": [
 {
-"mapX": 0.6474,
-"mapY": 0.7164,
+"mapX": 0.6479,
+"mapY": 0.716,
 "uiMap": 1453
 }
 ],
@@ -3812,14 +4369,15 @@
 "1287": {
 "builds": [
 "1.60.1.70938",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71037"
 ],
-"lastSeen": "2026-11-18",
+"lastSeen": "2026-11-24",
 "name": "Marda Weller",
 "positions": [
 {
-"mapX": 0.6398,
-"mapY": 0.6857,
+"mapX": 0.6391,
+"mapY": 0.6866,
 "uiMap": 1453
 }
 ],
@@ -3827,231 +4385,264 @@
 "sells": {
 "11362": {
 "costs": {
-"5": 1000
+"5": 1000,
+"6": 900
 },
 "name": "Medium Quiver",
 "stack": 1
 },
 "1196": {
 "costs": {
-"5": 2214
+"5": 2214,
+"6": 1993
 },
 "name": "Tabar",
 "stack": 1
 },
 "1197": {
 "costs": {
-"5": 2666
+"5": 2666,
+"6": 2400
 },
 "name": "Giant Mace",
 "stack": 1
 },
 "1198": {
 "costs": {
-"5": 2676
+"5": 2676,
+"6": 2409
 },
 "name": "Claymore",
 "stack": 1
 },
 "15807": {
 "costs": {
-"5": 294
+"5": 294,
+"6": 265
 },
 "name": "Light Crossbow",
 "stack": 1
 },
 "15808": {
 "costs": {
-"5": 3640
+"5": 3640,
+"6": 3276
 },
 "name": "Fine Light Crossbow",
 "stack": 1
 },
 "15809": {
 "costs": {
-"5": 14691
+"5": 14691,
+"6": 13222
 },
 "name": "Heavy Crossbow",
 "stack": 1
 },
 "2024": {
 "costs": {
-"5": 6078
+"5": 6078,
+"6": 5471
 },
 "name": "Espadon",
 "stack": 1
 },
 "2025": {
 "costs": {
-"5": 5304
+"5": 5304,
+"6": 4774
 },
 "name": "Bearded Axe",
 "stack": 1
 },
 "2026": {
 "costs": {
-"5": 6286
+"5": 6286,
+"6": 5658
 },
 "name": "Rock Hammer",
 "stack": 1
 },
 "2027": {
 "costs": {
-"5": 3815
+"5": 3815,
+"6": 3434
 },
 "name": "Scimitar",
 "stack": 1
 },
 "2028": {
 "costs": {
-"5": 5065
+"5": 5065,
+"6": 4559
 },
 "name": "Hammer",
 "stack": 1
 },
 "2029": {
 "costs": {
-"5": 4419
+"5": 4419,
+"6": 3978
 },
 "name": "Cleaver",
 "stack": 1
 },
 "2030": {
 "costs": {
-"5": 5544
+"5": 5544,
+"6": 4990
 },
 "name": "Gnarled Staff",
 "stack": 1
 },
 "2101": {
 "costs": {
-"5": 4
+"5": 4,
+"6": 4
 },
 "name": "Light Quiver",
 "stack": 1
 },
 "2207": {
 "costs": {
-"5": 2390
+"5": 2390,
+"6": 2151
 },
 "name": "Jambiya",
 "stack": 1
 },
 "2208": {
 "costs": {
-"5": 3650
+"5": 3650,
+"6": 3285
 },
 "name": "Poniard",
 "stack": 1
 },
 "2209": {
 "costs": {
-"5": 7115
+"5": 7115,
+"6": 6404
 },
 "name": "Kris",
 "stack": 1
 },
 "2512": {
 "costs": {
-"5": 10
+"5": 10,
+"6": 9
 },
 "name": "Rough Arrow",
 "stack": 200
 },
 "2515": {
 "costs": {
-"5": 50
+"5": 50,
+"6": 45
 },
 "name": "Sharp Arrow",
 "stack": 200
 },
 "3030": {
 "costs": {
-"5": 300
+"5": 300,
+"6": 270
 },
 "name": "Razor Arrow",
 "stack": 200
 },
 "7371": {
 "costs": {
-"5": 2000
+"5": 2000,
+"6": 1800
 },
 "name": "Heavy Quiver",
 "stack": 1
 },
 "851": {
 "costs": {
-"5": 2023
+"5": 2023,
+"6": 1821
 },
 "name": "Cutlass",
 "stack": 1
 },
 "852": {
 "costs": {
-"5": 1739
+"5": 1739,
+"6": 1566
 },
 "name": "Mace",
 "stack": 1
 },
 "853": {
 "costs": {
-"5": 2409
+"5": 2409,
+"6": 2169
 },
 "name": "Hatchet",
 "stack": 1
 },
 "854": {
 "costs": {
-"5": 3022
+"5": 3022,
+"6": 2720
 },
 "name": "Quarter Staff",
 "stack": 1
 },
 "922": {
 "costs": {
-"5": 12038
+"5": 12038,
+"6": 10835
 },
 "name": "Dacian Falx",
 "stack": 1
 },
 "923": {
 "costs": {
-"5": 8743
+"5": 8743,
+"6": 7869
 },
 "name": "Longsword",
 "stack": 1
 },
 "924": {
 "costs": {
-"5": 10972
+"5": 10972,
+"6": 9875
 },
 "name": "Maul",
 "stack": 1
 },
 "925": {
 "costs": {
-"5": 7797
+"5": 7797,
+"6": 7018
 },
 "name": "Flail",
 "stack": 1
 },
 "926": {
 "costs": {
-"5": 9784
+"5": 9784,
+"6": 8806
 },
 "name": "Battle Axe",
 "stack": 1
 },
 "927": {
 "costs": {
-"5": 6953
+"5": 6953,
+"6": 6258
 },
 "name": "Double Axe",
 "stack": 1
 },
 "928": {
 "costs": {
-"5": 9860
+"5": 9860,
+"6": 8874
 },
 "name": "Long Staff",
 "stack": 1
@@ -4065,14 +4656,16 @@
 "1.60.1.70888",
 "1.60.1.70938",
 "1.60.1.70959",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71091",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-22",
+"lastSeen": "2026-11-26",
 "name": "Gunther Weller",
 "positions": [
 {
-"mapX": 0.6419,
-"mapY": 0.6885,
+"mapX": 0.642,
+"mapY": 0.6892,
 "uiMap": 1453
 }
 ],
@@ -4291,14 +4884,17 @@
 "1291": {
 "builds": [
 "1.60.1.70938",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71037",
+"1.60.1.71091",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-23",
+"lastSeen": "2026-11-27",
 "name": "Carla Granger",
 "positions": [
 {
-"mapX": 0.6222,
-"mapY": 0.6794,
+"mapX": 0.6227,
+"mapY": 0.6789,
 "uiMap": 1453
 }
 ],
@@ -4453,16 +5049,266 @@
 }
 }
 },
+"12941": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-26",
+"name": "Jase Farlane",
+"positions": [
+{
+"mapX": 0.7076,
+"mapY": 0.481,
+"uiMap": 1423
+}
+],
+"repairs": false,
+"sells": {
+"15756": {
+"costs": {
+"4": 22000,
+"5": 22000
+},
+"name": "Pattern: Runic Leather Headband",
+"stack": 1
+},
+"2320": {
+"costs": {
+"4": 10,
+"5": 10
+},
+"name": "Coarse Thread",
+"stack": 1
+},
+"2321": {
+"costs": {
+"4": 100,
+"5": 100
+},
+"name": "Fine Thread",
+"stack": 1
+},
+"2325": {
+"costs": {
+"4": 1000,
+"5": 1000
+},
+"name": "Black Dye",
+"stack": 1
+},
+"2604": {
+"costs": {
+"4": 50,
+"5": 50
+},
+"name": "Red Dye",
+"stack": 1
+},
+"2678": {
+"costs": {
+"4": 10,
+"5": 10
+},
+"name": "Mild Spices",
+"stack": 5
+},
+"2692": {
+"costs": {
+"4": 40,
+"5": 40
+},
+"name": "Hot Spices",
+"stack": 1
+},
+"2880": {
+"costs": {
+"4": 100,
+"5": 100
+},
+"name": "Weak Flux",
+"stack": 1
+},
+"2901": {
+"costs": {
+"4": 10,
+"5": 10
+},
+"name": "Mining Pick",
+"stack": 1
+},
+"2928": {
+"costs": {
+"4": 20,
+"5": 20
+},
+"name": "Dust of Decay",
+"stack": 1
+},
+"3371": {
+"costs": {
+"4": 20,
+"5": 20
+},
+"name": "Empty Vial",
+"stack": 5
+},
+"3372": {
+"costs": {
+"4": 200,
+"5": 200
+},
+"name": "Leaded Vial",
+"stack": 5
+},
+"3466": {
+"costs": {
+"4": 2000,
+"5": 2000
+},
+"name": "Strong Flux",
+"stack": 1
+},
+"3713": {
+"costs": {
+"4": 160,
+"5": 160
+},
+"name": "Soothing Spices",
+"stack": 1
+},
+"3857": {
+"costs": {
+"4": 500,
+"5": 500
+},
+"name": "Coal",
+"stack": 1
+},
+"4289": {
+"costs": {
+"4": 50,
+"5": 50
+},
+"name": "Salt",
+"stack": 1
+},
+"4291": {
+"costs": {
+"4": 500,
+"5": 500
+},
+"name": "Silken Thread",
+"stack": 1
+},
+"4340": {
+"costs": {
+"4": 350,
+"5": 350
+},
+"name": "Gray Dye",
+"stack": 1
+},
+"4341": {
+"costs": {
+"4": 500,
+"5": 500
+},
+"name": "Yellow Dye",
+"stack": 1
+},
+"4342": {
+"costs": {
+"4": 2500,
+"5": 2500
+},
+"name": "Purple Dye",
+"stack": 1
+},
+"4399": {
+"costs": {
+"4": 200,
+"5": 200
+},
+"name": "Wooden Stock",
+"stack": 1
+},
+"4400": {
+"costs": {
+"4": 2000,
+"5": 2000
+},
+"name": "Heavy Stock",
+"stack": 1
+},
+"6217": {
+"costs": {
+"4": 124,
+"5": 124
+},
+"name": "Copper Rod",
+"stack": 1
+},
+"6256": {
+"costs": {
+"4": 23,
+"5": 23
+},
+"name": "Fishing Pole",
+"stack": 1
+},
+"6530": {
+"costs": {
+"4": 100,
+"5": 100
+},
+"name": "Nightcrawlers",
+"stack": 1
+},
+"6532": {
+"costs": {
+"4": 250,
+"5": 250
+},
+"name": "Bright Baubles",
+"stack": 1
+},
+"7005": {
+"costs": {
+"4": 10,
+"5": 10
+},
+"name": "Skinning Knife",
+"stack": 1
+},
+"8343": {
+"costs": {
+"4": 2000,
+"5": 2000
+},
+"name": "Heavy Silken Thread",
+"stack": 1
+},
+"8925": {
+"costs": {
+"4": 2500,
+"5": 2500
+},
+"name": "Crystal Vial",
+"stack": 5
+}
+}
+},
 "1295": {
 "builds": [
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-15",
+"lastSeen": "2026-11-27",
 "name": "Lara Moore",
 "positions": [
 {
 "mapX": 0.6223,
-"mapY": 0.677,
+"mapY": 0.6781,
 "uiMap": 1453
 }
 ],
@@ -4744,18 +5590,177 @@
 }
 }
 },
+"1297": {
+"builds": [
+"1.60.1.71037",
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-25",
+"name": "Lina Stover",
+"positions": [
+{
+"mapX": 0.5873,
+"mapY": 0.689,
+"uiMap": 1453
+}
+],
+"repairs": true,
+"sells": {
+"11284": {
+"costs": {
+"6": 900
+},
+"name": "Accurate Slugs",
+"stack": 200
+},
+"11362": {
+"costs": {
+"6": 900
+},
+"name": "Medium Quiver",
+"stack": 1
+},
+"2504": {
+"costs": {
+"6": 27
+},
+"name": "Worn Shortbow",
+"stack": 1
+},
+"2505": {
+"costs": {
+"6": 54
+},
+"name": "Polished Shortbow",
+"stack": 1
+},
+"2506": {
+"costs": {
+"6": 257
+},
+"name": "Hornwood Recurve Bow",
+"stack": 1
+},
+"2507": {
+"costs": {
+"6": 1576
+},
+"name": "Laminated Recurve Bow",
+"stack": 1
+},
+"2509": {
+"costs": {
+"6": 373
+},
+"name": "Ornate Blunderbuss",
+"stack": 1
+},
+"2511": {
+"costs": {
+"6": 1192
+},
+"name": "Hunter's Boomstick",
+"stack": 1
+},
+"2512": {
+"costs": {
+"6": 9
+},
+"name": "Rough Arrow",
+"stack": 200
+},
+"2515": {
+"costs": {
+"6": 45
+},
+"name": "Sharp Arrow",
+"stack": 200
+},
+"2516": {
+"costs": {
+"6": 9
+},
+"name": "Light Shot",
+"stack": 200
+},
+"2519": {
+"costs": {
+"6": 45
+},
+"name": "Heavy Shot",
+"stack": 200
+},
+"3023": {
+"costs": {
+"6": 3394
+},
+"name": "Large Bore Blunderbuss",
+"stack": 1
+},
+"3024": {
+"costs": {
+"6": 6389
+},
+"name": "BKP 2700 \"Enforcer\"",
+"stack": 1
+},
+"3026": {
+"costs": {
+"6": 3431
+},
+"name": "Reinforced Bow",
+"stack": 1
+},
+"3027": {
+"costs": {
+"6": 5715
+},
+"name": "Heavy Recurve Bow",
+"stack": 1
+},
+"3030": {
+"costs": {
+"6": 270
+},
+"name": "Razor Arrow",
+"stack": 200
+},
+"3033": {
+"costs": {
+"6": 270
+},
+"name": "Solid Shot",
+"stack": 200
+},
+"5439": {
+"costs": {
+"6": 90
+},
+"name": "Small Quiver",
+"stack": 1
+},
+"5441": {
+"costs": {
+"6": 90
+},
+"name": "Small Shot Pouch",
+"stack": 1
+}
+}
+},
 "1298": {
 "builds": [
 "1.60.1.70790",
 "1.60.1.70888",
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-15",
+"lastSeen": "2026-11-26",
 "name": "Frederick Stover",
 "positions": [
 {
-"mapX": 0.5856,
-"mapY": 0.6907,
+"mapX": 0.5857,
+"mapY": 0.6914,
 "uiMap": 1453
 }
 ],
@@ -5419,6 +6424,279 @@
 },
 "19484": {
 "name": "The Frostwolf Artichoke",
+"stack": 1
+},
+"21563": {
+"costs": {
+"4": 755555
+},
+"name": "Don Rodrigo's Band",
+"stack": 1
+}
+}
+},
+"13219": {
+"builds": [
+"1.60.1.71037"
+],
+"lastSeen": "2026-11-24",
+"name": "Jekyll Flandring",
+"positions": [
+{
+"mapX": 0.6279,
+"mapY": 0.5942,
+"uiMap": 1416
+}
+],
+"repairs": true,
+"sells": {
+"17348": {
+"costs": {
+"4": 1000
+},
+"name": "Major Healing Draught",
+"stack": 1
+},
+"17349": {
+"costs": {
+"4": 500
+},
+"name": "Superior Healing Draught",
+"stack": 1
+},
+"17351": {
+"costs": {
+"4": 1000
+},
+"name": "Major Mana Draught",
+"stack": 1
+},
+"17352": {
+"costs": {
+"4": 500
+},
+"name": "Superior Mana Draught",
+"stack": 1
+},
+"19029": {
+"costs": {
+"4": 2000000
+},
+"name": "Horn of the Frostwolf Howler",
+"stack": 1
+},
+"19031": {
+"costs": {
+"4": 10000
+},
+"name": "Frostwolf Battle Tabard",
+"stack": 1
+},
+"19046": {
+"costs": {
+"4": 50000
+},
+"name": "Frostwolf Battle Standard",
+"stack": 1
+},
+"19083": {
+"costs": {
+"4": 75224
+},
+"name": "Frostwolf Legionnaire's Cloak",
+"stack": 1
+},
+"19085": {
+"costs": {
+"4": 75776
+},
+"name": "Frostwolf Advisor's Cloak",
+"stack": 1
+},
+"19087": {
+"costs": {
+"4": 50881
+},
+"name": "Frostwolf Plate Belt",
+"stack": 1
+},
+"19088": {
+"costs": {
+"4": 76597
+},
+"name": "Frostwolf Mail Belt",
+"stack": 1
+},
+"19089": {
+"costs": {
+"4": 59304
+},
+"name": "Frostwolf Leather Belt",
+"stack": 1
+},
+"19090": {
+"costs": {
+"4": 51428
+},
+"name": "Frostwolf Cloth Belt",
+"stack": 1
+},
+"19095": {
+"costs": {
+"4": 71648
+},
+"name": "Frostwolf Legionnaire's Pendant",
+"stack": 1
+},
+"19096": {
+"costs": {
+"4": 71648
+},
+"name": "Frostwolf Advisor's Pendant",
+"stack": 1
+},
+"19099": {
+"costs": {
+"4": 315329
+},
+"name": "Glacial Blade",
+"stack": 1
+},
+"19101": {
+"costs": {
+"4": 397057
+},
+"name": "Whiteout Staff",
+"stack": 1
+},
+"19103": {
+"costs": {
+"4": 319995
+},
+"name": "Frostbite",
+"stack": 1
+},
+"19301": {
+"costs": {
+"4": 7000
+},
+"name": "Alterac Manna Biscuit",
+"stack": 5
+},
+"19307": {
+"costs": {
+"4": 8000
+},
+"name": "Alterac Heavy Runecloth Bandage",
+"stack": 20
+},
+"19308": {
+"costs": {
+"4": 500000
+},
+"name": "Tome of Arcane Domination",
+"stack": 1
+},
+"19309": {
+"costs": {
+"4": 500000
+},
+"name": "Tome of Shadow Force",
+"stack": 1
+},
+"19310": {
+"costs": {
+"4": 500000
+},
+"name": "Tome of the Ice Lord",
+"stack": 1
+},
+"19311": {
+"costs": {
+"4": 500000
+},
+"name": "Tome of Fiery Arcana",
+"stack": 1
+},
+"19312": {
+"costs": {
+"4": 500000
+},
+"name": "Lei of the Lifegiver",
+"stack": 1
+},
+"19315": {
+"costs": {
+"4": 500000
+},
+"name": "Therazane's Touch",
+"stack": 1
+},
+"19316": {
+"costs": {
+"4": 6000
+},
+"name": "Ice Threaded Arrow",
+"stack": 200
+},
+"19317": {
+"costs": {
+"4": 6000
+},
+"name": "Ice Threaded Bullet",
+"stack": 200
+},
+"19318": {
+"costs": {
+"4": 5000
+},
+"name": "Bottled Alterac Spring Water",
+"stack": 5
+},
+"19319": {
+"costs": {
+"4": 350000
+},
+"name": "Harpy Hide Quiver",
+"stack": 1
+},
+"19320": {
+"costs": {
+"4": 350000
+},
+"name": "Gnoll Skin Bandolier",
+"stack": 1
+},
+"19321": {
+"costs": {
+"4": 795297
+},
+"name": "The Immovable Object",
+"stack": 1
+},
+"19323": {
+"costs": {
+"4": 1564900
+},
+"name": "The Unstoppable Force",
+"stack": 1
+},
+"19324": {
+"costs": {
+"4": 1256618
+},
+"name": "The Lobotomizer",
+"stack": 1
+},
+"19325": {
+"costs": {
+"4": 755555
+},
+"name": "Don Julio's Band",
+"stack": 1
+},
+"19483": {
+"name": "Peeling the Onion",
 "stack": 1
 },
 "21563": {
@@ -6211,14 +7489,15 @@
 "builds": [
 "1.60.1.70938",
 "1.60.1.70959",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-22",
+"lastSeen": "2026-11-25",
 "name": "Sranda",
 "positions": [
 {
-"mapX": 0.0292,
-"mapY": 0.4743,
+"mapX": 0.03,
+"mapY": 0.4742,
 "uiMap": 1418
 }
 ],
@@ -6644,6 +7923,51 @@
 },
 "name": "Blacksmith Hammer",
 "stack": 1
+}
+}
+},
+"1453": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-27",
+"name": "Dewin Shimmerdawn",
+"positions": [
+{
+"mapX": 0.0798,
+"mapY": 0.5642,
+"uiMap": 1437
+}
+],
+"repairs": false,
+"sells": {
+"18256": {
+"costs": {
+"6": 27000
+},
+"name": "Imbued Vial",
+"stack": 5
+},
+"3371": {
+"costs": {
+"6": 18
+},
+"name": "Empty Vial",
+"stack": 5
+},
+"3372": {
+"costs": {
+"6": 180
+},
+"name": "Leaded Vial",
+"stack": 5
+},
+"8925": {
+"costs": {
+"6": 2250
+},
+"name": "Crystal Vial",
+"stack": 5
 }
 }
 },
@@ -7077,6 +8401,74 @@
 }
 }
 },
+"1459": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-27",
+"name": "Naela Trance",
+"positions": [
+{
+"mapX": 0.112,
+"mapY": 0.5857,
+"uiMap": 1437
+}
+],
+"repairs": true,
+"sells": {
+"11304": {
+"costs": {
+"5": 4861
+},
+"limited": true,
+"name": "Fine Longbow",
+"stack": 1,
+"stockMax": 1
+},
+"11362": {
+"costs": {
+"5": 1000
+},
+"name": "Medium Quiver",
+"stack": 1
+},
+"2507": {
+"costs": {
+"5": 1751
+},
+"name": "Laminated Recurve Bow",
+"stack": 1
+},
+"2512": {
+"costs": {
+"5": 10
+},
+"name": "Rough Arrow",
+"stack": 200
+},
+"2515": {
+"costs": {
+"5": 50
+},
+"name": "Sharp Arrow",
+"stack": 200
+},
+"3026": {
+"costs": {
+"5": 3812
+},
+"name": "Reinforced Bow",
+"stack": 1
+},
+"5439": {
+"costs": {
+"5": 100
+},
+"name": "Small Quiver",
+"stack": 1
+}
+}
+},
 "1461": {
 "builds": [
 "1.60.1.71037"
@@ -7450,14 +8842,20 @@
 "builds": [
 "1.60.1.70938",
 "1.60.1.70959",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-21",
+"lastSeen": "2026-11-27",
 "name": "Lard",
 "positions": [
 {
-"mapX": 0.782,
-"mapY": 0.8129,
+"mapX": 0.7804,
+"mapY": 0.8139,
+"uiMap": 1425
+},
+{
+"mapX": 0.7817,
+"mapY": 0.8131,
 "uiMap": 1425
 }
 ],
@@ -7563,24 +8961,20 @@
 },
 "14737": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-27",
 "name": "Smith Slagtree",
 "positions": [
 {
-"mapX": 0.7754,
-"mapY": 0.8024,
+"mapX": 0.7751,
+"mapY": 0.8028,
 "uiMap": 1425
 },
 {
-"mapX": 0.7733,
-"mapY": 0.8011,
-"uiMap": 1425
-},
-{
-"mapX": 0.7722,
-"mapY": 0.7994,
+"mapX": 0.7726,
+"mapY": 0.8001,
 "uiMap": 1425
 }
 ],
@@ -7632,14 +9026,16 @@
 },
 "14738": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71091",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-27",
 "name": "Otho Moji'ko",
 "positions": [
 {
-"mapX": 0.7929,
-"mapY": 0.7915,
+"mapX": 0.7927,
+"mapY": 0.7912,
 "uiMap": 1425
 }
 ],
@@ -7733,14 +9129,15 @@
 },
 "14739": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-28",
 "name": "Mystic Yayo'jin",
 "positions": [
 {
-"mapX": 0.788,
-"mapY": 0.7841,
+"mapX": 0.7878,
+"mapY": 0.784,
 "uiMap": 1425
 }
 ],
@@ -8692,17 +10089,63 @@
 }
 }
 },
+"14962": {
+"builds": [
+"1.60.1.71037"
+],
+"lastSeen": "2026-11-24",
+"name": "Dillord Copperpinch",
+"positions": [
+{
+"mapX": 0.6208,
+"mapY": 0.5873,
+"uiMap": 1416
+}
+],
+"repairs": false,
+"sells": {
+"8766": {
+"costs": {
+"5": 4000
+},
+"name": "Morning Glory Dew",
+"stack": 5
+},
+"8948": {
+"costs": {
+"5": 4000
+},
+"name": "Dried King Bolete",
+"stack": 5
+},
+"8952": {
+"costs": {
+"5": 4000
+},
+"name": "Roasted Quail",
+"stack": 5
+},
+"8953": {
+"costs": {
+"5": 4000
+},
+"name": "Deep Fried Plantains",
+"stack": 5
+}
+}
+},
 "151": {
 "builds": [
 "1.60.1.70790",
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-13",
+"lastSeen": "2026-11-28",
 "name": "Brog Hamfist",
 "positions": [
 {
-"mapX": 0.4382,
-"mapY": 0.6588,
+"mapX": 0.4391,
+"mapY": 0.6598,
 "uiMap": 1429
 }
 ],
@@ -9312,13 +10755,14 @@
 "152": {
 "builds": [
 "1.60.1.70790",
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-15",
+"lastSeen": "2026-11-28",
 "name": "Brother Danil",
 "positions": [
 {
-"mapX": 0.4752,
+"mapX": 0.4756,
 "mapY": 0.4167,
 "uiMap": 1429
 }
@@ -9900,14 +11344,15 @@
 "2046": {
 "builds": [
 "1.60.1.70790",
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-15",
+"lastSeen": "2026-11-28",
 "name": "Andrew Krighton",
 "positions": [
 {
-"mapX": 0.4168,
-"mapY": 0.6577,
+"mapX": 0.4179,
+"mapY": 0.6573,
 "uiMap": 1429
 }
 ],
@@ -10887,19 +12332,15 @@
 "builds": [
 "1.60.1.70862",
 "1.60.1.70938",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71037"
 ],
-"lastSeen": "2026-11-22",
+"lastSeen": "2026-11-24",
 "name": "Rix Xizzix",
 "positions": [
 {
-"mapX": 0.2847,
-"mapY": 0.7578,
-"uiMap": 1434
-},
-{
-"mapX": 0.2852,
-"mapY": 0.7569,
+"mapX": 0.2851,
+"mapY": 0.7577,
 "uiMap": 1434
 }
 ],
@@ -10986,24 +12427,29 @@
 },
 "225": {
 "builds": [
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-15",
+"lastSeen": "2026-11-25",
 "name": "Gavin Gnarltree",
 "positions": [
 {
-"mapX": 0.7367,
-"mapY": 0.4982,
-"uiMap": 1431
-},
-{
-"mapX": 0.7369,
-"mapY": 0.4876,
+"mapX": 0.7365,
+"mapY": 0.4892,
 "uiMap": 1431
 }
 ],
 "repairs": true,
 "sells": {
+"12247": {
+"costs": {
+"6": 25535
+},
+"limited": true,
+"name": "Broad Bladed Knife",
+"stack": 1,
+"stockMax": 1
+},
 "12249": {
 "costs": {
 "6": 27176
@@ -11130,14 +12576,15 @@
 "226": {
 "builds": [
 "1.60.1.70938",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-18",
+"lastSeen": "2026-11-27",
 "name": "Morg Gnarltree",
 "positions": [
 {
-"mapX": 0.7369,
-"mapY": 0.4865,
+"mapX": 0.7387,
+"mapY": 0.488,
 "uiMap": 1431
 }
 ],
@@ -11217,6 +12664,15 @@
 "stack": 1,
 "stockMax": 1
 },
+"4800": {
+"costs": {
+"6": 5499
+},
+"limited": true,
+"name": "Mighty Chain Pants",
+"stack": 1,
+"stockMax": 1
+},
 "4816": {
 "costs": {
 "6": 6767
@@ -11228,17 +12684,96 @@
 }
 }
 },
+"2265": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-27",
+"name": "Hillsbrad Apprentice Blacksmith",
+"positions": [
+{
+"mapX": 0.3259,
+"mapY": 0.4558,
+"uiMap": 1424
+},
+{
+"mapX": 0.3214,
+"mapY": 0.4552,
+"uiMap": 1424
+}
+],
+"repairs": false,
+"sells": {
+"2488": {
+"costs": {
+"6": 483
+},
+"name": "Gladius",
+"stack": 1
+},
+"2489": {
+"costs": {
+"6": 308
+},
+"name": "Two-handed Sword",
+"stack": 1
+},
+"2490": {
+"costs": {
+"6": 486
+},
+"name": "Tomahawk",
+"stack": 1
+},
+"2491": {
+"costs": {
+"6": 436
+},
+"name": "Large Axe",
+"stack": 1
+},
+"2492": {
+"costs": {
+"6": 256
+},
+"name": "Cudgel",
+"stack": 1
+},
+"2493": {
+"costs": {
+"6": 631
+},
+"name": "Wooden Mallet",
+"stack": 1
+},
+"2494": {
+"costs": {
+"6": 361
+},
+"name": "Stiletto",
+"stack": 1
+},
+"2495": {
+"costs": {
+"6": 454
+},
+"name": "Walking Stick",
+"stack": 1
+}
+}
+},
 "227": {
 "builds": [
 "1.60.1.70938",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71037"
 ],
-"lastSeen": "2026-11-18",
+"lastSeen": "2026-11-24",
 "name": "Mabel Solaj",
 "positions": [
 {
-"mapX": 0.7413,
-"mapY": 0.4489,
+"mapX": 0.7412,
+"mapY": 0.4487,
 "uiMap": 1431
 }
 ],
@@ -11362,14 +12897,17 @@
 "builds": [
 "1.60.1.70862",
 "1.60.1.70938",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71037",
+"1.60.1.71091",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-27",
 "name": "Pix Xizzix",
 "positions": [
 {
-"mapX": 0.2849,
-"mapY": 0.758,
+"mapX": 0.2848,
+"mapY": 0.7586,
 "uiMap": 1434
 }
 ],
@@ -11397,6 +12935,17 @@
 "name": "Magician's Cord",
 "stack": 1
 },
+"272397": {
+"costItems": [
+{
+"amount": 100,
+"currencyId": 3469,
+"name": "Tarnished Undermine Real"
+}
+],
+"name": "Ranger's Belt",
+"stack": 1
+},
 "272399": {
 "costItems": [
 {
@@ -11417,6 +12966,17 @@
 }
 ],
 "name": "Prophet's Waistcord",
+"stack": 1
+},
+"272403": {
+"costItems": [
+{
+"amount": 100,
+"currencyId": 3469,
+"name": "Tarnished Undermine Real"
+}
+],
+"name": "Valiant's Waistguard",
 "stack": 1
 },
 "272406": {
@@ -11581,7 +13141,7 @@
 "name": "Tarnished Undermine Real"
 }
 ],
-"name": "Totem of the Storm",
+"name": "Totem of the Maelstrom",
 "stack": 1
 },
 "272433": {
@@ -11749,14 +13309,15 @@
 "2352": {
 "builds": [
 "1.60.1.70959",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-22",
+"lastSeen": "2026-11-25",
 "name": "Innkeeper Anderson",
 "positions": [
 {
-"mapX": 0.5111,
-"mapY": 0.5898,
+"mapX": 0.5114,
+"mapY": 0.5887,
 "uiMap": 1424
 }
 ],
@@ -11893,13 +13454,14 @@
 "2364": {
 "builds": [
 "1.60.1.70959",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-22",
+"lastSeen": "2026-11-25",
 "name": "Neema",
 "positions": [
 {
-"mapX": 0.5109,
+"mapX": 0.5111,
 "mapY": 0.5915,
 "uiMap": 1424
 }
@@ -12095,14 +13657,16 @@
 },
 "2366": {
 "builds": [
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71091",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-22",
+"lastSeen": "2026-11-27",
 "name": "Barkeep Kelly",
 "positions": [
 {
-"mapX": 0.5155,
-"mapY": 0.5882,
+"mapX": 0.5146,
+"mapY": 0.5863,
 "uiMap": 1424
 }
 ],
@@ -12110,6 +13674,7 @@
 "sells": {
 "1179": {
 "costs": {
+"5": 125,
 "6": 113
 },
 "name": "Ice Cold Milk",
@@ -12117,6 +13682,7 @@
 },
 "1205": {
 "costs": {
+"5": 500,
 "6": 450
 },
 "name": "Melon Juice",
@@ -12124,6 +13690,7 @@
 },
 "159": {
 "costs": {
+"5": 25,
 "6": 23
 },
 "name": "Refreshing Spring Water",
@@ -12131,6 +13698,7 @@
 },
 "1645": {
 "costs": {
+"5": 2000,
 "6": 1800
 },
 "name": "Moonberry Juice",
@@ -12138,6 +13706,7 @@
 },
 "1708": {
 "costs": {
+"5": 1000,
 "6": 900
 },
 "name": "Sweet Nectar",
@@ -12145,6 +13714,7 @@
 },
 "8766": {
 "costs": {
+"5": 4000,
 "6": 3600
 },
 "name": "Morning Glory Dew",
@@ -12423,14 +13993,15 @@
 "1.60.1.70790",
 "1.60.1.70840",
 "1.60.1.70862",
-"1.60.1.70888"
+"1.60.1.70888",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-10",
+"lastSeen": "2026-11-24",
 "name": "Innkeeper Shay",
 "positions": [
 {
-"mapX": 0.6271,
-"mapY": 0.1909,
+"mapX": 0.627,
+"mapY": 0.1906,
 "uiMap": 1424
 }
 ],
@@ -12718,14 +14289,20 @@
 "1.60.1.70790",
 "1.60.1.70840",
 "1.60.1.70888",
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-16",
+"lastSeen": "2026-11-25",
 "name": "Mallen Swain",
 "positions": [
 {
-"mapX": 0.6209,
-"mapY": 0.2094,
+"mapX": 0.6199,
+"mapY": 0.2112,
+"uiMap": 1424
+},
+{
+"mapX": 0.6203,
+"mapY": 0.2086,
 "uiMap": 1424
 }
 ],
@@ -12734,7 +14311,8 @@
 "10290": {
 "costs": {
 "5": 2500,
-"6": 2250
+"6": 2250,
+"7": 2250
 },
 "name": "Pink Dye",
 "stack": 1
@@ -12742,7 +14320,8 @@
 "14341": {
 "costs": {
 "5": 5000,
-"6": 4500
+"6": 4500,
+"7": 4500
 },
 "name": "Rune Thread",
 "stack": 1
@@ -12750,7 +14329,8 @@
 "2320": {
 "costs": {
 "5": 10,
-"6": 9
+"6": 9,
+"7": 9
 },
 "name": "Coarse Thread",
 "stack": 1
@@ -12758,7 +14338,8 @@
 "2321": {
 "costs": {
 "5": 100,
-"6": 90
+"6": 90,
+"7": 90
 },
 "name": "Fine Thread",
 "stack": 1
@@ -12766,7 +14347,8 @@
 "2324": {
 "costs": {
 "5": 25,
-"6": 23
+"6": 23,
+"7": 23
 },
 "name": "Bleach",
 "stack": 1
@@ -12774,7 +14356,8 @@
 "2325": {
 "costs": {
 "5": 1000,
-"6": 900
+"6": 900,
+"7": 900
 },
 "name": "Black Dye",
 "stack": 1
@@ -12782,7 +14365,8 @@
 "253665": {
 "costs": {
 "5": 150,
-"6": 135
+"6": 135,
+"7": 135
 },
 "name": "Pattern: Linen Reagent Bag",
 "stack": 1
@@ -12790,7 +14374,8 @@
 "253668": {
 "costs": {
 "5": 250,
-"6": 225
+"6": 225,
+"7": 225
 },
 "name": "Pattern: Woolen Reagent Bag",
 "stack": 1
@@ -12798,7 +14383,8 @@
 "2604": {
 "costs": {
 "5": 50,
-"6": 45
+"6": 45,
+"7": 45
 },
 "name": "Red Dye",
 "stack": 1
@@ -12806,7 +14392,8 @@
 "2605": {
 "costs": {
 "5": 100,
-"6": 90
+"6": 90,
+"7": 90
 },
 "name": "Green Dye",
 "stack": 1
@@ -12814,7 +14401,8 @@
 "4291": {
 "costs": {
 "5": 500,
-"6": 450
+"6": 450,
+"7": 450
 },
 "name": "Silken Thread",
 "stack": 1
@@ -12822,7 +14410,8 @@
 "4340": {
 "costs": {
 "5": 350,
-"6": 315
+"6": 315,
+"7": 315
 },
 "name": "Gray Dye",
 "stack": 1
@@ -12830,7 +14419,8 @@
 "4341": {
 "costs": {
 "5": 500,
-"6": 450
+"6": 450,
+"7": 450
 },
 "name": "Yellow Dye",
 "stack": 1
@@ -12838,7 +14428,8 @@
 "4342": {
 "costs": {
 "5": 2500,
-"6": 2250
+"6": 2250,
+"7": 2250
 },
 "name": "Purple Dye",
 "stack": 1
@@ -12846,7 +14437,8 @@
 "6260": {
 "costs": {
 "5": 50,
-"6": 45
+"6": 45,
+"7": 45
 },
 "name": "Blue Dye",
 "stack": 1
@@ -12854,7 +14446,8 @@
 "6261": {
 "costs": {
 "5": 1000,
-"6": 900
+"6": 900,
+"7": 900
 },
 "name": "Orange Dye",
 "stack": 1
@@ -12862,7 +14455,8 @@
 "6274": {
 "costs": {
 "5": 400,
-"6": 360
+"6": 360,
+"7": 360
 },
 "name": "Pattern: Blue Overalls",
 "stack": 1
@@ -12870,7 +14464,8 @@
 "6401": {
 "costs": {
 "5": 1100,
-"6": 990
+"6": 990,
+"7": 990
 },
 "name": "Pattern: Dark Silk Shirt",
 "stack": 1
@@ -12878,7 +14473,8 @@
 "8343": {
 "costs": {
 "5": 2000,
-"6": 1800
+"6": 1800,
+"7": 1800
 },
 "name": "Heavy Silken Thread",
 "stack": 1
@@ -12889,14 +14485,15 @@
 "builds": [
 "1.60.1.70790",
 "1.60.1.70862",
-"1.60.1.70888"
+"1.60.1.70888",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-10",
+"lastSeen": "2026-11-24",
 "name": "Derak Nightfall",
 "positions": [
 {
-"mapX": 0.6313,
-"mapY": 0.1952,
+"mapX": 0.6323,
+"mapY": 0.1943,
 "uiMap": 1424
 }
 ],
@@ -13011,14 +14608,15 @@
 "2401": {
 "builds": [
 "1.60.1.70790",
-"1.60.1.70888"
+"1.60.1.70888",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-10",
+"lastSeen": "2026-11-25",
 "name": "Kayren Soothallow",
 "positions": [
 {
-"mapX": 0.6248,
-"mapY": 0.1995,
+"mapX": 0.6249,
+"mapY": 0.1997,
 "uiMap": 1424
 }
 ],
@@ -13026,154 +14624,176 @@
 "sells": {
 "11284": {
 "costs": {
-"6": 900
+"6": 900,
+"7": 900
 },
 "name": "Accurate Slugs",
 "stack": 200
 },
 "11285": {
 "costs": {
-"6": 900
+"6": 900,
+"7": 900
 },
 "name": "Jagged Arrow",
 "stack": 200
 },
 "11291": {
 "costs": {
-"6": 4050
+"6": 4050,
+"7": 4050
 },
 "name": "Star Wood",
 "stack": 1
 },
 "1179": {
 "costs": {
-"6": 113
+"6": 113,
+"7": 113
 },
 "name": "Ice Cold Milk",
 "stack": 5
 },
 "1205": {
 "costs": {
-"6": 450
+"6": 450,
+"7": 450
 },
 "name": "Melon Juice",
 "stack": 5
 },
 "15326": {
 "costs": {
-"6": 22330
+"6": 22330,
+"7": 22330
 },
 "name": "Gleaming Throwing Axe",
 "stack": 1
 },
 "15327": {
 "costs": {
-"6": 22330
+"6": 22330,
+"7": 22330
 },
 "name": "Wicked Throwing Dagger",
 "stack": 1
 },
 "159": {
 "costs": {
-"6": 23
+"6": 23,
+"7": 23
 },
 "name": "Refreshing Spring Water",
 "stack": 5
 },
 "1645": {
 "costs": {
-"6": 1800
+"6": 1800,
+"7": 1800
 },
 "name": "Moonberry Juice",
 "stack": 5
 },
 "1708": {
 "costs": {
-"6": 900
+"6": 900,
+"7": 900
 },
 "name": "Sweet Nectar",
 "stack": 5
 },
 "2515": {
 "costs": {
-"6": 45
+"6": 45,
+"7": 45
 },
 "name": "Sharp Arrow",
 "stack": 200
 },
 "2519": {
 "costs": {
-"6": 45
+"6": 45,
+"7": 45
 },
 "name": "Heavy Shot",
 "stack": 200
 },
 "3030": {
 "costs": {
-"6": 270
+"6": 270,
+"7": 270
 },
 "name": "Razor Arrow",
 "stack": 200
 },
 "3033": {
 "costs": {
-"6": 270
+"6": 270,
+"7": 270
 },
 "name": "Solid Shot",
 "stack": 200
 },
 "3107": {
 "costs": {
-"6": 1647
+"6": 1647,
+"7": 1647
 },
 "name": "Keen Throwing Knife",
 "stack": 1
 },
 "3108": {
 "costs": {
-"6": 6834
+"6": 6834,
+"7": 6834
 },
 "name": "Heavy Throwing Dagger",
 "stack": 1
 },
 "3135": {
 "costs": {
-"6": 1647
+"6": 1647,
+"7": 1647
 },
 "name": "Sharp Throwing Axe",
 "stack": 1
 },
 "3137": {
 "costs": {
-"6": 6834
+"6": 6834,
+"7": 6834
 },
 "name": "Deadly Throwing Axe",
 "stack": 1
 },
 "4470": {
 "costs": {
-"6": 35
+"6": 35,
+"7": 35
 },
 "name": "Simple Wood",
 "stack": 1
 },
 "4471": {
 "costs": {
-"6": 122
+"6": 122,
+"7": 122
 },
 "name": "Flint and Tinder",
 "stack": 1
 },
 "4497": {
 "costs": {
-"6": 18000
+"6": 18000,
+"7": 18000
 },
 "name": "Heavy Brown Bag",
 "stack": 1
 },
 "4498": {
 "costs": {
-"6": 2250
+"6": 2250,
+"7": 2250
 },
 "name": "Brown Leather Satchel",
 "stack": 1
@@ -13671,6 +15291,251 @@
 }
 }
 },
+"243815": {
+"builds": [
+"1.60.1.71091"
+],
+"lastSeen": "2026-11-25",
+"name": "Sebelia",
+"positions": [
+{
+"mapX": 0.7089,
+"mapY": 0.5149,
+"uiMap": 2482
+}
+],
+"repairs": false,
+"sells": {
+"1179": {
+"costs": {
+"4": 125
+},
+"name": "Ice Cold Milk",
+"stack": 5
+},
+"1205": {
+"costs": {
+"4": 500
+},
+"name": "Melon Juice",
+"stack": 5
+},
+"159": {
+"costs": {
+"4": 25
+},
+"name": "Refreshing Spring Water",
+"stack": 5
+},
+"1645": {
+"costs": {
+"4": 2000
+},
+"name": "Moonberry Juice",
+"stack": 5
+},
+"1708": {
+"costs": {
+"4": 1000
+},
+"name": "Sweet Nectar",
+"stack": 5
+},
+"4540": {
+"costs": {
+"4": 25
+},
+"name": "Tough Hunk of Bread",
+"stack": 5
+},
+"4541": {
+"costs": {
+"4": 125
+},
+"name": "Freshly Baked Bread",
+"stack": 5
+},
+"4542": {
+"costs": {
+"4": 500
+},
+"name": "Moist Cornbread",
+"stack": 5
+},
+"4544": {
+"costs": {
+"4": 1000
+},
+"name": "Mulgore Spice Bread",
+"stack": 5
+},
+"4601": {
+"costs": {
+"4": 2000
+},
+"name": "Soft Banana Bread",
+"stack": 5
+},
+"8766": {
+"costs": {
+"4": 4000
+},
+"name": "Morning Glory Dew",
+"stack": 5
+},
+"8950": {
+"costs": {
+"4": 4000
+},
+"name": "Homemade Cherry Pie",
+"stack": 5
+}
+}
+},
+"243855": {
+"builds": [
+"1.60.1.71091"
+],
+"lastSeen": "2026-11-24",
+"name": "Toron Rockhoof",
+"positions": [
+{
+"mapX": 0.6893,
+"mapY": 0.4748,
+"uiMap": 2482
+}
+],
+"repairs": true,
+"sells": {
+"18567": {
+"costs": {
+"4": 150000
+},
+"name": "Elemental Flux",
+"stack": 1
+},
+"2880": {
+"costs": {
+"4": 100
+},
+"name": "Weak Flux",
+"stack": 1
+},
+"2901": {
+"costs": {
+"4": 10
+},
+"name": "Mining Pick",
+"stack": 1
+},
+"3466": {
+"costs": {
+"4": 2000
+},
+"name": "Strong Flux",
+"stack": 1
+},
+"3857": {
+"costs": {
+"4": 500
+},
+"name": "Coal",
+"stack": 1
+},
+"5956": {
+"costs": {
+"4": 18
+},
+"name": "Blacksmith Hammer",
+"stack": 1
+}
+}
+},
+"244512": {
+"builds": [
+"1.60.1.71091"
+],
+"lastSeen": "2026-11-25",
+"name": "Ortak Lomgok",
+"positions": [
+{
+"mapX": 0.1295,
+"mapY": 0.5306,
+"uiMap": 2482
+},
+{
+"mapX": 0.1305,
+"mapY": 0.5288,
+"uiMap": 2482
+}
+],
+"repairs": false,
+"sells": {
+"159": {
+"costs": {
+"6": 23
+},
+"name": "Refreshing Spring Water",
+"stack": 5
+},
+"2512": {
+"costs": {
+"6": 9
+},
+"name": "Rough Arrow",
+"stack": 200
+},
+"2516": {
+"costs": {
+"6": 9
+},
+"name": "Light Shot",
+"stack": 200
+},
+"2947": {
+"costs": {
+"6": 38
+},
+"name": "Small Throwing Knife",
+"stack": 1
+},
+"3111": {
+"costs": {
+"6": 38
+},
+"name": "Crude Throwing Axe",
+"stack": 1
+},
+"4470": {
+"costs": {
+"6": 35
+},
+"name": "Simple Wood",
+"stack": 1
+},
+"4471": {
+"costs": {
+"6": 122
+},
+"name": "Flint and Tinder",
+"stack": 1
+},
+"4496": {
+"costs": {
+"6": 450
+},
+"name": "Small Brown Pouch",
+"stack": 1
+},
+"4498": {
+"costs": {
+"6": 2250
+},
+"name": "Brown Leather Satchel",
+"stack": 1
+}
+}
+},
 "247226": {
 "builds": [
 "1.60.1.70938"
@@ -13711,14 +15576,15 @@
 },
 "247227": {
 "builds": [
-"1.60.1.70790"
+"1.60.1.70790",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-05",
+"lastSeen": "2026-11-28",
 "name": "Riley Peltskinner",
 "positions": [
 {
 "mapX": 0.4702,
-"mapY": 0.3999,
+"mapY": 0.3997,
 "uiMap": 1429
 }
 ],
@@ -16884,7 +18750,7 @@
 "1.60.1.70959",
 "1.60.1.71037"
 ],
-"lastSeen": "2026-11-22",
+"lastSeen": "2026-11-24",
 "name": "Jaquilina Dramet",
 "positions": [
 {
@@ -16938,6 +18804,30 @@
 },
 "name": "Great Axe",
 "stack": 1
+}
+}
+},
+"248809": {
+"builds": [
+"1.60.1.71091"
+],
+"lastSeen": "2026-11-25",
+"name": "Jenna",
+"positions": [
+{
+"mapX": 0.2778,
+"mapY": 0.7716,
+"uiMap": 1434
+}
+],
+"repairs": false,
+"sells": {
+"248613": {
+"costs": {
+"4": 500
+},
+"name": "Lightning in a Bottle",
+"stack": 5
 }
 }
 },
@@ -17121,14 +19011,15 @@
 "builds": [
 "1.60.1.70790",
 "1.60.1.70862",
-"1.60.1.70888"
+"1.60.1.70888",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-12",
+"lastSeen": "2026-11-27",
 "name": "Uualia Suncrest",
 "positions": [
 {
-"mapX": 0.4278,
-"mapY": 0.2444,
+"mapX": 0.4272,
+"mapY": 0.2443,
 "uiMap": 2521
 }
 ],
@@ -17414,14 +19305,15 @@
 "builds": [
 "1.60.1.70888",
 "1.60.1.70938",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-17",
+"lastSeen": "2026-11-27",
 "name": "Fevrath Skyhammer",
 "positions": [
 {
-"mapX": 0.4332,
-"mapY": 0.2347,
+"mapX": 0.4333,
+"mapY": 0.2348,
 "uiMap": 2521
 }
 ],
@@ -17646,16 +19538,289 @@
 }
 }
 },
+"252040": {
+"builds": [
+"1.60.1.71091"
+],
+"lastSeen": "2026-11-25",
+"name": "Hagatha Moorehead",
+"positions": [
+{
+"mapX": 0.1399,
+"mapY": 0.634,
+"uiMap": 1416
+}
+],
+"repairs": false,
+"sells": {
+"16583": {
+"costs": {
+"4": 10000
+},
+"name": "Demonic Figurine",
+"stack": 1
+},
+"17020": {
+"costs": {
+"4": 1000
+},
+"name": "Arcane Powder",
+"stack": 1
+},
+"17021": {
+"costs": {
+"4": 700
+},
+"name": "Wild Berries",
+"stack": 1
+},
+"17026": {
+"costs": {
+"4": 1000
+},
+"name": "Wild Thornroot",
+"stack": 1
+},
+"17028": {
+"costs": {
+"4": 700
+},
+"name": "Holy Candle",
+"stack": 1
+},
+"17029": {
+"costs": {
+"4": 1000
+},
+"name": "Sacred Candle",
+"stack": 1
+},
+"17030": {
+"costs": {
+"4": 2000
+},
+"name": "Ankh",
+"stack": 1
+},
+"17031": {
+"costs": {
+"4": 1000
+},
+"name": "Rune of Teleportation",
+"stack": 1
+},
+"17032": {
+"costs": {
+"4": 2000
+},
+"name": "Rune of Portals",
+"stack": 1
+},
+"17033": {
+"costs": {
+"4": 2000
+},
+"name": "Symbol of Divinity",
+"stack": 1
+},
+"17034": {
+"costs": {
+"4": 200
+},
+"name": "Maple Seed",
+"stack": 1
+},
+"17035": {
+"costs": {
+"4": 400
+},
+"name": "Stranglethorn Seed",
+"stack": 1
+},
+"17036": {
+"costs": {
+"4": 800
+},
+"name": "Ashwood Seed",
+"stack": 1
+},
+"17037": {
+"costs": {
+"4": 1400
+},
+"name": "Hornbeam Seed",
+"stack": 1
+},
+"17038": {
+"costs": {
+"4": 2000
+},
+"name": "Ironwood Seed",
+"stack": 1
+},
+"21177": {
+"costs": {
+"4": 3000
+},
+"name": "Symbol of Kings",
+"stack": 20
+},
+"5565": {
+"costs": {
+"4": 5000
+},
+"name": "Infernal Stone",
+"stack": 1
+}
+}
+},
+"252380": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-28",
+"name": "Othesia Evengale",
+"positions": [
+{
+"mapX": 0.6436,
+"mapY": 0.8117,
+"uiMap": 2521
+}
+],
+"repairs": false,
+"sells": {
+"10290": {
+"costs": {
+"5": 2500
+},
+"name": "Pink Dye",
+"stack": 1
+},
+"14341": {
+"costs": {
+"5": 5000
+},
+"name": "Rune Thread",
+"stack": 1
+},
+"2320": {
+"costs": {
+"5": 10
+},
+"name": "Coarse Thread",
+"stack": 1
+},
+"2321": {
+"costs": {
+"5": 100
+},
+"name": "Fine Thread",
+"stack": 1
+},
+"2324": {
+"costs": {
+"5": 25
+},
+"name": "Bleach",
+"stack": 1
+},
+"2325": {
+"costs": {
+"5": 1000
+},
+"name": "Black Dye",
+"stack": 1
+},
+"253665": {
+"costs": {
+"5": 150
+},
+"name": "Pattern: Linen Reagent Bag",
+"stack": 1
+},
+"253668": {
+"costs": {
+"5": 250
+},
+"name": "Pattern: Woolen Reagent Bag",
+"stack": 1
+},
+"2604": {
+"costs": {
+"5": 50
+},
+"name": "Red Dye",
+"stack": 1
+},
+"2605": {
+"costs": {
+"5": 100
+},
+"name": "Green Dye",
+"stack": 1
+},
+"4291": {
+"costs": {
+"5": 500
+},
+"name": "Silken Thread",
+"stack": 1
+},
+"4340": {
+"costs": {
+"5": 350
+},
+"name": "Gray Dye",
+"stack": 1
+},
+"4341": {
+"costs": {
+"5": 500
+},
+"name": "Yellow Dye",
+"stack": 1
+},
+"4342": {
+"costs": {
+"5": 2500
+},
+"name": "Purple Dye",
+"stack": 1
+},
+"6260": {
+"costs": {
+"5": 50
+},
+"name": "Blue Dye",
+"stack": 1
+},
+"6261": {
+"costs": {
+"5": 1000
+},
+"name": "Orange Dye",
+"stack": 1
+},
+"8343": {
+"costs": {
+"5": 2000
+},
+"name": "Heavy Silken Thread",
+"stack": 1
+}
+}
+},
 "252390": {
 "builds": [
-"1.60.1.70790"
+"1.60.1.70790",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-05",
+"lastSeen": "2026-11-28",
 "name": "Antelariaa Cloudgaze",
 "positions": [
 {
-"mapX": 0.6305,
-"mapY": 0.7779,
+"mapX": 0.6307,
+"mapY": 0.7784,
 "uiMap": 2521
 }
 ],
@@ -17911,16 +20076,62 @@
 }
 }
 },
+"253004": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-28",
+"name": "Iaadaria Bitterwind",
+"positions": [
+{
+"mapX": 0.6629,
+"mapY": 0.7952,
+"uiMap": 2521
+}
+],
+"repairs": false,
+"sells": {
+"18256": {
+"costs": {
+"5": 30000
+},
+"name": "Imbued Vial",
+"stack": 5
+},
+"3371": {
+"costs": {
+"5": 20
+},
+"name": "Empty Vial",
+"stack": 5
+},
+"3372": {
+"costs": {
+"5": 200
+},
+"name": "Leaded Vial",
+"stack": 5
+},
+"8925": {
+"costs": {
+"5": 2500
+},
+"name": "Crystal Vial",
+"stack": 5
+}
+}
+},
 "253139": {
 "builds": [
-"1.60.1.70888"
+"1.60.1.70888",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-11",
+"lastSeen": "2026-11-27",
 "name": "Gorhak",
 "positions": [
 {
-"mapX": 0.6637,
-"mapY": 0.7946,
+"mapX": 0.6619,
+"mapY": 0.7945,
 "uiMap": 1443
 }
 ],
@@ -18364,6 +20575,423 @@
 }
 }
 },
+"254151": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-28",
+"name": "Vayn Moongaze",
+"positions": [
+{
+"mapX": 0.6379,
+"mapY": 0.3605,
+"uiMap": 2521
+}
+],
+"repairs": false,
+"sells": {
+"276928": {
+"costs": {
+"4": 1250,
+"5": 1250
+},
+"name": "Plans: Cloudy Skyforged Chainmail",
+"stack": 1
+},
+"276929": {
+"costs": {
+"4": 950,
+"5": 950
+},
+"name": "Plans: Cloudy Skyforged Wristguards",
+"stack": 1
+},
+"276930": {
+"costs": {
+"4": 1100,
+"5": 1100
+},
+"name": "Plans: Cloudy Skyforged Gauntlets",
+"stack": 1
+},
+"276931": {
+"costs": {
+"4": 950,
+"5": 950
+},
+"name": "Plans: Cloudy Skyforged Chain",
+"stack": 1
+},
+"276932": {
+"costs": {
+"4": 1250,
+"5": 1250
+},
+"name": "Plans: Cloudy Skyforged Legguards",
+"stack": 1
+},
+"276933": {
+"costs": {
+"4": 1100,
+"5": 1100
+},
+"name": "Plans: Cloudy Skyforged Greaves",
+"stack": 1
+},
+"276934": {
+"costs": {
+"4": 1250,
+"5": 1250
+},
+"name": "Pattern: Cloudy Gustwoven Harness",
+"stack": 1
+},
+"276935": {
+"costs": {
+"4": 950,
+"5": 950
+},
+"name": "Pattern: Cloudy Gustwoven Bracers",
+"stack": 1
+},
+"276936": {
+"costs": {
+"4": 1100,
+"5": 1100
+},
+"name": "Pattern: Cloudy Gustwoven Gloves",
+"stack": 1
+},
+"276937": {
+"costs": {
+"4": 950,
+"5": 950
+},
+"name": "Pattern: Cloudy Gustwoven Belt",
+"stack": 1
+},
+"276938": {
+"costs": {
+"4": 1250,
+"5": 1250
+},
+"name": "Pattern: Cloudy Gustwoven Trousers",
+"stack": 1
+},
+"276939": {
+"costs": {
+"4": 1100,
+"5": 1100
+},
+"name": "Pattern: Cloudy Gustwoven Boots",
+"stack": 1
+},
+"276940": {
+"costs": {
+"4": 1250,
+"5": 1250
+},
+"name": "Pattern: Cloudy Windraveled Jerkin",
+"stack": 1
+},
+"276941": {
+"costs": {
+"4": 950,
+"5": 950
+},
+"name": "Pattern: Cloudy Windraveled Armguards",
+"stack": 1
+},
+"276942": {
+"costs": {
+"4": 1100,
+"5": 1100
+},
+"name": "Pattern: Cloudy Windraveled Mitts",
+"stack": 1
+},
+"276943": {
+"costs": {
+"4": 950,
+"5": 950
+},
+"name": "Pattern: Cloudy Windraveled Strap",
+"stack": 1
+},
+"276944": {
+"costs": {
+"4": 1250,
+"5": 1250
+},
+"name": "Pattern: Cloudy Windraveled Pants",
+"stack": 1
+},
+"276945": {
+"costs": {
+"4": 1100,
+"5": 1100
+},
+"name": "Pattern: Cloudy Windraveled Footwraps",
+"stack": 1
+},
+"276946": {
+"costs": {
+"4": 1250,
+"5": 1250
+},
+"name": "Pattern: Cloudy Stormsewn Vest",
+"stack": 1
+},
+"276947": {
+"costs": {
+"4": 950,
+"5": 950
+},
+"name": "Pattern: Cloudy Stormsewn Cuffs",
+"stack": 1
+},
+"276948": {
+"costs": {
+"4": 1100,
+"5": 1100
+},
+"name": "Pattern: Cloudy Stormsewn Handwraps",
+"stack": 1
+},
+"276949": {
+"costs": {
+"4": 950,
+"5": 950
+},
+"name": "Pattern: Cloudy Stormsewn Cord",
+"stack": 1
+},
+"276950": {
+"costs": {
+"4": 1250,
+"5": 1250
+},
+"name": "Pattern: Cloudy Stormsewn Leggings",
+"stack": 1
+},
+"276951": {
+"costs": {
+"4": 1100,
+"5": 1100
+},
+"name": "Pattern: Cloudy Stormsewn Shoes",
+"stack": 1
+},
+"276952": {
+"costs": {
+"4": 1250,
+"5": 1250
+},
+"name": "Plans: Azure Skyforged Chainmail",
+"stack": 1
+},
+"276953": {
+"costs": {
+"4": 950,
+"5": 950
+},
+"name": "Plans: Azure Skyforged Wristguards",
+"stack": 1
+},
+"276954": {
+"costs": {
+"4": 1100,
+"5": 1100
+},
+"name": "Plans: Azure Skyforged Gauntlets",
+"stack": 1
+},
+"276955": {
+"costs": {
+"4": 950,
+"5": 950
+},
+"name": "Plans: Azure Skyforged Chain",
+"stack": 1
+},
+"276956": {
+"costs": {
+"4": 1250,
+"5": 1250
+},
+"name": "Plans: Azure Skyforged Legguards",
+"stack": 1
+},
+"276957": {
+"costs": {
+"4": 1100,
+"5": 1100
+},
+"name": "Plans: Azure Skyforged Greaves",
+"stack": 1
+},
+"276958": {
+"costs": {
+"4": 1250,
+"5": 1250
+},
+"name": "Pattern: Azure Gustwoven Harness",
+"stack": 1
+},
+"276959": {
+"costs": {
+"4": 950,
+"5": 950
+},
+"name": "Pattern: Azure Gustwoven Bracers",
+"stack": 1
+},
+"276960": {
+"costs": {
+"4": 1100,
+"5": 1100
+},
+"name": "Pattern: Azure Gustwoven Gloves",
+"stack": 1
+},
+"276961": {
+"costs": {
+"4": 950,
+"5": 950
+},
+"name": "Pattern: Azure Gustwoven Belt",
+"stack": 1
+},
+"276962": {
+"costs": {
+"4": 1250,
+"5": 1250
+},
+"name": "Pattern: Azure Gustwoven Trousers",
+"stack": 1
+},
+"276963": {
+"costs": {
+"4": 1100,
+"5": 1100
+},
+"name": "Pattern: Azure Gustwoven Boots",
+"stack": 1
+},
+"276964": {
+"costs": {
+"4": 1250,
+"5": 1250
+},
+"name": "Pattern: Azure Windraveled Jerkin",
+"stack": 1
+},
+"276965": {
+"costs": {
+"4": 950,
+"5": 950
+},
+"name": "Pattern: Azure Windraveled Armguards",
+"stack": 1
+},
+"276966": {
+"costs": {
+"4": 1100,
+"5": 1100
+},
+"name": "Pattern: Azure Windraveled Mitts",
+"stack": 1
+},
+"276967": {
+"costs": {
+"4": 950,
+"5": 950
+},
+"name": "Pattern: Azure Windraveled Strap",
+"stack": 1
+},
+"276968": {
+"costs": {
+"4": 1250,
+"5": 1250
+},
+"name": "Pattern: Azure Windraveled Pants",
+"stack": 1
+},
+"276969": {
+"costs": {
+"4": 1100,
+"5": 1100
+},
+"name": "Pattern: Azure Windraveled Footwraps",
+"stack": 1
+},
+"276970": {
+"costs": {
+"4": 1250,
+"5": 1250
+},
+"name": "Pattern: Azure Stormsewn Vest",
+"stack": 1
+},
+"276971": {
+"costs": {
+"4": 950,
+"5": 950
+},
+"name": "Pattern: Azure Stormsewn Cuffs",
+"stack": 1
+},
+"276972": {
+"costs": {
+"4": 1100,
+"5": 1100
+},
+"name": "Pattern: Azure Stormsewn Handwraps",
+"stack": 1
+},
+"276973": {
+"costs": {
+"4": 950,
+"5": 950
+},
+"name": "Pattern: Azure Stormsewn Cord",
+"stack": 1
+},
+"276974": {
+"costs": {
+"4": 1250,
+"5": 1250
+},
+"name": "Pattern: Azure Stormsewn Leggings",
+"stack": 1
+},
+"276975": {
+"costs": {
+"4": 1100,
+"5": 1100
+},
+"name": "Pattern: Azure Stormsewn Shoes",
+"stack": 1
+},
+"280347": {
+"costs": {
+"4": 5000,
+"5": 5000
+},
+"name": "Shadowgale Squirrel",
+"stack": 1
+},
+"280363": {
+"costs": {
+"4": 2846,
+"5": 2846
+},
+"name": "Nightclaw Mantle",
+"stack": 1
+}
+}
+},
 "254360": {
 "builds": [
 "1.60.1.70790",
@@ -18538,14 +21166,26 @@
 },
 "255894": {
 "builds": [
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71037",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-15",
+"lastSeen": "2026-11-27",
 "name": "Innkeeper Zizplink",
 "positions": [
 {
-"mapX": 0.7875,
-"mapY": 0.5412,
+"mapX": 0.7876,
+"mapY": 0.5413,
+"uiMap": 2548
+},
+{
+"mapX": 0.7888,
+"mapY": 0.5399,
+"uiMap": 2548
+},
+{
+"mapX": 0.7873,
+"mapY": 0.5398,
 "uiMap": 2548
 }
 ],
@@ -18553,6 +21193,7 @@
 "sells": {
 "117": {
 "costs": {
+"4": 25,
 "5": 25
 },
 "name": "Tough Jerky",
@@ -18560,6 +21201,7 @@
 },
 "1179": {
 "costs": {
+"4": 125,
 "5": 125
 },
 "name": "Ice Cold Milk",
@@ -18567,6 +21209,7 @@
 },
 "1205": {
 "costs": {
+"4": 500,
 "5": 500
 },
 "name": "Melon Juice",
@@ -18574,6 +21217,7 @@
 },
 "159": {
 "costs": {
+"4": 25,
 "5": 25
 },
 "name": "Refreshing Spring Water",
@@ -18581,6 +21225,7 @@
 },
 "1645": {
 "costs": {
+"4": 2000,
 "5": 2000
 },
 "name": "Moonberry Juice",
@@ -18588,6 +21233,7 @@
 },
 "1708": {
 "costs": {
+"4": 1000,
 "5": 1000
 },
 "name": "Sweet Nectar",
@@ -18595,6 +21241,7 @@
 },
 "18046": {
 "costs": {
+"4": 12000,
 "5": 12000
 },
 "name": "Recipe: Tender Wolf Steak",
@@ -18602,6 +21249,7 @@
 },
 "2287": {
 "costs": {
+"4": 125,
 "5": 125
 },
 "name": "Haunch of Meat",
@@ -18609,6 +21257,7 @@
 },
 "3770": {
 "costs": {
+"4": 500,
 "5": 500
 },
 "name": "Mutton Chop",
@@ -18616,6 +21265,7 @@
 },
 "3771": {
 "costs": {
+"4": 1000,
 "5": 1000
 },
 "name": "Wild Hog Shank",
@@ -18623,6 +21273,7 @@
 },
 "4599": {
 "costs": {
+"4": 2000,
 "5": 2000
 },
 "name": "Cured Ham Steak",
@@ -18630,6 +21281,7 @@
 },
 "8766": {
 "costs": {
+"4": 4000,
 "5": 4000
 },
 "name": "Morning Glory Dew",
@@ -18637,6 +21289,7 @@
 },
 "8952": {
 "costs": {
+"4": 4000,
 "5": 4000
 },
 "name": "Roasted Quail",
@@ -18646,14 +21299,15 @@
 },
 "255895": {
 "builds": [
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-16",
+"lastSeen": "2026-11-26",
 "name": "Grizzek",
 "positions": [
 {
-"mapX": 0.7663,
-"mapY": 0.5312,
+"mapX": 0.7668,
+"mapY": 0.5314,
 "uiMap": 2548
 }
 ],
@@ -18825,18 +21479,15 @@
 "255897": {
 "builds": [
 "1.60.1.70938",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71037",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-19",
+"lastSeen": "2026-11-26",
 "name": "Friz Frazzlespark",
 "positions": [
 {
-"mapX": 0.7719,
-"mapY": 0.5296,
-"uiMap": 2548
-},
-{
-"mapX": 0.7707,
+"mapX": 0.7708,
 "mapY": 0.5285,
 "uiMap": 2548
 }
@@ -19208,14 +21859,15 @@
 "255940": {
 "builds": [
 "1.60.1.70790",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-21",
+"lastSeen": "2026-11-28",
 "name": "Donaal Downbreeze",
 "positions": [
 {
-"mapX": 0.6222,
-"mapY": 0.7269,
+"mapX": 0.6215,
+"mapY": 0.7268,
 "uiMap": 2521
 }
 ],
@@ -19279,7 +21931,7 @@
 },
 "252027": {
 "costs": {
-"5": 25
+"5": 125
 },
 "name": "Gustberry Juice",
 "stack": 5
@@ -19608,22 +22260,240 @@
 }
 }
 },
+"256629": {
+"builds": [
+"1.60.1.71091"
+],
+"lastSeen": "2026-11-24",
+"name": "Dala Fairmaw",
+"positions": [
+{
+"mapX": 0.2099,
+"mapY": 0.787,
+"uiMap": 2482
+}
+],
+"repairs": true,
+"sells": {
+"13517": {
+"costItems": [
+{
+"amount": 10,
+"itemId": 263439
+}
+],
+"name": "Recipe: Alchemist's Stone",
+"stack": 1
+},
+"2130": {
+"costs": {
+"3": 54
+},
+"name": "Club",
+"stack": 1
+},
+"2320": {
+"costs": {
+"3": 10
+},
+"name": "Coarse Thread",
+"stack": 1
+},
+"2321": {
+"costs": {
+"3": 100
+},
+"name": "Fine Thread",
+"stack": 1
+},
+"254134": {
+"costItems": [
+{
+"amount": 10,
+"itemId": 263439
+}
+],
+"name": "Pattern: Mooncloth Reagent Bag",
+"stack": 1
+},
+"256036": {
+"costs": {
+"3": 430
+},
+"name": "Handful of Dirt",
+"stack": 1
+},
+"262801": {
+"costItems": [
+{
+"amount": 15,
+"itemId": 263439
+}
+],
+"name": "Barkskin Satchel",
+"stack": 1
+},
+"2678": {
+"costs": {
+"3": 10
+},
+"name": "Mild Spices",
+"stack": 5
+},
+"268873": {
+"costItems": [
+{
+"amount": 25,
+"itemId": 263439
+}
+],
+"name": "Defender of the Barkskin",
+"stack": 1
+},
+"274415": {
+"costItems": [
+{
+"amount": 5,
+"itemId": 263439
+}
+],
+"name": "Recipe: Sweetpaw Jam",
+"stack": 1
+},
+"274417": {
+"costItems": [
+{
+"amount": 10,
+"itemId": 263439
+}
+],
+"name": "Barkskin Baubles",
+"stack": 1
+},
+"274418": {
+"costItems": [
+{
+"amount": 10,
+"itemId": 263439
+}
+],
+"name": "Burrow Barricade",
+"stack": 1
+},
+"274419": {
+"costItems": [
+{
+"amount": 20,
+"itemId": 263439
+}
+],
+"name": "Bear Poking Stick",
+"stack": 1
+},
+"274420": {
+"costItems": [
+{
+"amount": 20,
+"itemId": 263439
+}
+],
+"name": "Wisepaw Totem",
+"stack": 1
+},
+"274424": {
+"costItems": [
+{
+"amount": 10,
+"itemId": 263439
+}
+],
+"name": "Formula: Enchant Gloves - Lotus Claw",
+"stack": 1
+},
+"2901": {
+"costs": {
+"3": 10
+},
+"name": "Mining Pick",
+"stack": 1
+},
+"3371": {
+"costs": {
+"3": 20
+},
+"name": "Empty Vial",
+"stack": 5
+},
+"3372": {
+"costs": {
+"3": 200
+},
+"name": "Leaded Vial",
+"stack": 5
+},
+"3713": {
+"costs": {
+"3": 160
+},
+"name": "Soothing Spices",
+"stack": 1
+},
+"4289": {
+"costs": {
+"3": 50
+},
+"name": "Salt",
+"stack": 1
+},
+"4291": {
+"costs": {
+"3": 500
+},
+"name": "Silken Thread",
+"stack": 1
+},
+"4399": {
+"costs": {
+"3": 200
+},
+"name": "Wooden Stock",
+"stack": 1
+},
+"4400": {
+"costs": {
+"3": 2000
+},
+"name": "Heavy Stock",
+"stack": 1
+},
+"6530": {
+"costs": {
+"3": 100
+},
+"name": "Nightcrawlers",
+"stack": 1
+},
+"6532": {
+"costs": {
+"3": 250
+},
+"name": "Bright Baubles",
+"stack": 1
+}
+}
+},
 "256657": {
 "builds": [
 "1.60.1.70938",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71037"
 ],
-"lastSeen": "2026-11-19",
+"lastSeen": "2026-11-24",
 "name": "Kreza Darkthorn",
 "positions": [
 {
-"mapX": 0.5993,
+"mapX": 0.5987,
 "mapY": 0.4606,
-"uiMap": 2548
-},
-{
-"mapX": 0.5985,
-"mapY": 0.4595,
 "uiMap": 2548
 }
 ],
@@ -19964,14 +22834,20 @@
 },
 "256731": {
 "builds": [
-"1.60.1.70888"
+"1.60.1.70888",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-12",
+"lastSeen": "2026-11-26",
 "name": "Kalsey Sanden",
 "positions": [
 {
-"mapX": 0.1074,
-"mapY": 0.7278,
+"mapX": 0.1078,
+"mapY": 0.7303,
+"uiMap": 1433
+},
+{
+"mapX": 0.1075,
+"mapY": 0.7269,
 "uiMap": 1433
 }
 ],
@@ -20603,14 +23479,15 @@
 "1.60.1.70888",
 "1.60.1.70938",
 "1.60.1.70959",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-22",
+"lastSeen": "2026-11-26",
 "name": "Daniel Stitchsong",
 "positions": [
 {
-"mapX": 0.1009,
-"mapY": 0.7265,
+"mapX": 0.1007,
+"mapY": 0.7261,
 "uiMap": 1433
 }
 ],
@@ -21565,17 +24442,72 @@
 }
 }
 },
+"257004": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-28",
+"name": "Eaysaa Brightgust",
+"positions": [
+{
+"mapX": 0.5915,
+"mapY": 0.7636,
+"uiMap": 2521
+}
+],
+"repairs": false,
+"sells": {
+"10940": {
+"costs": {
+"5": 800
+},
+"limited": true,
+"name": "Strange Dust",
+"stack": 1,
+"stockMax": 3
+},
+"247786": {
+"costs": {
+"5": 10
+},
+"name": "Mote of Magic",
+"stack": 1
+},
+"4470": {
+"costs": {
+"5": 38
+},
+"name": "Simple Wood",
+"stack": 1
+},
+"6217": {
+"costs": {
+"5": 124
+},
+"name": "Copper Rod",
+"stack": 1
+},
+"6342": {
+"costs": {
+"5": 300
+},
+"name": "Formula: Enchant Chest - Minor Intellect",
+"stack": 1
+}
+}
+},
 "257006": {
 "builds": [
 "1.60.1.70790",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-19",
+"lastSeen": "2026-11-28",
 "name": "Nyalah Brightfire",
 "positions": [
 {
-"mapX": 0.6064,
-"mapY": 0.7274,
+"mapX": 0.6065,
+"mapY": 0.7276,
 "uiMap": 2521
 }
 ],
@@ -21690,14 +24622,15 @@
 },
 "257008": {
 "builds": [
-"1.60.1.70790"
+"1.60.1.70790",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-05",
+"lastSeen": "2026-11-28",
 "name": "Baelann Swiftcurrent",
 "positions": [
 {
-"mapX": 0.6325,
-"mapY": 0.7581,
+"mapX": 0.6321,
+"mapY": 0.7576,
 "uiMap": 2521
 }
 ],
@@ -21716,6 +24649,15 @@
 },
 "name": "Fishing Pole",
 "stack": 1
+},
+"6365": {
+"costs": {
+"5": 901
+},
+"limited": true,
+"name": "Strong Fishing Pole",
+"stack": 1,
+"stockMax": 1
 },
 "6529": {
 "costs": {
@@ -21737,6 +24679,80 @@
 },
 "name": "Bright Baubles",
 "stack": 1
+},
+"6533": {
+"costs": {
+"5": 250
+},
+"limited": true,
+"name": "Aquadynamic Fish Attractor",
+"stack": 1,
+"stockMax": 1
+}
+}
+},
+"257057": {
+"builds": [
+"1.60.1.71037"
+],
+"lastSeen": "2026-11-24",
+"name": "Glop",
+"positions": [
+{
+"mapX": 0.6745,
+"mapY": 0.1942,
+"uiMap": 2548
+}
+],
+"repairs": false,
+"sells": {
+"117": {
+"costs": {
+"4": 25,
+"5": 25
+},
+"name": "Tough Jerky",
+"stack": 5
+},
+"2287": {
+"costs": {
+"4": 125,
+"5": 125
+},
+"name": "Haunch of Meat",
+"stack": 5
+},
+"3770": {
+"costs": {
+"4": 500,
+"5": 500
+},
+"name": "Mutton Chop",
+"stack": 5
+},
+"3771": {
+"costs": {
+"4": 1000,
+"5": 1000
+},
+"name": "Wild Hog Shank",
+"stack": 5
+},
+"4599": {
+"costs": {
+"4": 2000,
+"5": 2000
+},
+"name": "Cured Ham Steak",
+"stack": 5
+},
+"8952": {
+"costs": {
+"4": 4000,
+"5": 4000
+},
+"name": "Roasted Quail",
+"stack": 5
 }
 }
 },
@@ -21914,14 +24930,15 @@
 },
 "257422": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-28",
 "name": "Railee Thriceforged",
 "positions": [
 {
-"mapX": 0.5897,
-"mapY": 0.7539,
+"mapX": 0.5894,
+"mapY": 0.7545,
 "uiMap": 2521
 }
 ],
@@ -21934,7 +24951,7 @@
 "limited": true,
 "name": "Fine Shortbow",
 "stack": 1,
-"stockMax": 2
+"stockMax": 1
 },
 "2488": {
 "costs": {
@@ -22003,16 +25020,143 @@
 }
 }
 },
+"257595": {
+"builds": [
+"1.60.1.71091",
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-27",
+"name": "Barracks Master Harlan",
+"positions": [
+{
+"mapX": 0.646,
+"mapY": 0.8417,
+"uiMap": 2548
+}
+],
+"repairs": false,
+"sells": {
+"1179": {
+"costs": {
+"4": 125,
+"5": 125
+},
+"name": "Ice Cold Milk",
+"stack": 5
+},
+"1205": {
+"costs": {
+"4": 500,
+"5": 500
+},
+"name": "Melon Juice",
+"stack": 5
+},
+"159": {
+"costs": {
+"4": 25,
+"5": 25
+},
+"name": "Refreshing Spring Water",
+"stack": 5
+},
+"1645": {
+"costs": {
+"4": 2000,
+"5": 2000
+},
+"name": "Moonberry Juice",
+"stack": 5
+},
+"1708": {
+"costs": {
+"4": 1000,
+"5": 1000
+},
+"name": "Sweet Nectar",
+"stack": 5
+},
+"4603": {
+"costs": {
+"4": 80,
+"5": 80
+},
+"limited": true,
+"name": "Raw Spotted Yellowtail",
+"stack": 1,
+"stockMax": 5
+},
+"6289": {
+"costs": {
+"4": 20,
+"5": 20
+},
+"limited": true,
+"name": "Raw Longjaw Mud Snapper",
+"stack": 1,
+"stockMax": 5
+},
+"6303": {
+"costs": {
+"4": 20,
+"5": 20
+},
+"limited": true,
+"name": "Raw Slitherskin Mackerel",
+"stack": 1,
+"stockMax": 5
+},
+"6308": {
+"costs": {
+"4": 40,
+"5": 40
+},
+"limited": true,
+"name": "Raw Bristle Whisker Catfish",
+"stack": 1,
+"stockMax": 5
+},
+"6362": {
+"costs": {
+"4": 80,
+"5": 80
+},
+"limited": true,
+"name": "Raw Rockscale Cod",
+"stack": 1,
+"stockMax": 5
+},
+"8766": {
+"costs": {
+"4": 4000,
+"5": 4000
+},
+"name": "Morning Glory Dew",
+"stack": 5
+},
+"8959": {
+"costs": {
+"4": 3200,
+"5": 3200
+},
+"limited": true,
+"name": "Raw Spinefin Halibut",
+"stack": 1,
+"stockMax": 5
+}
+}
+},
 "258": {
 "builds": [
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-13",
+"lastSeen": "2026-11-28",
 "name": "Joshua Maclure",
 "positions": [
 {
-"mapX": 0.4231,
-"mapY": 0.8938,
+"mapX": 0.4238,
+"mapY": 0.8927,
 "uiMap": 1429
 }
 ],
@@ -22195,19 +25339,15 @@
 "builds": [
 "1.60.1.70862",
 "1.60.1.70938",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-25",
 "name": "Angela Ward",
 "positions": [
 {
-"mapX": 0.7046,
-"mapY": 0.302,
-"uiMap": 1458
-},
-{
-"mapX": 0.7045,
-"mapY": 0.2934,
+"mapX": 0.7054,
+"mapY": 0.3005,
 "uiMap": 1458
 }
 ],
@@ -22215,14 +25355,16 @@
 "sells": {
 "253665": {
 "costs": {
-"5": 150
+"5": 150,
+"7": 135
 },
 "name": "Pattern: Linen Reagent Bag",
 "stack": 1
 },
 "253668": {
 "costs": {
-"5": 250
+"5": 250,
+"7": 225
 },
 "name": "Pattern: Woolen Reagent Bag",
 "stack": 1
@@ -22231,14 +25373,16 @@
 },
 "258463": {
 "builds": [
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-16",
+"lastSeen": "2026-11-24",
 "name": "Darah",
 "positions": [
 {
-"mapX": 0.6355,
-"mapY": 0.5033,
+"mapX": 0.6347,
+"mapY": 0.5056,
 "uiMap": 1454
 }
 ],
@@ -22320,6 +25464,714 @@
 },
 "name": "Pattern: Woolen Reagent Bag",
 "stack": 1
+}
+}
+},
+"258572": {
+"builds": [
+"1.60.1.71037"
+],
+"lastSeen": "2026-11-24",
+"name": "\ub2e4\ub2c8\uc77c",
+"positions": [
+{
+"mapX": 0.6392,
+"mapY": 0.2132,
+"uiMap": 1457
+}
+],
+"repairs": false,
+"sells": {
+"253665": {
+"costs": {
+"6": 135
+},
+"name": "\ub3c4\uc548: \ub9ac\ub128 \uc7ac\ub8cc \uac00\ubc29",
+"stack": 1
+},
+"253668": {
+"costs": {
+"6": 225
+},
+"name": "\ub3c4\uc548: \uc591\ubaa8 \uc7ac\ub8cc \uac00\ubc29",
+"stack": 1
+}
+}
+},
+"259766": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-26",
+"name": "Mika Darby",
+"positions": [
+{
+"mapX": 0.7779,
+"mapY": 0.5205,
+"uiMap": 2548
+}
+],
+"repairs": true,
+"sells": {
+"18567": {
+"costs": {
+"4": 150000
+},
+"name": "Elemental Flux",
+"stack": 1
+},
+"2880": {
+"costs": {
+"4": 100
+},
+"name": "Weak Flux",
+"stack": 1
+},
+"2901": {
+"costs": {
+"4": 10
+},
+"name": "Mining Pick",
+"stack": 1
+},
+"3466": {
+"costs": {
+"4": 2000
+},
+"name": "Strong Flux",
+"stack": 1
+},
+"3857": {
+"costs": {
+"4": 500
+},
+"name": "Coal",
+"stack": 1
+},
+"5956": {
+"costs": {
+"4": 18
+},
+"name": "Blacksmith Hammer",
+"stack": 1
+}
+}
+},
+"259860": {
+"builds": [
+"1.60.1.71091",
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-27",
+"name": "Martha Wellsworth",
+"positions": [
+{
+"mapX": 0.6425,
+"mapY": 0.8413,
+"uiMap": 2548
+}
+],
+"repairs": false,
+"sells": {
+"11284": {
+"costs": {
+"4": 1000,
+"5": 1000
+},
+"name": "Accurate Slugs",
+"stack": 200
+},
+"11285": {
+"costs": {
+"4": 1000,
+"5": 1000
+},
+"name": "Jagged Arrow",
+"stack": 200
+},
+"11291": {
+"costs": {
+"4": 4500,
+"5": 4500
+},
+"name": "Star Wood",
+"stack": 1
+},
+"1179": {
+"costs": {
+"4": 125,
+"5": 125
+},
+"name": "Ice Cold Milk",
+"stack": 5
+},
+"1205": {
+"costs": {
+"4": 500,
+"5": 500
+},
+"name": "Melon Juice",
+"stack": 5
+},
+"15326": {
+"costs": {
+"4": 24811,
+"5": 24811
+},
+"name": "Gleaming Throwing Axe",
+"stack": 1
+},
+"15327": {
+"costs": {
+"4": 24811,
+"5": 24811
+},
+"name": "Wicked Throwing Dagger",
+"stack": 1
+},
+"159": {
+"costs": {
+"4": 25,
+"5": 25
+},
+"name": "Refreshing Spring Water",
+"stack": 5
+},
+"1645": {
+"costs": {
+"4": 2000,
+"5": 2000
+},
+"name": "Moonberry Juice",
+"stack": 5
+},
+"1708": {
+"costs": {
+"4": 1000,
+"5": 1000
+},
+"name": "Sweet Nectar",
+"stack": 5
+},
+"251460": {
+"costs": {
+"4": 7500,
+"5": 7500
+},
+"name": "Plans: Mithril Warhammer",
+"stack": 1
+},
+"2515": {
+"costs": {
+"4": 50,
+"5": 50
+},
+"name": "Sharp Arrow",
+"stack": 200
+},
+"2519": {
+"costs": {
+"4": 50,
+"5": 50
+},
+"name": "Heavy Shot",
+"stack": 200
+},
+"274977": {
+"costs": {
+"4": 2000,
+"5": 2000
+},
+"name": "Recipe: Plain Ol' Paletusk",
+"stack": 1
+},
+"3030": {
+"costs": {
+"4": 300,
+"5": 300
+},
+"name": "Razor Arrow",
+"stack": 200
+},
+"3033": {
+"costs": {
+"4": 300,
+"5": 300
+},
+"name": "Solid Shot",
+"stack": 200
+},
+"3107": {
+"costs": {
+"4": 1830,
+"5": 1830
+},
+"name": "Keen Throwing Knife",
+"stack": 1
+},
+"3108": {
+"costs": {
+"4": 7593,
+"5": 7593
+},
+"name": "Heavy Throwing Dagger",
+"stack": 1
+},
+"3135": {
+"costs": {
+"4": 1830,
+"5": 1830
+},
+"name": "Sharp Throwing Axe",
+"stack": 1
+},
+"3137": {
+"costs": {
+"4": 7593,
+"5": 7593
+},
+"name": "Deadly Throwing Axe",
+"stack": 1
+},
+"4470": {
+"costs": {
+"4": 38,
+"5": 38
+},
+"name": "Simple Wood",
+"stack": 1
+},
+"4471": {
+"costs": {
+"4": 135,
+"5": 135
+},
+"name": "Flint and Tinder",
+"stack": 1
+},
+"4497": {
+"costs": {
+"4": 20000,
+"5": 20000
+},
+"name": "Heavy Brown Bag",
+"stack": 1
+},
+"4498": {
+"costs": {
+"4": 2500,
+"5": 2500
+},
+"name": "Brown Leather Satchel",
+"stack": 1
+}
+}
+},
+"259861": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-27",
+"name": "Paige Armstrong",
+"positions": [
+{
+"mapX": 0.6435,
+"mapY": 0.8203,
+"uiMap": 2548
+}
+],
+"repairs": true,
+"sells": {
+"17189": {
+"costs": {
+"4": 12043,
+"5": 12043
+},
+"name": "Metal Buckler",
+"stack": 1
+},
+"2417": {
+"costs": {
+"4": 15673,
+"5": 15673
+},
+"name": "Augmented Chain Vest",
+"stack": 1
+},
+"2418": {
+"costs": {
+"4": 15731,
+"5": 15731
+},
+"name": "Augmented Chain Leggings",
+"stack": 1
+},
+"2419": {
+"costs": {
+"4": 7894,
+"5": 7894
+},
+"name": "Augmented Chain Belt",
+"stack": 1
+},
+"2420": {
+"costs": {
+"4": 11937,
+"5": 11937
+},
+"name": "Augmented Chain Boots",
+"stack": 1
+},
+"2421": {
+"costs": {
+"4": 7952,
+"5": 7952
+},
+"name": "Augmented Chain Bracers",
+"stack": 1
+},
+"2422": {
+"costs": {
+"4": 7981,
+"5": 7981
+},
+"name": "Augmented Chain Gloves",
+"stack": 1
+},
+"2429": {
+"costs": {
+"4": 10138,
+"5": 10138
+},
+"name": "Russet Vest",
+"stack": 1
+},
+"2431": {
+"costs": {
+"4": 10215,
+"5": 10215
+},
+"name": "Russet Pants",
+"stack": 1
+},
+"2432": {
+"costs": {
+"4": 7690,
+"5": 7690
+},
+"name": "Russet Boots",
+"stack": 1
+},
+"2434": {
+"costs": {
+"4": 5165,
+"5": 5165
+},
+"name": "Russet Gloves",
+"stack": 1
+},
+"2448": {
+"costs": {
+"4": 16158,
+"5": 16158
+},
+"name": "Heavy Pavise",
+"stack": 1
+},
+"2463": {
+"costs": {
+"4": 13695,
+"5": 13695
+},
+"name": "Studded Doublet",
+"stack": 1
+},
+"2464": {
+"costs": {
+"4": 6871,
+"5": 6871
+},
+"name": "Studded Belt",
+"stack": 1
+},
+"2465": {
+"costs": {
+"4": 12477,
+"5": 12477
+},
+"name": "Studded Pants",
+"stack": 1
+},
+"2467": {
+"costs": {
+"4": 9430,
+"5": 9430
+},
+"name": "Studded Boots",
+"stack": 1
+},
+"2468": {
+"costs": {
+"4": 6310,
+"5": 6310
+},
+"name": "Studded Bracers",
+"stack": 1
+},
+"2469": {
+"costs": {
+"4": 6334,
+"5": 6334
+},
+"name": "Studded Gloves",
+"stack": 1
+},
+"2520": {
+"costs": {
+"4": 24628,
+"5": 24628
+},
+"name": "Broadsword",
+"stack": 1
+},
+"2521": {
+"costs": {
+"4": 30896,
+"5": 30896
+},
+"name": "Flamberge",
+"stack": 1
+},
+"2522": {
+"costs": {
+"4": 22548,
+"5": 22548
+},
+"name": "Crescent Axe",
+"stack": 1
+},
+"2523": {
+"costs": {
+"4": 28285,
+"5": 28285
+},
+"name": "Bullova",
+"stack": 1
+},
+"2524": {
+"costs": {
+"4": 19192,
+"5": 19192
+},
+"name": "Truncheon",
+"stack": 1
+},
+"2525": {
+"costs": {
+"4": 26489,
+"5": 26489
+},
+"name": "War Hammer",
+"stack": 1
+},
+"2526": {
+"costs": {
+"4": 19336,
+"5": 19336
+},
+"name": "Main Gauche",
+"stack": 1
+},
+"2527": {
+"costs": {
+"4": 29356,
+"5": 29356
+},
+"name": "Battle Staff",
+"stack": 1
+},
+"3593": {
+"costs": {
+"4": 5477,
+"5": 5477
+},
+"name": "Russet Belt",
+"stack": 1
+},
+"3594": {
+"costs": {
+"4": 5497,
+"5": 5497
+},
+"name": "Russet Bracers",
+"stack": 1
+},
+"3889": {
+"costs": {
+"4": 7922,
+"5": 7922
+},
+"name": "Russet Hat",
+"stack": 1
+},
+"3890": {
+"costs": {
+"4": 10201,
+"5": 10201
+},
+"name": "Studded Hat",
+"stack": 1
+},
+"3891": {
+"costs": {
+"4": 12284,
+"5": 12284
+},
+"name": "Augmented Chain Helm",
+"stack": 1
+}
+}
+},
+"259863": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-26",
+"name": "Cassandra Wheeler",
+"positions": [
+{
+"mapX": 0.6465,
+"mapY": 0.829,
+"uiMap": 2548
+}
+],
+"repairs": false,
+"sells": {
+"117": {
+"costs": {
+"4": 25
+},
+"name": "Tough Jerky",
+"stack": 5
+},
+"1179": {
+"costs": {
+"4": 125
+},
+"name": "Ice Cold Milk",
+"stack": 5
+},
+"1205": {
+"costs": {
+"4": 500
+},
+"name": "Melon Juice",
+"stack": 5
+},
+"159": {
+"costs": {
+"4": 25
+},
+"name": "Refreshing Spring Water",
+"stack": 5
+},
+"1645": {
+"costs": {
+"4": 2000
+},
+"name": "Moonberry Juice",
+"stack": 5
+},
+"1708": {
+"costs": {
+"4": 1000
+},
+"name": "Sweet Nectar",
+"stack": 5
+},
+"2287": {
+"costs": {
+"4": 125
+},
+"name": "Haunch of Meat",
+"stack": 5
+},
+"3770": {
+"costs": {
+"4": 500
+},
+"name": "Mutton Chop",
+"stack": 5
+},
+"3771": {
+"costs": {
+"4": 1000
+},
+"name": "Wild Hog Shank",
+"stack": 5
+},
+"4536": {
+"costs": {
+"4": 25
+},
+"name": "Shiny Red Apple",
+"stack": 5
+},
+"4537": {
+"costs": {
+"4": 125
+},
+"name": "Tel'Abim Banana",
+"stack": 5
+},
+"4538": {
+"costs": {
+"4": 500
+},
+"name": "Snapvine Watermelon",
+"stack": 5
+},
+"4539": {
+"costs": {
+"4": 1000
+},
+"name": "Goldenbark Apple",
+"stack": 5
+},
+"4599": {
+"costs": {
+"4": 2000
+},
+"name": "Cured Ham Steak",
+"stack": 5
+},
+"4602": {
+"costs": {
+"4": 2000
+},
+"name": "Moon Harvest Pumpkin",
+"stack": 5
+},
+"8766": {
+"costs": {
+"4": 4000
+},
+"name": "Morning Glory Dew",
+"stack": 5
+},
+"8952": {
+"costs": {
+"4": 4000
+},
+"name": "Roasted Quail",
+"stack": 5
+},
+"8953": {
+"costs": {
+"4": 4000
+},
+"name": "Deep Fried Plantains",
+"stack": 5
 }
 }
 },
@@ -22427,14 +26279,20 @@
 "260343": {
 "builds": [
 "1.60.1.70938",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71037"
 ],
-"lastSeen": "2026-11-19",
+"lastSeen": "2026-11-24",
 "name": "Maka",
 "positions": [
 {
-"mapX": 0.5823,
-"mapY": 0.4592,
+"mapX": 0.5814,
+"mapY": 0.4591,
+"uiMap": 2548
+},
+{
+"mapX": 0.5824,
+"mapY": 0.4587,
 "uiMap": 2548
 }
 ],
@@ -22589,17 +26447,161 @@
 }
 }
 },
+"260487": {
+"builds": [
+"1.60.1.71037",
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-26",
+"name": "Gritta Chumwater",
+"positions": [
+{
+"mapX": 0.7838,
+"mapY": 0.5496,
+"uiMap": 2548
+}
+],
+"repairs": false,
+"sells": {
+"271657": {
+"costs": {
+"4": 8000,
+"5": 8000
+},
+"name": "Fresh Chum",
+"stack": 1
+},
+"273636": {
+"costs": {
+"4": 300,
+"5": 300
+},
+"name": "Chef's Knife",
+"stack": 1
+},
+"4603": {
+"costs": {
+"4": 80,
+"5": 80
+},
+"limited": true,
+"name": "Raw Spotted Yellowtail",
+"stack": 1,
+"stockMax": 5
+},
+"6256": {
+"costs": {
+"4": 23,
+"5": 23
+},
+"name": "Fishing Pole",
+"stack": 1
+},
+"6289": {
+"costs": {
+"4": 20,
+"5": 20
+},
+"limited": true,
+"name": "Raw Longjaw Mud Snapper",
+"stack": 1,
+"stockMax": 5
+},
+"6303": {
+"costs": {
+"4": 20,
+"5": 20
+},
+"limited": true,
+"name": "Raw Slitherskin Mackerel",
+"stack": 1,
+"stockMax": 5
+},
+"6308": {
+"costs": {
+"4": 40,
+"5": 40
+},
+"limited": true,
+"name": "Raw Bristle Whisker Catfish",
+"stack": 1,
+"stockMax": 5
+},
+"6330": {
+"costs": {
+"4": 1200,
+"5": 1200
+},
+"name": "Recipe: Bristle Whisker Catfish",
+"stack": 1
+},
+"6362": {
+"costs": {
+"4": 80,
+"5": 80
+},
+"limited": true,
+"name": "Raw Rockscale Cod",
+"stack": 1,
+"stockMax": 5
+},
+"6368": {
+"costs": {
+"4": 400,
+"5": 400
+},
+"name": "Recipe: Rainbow Fin Albacore",
+"stack": 1
+},
+"6529": {
+"costs": {
+"4": 50,
+"5": 50
+},
+"name": "Shiny Bauble",
+"stack": 1
+},
+"6530": {
+"costs": {
+"4": 100,
+"5": 100
+},
+"name": "Nightcrawlers",
+"stack": 1
+},
+"6532": {
+"costs": {
+"4": 250,
+"5": 250
+},
+"name": "Bright Baubles",
+"stack": 1
+},
+"8959": {
+"costs": {
+"4": 3200,
+"5": 3200
+},
+"limited": true,
+"name": "Raw Spinefin Halibut",
+"stack": 1,
+"stockMax": 5
+}
+}
+},
 "260559": {
 "builds": [
 "1.60.1.70888",
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71037",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-15",
+"lastSeen": "2026-11-26",
 "name": "Gilliwigs",
 "positions": [
 {
-"mapX": 0.793,
-"mapY": 0.5474,
+"mapX": 0.7931,
+"mapY": 0.5468,
 "uiMap": 2548
 }
 ],
@@ -22831,18 +26833,227 @@
 }
 }
 },
+"260560": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-26",
+"name": "Krikshank",
+"positions": [
+{
+"mapX": 0.7682,
+"mapY": 0.5118,
+"uiMap": 2548
+}
+],
+"repairs": false,
+"sells": {
+"271654": {
+"costs": {
+"4": 1500
+},
+"name": "Expired Poison",
+"stack": 1
+},
+"2928": {
+"costs": {
+"4": 20
+},
+"name": "Dust of Decay",
+"stack": 1
+},
+"2930": {
+"costs": {
+"4": 50
+},
+"name": "Essence of Pain",
+"stack": 1
+},
+"3371": {
+"costs": {
+"4": 20
+},
+"name": "Empty Vial",
+"stack": 5
+},
+"3372": {
+"costs": {
+"4": 200
+},
+"name": "Leaded Vial",
+"stack": 5
+},
+"5060": {
+"costs": {
+"4": 1500
+},
+"name": "Thieves' Tools",
+"stack": 1
+},
+"5140": {
+"costs": {
+"4": 25
+},
+"name": "Flash Powder",
+"stack": 1
+},
+"5173": {
+"costs": {
+"4": 100
+},
+"name": "Deathweed",
+"stack": 1
+},
+"8923": {
+"costs": {
+"4": 200
+},
+"name": "Essence of Agony",
+"stack": 1
+},
+"8924": {
+"costs": {
+"4": 100
+},
+"name": "Dust of Deterioration",
+"stack": 1
+},
+"8925": {
+"costs": {
+"4": 2500
+},
+"name": "Crystal Vial",
+"stack": 5
+}
+}
+},
+"260565": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-26",
+"name": "Kor'gar",
+"positions": [
+{
+"mapX": 0.7762,
+"mapY": 0.5094,
+"uiMap": 2548
+}
+],
+"repairs": false,
+"sells": {
+"10647": {
+"costs": {
+"4": 2000
+},
+"name": "Engineer's Ink",
+"stack": 1
+},
+"10648": {
+"costs": {
+"4": 500
+},
+"name": "Blank Parchment",
+"stack": 1
+},
+"16046": {
+"costs": {
+"4": 16000
+},
+"name": "Schematic: Masterwork Target Dummy",
+"stack": 1
+},
+"16047": {
+"costs": {
+"4": 16000
+},
+"name": "Schematic: Thorium Tube",
+"stack": 1
+},
+"271653": {
+"costs": {
+"4": 4000
+},
+"name": "Goblin Degreaser",
+"stack": 1
+},
+"2880": {
+"costs": {
+"4": 100
+},
+"name": "Weak Flux",
+"stack": 1
+},
+"2901": {
+"costs": {
+"4": 10
+},
+"name": "Mining Pick",
+"stack": 1
+},
+"3466": {
+"costs": {
+"4": 2000
+},
+"name": "Strong Flux",
+"stack": 1
+},
+"4357": {
+"costs": {
+"4": 16
+},
+"limited": true,
+"name": "Rough Blasting Powder",
+"stack": 1,
+"stockMax": 4
+},
+"4364": {
+"costs": {
+"4": 48
+},
+"limited": true,
+"name": "Coarse Blasting Powder",
+"stack": 1,
+"stockMax": 3
+},
+"4399": {
+"costs": {
+"4": 200
+},
+"name": "Wooden Stock",
+"stack": 1
+},
+"4400": {
+"costs": {
+"4": 2000
+},
+"name": "Heavy Stock",
+"stack": 1
+},
+"5956": {
+"costs": {
+"4": 18
+},
+"name": "Blacksmith Hammer",
+"stack": 1
+}
+}
+},
 "260566": {
 "builds": [
 "1.60.1.70888",
 "1.60.1.70938",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71037",
+"1.60.1.71091",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-19",
+"lastSeen": "2026-11-26",
 "name": "Fizzix Boomshot",
 "positions": [
 {
-"mapX": 0.7858,
-"mapY": 0.5361,
+"mapX": 0.786,
+"mapY": 0.5363,
 "uiMap": 2548
 }
 ],
@@ -22851,7 +27062,8 @@
 "11284": {
 "costs": {
 "4": 1000,
-"5": 1000
+"5": 1000,
+"6": 900
 },
 "name": "Accurate Slugs",
 "stack": 200
@@ -22859,7 +27071,8 @@
 "18650": {
 "costs": {
 "4": 5000,
-"5": 5000
+"5": 5000,
+"6": 4500
 },
 "name": "Schematic: EZ-Thro Dynamite II",
 "stack": 1
@@ -22867,7 +27080,8 @@
 "2516": {
 "costs": {
 "4": 10,
-"5": 10
+"5": 10,
+"6": 9
 },
 "name": "Light Shot",
 "stack": 200
@@ -22875,7 +27089,8 @@
 "2519": {
 "costs": {
 "4": 50,
-"5": 50
+"5": 50,
+"6": 45
 },
 "name": "Heavy Shot",
 "stack": 200
@@ -22883,7 +27098,8 @@
 "3023": {
 "costs": {
 "4": 3771,
-"5": 3771
+"5": 3771,
+"6": 3394
 },
 "name": "Large Bore Blunderbuss",
 "stack": 1
@@ -22891,7 +27107,8 @@
 "3024": {
 "costs": {
 "4": 7098,
-"5": 7098
+"5": 7098,
+"6": 6389
 },
 "name": "BKP 2700 \"Enforcer\"",
 "stack": 1
@@ -22899,7 +27116,8 @@
 "3025": {
 "costs": {
 "4": 18478,
-"5": 18478
+"5": 18478,
+"6": 16631
 },
 "name": "BKP 42 \"Ultra\"",
 "stack": 1
@@ -22907,7 +27125,8 @@
 "3033": {
 "costs": {
 "4": 300,
-"5": 300
+"5": 300,
+"6": 270
 },
 "name": "Solid Shot",
 "stack": 200
@@ -23019,6 +27238,93 @@
 "6": 3600
 },
 "name": "Roasted Quail",
+"stack": 5
+}
+}
+},
+"2622": {
+"builds": [
+"1.60.1.71091"
+],
+"lastSeen": "2026-11-25",
+"name": "Sly Garrett",
+"positions": [
+{
+"mapX": 0.2836,
+"mapY": 0.769,
+"uiMap": 1434
+}
+],
+"repairs": false,
+"sells": {
+"2928": {
+"costs": {
+"4": 20
+},
+"name": "Dust of Decay",
+"stack": 1
+},
+"2930": {
+"costs": {
+"4": 50
+},
+"name": "Essence of Pain",
+"stack": 1
+},
+"3371": {
+"costs": {
+"4": 20
+},
+"name": "Empty Vial",
+"stack": 5
+},
+"3372": {
+"costs": {
+"4": 200
+},
+"name": "Leaded Vial",
+"stack": 5
+},
+"5060": {
+"costs": {
+"4": 1500
+},
+"name": "Thieves' Tools",
+"stack": 1
+},
+"5140": {
+"costs": {
+"4": 25
+},
+"name": "Flash Powder",
+"stack": 1
+},
+"5173": {
+"costs": {
+"4": 100
+},
+"name": "Deathweed",
+"stack": 1
+},
+"8923": {
+"costs": {
+"4": 200
+},
+"name": "Essence of Agony",
+"stack": 1
+},
+"8924": {
+"costs": {
+"4": 100
+},
+"name": "Dust of Deterioration",
+"stack": 1
+},
+"8925": {
+"costs": {
+"4": 2500
+},
+"name": "Crystal Vial",
 "stack": 5
 }
 }
@@ -23184,6 +27490,95 @@
 "name": "Aquadynamic Fish Attractor",
 "stack": 1,
 "stockMax": 2
+}
+}
+},
+"263230": {
+"builds": [
+"1.60.1.71037"
+],
+"lastSeen": "2026-11-24",
+"name": "Dorb",
+"positions": [
+{
+"mapX": 0.6385,
+"mapY": 0.1703,
+"uiMap": 2548
+}
+],
+"repairs": false,
+"sells": {
+"1710": {
+"costs": {
+"5": 500
+},
+"name": "Greater Healing Potion",
+"stack": 1
+},
+"271647": {
+"costs": {
+"5": 30
+},
+"limited": true,
+"name": "Once Used Shoe",
+"stack": 1,
+"stockMax": 1
+},
+"271648": {
+"costs": {
+"5": 30
+},
+"limited": true,
+"name": "Ogre Tooth Cleaner",
+"stack": 1,
+"stockMax": 1
+},
+"3827": {
+"costs": {
+"5": 480
+},
+"limited": true,
+"name": "Mana Potion",
+"stack": 1,
+"stockMax": 3
+}
+}
+},
+"263440": {
+"builds": [
+"1.60.1.71037"
+],
+"lastSeen": "2026-11-23",
+"name": "Hamur",
+"positions": [
+{
+"mapX": 0.6716,
+"mapY": 0.2176,
+"uiMap": 2548
+}
+],
+"repairs": true,
+"sells": {
+"2524": {
+"costs": {
+"4": 19192
+},
+"name": "Truncheon",
+"stack": 1
+},
+"2525": {
+"costs": {
+"4": 26489
+},
+"name": "War Hammer",
+"stack": 1
+},
+"2527": {
+"costs": {
+"4": 29356
+},
+"name": "Battle Staff",
+"stack": 1
 }
 }
 },
@@ -23582,7 +27977,7 @@
 "1.60.1.70959",
 "1.60.1.71037"
 ],
-"lastSeen": "2026-11-22",
+"lastSeen": "2026-11-24",
 "name": "Sutara Plainstalker",
 "positions": [
 {
@@ -23595,56 +27990,64 @@
 "sells": {
 "276976": {
 "costs": {
-"4": 100000
+"4": 100000,
+"5": 100000
 },
 "name": "Plans: Cloudy Skyforged Helm",
 "stack": 1
 },
 "276977": {
 "costs": {
-"4": 100000
+"4": 100000,
+"5": 100000
 },
 "name": "Plans: Cloudy Skyforged Pauldrons",
 "stack": 1
 },
 "276978": {
 "costs": {
-"4": 100000
+"4": 100000,
+"5": 100000
 },
 "name": "Pattern: Cloudy Gustwoven Hood",
 "stack": 1
 },
 "276979": {
 "costs": {
-"4": 100000
+"4": 100000,
+"5": 100000
 },
 "name": "Pattern: Cloudy Gustwoven Spaulders",
 "stack": 1
 },
 "276980": {
 "costs": {
-"4": 100000
+"4": 100000,
+"5": 100000
 },
 "name": "Pattern: Cloudy Windraveled Cover",
 "stack": 1
 },
 "276981": {
 "costs": {
-"4": 100000
+"4": 100000,
+"5": 100000
 },
 "name": "Pattern: Cloudy Windraveled Drapes",
 "stack": 1
 },
 "276982": {
 "costs": {
-"4": 100000
+"4": 100000,
+"5": 100000
 },
 "name": "Pattern: Cloudy Stormsewn Cowl",
 "stack": 1
 },
 "276983": {
 "costs": {
-"4": 100000
+"4": 100000,
+"5": 100000
 },
 "name": "Pattern: Cloudy Stormsewn Epaulets",
 "stack": 1
@@ -23725,14 +28128,16 @@
 },
 "265575": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-22",
+"lastSeen": "2026-11-25",
 "name": "Gezzy Gunkgear",
 "positions": [
 {
-"mapX": 0.283,
-"mapY": 0.7483,
+"mapX": 0.2835,
+"mapY": 0.7485,
 "uiMap": 1434
 }
 ],
@@ -23740,6 +28145,7 @@
 "sells": {
 "274022": {
 "costs": {
+"4": 50000,
 "5": 50000
 },
 "name": "Tough Guy's Eyepatch",
@@ -23747,6 +28153,7 @@
 },
 "274745": {
 "costs": {
+"4": 11042,
 "5": 11042
 },
 "name": "Deckswabber's Mitts",
@@ -23754,6 +28161,7 @@
 },
 "274746": {
 "costs": {
+"4": 14775,
 "5": 14775
 },
 "name": "Sea Giant's Toe Ring",
@@ -23761,6 +28169,7 @@
 },
 "274747": {
 "costs": {
+"4": 10322,
 "5": 10322
 },
 "name": "Soggy Boots",
@@ -23768,6 +28177,7 @@
 },
 "274748": {
 "costs": {
+"4": 31088,
 "5": 31088
 },
 "name": "Booty Bay Bruiser's Buckshot",
@@ -23775,6 +28185,7 @@
 },
 "274749": {
 "costs": {
+"4": 16643,
 "5": 16643
 },
 "name": "Souvenir Sea Shell",
@@ -23784,14 +28195,15 @@
 },
 "265576": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-18",
+"lastSeen": "2026-11-25",
 "name": "Rettrick",
 "positions": [
 {
-"mapX": 0.5169,
-"mapY": 0.2872,
+"mapX": 0.5168,
+"mapY": 0.2873,
 "uiMap": 1446
 }
 ],
@@ -23799,44 +28211,123 @@
 "sells": {
 "274023": {
 "costs": {
-"5": 100000
+"5": 100000,
+"6": 90000
 },
 "name": "Stolen Wastewander Cowl",
 "stack": 1
 },
 "274750": {
 "costs": {
-"5": 27439
+"5": 27439,
+"6": 24696
 },
 "name": "Reflective Wristguards",
 "stack": 1
 },
 "274751": {
 "costs": {
-"5": 29423
+"5": 29423,
+"6": 26481
 },
 "name": "Sunburn Spaulders",
 "stack": 1
 },
 "274752": {
 "costs": {
-"5": 23565
+"5": 23565,
+"6": 21209
 },
 "name": "Sandstorm Cover",
 "stack": 1
 },
 "274753": {
 "costs": {
-"5": 94614
+"5": 94614,
+"6": 85153
 },
 "name": "Jhordy's Misplaced Screwdriver",
 "stack": 1
 },
 "274754": {
 "costs": {
-"5": 37989
+"5": 37989,
+"6": 34191
 },
 "name": "Suspicious Spare Part",
+"stack": 1
+}
+}
+},
+"265577": {
+"builds": [
+"1.60.1.71091"
+],
+"lastSeen": "2026-11-25",
+"name": "Zippie Fizzbolt",
+"positions": [
+{
+"mapX": 0.6142,
+"mapY": 0.3861,
+"uiMap": 1452
+}
+],
+"repairs": false,
+"sells": {
+"274024": {
+"costs": {
+"5": 250000
+},
+"name": "Fizzbolt's Fashionable Fedora",
+"stack": 1
+},
+"274755": {
+"costs": {
+"5": 30955
+},
+"name": "Steamwheedle Grips",
+"stack": 1
+},
+"274756": {
+"costs": {
+"5": 58416
+},
+"name": "Impractical Headwarmer",
+"stack": 1
+},
+"274757": {
+"costs": {
+"5": 46779
+},
+"name": "Substandard Belt Chain",
+"stack": 1
+},
+"274758": {
+"costs": {
+"5": 109560
+},
+"name": "Coldmetal Guard",
+"stack": 1
+},
+"274759": {
+"costs": {
+"5": 75407
+},
+"name": "Everlook Pathcarver",
+"stack": 1
+},
+"274760": {
+"costs": {
+"5": 75687
+},
+"name": "Everlook Delivery Bot",
+"stack": 1
+},
+"274761": {
+"costs": {
+"5": 75960
+},
+"name": "Parachute-Priest Pager",
 "stack": 1
 }
 }
@@ -23900,17 +28391,35 @@
 }
 }
 },
+"265883": {
+"builds": [
+"1.60.1.71091"
+],
+"lastSeen": "2026-11-24",
+"name": "Chagrak Hammerstrike",
+"positions": [
+{
+"mapX": 0.1369,
+"mapY": 0.5261,
+"uiMap": 2482
+}
+],
+"repairs": true,
+"sells": {}
+},
 "2663": {
 "builds": [
 "1.60.1.70862",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-25",
 "name": "Narkk",
 "positions": [
 {
-"mapX": 0.282,
-"mapY": 0.7446,
+"mapX": 0.2817,
+"mapY": 0.7445,
 "uiMap": 1434
 }
 ],
@@ -23945,14 +28454,15 @@
 "2664": {
 "builds": [
 "1.60.1.70862",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-25",
 "name": "Kelsey Yance",
 "positions": [
 {
-"mapX": 0.2821,
-"mapY": 0.7445,
+"mapX": 0.2819,
+"mapY": 0.7442,
 "uiMap": 1434
 }
 ],
@@ -24760,19 +29270,85 @@
 }
 }
 },
+"268663": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-27",
+"name": "Penny Pinderton",
+"positions": [
+{
+"mapX": 0.6207,
+"mapY": 0.8113,
+"uiMap": 2548
+}
+],
+"repairs": false,
+"sells": {
+"4536": {
+"costs": {
+"4": 25,
+"5": 25
+},
+"name": "Shiny Red Apple",
+"stack": 5
+},
+"4537": {
+"costs": {
+"4": 125,
+"5": 125
+},
+"name": "Tel'Abim Banana",
+"stack": 5
+},
+"4538": {
+"costs": {
+"4": 500,
+"5": 500
+},
+"name": "Snapvine Watermelon",
+"stack": 5
+},
+"4539": {
+"costs": {
+"4": 1000,
+"5": 1000
+},
+"name": "Goldenbark Apple",
+"stack": 5
+},
+"4602": {
+"costs": {
+"4": 2000,
+"5": 2000
+},
+"name": "Moon Harvest Pumpkin",
+"stack": 5
+},
+"8953": {
+"costs": {
+"4": 4000,
+"5": 4000
+},
+"name": "Deep Fried Plantains",
+"stack": 5
+}
+}
+},
 "268745": {
 "builds": [
 "1.60.1.70790",
 "1.60.1.70862",
 "1.60.1.70888",
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71037"
 ],
-"lastSeen": "2026-11-16",
+"lastSeen": "2026-11-24",
 "name": "Mayhoa Skyhoof",
 "positions": [
 {
-"mapX": 0.7003,
-"mapY": 0.3594,
+"mapX": 0.6491,
+"mapY": 0.3863,
 "uiMap": 1454
 }
 ],
@@ -24792,14 +29368,15 @@
 },
 "2699": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-22",
+"lastSeen": "2026-11-25",
 "name": "Rikqiz",
 "positions": [
 {
-"mapX": 0.2845,
-"mapY": 0.7598,
+"mapX": 0.2844,
+"mapY": 0.7602,
 "uiMap": 1434
 }
 ],
@@ -24807,112 +29384,144 @@
 "sells": {
 "10290": {
 "costs": {
-"5": 2500
+"4": 2500,
+"5": 2500,
+"6": 2250
 },
 "name": "Pink Dye",
 "stack": 1
 },
 "14341": {
 "costs": {
-"5": 5000
+"4": 5000,
+"5": 5000,
+"6": 4500
 },
 "name": "Rune Thread",
 "stack": 1
 },
 "2320": {
 "costs": {
-"5": 10
+"4": 10,
+"5": 10,
+"6": 9
 },
 "name": "Coarse Thread",
 "stack": 1
 },
 "2321": {
 "costs": {
-"5": 100
+"4": 100,
+"5": 100,
+"6": 90
 },
 "name": "Fine Thread",
 "stack": 1
 },
 "2325": {
 "costs": {
-"5": 1000
+"4": 1000,
+"5": 1000,
+"6": 900
 },
 "name": "Black Dye",
 "stack": 1
 },
 "2604": {
 "costs": {
-"5": 50
+"4": 50,
+"5": 50,
+"6": 45
 },
 "name": "Red Dye",
 "stack": 1
 },
 "2605": {
 "costs": {
-"5": 100
+"4": 100,
+"5": 100,
+"6": 90
 },
 "name": "Green Dye",
 "stack": 1
 },
 "4289": {
 "costs": {
-"5": 50
+"4": 50,
+"5": 50,
+"6": 45
 },
 "name": "Salt",
 "stack": 1
 },
 "4291": {
 "costs": {
-"5": 500
+"4": 500,
+"5": 500,
+"6": 450
 },
 "name": "Silken Thread",
 "stack": 1
 },
 "4340": {
 "costs": {
-"5": 350
+"4": 350,
+"5": 350,
+"6": 315
 },
 "name": "Gray Dye",
 "stack": 1
 },
 "4341": {
 "costs": {
-"5": 500
+"4": 500,
+"5": 500,
+"6": 450
 },
 "name": "Yellow Dye",
 "stack": 1
 },
 "4342": {
 "costs": {
-"5": 2500
+"4": 2500,
+"5": 2500,
+"6": 2250
 },
 "name": "Purple Dye",
 "stack": 1
 },
 "6260": {
 "costs": {
-"5": 50
+"4": 50,
+"5": 50,
+"6": 45
 },
 "name": "Blue Dye",
 "stack": 1
 },
 "6261": {
 "costs": {
-"5": 1000
+"4": 1000,
+"5": 1000,
+"6": 900
 },
 "name": "Orange Dye",
 "stack": 1
 },
 "7005": {
 "costs": {
-"5": 10
+"4": 10,
+"5": 10,
+"6": 9
 },
 "name": "Skinning Knife",
 "stack": 1
 },
 "8343": {
 "costs": {
-"5": 2000
+"4": 2000,
+"5": 2000,
+"6": 1800
 },
 "name": "Heavy Silken Thread",
 "stack": 1
@@ -25016,6 +29625,65 @@
 "5": 25
 },
 "name": "Shiny Red Apple",
+"stack": 5
+}
+}
+},
+"271005": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-26",
+"name": "Burt Lazlo",
+"positions": [
+{
+"mapX": 0.6454,
+"mapY": 0.842,
+"uiMap": 2548
+}
+],
+"repairs": false,
+"sells": {
+"1179": {
+"costs": {
+"4": 125
+},
+"name": "Ice Cold Milk",
+"stack": 5
+},
+"1205": {
+"costs": {
+"4": 500
+},
+"name": "Melon Juice",
+"stack": 5
+},
+"159": {
+"costs": {
+"4": 25
+},
+"name": "Refreshing Spring Water",
+"stack": 5
+},
+"1645": {
+"costs": {
+"4": 2000
+},
+"name": "Moonberry Juice",
+"stack": 5
+},
+"1708": {
+"costs": {
+"4": 1000
+},
+"name": "Sweet Nectar",
+"stack": 5
+},
+"8766": {
+"costs": {
+"4": 4000
+},
+"name": "Morning Glory Dew",
 "stack": 5
 }
 }
@@ -25154,14 +29822,15 @@
 },
 "271480": {
 "builds": [
-"1.60.1.70790"
+"1.60.1.70790",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-05",
+"lastSeen": "2026-11-28",
 "name": "Taliaa Brightsky",
 "positions": [
 {
 "mapX": 0.5929,
-"mapY": 0.7615,
+"mapY": 0.7622,
 "uiMap": 2521
 }
 ],
@@ -25334,6 +30003,320 @@
 "5": 691
 },
 "name": "Zephrali Footwraps",
+"stack": 1
+}
+}
+},
+"272435": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-26",
+"name": "Goren Grayfellow",
+"positions": [
+{
+"mapX": 0.3777,
+"mapY": 0.7604,
+"uiMap": 2548
+}
+],
+"repairs": true,
+"sells": {
+"17189": {
+"costs": {
+"4": 12043
+},
+"name": "Metal Buckler",
+"stack": 1
+},
+"2417": {
+"costs": {
+"4": 15673
+},
+"name": "Augmented Chain Vest",
+"stack": 1
+},
+"2418": {
+"costs": {
+"4": 15731
+},
+"name": "Augmented Chain Leggings",
+"stack": 1
+},
+"2419": {
+"costs": {
+"4": 7894
+},
+"name": "Augmented Chain Belt",
+"stack": 1
+},
+"2420": {
+"costs": {
+"4": 11937
+},
+"name": "Augmented Chain Boots",
+"stack": 1
+},
+"2421": {
+"costs": {
+"4": 7952
+},
+"name": "Augmented Chain Bracers",
+"stack": 1
+},
+"2422": {
+"costs": {
+"4": 7981
+},
+"name": "Augmented Chain Gloves",
+"stack": 1
+},
+"2429": {
+"costs": {
+"4": 10138
+},
+"name": "Russet Vest",
+"stack": 1
+},
+"2431": {
+"costs": {
+"4": 10215
+},
+"name": "Russet Pants",
+"stack": 1
+},
+"2432": {
+"costs": {
+"4": 7690
+},
+"name": "Russet Boots",
+"stack": 1
+},
+"2434": {
+"costs": {
+"4": 5165
+},
+"name": "Russet Gloves",
+"stack": 1
+},
+"2448": {
+"costs": {
+"4": 16158
+},
+"name": "Heavy Pavise",
+"stack": 1
+},
+"2463": {
+"costs": {
+"4": 13695
+},
+"name": "Studded Doublet",
+"stack": 1
+},
+"2464": {
+"costs": {
+"4": 6871
+},
+"name": "Studded Belt",
+"stack": 1
+},
+"2465": {
+"costs": {
+"4": 12477
+},
+"name": "Studded Pants",
+"stack": 1
+},
+"2467": {
+"costs": {
+"4": 9430
+},
+"name": "Studded Boots",
+"stack": 1
+},
+"2468": {
+"costs": {
+"4": 6310
+},
+"name": "Studded Bracers",
+"stack": 1
+},
+"2469": {
+"costs": {
+"4": 6334
+},
+"name": "Studded Gloves",
+"stack": 1
+},
+"3593": {
+"costs": {
+"4": 5477
+},
+"name": "Russet Belt",
+"stack": 1
+},
+"3594": {
+"costs": {
+"4": 5497
+},
+"name": "Russet Bracers",
+"stack": 1
+},
+"3889": {
+"costs": {
+"4": 7922
+},
+"name": "Russet Hat",
+"stack": 1
+},
+"3890": {
+"costs": {
+"4": 10201
+},
+"name": "Studded Hat",
+"stack": 1
+},
+"3891": {
+"costs": {
+"4": 12284
+},
+"name": "Augmented Chain Helm",
+"stack": 1
+}
+}
+},
+"272437": {
+"builds": [
+"1.60.1.71091"
+],
+"lastSeen": "2026-11-25",
+"name": "Marla Bell",
+"positions": [
+{
+"mapX": 0.6224,
+"mapY": 0.8598,
+"uiMap": 2548
+}
+],
+"repairs": false,
+"sells": {
+"16583": {
+"costs": {
+"4": 10000
+},
+"name": "Demonic Figurine",
+"stack": 1
+},
+"17020": {
+"costs": {
+"4": 1000
+},
+"name": "Arcane Powder",
+"stack": 1
+},
+"17021": {
+"costs": {
+"4": 700
+},
+"name": "Wild Berries",
+"stack": 1
+},
+"17026": {
+"costs": {
+"4": 1000
+},
+"name": "Wild Thornroot",
+"stack": 1
+},
+"17028": {
+"costs": {
+"4": 700
+},
+"name": "Holy Candle",
+"stack": 1
+},
+"17029": {
+"costs": {
+"4": 1000
+},
+"name": "Sacred Candle",
+"stack": 1
+},
+"17030": {
+"costs": {
+"4": 2000
+},
+"name": "Ankh",
+"stack": 1
+},
+"17031": {
+"costs": {
+"4": 1000
+},
+"name": "Rune of Teleportation",
+"stack": 1
+},
+"17032": {
+"costs": {
+"4": 2000
+},
+"name": "Rune of Portals",
+"stack": 1
+},
+"17033": {
+"costs": {
+"4": 2000
+},
+"name": "Symbol of Divinity",
+"stack": 1
+},
+"17034": {
+"costs": {
+"4": 200
+},
+"name": "Maple Seed",
+"stack": 1
+},
+"17035": {
+"costs": {
+"4": 400
+},
+"name": "Stranglethorn Seed",
+"stack": 1
+},
+"17036": {
+"costs": {
+"4": 800
+},
+"name": "Ashwood Seed",
+"stack": 1
+},
+"17037": {
+"costs": {
+"4": 1400
+},
+"name": "Hornbeam Seed",
+"stack": 1
+},
+"17038": {
+"costs": {
+"4": 2000
+},
+"name": "Ironwood Seed",
+"stack": 1
+},
+"21177": {
+"costs": {
+"4": 3000
+},
+"name": "Symbol of Kings",
+"stack": 20
+},
+"5565": {
+"costs": {
+"4": 5000
+},
+"name": "Infernal Stone",
 "stack": 1
 }
 }
@@ -26737,14 +31720,15 @@
 },
 "2839": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71037"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-24",
 "name": "Haren Kanmae",
 "positions": [
 {
-"mapX": 0.2825,
-"mapY": 0.7461,
+"mapX": 0.2829,
+"mapY": 0.7466,
 "uiMap": 1434
 }
 ],
@@ -26752,6 +31736,7 @@
 "sells": {
 "11285": {
 "costs": {
+"4": 1000,
 "5": 1000
 },
 "name": "Jagged Arrow",
@@ -26759,6 +31744,7 @@
 },
 "11362": {
 "costs": {
+"4": 1000,
 "5": 1000
 },
 "name": "Medium Quiver",
@@ -26766,6 +31752,7 @@
 },
 "2512": {
 "costs": {
+"4": 10,
 "5": 10
 },
 "name": "Rough Arrow",
@@ -26773,6 +31760,7 @@
 },
 "2515": {
 "costs": {
+"4": 50,
 "5": 50
 },
 "name": "Sharp Arrow",
@@ -26780,6 +31768,7 @@
 },
 "3026": {
 "costs": {
+"4": 3812,
 "5": 3812
 },
 "name": "Reinforced Bow",
@@ -26787,6 +31776,7 @@
 },
 "3027": {
 "costs": {
+"4": 6349,
 "5": 6349
 },
 "name": "Heavy Recurve Bow",
@@ -26794,6 +31784,7 @@
 },
 "3030": {
 "costs": {
+"4": 300,
 "5": 300
 },
 "name": "Razor Arrow",
@@ -26801,6 +31792,7 @@
 },
 "5439": {
 "costs": {
+"4": 100,
 "5": 100
 },
 "name": "Small Quiver",
@@ -26812,14 +31804,15 @@
 "builds": [
 "1.60.1.70862",
 "1.60.1.70888",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-22",
+"lastSeen": "2026-11-25",
 "name": "Jutak",
 "positions": [
 {
-"mapX": 0.2745,
-"mapY": 0.7749,
+"mapX": 0.2749,
+"mapY": 0.7747,
 "uiMap": 1434
 }
 ],
@@ -26828,7 +31821,8 @@
 "12162": {
 "costs": {
 "4": 3000,
-"5": 3000
+"5": 3000,
+"6": 2700
 },
 "name": "Plans: Hardened Iron Shortsword",
 "stack": 1
@@ -26836,7 +31830,8 @@
 "2520": {
 "costs": {
 "4": 24628,
-"5": 24628
+"5": 24628,
+"6": 22166
 },
 "name": "Broadsword",
 "stack": 1
@@ -26844,7 +31839,8 @@
 "2521": {
 "costs": {
 "4": 30896,
-"5": 30896
+"5": 30896,
+"6": 27807
 },
 "name": "Flamberge",
 "stack": 1
@@ -26852,7 +31848,8 @@
 "2526": {
 "costs": {
 "4": 19336,
-"5": 19336
+"5": 19336,
+"6": 17403
 },
 "name": "Main Gauche",
 "stack": 1
@@ -26860,7 +31857,8 @@
 "2528": {
 "costs": {
 "4": 51836,
-"5": 51836
+"5": 51836,
+"6": 46653
 },
 "name": "Falchion",
 "stack": 1
@@ -26868,7 +31866,8 @@
 "2529": {
 "costs": {
 "4": 65031,
-"5": 65031
+"5": 65031,
+"6": 58528
 },
 "name": "Zweihander",
 "stack": 1
@@ -26876,9 +31875,149 @@
 "2534": {
 "costs": {
 "4": 45431,
-"5": 45431
+"5": 45431,
+"6": 40888
 },
 "name": "Rondel",
+"stack": 1
+}
+}
+},
+"2844": {
+"builds": [
+"1.60.1.71091"
+],
+"lastSeen": "2026-11-25",
+"name": "Hurklor",
+"positions": [
+{
+"mapX": 0.2897,
+"mapY": 0.7499,
+"uiMap": 1434
+}
+],
+"repairs": true,
+"sells": {
+"18567": {
+"costs": {
+"4": 150000
+},
+"name": "Elemental Flux",
+"stack": 1
+},
+"2880": {
+"costs": {
+"4": 100
+},
+"name": "Weak Flux",
+"stack": 1
+},
+"2901": {
+"costs": {
+"4": 10
+},
+"name": "Mining Pick",
+"stack": 1
+},
+"3466": {
+"costs": {
+"4": 2000
+},
+"name": "Strong Flux",
+"stack": 1
+},
+"3857": {
+"costs": {
+"4": 500
+},
+"name": "Coal",
+"stack": 1
+},
+"5956": {
+"costs": {
+"4": 18
+},
+"name": "Blacksmith Hammer",
+"stack": 1
+}
+}
+},
+"2845": {
+"builds": [
+"1.60.1.71091"
+],
+"lastSeen": "2026-11-25",
+"name": "Fargon Mortalak",
+"positions": [
+{
+"mapX": 0.2897,
+"mapY": 0.7497,
+"uiMap": 1434
+}
+],
+"repairs": true,
+"sells": {
+"17189": {
+"costs": {
+"4": 12043
+},
+"name": "Metal Buckler",
+"stack": 1
+},
+"2417": {
+"costs": {
+"4": 15673
+},
+"name": "Augmented Chain Vest",
+"stack": 1
+},
+"2418": {
+"costs": {
+"4": 15731
+},
+"name": "Augmented Chain Leggings",
+"stack": 1
+},
+"2419": {
+"costs": {
+"4": 7894
+},
+"name": "Augmented Chain Belt",
+"stack": 1
+},
+"2420": {
+"costs": {
+"4": 11937
+},
+"name": "Augmented Chain Boots",
+"stack": 1
+},
+"2421": {
+"costs": {
+"4": 7952
+},
+"name": "Augmented Chain Bracers",
+"stack": 1
+},
+"2422": {
+"costs": {
+"4": 7981
+},
+"name": "Augmented Chain Gloves",
+"stack": 1
+},
+"2448": {
+"costs": {
+"4": 16158
+},
+"name": "Heavy Pavise",
+"stack": 1
+},
+"3891": {
+"costs": {
+"4": 12284
+},
+"name": "Augmented Chain Helm",
 "stack": 1
 }
 }
@@ -26887,14 +32026,15 @@
 "builds": [
 "1.60.1.70862",
 "1.60.1.70888",
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-13",
+"lastSeen": "2026-11-25",
 "name": "Blixrez Goodstitch",
 "positions": [
 {
-"mapX": 0.2824,
-"mapY": 0.7752,
+"mapX": 0.282,
+"mapY": 0.7747,
 "uiMap": 1434
 }
 ],
@@ -27030,14 +32170,15 @@
 },
 "2847": {
 "builds": [
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-22",
+"lastSeen": "2026-11-25",
 "name": "Jansen Underwood",
 "positions": [
 {
-"mapX": 0.2905,
-"mapY": 0.7544,
+"mapX": 0.2903,
+"mapY": 0.7545,
 "uiMap": 1434
 }
 ],
@@ -27045,6 +32186,7 @@
 "sells": {
 "18567": {
 "costs": {
+"4": 150000,
 "5": 150000
 },
 "name": "Elemental Flux",
@@ -27052,6 +32194,7 @@
 },
 "2880": {
 "costs": {
+"4": 100,
 "5": 100
 },
 "name": "Weak Flux",
@@ -27059,6 +32202,7 @@
 },
 "2901": {
 "costs": {
+"4": 10,
 "5": 10
 },
 "name": "Mining Pick",
@@ -27066,6 +32210,7 @@
 },
 "3466": {
 "costs": {
+"4": 2000,
 "5": 2000
 },
 "name": "Strong Flux",
@@ -27073,6 +32218,7 @@
 },
 "3857": {
 "costs": {
+"4": 500,
 "5": 500
 },
 "name": "Coal",
@@ -27080,6 +32226,7 @@
 },
 "5956": {
 "costs": {
+"4": 18,
 "5": 18
 },
 "name": "Blacksmith Hammer",
@@ -27908,19 +33055,16 @@
 "1.60.1.70888",
 "1.60.1.70938",
 "1.60.1.70959",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71091",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-23",
+"lastSeen": "2026-11-27",
 "name": "Fyr Mistrunner",
 "positions": [
 {
-"mapX": 0.4151,
-"mapY": 0.5387,
-"uiMap": 1456
-},
-{
-"mapX": 0.4108,
-"mapY": 0.5352,
+"mapX": 0.412,
+"mapY": 0.5329,
 "uiMap": 1456
 }
 ],
@@ -29194,14 +34338,15 @@
 "3053": {
 "builds": [
 "1.60.1.70888",
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-13",
+"lastSeen": "2026-11-25",
 "name": "Synge",
 "positions": [
 {
-"mapX": 0.8043,
-"mapY": 0.7711,
+"mapX": 0.8044,
+"mapY": 0.7693,
 "uiMap": 1441
 }
 ],
@@ -30080,14 +35225,15 @@
 },
 "3093": {
 "builds": [
-"1.60.1.70888"
+"1.60.1.70888",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-11",
+"lastSeen": "2026-11-25",
 "name": "Grod",
 "positions": [
 {
-"mapX": 0.4282,
-"mapY": 0.4336,
+"mapX": 0.4264,
+"mapY": 0.4392,
 "uiMap": 1456
 }
 ],
@@ -30095,126 +35241,144 @@
 "sells": {
 "1843": {
 "costs": {
-"5": 725
+"5": 725,
+"6": 653
 },
 "name": "Tanned Leather Belt",
 "stack": 1
 },
 "1844": {
 "costs": {
-"5": 728
+"5": 728,
+"6": 656
 },
 "name": "Tanned Leather Bracers",
 "stack": 1
 },
 "1849": {
 "costs": {
-"5": 1388
+"5": 1388,
+"6": 1250
 },
 "name": "Cured Leather Belt",
 "stack": 1
 },
 "1850": {
 "costs": {
-"5": 1393
+"5": 1393,
+"6": 1254
 },
 "name": "Cured Leather Bracers",
 "stack": 1
 },
 "236": {
 "costs": {
-"5": 2795
+"5": 2795,
+"6": 2516
 },
 "name": "Cured Leather Armor",
 "stack": 1
 },
 "237": {
 "costs": {
-"5": 2805
+"5": 2805,
+"6": 2525
 },
 "name": "Cured Leather Pants",
 "stack": 1
 },
 "2370": {
 "costs": {
-"5": 377
+"5": 377,
+"6": 340
 },
 "name": "Battered Leather Harness",
 "stack": 1
 },
 "2371": {
 "costs": {
-"5": 189
+"5": 189,
+"6": 171
 },
 "name": "Battered Leather Belt",
 "stack": 1
 },
 "2372": {
 "costs": {
-"5": 343
+"5": 343,
+"6": 309
 },
 "name": "Battered Leather Pants",
 "stack": 1
 },
 "2373": {
 "costs": {
-"5": 259
+"5": 259,
+"6": 234
 },
 "name": "Battered Leather Boots",
 "stack": 1
 },
 "2374": {
 "costs": {
-"5": 173
+"5": 173,
+"6": 156
 },
 "name": "Battered Leather Bracers",
 "stack": 1
 },
 "2375": {
 "costs": {
-"5": 173
+"5": 173,
+"6": 156
 },
 "name": "Battered Leather Gloves",
 "stack": 1
 },
 "238": {
 "costs": {
-"5": 2112
+"5": 2112,
+"6": 1901
 },
 "name": "Cured Leather Boots",
 "stack": 1
 },
 "239": {
 "costs": {
-"5": 1413
+"5": 1413,
+"6": 1272
 },
 "name": "Cured Leather Gloves",
 "stack": 1
 },
 "843": {
 "costs": {
-"5": 1077
+"5": 1077,
+"6": 970
 },
 "name": "Tanned Leather Boots",
 "stack": 1
 },
 "844": {
 "costs": {
-"5": 720
+"5": 720,
+"6": 648
 },
 "name": "Tanned Leather Gloves",
 "stack": 1
 },
 "845": {
 "costs": {
-"5": 1447
+"5": 1447,
+"6": 1303
 },
 "name": "Tanned Leather Pants",
 "stack": 1
 },
 "846": {
 "costs": {
-"5": 1452
+"5": 1452,
+"6": 1307
 },
 "name": "Tanned Leather Jerkin",
 "stack": 1
@@ -31247,14 +36411,16 @@
 "builds": [
 "1.60.1.70790",
 "1.60.1.70840",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-18",
+"lastSeen": "2026-11-25",
 "name": "Wuark",
 "positions": [
 {
-"mapX": 0.5199,
-"mapY": 0.4118,
+"mapX": 0.5188,
+"mapY": 0.4117,
 "uiMap": 1411
 }
 ],
@@ -31494,6 +36660,142 @@
 }
 }
 },
+"3178": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-27",
+"name": "Stuart Fleming",
+"positions": [
+{
+"mapX": 0.0806,
+"mapY": 0.5841,
+"uiMap": 1437
+}
+],
+"repairs": false,
+"sells": {
+"17062": {
+"costs": {
+"5": 2200
+},
+"name": "Recipe: Mithril Head Trout",
+"stack": 1
+},
+"273636": {
+"costs": {
+"5": 300
+},
+"name": "Chef's Knife",
+"stack": 1
+},
+"4603": {
+"costs": {
+"5": 80
+},
+"limited": true,
+"name": "Raw Spotted Yellowtail",
+"stack": 1,
+"stockMax": 5
+},
+"6256": {
+"costs": {
+"5": 23
+},
+"name": "Fishing Pole",
+"stack": 1
+},
+"6289": {
+"costs": {
+"5": 20
+},
+"limited": true,
+"name": "Raw Longjaw Mud Snapper",
+"stack": 1,
+"stockMax": 5
+},
+"6303": {
+"costs": {
+"5": 20
+},
+"limited": true,
+"name": "Raw Slitherskin Mackerel",
+"stack": 1,
+"stockMax": 5
+},
+"6308": {
+"costs": {
+"5": 40
+},
+"limited": true,
+"name": "Raw Bristle Whisker Catfish",
+"stack": 1,
+"stockMax": 5
+},
+"6362": {
+"costs": {
+"5": 80
+},
+"limited": true,
+"name": "Raw Rockscale Cod",
+"stack": 1,
+"stockMax": 5
+},
+"6368": {
+"costs": {
+"5": 400
+},
+"name": "Recipe: Rainbow Fin Albacore",
+"stack": 1
+},
+"6369": {
+"costs": {
+"5": 2200
+},
+"name": "Recipe: Rockscale Cod",
+"stack": 1
+},
+"6529": {
+"costs": {
+"5": 50
+},
+"name": "Shiny Bauble",
+"stack": 1
+},
+"6530": {
+"costs": {
+"5": 100
+},
+"name": "Nightcrawlers",
+"stack": 1
+},
+"6532": {
+"costs": {
+"5": 250
+},
+"name": "Bright Baubles",
+"stack": 1
+},
+"6533": {
+"costs": {
+"5": 250
+},
+"limited": true,
+"name": "Aquadynamic Fish Attractor",
+"stack": 1,
+"stockMax": 2
+},
+"8959": {
+"costs": {
+"5": 3200
+},
+"limited": true,
+"name": "Raw Spinefin Halibut",
+"stack": 1,
+"stockMax": 5
+}
+}
+},
 "3180": {
 "builds": [
 "1.60.1.71037"
@@ -31529,14 +36831,15 @@
 },
 "3186": {
 "builds": [
-"1.60.1.70790"
+"1.60.1.70790",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-06",
+"lastSeen": "2026-11-25",
 "name": "K'waii",
 "positions": [
 {
-"mapX": 0.563,
-"mapY": 0.7351,
+"mapX": 0.5629,
+"mapY": 0.7354,
 "uiMap": 1411
 }
 ],
@@ -31544,84 +36847,96 @@
 "sells": {
 "159": {
 "costs": {
-"5": 25
+"5": 25,
+"6": 23
 },
 "name": "Refreshing Spring Water",
 "stack": 5
 },
 "2512": {
 "costs": {
-"5": 10
+"5": 10,
+"6": 9
 },
 "name": "Rough Arrow",
 "stack": 200
 },
 "2516": {
 "costs": {
-"5": 10
+"5": 10,
+"6": 9
 },
 "name": "Light Shot",
 "stack": 200
 },
 "2946": {
 "costs": {
-"5": 299
+"5": 299,
+"6": 270
 },
 "name": "Balanced Throwing Dagger",
 "stack": 1
 },
 "2947": {
 "costs": {
-"5": 42
+"5": 42,
+"6": 38
 },
 "name": "Small Throwing Knife",
 "stack": 1
 },
 "3111": {
 "costs": {
-"5": 42
+"5": 42,
+"6": 38
 },
 "name": "Crude Throwing Axe",
 "stack": 1
 },
 "3131": {
 "costs": {
-"5": 299
+"5": 299,
+"6": 270
 },
 "name": "Weighted Throwing Axe",
 "stack": 1
 },
 "4470": {
 "costs": {
-"5": 38
+"5": 38,
+"6": 35
 },
 "name": "Simple Wood",
 "stack": 1
 },
 "4471": {
 "costs": {
-"5": 135
+"5": 135,
+"6": 122
 },
 "name": "Flint and Tinder",
 "stack": 1
 },
 "4496": {
 "costs": {
-"5": 500
+"5": 500,
+"6": 450
 },
 "name": "Small Brown Pouch",
 "stack": 1
 },
 "4498": {
 "costs": {
-"5": 2500
+"5": 2500,
+"6": 2250
 },
 "name": "Brown Leather Satchel",
 "stack": 1
 },
 "5042": {
 "costs": {
-"5": 50
+"5": 50,
+"6": 45
 },
 "name": "Red Ribboned Wrapping Paper",
 "stack": 1
@@ -31774,14 +37089,15 @@
 },
 "3313": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-18",
+"lastSeen": "2026-11-25",
 "name": "Trak'gen",
 "positions": [
 {
-"mapX": 0.4814,
-"mapY": 0.8024,
+"mapX": 0.4809,
+"mapY": 0.8022,
 "uiMap": 1454
 }
 ],
@@ -32605,14 +37921,21 @@
 "1.60.1.70888",
 "1.60.1.70938",
 "1.60.1.70959",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71091",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-22",
+"lastSeen": "2026-11-28",
 "name": "Kaja",
 "positions": [
 {
-"mapX": 0.522,
-"mapY": 0.6257,
+"mapX": 0.523,
+"mapY": 0.6268,
+"uiMap": 1454
+},
+{
+"mapX": 0.5214,
+"mapY": 0.6218,
 "uiMap": 1454
 }
 ],
@@ -32707,14 +38030,15 @@
 "1.60.1.70862",
 "1.60.1.70888",
 "1.60.1.70959",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-22",
+"lastSeen": "2026-11-27",
 "name": "Horthus",
 "positions": [
 {
-"mapX": 0.4553,
-"mapY": 0.5706,
+"mapX": 0.4554,
+"mapY": 0.5699,
 "uiMap": 1454
 }
 ],
@@ -32919,14 +38243,15 @@
 },
 "3333": {
 "builds": [
-"1.60.1.70790"
+"1.60.1.70790",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-05",
+"lastSeen": "2026-11-25",
 "name": "Shankys",
 "positions": [
 {
-"mapX": 0.698,
-"mapY": 0.2978,
+"mapX": 0.6995,
+"mapY": 0.3011,
 "uiMap": 1454
 }
 ],
@@ -32935,7 +38260,8 @@
 "17062": {
 "costs": {
 "4": 2200,
-"5": 2200
+"5": 2200,
+"6": 1980
 },
 "name": "Recipe: Mithril Head Trout",
 "stack": 1
@@ -32943,7 +38269,8 @@
 "273636": {
 "costs": {
 "4": 300,
-"5": 300
+"5": 300,
+"6": 270
 },
 "name": "Chef's Knife",
 "stack": 1
@@ -32951,7 +38278,8 @@
 "6256": {
 "costs": {
 "4": 23,
-"5": 23
+"5": 23,
+"6": 21
 },
 "name": "Fishing Pole",
 "stack": 1
@@ -32959,7 +38287,8 @@
 "6368": {
 "costs": {
 "4": 400,
-"5": 400
+"5": 400,
+"6": 360
 },
 "name": "Recipe: Rainbow Fin Albacore",
 "stack": 1
@@ -32967,7 +38296,8 @@
 "6369": {
 "costs": {
 "4": 2200,
-"5": 2200
+"5": 2200,
+"6": 1980
 },
 "name": "Recipe: Rockscale Cod",
 "stack": 1
@@ -32975,7 +38305,8 @@
 "6529": {
 "costs": {
 "4": 50,
-"5": 50
+"5": 50,
+"6": 45
 },
 "name": "Shiny Bauble",
 "stack": 1
@@ -32983,7 +38314,8 @@
 "6530": {
 "costs": {
 "4": 100,
-"5": 100
+"5": 100,
+"6": 90
 },
 "name": "Nightcrawlers",
 "stack": 1
@@ -32991,7 +38323,8 @@
 "6532": {
 "costs": {
 "4": 250,
-"5": 250
+"5": 250,
+"6": 225
 },
 "name": "Bright Baubles",
 "stack": 1
@@ -33283,14 +38616,20 @@
 "builds": [
 "1.60.1.70790",
 "1.60.1.70862",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-25",
 "name": "Kor'geld",
 "positions": [
 {
-"mapX": 0.5632,
-"mapY": 0.3443,
+"mapX": 0.5608,
+"mapY": 0.3452,
+"uiMap": 1454
+},
+{
+"mapX": 0.5601,
+"mapY": 0.3398,
 "uiMap": 1454
 }
 ],
@@ -33299,7 +38638,8 @@
 "13478": {
 "costs": {
 "4": 13000,
-"5": 13000
+"5": 13000,
+"6": 11700
 },
 "name": "Recipe: Elixir of Superior Defense",
 "stack": 1
@@ -33307,7 +38647,8 @@
 "18256": {
 "costs": {
 "4": 30000,
-"5": 30000
+"5": 30000,
+"6": 27000
 },
 "name": "Imbued Vial",
 "stack": 5
@@ -33315,7 +38656,8 @@
 "3371": {
 "costs": {
 "4": 20,
-"5": 20
+"5": 20,
+"6": 18
 },
 "name": "Empty Vial",
 "stack": 5
@@ -33323,7 +38665,8 @@
 "3372": {
 "costs": {
 "4": 200,
-"5": 200
+"5": 200,
+"6": 180
 },
 "name": "Leaded Vial",
 "stack": 5
@@ -33331,7 +38674,8 @@
 "5642": {
 "costs": {
 "4": 1800,
-"5": 1800
+"5": 1800,
+"6": 1620
 },
 "name": "Recipe: Free Action Potion",
 "stack": 1
@@ -33339,7 +38683,8 @@
 "8925": {
 "costs": {
 "4": 2500,
-"5": 2500
+"5": 2500,
+"6": 2250
 },
 "name": "Crystal Vial",
 "stack": 5
@@ -33604,14 +38949,16 @@
 "builds": [
 "1.60.1.70790",
 "1.60.1.70888",
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-16",
+"lastSeen": "2026-11-25",
 "name": "Borya",
 "positions": [
 {
-"mapX": 0.6312,
-"mapY": 0.5118,
+"mapX": 0.6309,
+"mapY": 0.5131,
 "uiMap": 1454
 }
 ],
@@ -34000,14 +39347,25 @@
 "1.60.1.70338",
 "1.60.1.70790",
 "1.60.1.70862",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-25",
 "name": "Felika",
 "positions": [
 {
-"mapX": 0.5612,
-"mapY": 0.5814,
+"mapX": 0.5437,
+"mapY": 0.5712,
+"uiMap": 1454
+},
+{
+"mapX": 0.5398,
+"mapY": 0.5702,
+"uiMap": 1454
+},
+{
+"mapX": 0.5975,
+"mapY": 0.5511,
 "uiMap": 1454
 }
 ],
@@ -34307,14 +39665,15 @@
 "builds": [
 "1.60.1.70790",
 "1.60.1.70862",
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-16",
+"lastSeen": "2026-11-25",
 "name": "Borstan",
 "positions": [
 {
-"mapX": 0.5726,
-"mapY": 0.5359,
+"mapX": 0.5748,
+"mapY": 0.5335,
 "uiMap": 1454
 }
 ],
@@ -34377,14 +39736,15 @@
 "1.60.1.70888",
 "1.60.1.70938",
 "1.60.1.70959",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-21",
+"lastSeen": "2026-11-25",
 "name": "Xen'to",
 "positions": [
 {
-"mapX": 0.5745,
-"mapY": 0.5316,
+"mapX": 0.5757,
+"mapY": 0.5338,
 "uiMap": 1454
 }
 ],
@@ -35061,19 +40421,15 @@
 },
 "3481": {
 "builds": [
-"1.60.1.70790"
+"1.60.1.70790",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-07",
+"lastSeen": "2026-11-26",
 "name": "Barg",
 "positions": [
 {
-"mapX": 0.5165,
-"mapY": 0.3002,
-"uiMap": 1413
-},
-{
-"mapX": 0.5163,
-"mapY": 0.2995,
+"mapX": 0.5164,
+"mapY": 0.2999,
 "uiMap": 1413
 }
 ],
@@ -36512,14 +41868,15 @@
 "3497": {
 "builds": [
 "1.60.1.70790",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-24",
 "name": "Kilxx",
 "positions": [
 {
-"mapX": 0.6277,
-"mapY": 0.3819,
+"mapX": 0.6278,
+"mapY": 0.3818,
 "uiMap": 1413
 }
 ],
@@ -37337,14 +42694,15 @@
 },
 "3543": {
 "builds": [
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-22",
+"lastSeen": "2026-11-25",
 "name": "Robert Aebischer",
 "positions": [
 {
-"mapX": 0.5128,
-"mapY": 0.57,
+"mapX": 0.5126,
+"mapY": 0.5697,
 "uiMap": 1424
 }
 ],
@@ -38227,18 +43585,160 @@
 }
 }
 },
+"3562": {
+"builds": [
+"1.60.1.71037"
+],
+"lastSeen": "2026-11-24",
+"name": "\uc54c\ub77c\uc778\ub514\uc544",
+"positions": [
+{
+"mapX": 0.3882,
+"mapY": 0.6872,
+"uiMap": 1457
+},
+{
+"mapX": 0.3859,
+"mapY": 0.4499,
+"uiMap": 1457
+}
+],
+"repairs": false,
+"sells": {
+"16583": {
+"costs": {
+"6": 9000
+},
+"name": "\uc545\ub9c8\uc758 \uad6c\uc2ac",
+"stack": 1
+},
+"17020": {
+"costs": {
+"6": 900
+},
+"name": "\ubd88\uac00\uc0ac\uc758\ud55c \uac00\ub8e8",
+"stack": 1
+},
+"17021": {
+"costs": {
+"6": 630
+},
+"name": "\uc57c\uc0dd \uac00\uc9c0",
+"stack": 1
+},
+"17026": {
+"costs": {
+"6": 900
+},
+"name": "\uc57c\uc0dd \uac00\uc2dc\ubfcc\ub9ac",
+"stack": 1
+},
+"17028": {
+"costs": {
+"6": 630
+},
+"name": "\uc2e0\uc131\ud55c \uc591\ucd08",
+"stack": 1
+},
+"17029": {
+"costs": {
+"6": 900
+},
+"name": "\uc131\uc2a4\ub7ec\uc6b4 \uc591\ucd08",
+"stack": 1
+},
+"17030": {
+"costs": {
+"6": 1800
+},
+"name": "\uc2ed\uc790\uac00",
+"stack": 1
+},
+"17031": {
+"costs": {
+"6": 900
+},
+"name": "\uc21c\uac04\uc774\ub3d9\uc758 \ub8ec",
+"stack": 1
+},
+"17032": {
+"costs": {
+"6": 1800
+},
+"name": "\ucc28\uc6d0\uc774\ub3d9\uc758 \ub8ec",
+"stack": 1
+},
+"17033": {
+"costs": {
+"6": 1800
+},
+"name": "\uc2e0\uc559\uc758 \uc9d5\ud45c",
+"stack": 1
+},
+"17034": {
+"costs": {
+"6": 180
+},
+"name": "\ub2e8\ud48d\ub098\ubb34 \uc528\uc557",
+"stack": 1
+},
+"17035": {
+"costs": {
+"6": 360
+},
+"name": "\uac00\uc2dc\ub369\uad74 \uc528\uc557",
+"stack": 1
+},
+"17036": {
+"costs": {
+"6": 720
+},
+"name": "\uc7bf\ube5b\ub098\ubb34 \uc528\uc557",
+"stack": 1
+},
+"17037": {
+"costs": {
+"6": 1260
+},
+"name": "\uc790\uc791\ub098\ubb34 \uc528\uc557",
+"stack": 1
+},
+"17038": {
+"costs": {
+"6": 1800
+},
+"name": "\uac15\ucca0\ub098\ubb34 \uc528\uc557",
+"stack": 1
+},
+"21177": {
+"costs": {
+"6": 2700
+},
+"name": "\uc655\uc758 \uc9d5\ud45c",
+"stack": 20
+},
+"5565": {
+"costs": {
+"6": 4500
+},
+"name": "\uc9c0\uc625\uc758 \ub3cc",
+"stack": 1
+}
+}
+},
 "3572": {
 "builds": [
 "1.60.1.70790",
 "1.60.1.70862",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-19",
+"lastSeen": "2026-11-24",
 "name": "Zizzek",
 "positions": [
 {
-"mapX": 0.6204,
-"mapY": 0.3912,
+"mapX": 0.6202,
+"mapY": 0.3913,
 "uiMap": 1413
 }
 ],
@@ -39441,14 +44941,16 @@
 "builds": [
 "1.60.1.70790",
 "1.60.1.70840",
-"1.60.1.70862"
+"1.60.1.70862",
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-07",
+"lastSeen": "2026-11-26",
 "name": "Grimtak",
 "positions": [
 {
-"mapX": 0.512,
-"mapY": 0.4268,
+"mapX": 0.5116,
+"mapY": 0.4256,
 "uiMap": 1411
 }
 ],
@@ -39653,14 +45155,15 @@
 "3933": {
 "builds": [
 "1.60.1.70790",
-"1.60.1.70840"
+"1.60.1.70840",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-07",
+"lastSeen": "2026-11-26",
 "name": "Hai'zan",
 "positions": [
 {
-"mapX": 0.5569,
-"mapY": 0.7369,
+"mapX": 0.5567,
+"mapY": 0.7367,
 "uiMap": 1411
 }
 ],
@@ -39719,7 +45222,7 @@
 "1.60.1.70959",
 "1.60.1.71037"
 ],
-"lastSeen": "2026-11-21",
+"lastSeen": "2026-11-24",
 "name": "Innkeeper Boorand Plainswind",
 "positions": [
 {
@@ -40706,14 +46209,15 @@
 },
 "4164": {
 "builds": [
-"1.60.1.70790"
+"1.60.1.70790",
+"1.60.1.71037"
 ],
-"lastSeen": "2026-11-05",
-"name": "Cylania",
+"lastSeen": "2026-11-24",
+"name": "\ud0a4\ub77c\ub2c8\uc544",
 "positions": [
 {
-"mapX": 0.5908,
-"mapY": 0.4593,
+"mapX": 0.5898,
+"mapY": 0.4604,
 "uiMap": 1457
 }
 ],
@@ -40721,268 +46225,305 @@
 "sells": {
 "1839": {
 "costs": {
-"5": 184
+"5": 184,
+"6": 166
 },
-"name": "Rough Leather Belt",
+"name": "\uc870\uc7a1\ud55c \uac00\uc8fd \ud5c8\ub9ac\ub760",
 "stack": 1
 },
 "1840": {
 "costs": {
-"5": 185
+"5": 185,
+"6": 167
 },
-"name": "Rough Leather Bracers",
+"name": "\uc870\uc7a1\ud55c \uac00\uc8fd \ud314\ubcf4\ud638\uad6c",
 "stack": 1
 },
 "1843": {
 "costs": {
-"5": 725
+"5": 725,
+"6": 653
 },
-"name": "Tanned Leather Belt",
+"name": "\ubb34\ub450\uc9c8\ud55c \uac00\uc8fd \ud5c8\ub9ac\ub760",
 "stack": 1
 },
 "1844": {
 "costs": {
-"5": 728
+"5": 728,
+"6": 656
 },
-"name": "Tanned Leather Bracers",
+"name": "\ubb34\ub450\uc9c8\ud55c \uac00\uc8fd \ud314\ubcf4\ud638\uad6c",
 "stack": 1
 },
 "1845": {
 "costs": {
-"5": 877
+"5": 877,
+"6": 790
 },
-"name": "Chainmail Belt",
+"name": "\uc1e0\uc0ac\uc2ac \ud5c8\ub9ac\ub760",
 "stack": 1
 },
 "1846": {
 "costs": {
-"5": 880
+"5": 880,
+"6": 792
 },
-"name": "Chainmail Bracers",
+"name": "\uc1e0\uc0ac\uc2ac \ud314\ubcf4\ud638\uad6c",
 "stack": 1
 },
 "2392": {
 "costs": {
-"5": 413
+"5": 413,
+"6": 372
 },
-"name": "Light Mail Armor",
+"name": "\uac00\ubcbc\uc6b4 \uc1e0\uc0ac\uc2ac \uac11\uc637",
 "stack": 1
 },
 "2393": {
 "costs": {
-"5": 206
+"5": 206,
+"6": 186
 },
-"name": "Light Mail Belt",
+"name": "\uac00\ubcbc\uc6b4 \uc1e0\uc0ac\uc2ac \ud5c8\ub9ac\ub760",
 "stack": 1
 },
 "2394": {
 "costs": {
-"5": 416
+"5": 416,
+"6": 375
 },
-"name": "Light Mail Leggings",
+"name": "\uac00\ubcbc\uc6b4 \uc1e0\uc0ac\uc2ac \ub2e4\ub9ac\ubcf4\ud638\uad6c",
 "stack": 1
 },
 "2395": {
 "costs": {
-"5": 322
+"5": 322,
+"6": 290
 },
-"name": "Light Mail Boots",
+"name": "\uac00\ubcbc\uc6b4 \uc1e0\uc0ac\uc2ac \uc7a5\ud654",
 "stack": 1
 },
 "2396": {
 "costs": {
-"5": 215
+"5": 215,
+"6": 194
 },
-"name": "Light Mail Bracers",
+"name": "\uac00\ubcbc\uc6b4 \uc1e0\uc0ac\uc2ac \ud314\ubcf4\ud638\uad6c",
 "stack": 1
 },
 "2397": {
 "costs": {
-"5": 215
+"5": 215,
+"6": 194
 },
-"name": "Light Mail Gloves",
+"name": "\uac00\ubcbc\uc6b4 \uc1e0\uc0ac\uc2ac \uc7a5\uac11",
 "stack": 1
 },
 "3589": {
 "costs": {
-"5": 576
+"5": 576,
+"6": 519
 },
-"name": "Heavy Weave Belt",
+"name": "\ub450\uaebc\uc6b4 \ud3b8\ubb3c \ud5c8\ub9ac\ub760",
 "stack": 1
 },
 "3590": {
 "costs": {
-"5": 578
+"5": 578,
+"6": 521
 },
-"name": "Heavy Weave Bracers",
+"name": "\ub450\uaebc\uc6b4 \ud3b8\ubb3c \ud314\ubcf4\ud638\uad6c",
 "stack": 1
 },
 "3602": {
 "costs": {
-"5": 145
+"5": 145,
+"6": 131
 },
-"name": "Knitted Belt",
+"name": "\ub728\uac1c\uc9c8\ud55c \ud5c8\ub9ac\ub760",
 "stack": 1
 },
 "3603": {
 "costs": {
-"5": 145
+"5": 145,
+"6": 131
 },
-"name": "Knitted Bracers",
+"name": "\ub728\uac1c\uc9c8\ud55c \ud314\ubcf4\ud638\uad6c",
 "stack": 1
 },
 "792": {
 "costs": {
-"5": 207
+"5": 207,
+"6": 187
 },
-"name": "Knitted Sandals",
+"name": "\ub728\uac1c\uc9c8\ud55c \uc0cc\ub4e4",
 "stack": 1
 },
 "793": {
 "costs": {
-"5": 139
+"5": 139,
+"6": 126
 },
-"name": "Knitted Gloves",
+"name": "\ub728\uac1c\uc9c8\ud55c \uc7a5\uac11",
 "stack": 1
 },
 "794": {
 "costs": {
-"5": 279
+"5": 279,
+"6": 252
 },
-"name": "Knitted Pants",
+"name": "\ub728\uac1c\uc9c8\ud55c \ubc14\uc9c0",
 "stack": 1
 },
 "795": {
 "costs": {
-"5": 280
+"5": 280,
+"6": 252
 },
-"name": "Knitted Tunic",
+"name": "\ub728\uac1c\uc9c8\ud55c \ud29c\ub2c9",
 "stack": 1
 },
 "796": {
 "costs": {
-"5": 264
+"5": 264,
+"6": 238
 },
-"name": "Rough Leather Boots",
+"name": "\uc870\uc7a1\ud55c \uac00\uc8fd \uc7a5\ud654",
 "stack": 1
 },
 "797": {
 "costs": {
-"5": 176
+"5": 176,
+"6": 159
 },
-"name": "Rough Leather Gloves",
+"name": "\uc870\uc7a1\ud55c \uac00\uc8fd \uc7a5\uac11",
 "stack": 1
 },
 "798": {
 "costs": {
-"5": 354
+"5": 354,
+"6": 319
 },
-"name": "Rough Leather Pants",
+"name": "\uc870\uc7a1\ud55c \uac00\uc8fd \ubc14\uc9c0",
 "stack": 1
 },
 "799": {
 "costs": {
-"5": 355
+"5": 355,
+"6": 320
 },
-"name": "Rough Leather Vest",
+"name": "\uc870\uc7a1\ud55c \uac00\uc8fd \uc870\ub07c",
 "stack": 1
 },
 "837": {
 "costs": {
-"5": 1124
+"5": 1124,
+"6": 1012
 },
-"name": "Heavy Weave Armor",
+"name": "\ub450\uaebc\uc6b4 \ud3b8\ubb3c \uac11\uc637",
 "stack": 1
 },
 "838": {
 "costs": {
-"5": 1128
+"5": 1128,
+"6": 1016
 },
-"name": "Heavy Weave Pants",
+"name": "\ub450\uaebc\uc6b4 \ud3b8\ubb3c \ubc14\uc9c0",
 "stack": 1
 },
 "839": {
 "costs": {
-"5": 566
+"5": 566,
+"6": 510
 },
-"name": "Heavy Weave Gloves",
+"name": "\ub450\uaebc\uc6b4 \ud3b8\ubb3c \uc7a5\uac11",
 "stack": 1
 },
 "840": {
 "costs": {
-"5": 853
+"5": 853,
+"6": 768
 },
-"name": "Heavy Weave Shoes",
+"name": "\ub450\uaebc\uc6b4 \ud3b8\ubb3c \uc2e0\ubc1c",
 "stack": 1
 },
 "843": {
 "costs": {
-"5": 1077
+"5": 1077,
+"6": 970
 },
-"name": "Tanned Leather Boots",
+"name": "\ubb34\ub450\uc9c8\ud55c \uac00\uc8fd \uc7a5\ud654",
 "stack": 1
 },
 "844": {
 "costs": {
-"5": 720
+"5": 720,
+"6": 648
 },
-"name": "Tanned Leather Gloves",
+"name": "\ubb34\ub450\uc9c8\ud55c \uac00\uc8fd \uc7a5\uac11",
 "stack": 1
 },
 "845": {
 "costs": {
-"5": 1447
+"5": 1447,
+"6": 1303
 },
-"name": "Tanned Leather Pants",
+"name": "\ubb34\ub450\uc9c8\ud55c \uac00\uc8fd \ubc14\uc9c0",
 "stack": 1
 },
 "846": {
 "costs": {
-"5": 1452
+"5": 1452,
+"6": 1307
 },
-"name": "Tanned Leather Jerkin",
+"name": "\ubb34\ub450\uc9c8\ud55c \uac00\uc8fd \uc6c3\uc637",
 "stack": 1
 },
 "847": {
 "costs": {
-"5": 1749
+"5": 1749,
+"6": 1575
 },
-"name": "Chainmail Armor",
+"name": "\uc1e0\uc0ac\uc2ac \uac11\uc637",
 "stack": 1
 },
 "848": {
 "costs": {
-"5": 1755
+"5": 1755,
+"6": 1580
 },
-"name": "Chainmail Pants",
+"name": "\uc1e0\uc0ac\uc2ac \ubc14\uc9c0",
 "stack": 1
 },
 "849": {
 "costs": {
-"5": 1326
+"5": 1326,
+"6": 1194
 },
-"name": "Chainmail Boots",
+"name": "\uc1e0\uc0ac\uc2ac \uc7a5\ud654",
 "stack": 1
 },
 "850": {
 "costs": {
-"5": 883
+"5": 883,
+"6": 795
 },
-"name": "Chainmail Gloves",
+"name": "\uc1e0\uc0ac\uc2ac \uc7a5\uac11",
 "stack": 1
 }
 }
 },
 "4167": {
 "builds": [
-"1.60.1.70790"
+"1.60.1.70790",
+"1.60.1.71037"
 ],
-"lastSeen": "2026-11-05",
-"name": "Dendrythis",
+"lastSeen": "2026-11-24",
+"name": "\ub374\ub4dc\ub9ac\uc2dc\uc2a4",
 "positions": [
 {
-"mapX": 0.3977,
-"mapY": 0.206,
+"mapX": 0.445,
+"mapY": 0.1904,
 "uiMap": 1457
 }
 ],
@@ -40990,100 +46531,114 @@
 "sells": {
 "1179": {
 "costs": {
-"5": 125
+"5": 125,
+"6": 113
 },
-"name": "Ice Cold Milk",
+"name": "\uc2dc\uc6d0\ud55c \uc6b0\uc720",
 "stack": 5
 },
 "1205": {
 "costs": {
-"5": 500
+"5": 500,
+"6": 450
 },
-"name": "Melon Juice",
+"name": "\uba5c\ub860 \uc8fc\uc2a4",
 "stack": 5
 },
 "159": {
 "costs": {
-"5": 25
+"5": 25,
+"6": 23
 },
-"name": "Refreshing Spring Water",
+"name": "\ub9d1\uc740 \uc0d8\ubb3c",
 "stack": 5
 },
 "16166": {
 "costs": {
-"5": 25
+"5": 25,
+"6": 23
 },
-"name": "Bean Soup",
+"name": "\ud154\ub4dc\ub78f\uc2e4\uc815\ud1b5 \ud325\uc8fd",
 "stack": 5
 },
 "16167": {
 "costs": {
-"5": 125
+"5": 125,
+"6": 113
 },
-"name": "Versicolor Treat",
+"name": "\uc544\ub871\ub2e4\ub871 \uacbd\ub2e8",
 "stack": 5
 },
 "16168": {
 "costs": {
-"5": 2000
+"5": 2000,
+"6": 1800
 },
-"name": "Heaven Peach",
+"name": "\ucc9c\ub3c4 \ubcf5\uc22d\uc544",
 "stack": 5
 },
 "16169": {
 "costs": {
-"5": 1000
+"5": 1000,
+"6": 900
 },
-"name": "Wild Ricecake",
+"name": "\uc57c\uc0dd \ucca0\ucb49 \ub5a1",
 "stack": 5
 },
 "16170": {
 "costs": {
-"5": 500
+"5": 500,
+"6": 450
 },
-"name": "Steamed Mandu",
+"name": "\ucd08\uc2b9\ub2ec \ub9cc\ub450",
 "stack": 5
 },
 "1645": {
 "costs": {
-"5": 2000
+"5": 2000,
+"6": 1800
 },
-"name": "Moonberry Juice",
+"name": "\ub2ec\ub538\uae30 \uc8fc\uc2a4",
 "stack": 5
 },
 "1708": {
 "costs": {
-"5": 1000
+"5": 1000,
+"6": 900
 },
-"name": "Sweet Nectar",
+"name": "\ub2ec\ucf64\ud55c \uacfc\uc999",
 "stack": 5
 },
 "21030": {
 "costs": {
-"5": 2000
+"5": 2000,
+"6": 1800
 },
-"name": "Darnassus Kimchi Pie",
+"name": "\ub2e4\ub974\ub098\uc11c\uc2a4 \uae40\uce58\uc804",
 "stack": 5
 },
 "21031": {
 "costs": {
-"5": 4000
+"5": 4000,
+"6": 3600
 },
-"name": "Cabbage Kimchi",
+"name": "\ubc30\ucd94\uae40\uce58",
 "stack": 5
 },
 "21033": {
 "costs": {
-"5": 4000
+"5": 4000,
+"6": 3600
 },
-"name": "Radish Kimchi",
+"name": "\uae4d\ub450\uae30",
 "stack": 5
 },
 "8766": {
 "costs": {
-"5": 4000
+"5": 4000,
+"6": 3600
 },
-"name": "Morning Glory Dew",
+"name": "\uc544\uce68 \uc774\uc2ac",
 "stack": 5
 }
 }
@@ -41355,12 +46910,12 @@
 "builds": [
 "1.60.1.71037"
 ],
-"lastSeen": "2026-11-21",
-"name": "Ellandrieth",
+"lastSeen": "2026-11-24",
+"name": "\uc5d8\ub780\ub4dc\ub9ac\uc5b4\uc2a4",
 "positions": [
 {
-"mapX": 0.6452,
-"mapY": 0.5278,
+"mapX": 0.6448,
+"mapY": 0.5301,
 "uiMap": 1457
 }
 ],
@@ -41370,175 +46925,575 @@
 "costs": {
 "6": 4050
 },
-"name": "Star Wood",
+"name": "\ubcc4\ub098\ubb34",
 "stack": 1
 },
 "1179": {
 "costs": {
 "6": 113
 },
-"name": "Ice Cold Milk",
+"name": "\uc2dc\uc6d0\ud55c \uc6b0\uc720",
 "stack": 5
 },
 "1205": {
 "costs": {
 "6": 450
 },
-"name": "Melon Juice",
+"name": "\uba5c\ub860 \uc8fc\uc2a4",
 "stack": 5
 },
 "159": {
 "costs": {
 "6": 23
 },
-"name": "Refreshing Spring Water",
+"name": "\ub9d1\uc740 \uc0d8\ubb3c",
 "stack": 5
 },
 "2512": {
 "costs": {
 "6": 9
 },
-"name": "Rough Arrow",
+"name": "\uc870\uc7a1\ud55c \ud654\uc0b4",
 "stack": 200
 },
 "2515": {
 "costs": {
 "6": 45
 },
-"name": "Sharp Arrow",
+"name": "\ubfb0\uc871\ud55c \ud654\uc0b4",
 "stack": 200
 },
 "2516": {
 "costs": {
 "6": 9
 },
-"name": "Light Shot",
+"name": "\uc18c\ud615 \ud0c4\ud658",
 "stack": 200
 },
 "2519": {
 "costs": {
 "6": 45
 },
-"name": "Heavy Shot",
+"name": "\uc911\ud615 \ud0c4\ud658",
 "stack": 200
 },
 "2946": {
 "costs": {
 "6": 270
 },
-"name": "Balanced Throwing Dagger",
+"name": "\uc18c\ud615 \ud22c\ucc99\uc6a9 \ub2e8\uac80",
 "stack": 1
 },
 "2947": {
 "costs": {
 "6": 38
 },
-"name": "Small Throwing Knife",
+"name": "\uc18c\ud615 \ud22c\ucc99\uc6a9 \ub098\uc774\ud504",
 "stack": 1
 },
 "3030": {
 "costs": {
 "6": 270
 },
-"name": "Razor Arrow",
+"name": "\ub0a0\uce74\ub85c\uc6b4 \ud654\uc0b4",
 "stack": 200
 },
 "3033": {
 "costs": {
 "6": 270
 },
-"name": "Solid Shot",
+"name": "\ud569\uae08 \ud0c4\ud658",
 "stack": 200
 },
 "3107": {
 "costs": {
 "6": 1647
 },
-"name": "Keen Throwing Knife",
+"name": "\uc608\ub9ac\ud55c \ud22c\ucc99\uc6a9 \ub098\uc774\ud504",
 "stack": 1
 },
 "3108": {
 "costs": {
 "6": 6834
 },
-"name": "Heavy Throwing Dagger",
+"name": "\uc911\ud615 \ud22c\ucc99\uc6a9 \ub2e8\uac80",
 "stack": 1
 },
 "3111": {
 "costs": {
 "6": 38
 },
-"name": "Crude Throwing Axe",
+"name": "\uc18c\ud615 \ud22c\ucc99\uc6a9 \ub3c4\ub07c",
 "stack": 1
 },
 "3131": {
 "costs": {
 "6": 270
 },
-"name": "Weighted Throwing Axe",
+"name": "\uc911\ud615 \ud22c\ucc99\uc6a9 \ub3c4\ub07c",
 "stack": 1
 },
 "3135": {
 "costs": {
 "6": 1647
 },
-"name": "Sharp Throwing Axe",
+"name": "\uc608\ub9ac\ud55c \ud22c\ucc99\uc6a9 \ub3c4\ub07c",
 "stack": 1
 },
 "3137": {
 "costs": {
 "6": 6834
 },
-"name": "Deadly Throwing Axe",
+"name": "\ub0a0\uce74\ub85c\uc6b4 \ud22c\ucc99\uc6a9 \ub3c4\ub07c",
 "stack": 1
 },
 "4470": {
 "costs": {
 "6": 35
 },
-"name": "Simple Wood",
+"name": "\uc7a5\uc791\ub098\ubb34",
 "stack": 1
 },
 "4471": {
 "costs": {
 "6": 122
 },
-"name": "Flint and Tinder",
+"name": "\ubd80\uc2ef\ub3cc\uacfc \ubd88\uc3d8\uc2dc\uac1c",
 "stack": 1
 },
 "4496": {
 "costs": {
 "6": 450
 },
-"name": "Small Brown Pouch",
+"name": "\uc791\uc740 \uac08\uc0c9 \uac00\ubc29",
 "stack": 1
 },
 "4497": {
 "costs": {
 "6": 18000
 },
-"name": "Heavy Brown Bag",
+"name": "\ud070 \uac08\uc0c9 \uc790\ub8e8",
 "stack": 1
 },
 "4498": {
 "costs": {
 "6": 2250
 },
-"name": "Brown Leather Satchel",
+"name": "\uac08\uc0c9 \uac00\uc8fd \uac00\ubc29",
 "stack": 1
 },
 "5042": {
 "costs": {
 "6": 45
 },
-"name": "Red Ribboned Wrapping Paper",
+"name": "\ube68\uac04 \ub9ac\ubcf8\ub2ec\ub9b0 \ud3ec\uc7a5\uc9c0",
 "stack": 1
 },
 "5048": {
 "costs": {
 "6": 45
 },
-"name": "Blue Ribboned Wrapping Paper",
+"name": "\ud30c\ub780 \ub9ac\ubcf8\ub2ec\ub9b0 \ud3ec\uc7a5\uc9c0",
+"stack": 1
+}
+}
+},
+"4172": {
+"builds": [
+"1.60.1.71037"
+],
+"lastSeen": "2026-11-24",
+"name": "\uc544\ub098\ub514\uc57c",
+"positions": [
+{
+"mapX": 0.5556,
+"mapY": 0.8959,
+"uiMap": 1457
+}
+],
+"repairs": true,
+"sells": {
+"2612": {
+"costs": {
+"6": 147
+},
+"name": "\uc218\uc218\ud55c \ub85c\ube0c",
+"stack": 1
+},
+"2613": {
+"costs": {
+"6": 547
+},
+"name": "\uc774\uc911 \ubc15\uc74c\uc9c8\ud55c \ub85c\ube0c",
+"stack": 1
+},
+"2614": {
+"costs": {
+"6": 1045
+},
+"name": "\uacac\uc2b5\uacf5\uc758 \ub85c\ube0c",
+"stack": 1
+},
+"2615": {
+"costs": {
+"6": 4582
+},
+"name": "\ucc9c\uc5f0\uc5fc\uc0c9 \ub85c\ube0c",
+"stack": 1
+},
+"2616": {
+"costs": {
+"6": 2394
+},
+"name": "\ube5b\ub098\ub294 \ube44\ub2e8 \ub85c\ube0c",
+"stack": 1
+},
+"2617": {
+"costs": {
+"6": 9892
+},
+"name": "\ubd88\ud0c0\ub294 \ub85c\ube0c",
+"stack": 1
+},
+"2618": {
+"costs": {
+"6": 23976
+},
+"name": "\uc740\ube5b \ube44\ub2e8 \ub85c\ube0c",
+"stack": 1
+}
+}
+},
+"4175": {
+"builds": [
+"1.60.1.71037"
+],
+"lastSeen": "2026-11-24",
+"name": "\ube44\ub098\uc2dc\uc544",
+"positions": [
+{
+"mapX": 0.6044,
+"mapY": 0.723,
+"uiMap": 1457
+}
+],
+"repairs": true,
+"sells": {
+"12256": {
+"costs": {
+"6": 39446
+},
+"limited": true,
+"name": "\ubd88\ub9e4\ub4ed \ub2e4\ub9ac\ubcf4\ud638\uad6c",
+"stack": 1,
+"stockMax": 1
+},
+"200": {
+"costs": {
+"6": 2043
+},
+"name": "\ub450\uaebc\uc6b4 \ud5dd\uac8a \uc870\ub07c",
+"stack": 1
+},
+"201": {
+"costs": {
+"6": 2051
+},
+"name": "\ub450\uaebc\uc6b4 \ud5dd\uac8a \ubc14\uc9c0",
+"stack": 1
+},
+"202": {
+"costs": {
+"6": 1543
+},
+"name": "\ub450\uaebc\uc6b4 \ud5dd\uac8a \uc2e0\ubc1c",
+"stack": 1
+},
+"203": {
+"costs": {
+"6": 1033
+},
+"name": "\ub450\uaebc\uc6b4 \ud5dd\uac8a \uc7a5\uac11",
+"stack": 1
+},
+"2117": {
+"costs": {
+"6": 33
+},
+"name": "\uc587\uc740 \ud5dd\uac8a \uc2e0\ubc1c",
+"stack": 1
+},
+"2119": {
+"costs": {
+"6": 22
+},
+"name": "\uc587\uc740 \ud5dd\uac8a \uc7a5\uac11",
+"stack": 1
+},
+"2120": {
+"costs": {
+"6": 45
+},
+"name": "\uc587\uc740 \ud5dd\uac8a \ubc14\uc9c0",
+"stack": 1
+},
+"2121": {
+"costs": {
+"6": 45
+},
+"name": "\uc587\uc740 \ud5dd\uac8a \ubc29\uc5b4\uad6c",
+"stack": 1
+},
+"2156": {
+"costs": {
+"6": 2770
+},
+"name": "\uc19c\ub304 \uc7a5\ud654",
+"stack": 1
+},
+"2158": {
+"costs": {
+"6": 1860
+},
+"name": "\uc19c\ub304 \uc7a5\uac11",
+"stack": 1
+},
+"2159": {
+"costs": {
+"6": 3734
+},
+"name": "\uc19c\ub304 \ubc14\uc9c0",
+"stack": 1
+},
+"2160": {
+"costs": {
+"6": 3747
+},
+"name": "\uc19c\ub304 \uac11\uc637",
+"stack": 1
+},
+"2429": {
+"costs": {
+"6": 9125
+},
+"name": "\ud669\uac08\uc0c9 \uc870\ub07c",
+"stack": 1
+},
+"2431": {
+"costs": {
+"6": 9194
+},
+"name": "\ud669\uac08\uc0c9 \ubc14\uc9c0",
+"stack": 1
+},
+"2432": {
+"costs": {
+"6": 6921
+},
+"name": "\ud669\uac08\uc0c9 \uc7a5\ud654",
+"stack": 1
+},
+"2434": {
+"costs": {
+"6": 4649
+},
+"name": "\ud669\uac08\uc0c9 \uc7a5\uac11",
+"stack": 1
+},
+"2435": {
+"costs": {
+"6": 24915
+},
+"name": "\uc218\ub193\uc740 \uac11\uc637",
+"stack": 1
+},
+"2437": {
+"costs": {
+"6": 25101
+},
+"name": "\uc218\ub193\uc740 \ubc14\uc9c0",
+"stack": 1
+},
+"2438": {
+"costs": {
+"6": 18897
+},
+"name": "\uc218\ub193\uc740 \uc7a5\ud654",
+"stack": 1
+},
+"2440": {
+"costs": {
+"6": 12690
+},
+"name": "\uc218\ub193\uc740 \uc7a5\uac11",
+"stack": 1
+},
+"3587": {
+"costs": {
+"6": 12883
+},
+"name": "\uc218\ub193\uc740 \ud5c8\ub9ac\ub760",
+"stack": 1
+},
+"3588": {
+"costs": {
+"6": 12929
+},
+"name": "\uc218\ub193\uc740 \ud314\ubcf4\ud638\uad6c",
+"stack": 1
+},
+"3589": {
+"costs": {
+"6": 519
+},
+"name": "\ub450\uaebc\uc6b4 \ud3b8\ubb3c \ud5c8\ub9ac\ub760",
+"stack": 1
+},
+"3590": {
+"costs": {
+"6": 521
+},
+"name": "\ub450\uaebc\uc6b4 \ud3b8\ubb3c \ud314\ubcf4\ud638\uad6c",
+"stack": 1
+},
+"3591": {
+"costs": {
+"6": 1888
+},
+"name": "\uc19c\ub304 \ud5c8\ub9ac\ub760",
+"stack": 1
+},
+"3592": {
+"costs": {
+"6": 1894
+},
+"name": "\uc19c\ub304 \ud314\ubcf4\ud638\uad6c",
+"stack": 1
+},
+"3593": {
+"costs": {
+"6": 4930
+},
+"name": "\ud669\uac08\uc0c9 \ud5c8\ub9ac\ub760",
+"stack": 1
+},
+"3594": {
+"costs": {
+"6": 4948
+},
+"name": "\ud669\uac08\uc0c9 \ud314\ubcf4\ud638\uad6c",
+"stack": 1
+},
+"3597": {
+"costs": {
+"6": 973
+},
+"name": "\ub450\uaebc\uc6b4 \ud5dd\uac8a \ud5c8\ub9ac\ub760",
+"stack": 1
+},
+"3598": {
+"costs": {
+"6": 977
+},
+"name": "\ub450\uaebc\uc6b4 \ud5dd\uac8a \ud314\ubcf4\ud638\uad6c",
+"stack": 1
+},
+"3599": {
+"costs": {
+"6": 22
+},
+"name": "\uc587\uc740 \ud5dd\uac8a \ud5c8\ub9ac\ub760",
+"stack": 1
+},
+"3600": {
+"costs": {
+"6": 22
+},
+"name": "\uc587\uc740 \ud5dd\uac8a \ud314\ubcf4\ud638\uad6c",
+"stack": 1
+},
+"3602": {
+"costs": {
+"6": 131
+},
+"name": "\ub728\uac1c\uc9c8\ud55c \ud5c8\ub9ac\ub760",
+"stack": 1
+},
+"3603": {
+"costs": {
+"6": 131
+},
+"name": "\ub728\uac1c\uc9c8\ud55c \ud314\ubcf4\ud638\uad6c",
+"stack": 1
+},
+"3889": {
+"costs": {
+"6": 7130
+},
+"name": "\ud669\uac08\uc0c9 \ubaa8\uc790",
+"stack": 1
+},
+"3892": {
+"costs": {
+"6": 19746
+},
+"name": "\uc218\ub193\uc740 \ubaa8\uc790",
+"stack": 1
+},
+"792": {
+"costs": {
+"6": 187
+},
+"name": "\ub728\uac1c\uc9c8\ud55c \uc0cc\ub4e4",
+"stack": 1
+},
+"793": {
+"costs": {
+"6": 126
+},
+"name": "\ub728\uac1c\uc9c8\ud55c \uc7a5\uac11",
+"stack": 1
+},
+"794": {
+"costs": {
+"6": 252
+},
+"name": "\ub728\uac1c\uc9c8\ud55c \ubc14\uc9c0",
+"stack": 1
+},
+"795": {
+"costs": {
+"6": 252
+},
+"name": "\ub728\uac1c\uc9c8\ud55c \ud29c\ub2c9",
+"stack": 1
+},
+"837": {
+"costs": {
+"6": 1012
+},
+"name": "\ub450\uaebc\uc6b4 \ud3b8\ubb3c \uac11\uc637",
+"stack": 1
+},
+"838": {
+"costs": {
+"6": 1016
+},
+"name": "\ub450\uaebc\uc6b4 \ud3b8\ubb3c \ubc14\uc9c0",
+"stack": 1
+},
+"839": {
+"costs": {
+"6": 510
+},
+"name": "\ub450\uaebc\uc6b4 \ud3b8\ubb3c \uc7a5\uac11",
+"stack": 1
+},
+"840": {
+"costs": {
+"6": 768
+},
+"name": "\ub450\uaebc\uc6b4 \ud3b8\ubb3c \uc2e0\ubc1c",
 "stack": 1
 }
 }
@@ -41546,14 +47501,15 @@
 "4182": {
 "builds": [
 "1.60.1.70790",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-21",
+"lastSeen": "2026-11-27",
 "name": "\ub2ec\ubaac\ub4dc",
 "positions": [
 {
-"mapX": 0.3752,
-"mapY": 0.405,
+"mapX": 0.3747,
+"mapY": 0.4055,
 "uiMap": 1439
 }
 ],
@@ -41681,6 +47637,79 @@
 }
 }
 },
+"4183": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-27",
+"name": "\ub098\ub78c \ub871\ud074\ub85c",
+"positions": [
+{
+"mapX": 0.3754,
+"mapY": 0.4039,
+"uiMap": 1439
+}
+],
+"repairs": true,
+"sells": {
+"1196": {
+"costs": {
+"6": 1993
+},
+"name": "\ud0c0\ubc14\ub974",
+"stack": 1
+},
+"1197": {
+"costs": {
+"6": 2400
+},
+"name": "\uac70\ub300\ud55c \ucca0\ud1f4",
+"stack": 1
+},
+"1198": {
+"costs": {
+"6": 2409
+},
+"name": "\ud074\ub808\uc774\ubaa8\uc5b4",
+"stack": 1
+},
+"2207": {
+"costs": {
+"6": 2151
+},
+"name": "\uc7a0\ube44\uc57c",
+"stack": 1
+},
+"851": {
+"costs": {
+"6": 1821
+},
+"name": "\ucee4\ud2c0\ub77c\uc2a4",
+"stack": 1
+},
+"852": {
+"costs": {
+"6": 1566
+},
+"name": "\ucca0\ud1f4",
+"stack": 1
+},
+"853": {
+"costs": {
+"6": 2169
+},
+"name": "\uc7a5\uc791\uc6a9 \uc190\ub3c4\ub07c",
+"stack": 1
+},
+"854": {
+"costs": {
+"6": 2720
+},
+"name": "\uc721\ucc99\ubd09",
+"stack": 1
+}
+}
+},
 "4185": {
 "builds": [
 "1.60.1.71037"
@@ -41765,7 +47794,7 @@
 "builds": [
 "1.60.1.71037"
 ],
-"lastSeen": "2026-11-21",
+"lastSeen": "2026-11-25",
 "name": "\uc54c\ub9b0\ub514\uc544",
 "positions": [
 {
@@ -41923,7 +47952,7 @@
 "1.60.1.70790",
 "1.60.1.71037"
 ],
-"lastSeen": "2026-11-21",
+"lastSeen": "2026-11-25",
 "name": "\ud0c8\ub2e8",
 "positions": [
 {
@@ -41989,7 +48018,7 @@
 "1.60.1.70790",
 "1.60.1.71037"
 ],
-"lastSeen": "2026-11-21",
+"lastSeen": "2026-11-25",
 "name": "\ub808\uc5b4\ub4dc",
 "positions": [
 {
@@ -42048,10 +48077,11 @@
 },
 "6362": {
 "costs": {
-"5": 80
+"5": 80,
+"6": 72
 },
 "limited": true,
-"name": "Raw Rockscale Cod",
+"name": "\ub3cc\ube44\ub298\ub300\uad6c",
 "stack": 1,
 "stockMax": 5
 },
@@ -42064,6 +48094,491 @@
 "name": "\uac00\uc2dc\uc9c0\ub290\ub7ec\ubbf8\ub119\uce58",
 "stack": 1,
 "stockMax": 5
+}
+}
+},
+"4216": {
+"builds": [
+"1.60.1.71037"
+],
+"lastSeen": "2026-11-24",
+"name": "\ucc28\ub974\ub4dc\ub9b0",
+"positions": [
+{
+"mapX": 0.4833,
+"mapY": 0.6924,
+"uiMap": 1457
+}
+],
+"repairs": false,
+"sells": {
+"22250": {
+"costs": {
+"6": 900
+},
+"name": "\uc57d\ucd08 \uc8fc\uba38\ub2c8",
+"stack": 1
+},
+"3371": {
+"costs": {
+"6": 18
+},
+"name": "\uc720\ub9ac \uc57d\ubcd1",
+"stack": 5
+},
+"3372": {
+"costs": {
+"6": 180
+},
+"name": "\uac00\uc5f0 \uc57d\ubcd1",
+"stack": 5
+},
+"8925": {
+"costs": {
+"6": 2250
+},
+"name": "\uc218\uc815 \uc57d\ubcd1",
+"stack": 5
+}
+}
+},
+"4221": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-27",
+"name": "\ud0c8\ub810\ub77c\ub974",
+"positions": [
+{
+"mapX": 0.4724,
+"mapY": 0.5687,
+"uiMap": 1457
+}
+],
+"repairs": false,
+"sells": {
+"4603": {
+"costs": {
+"6": 72
+},
+"limited": true,
+"name": "\uc810\ubc15\uc774\ub180\ub798\uae30",
+"stack": 1,
+"stockMax": 5
+},
+"6289": {
+"costs": {
+"6": 18
+},
+"limited": true,
+"name": "\uae34\uc8fc\ub465\uc774\uc9c4\ud759\ud241\ub3d4",
+"stack": 1,
+"stockMax": 5
+},
+"6303": {
+"costs": {
+"6": 18
+},
+"limited": true,
+"name": "\uc904\ubb34\ub2ac\uace0\ub4f1\uc5b4",
+"stack": 1,
+"stockMax": 5
+},
+"6308": {
+"costs": {
+"6": 36
+},
+"limited": true,
+"name": "\ud45c\ubc94\uba54\uae30",
+"stack": 1,
+"stockMax": 5
+},
+"6362": {
+"costs": {
+"6": 72
+},
+"limited": true,
+"name": "\ub3cc\ube44\ub298\ub300\uad6c",
+"stack": 1,
+"stockMax": 5
+},
+"8959": {
+"costs": {
+"6": 2880
+},
+"limited": true,
+"name": "\uac00\uc2dc\uc9c0\ub290\ub7ec\ubbf8\ub119\uce58",
+"stack": 1,
+"stockMax": 5
+}
+}
+},
+"4222": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-27",
+"name": "\ubcfc\ub85c\ub80c",
+"positions": [
+{
+"mapX": 0.4692,
+"mapY": 0.5662,
+"uiMap": 1457
+}
+],
+"repairs": false,
+"sells": {
+"273636": {
+"costs": {
+"6": 270
+},
+"name": "\uc694\ub9ac\uc0ac\uc758 \uce7c",
+"stack": 1
+},
+"6256": {
+"costs": {
+"6": 21
+},
+"name": "\ub09a\uc2ef\ub300",
+"stack": 1
+},
+"6529": {
+"costs": {
+"6": 45
+},
+"name": "\ubc18\uc9dd\uc774\ub294 \ubbf8\ub07c",
+"stack": 1
+},
+"6530": {
+"costs": {
+"6": 90
+},
+"name": "\ud070\uc9c0\ub801\uc774",
+"stack": 1
+},
+"6532": {
+"costs": {
+"6": 225
+},
+"name": "\ud654\ub824\ud55c \ubbf8\ub07c",
+"stack": 1
+},
+"6533": {
+"costs": {
+"6": 225
+},
+"limited": true,
+"name": "\uc561\uccb4\uc5ed\ud559 \ubb3c\uace0\uae30 \uc720\uc778\uae30",
+"stack": 1,
+"stockMax": 1
+}
+}
+},
+"4223": {
+"builds": [
+"1.60.1.71037"
+],
+"lastSeen": "2026-11-24",
+"name": "\ud544\ub2e8",
+"positions": [
+{
+"mapX": 0.4881,
+"mapY": 0.2128,
+"uiMap": 1457
+}
+],
+"repairs": false,
+"sells": {
+"10284": {
+"costs": {
+"6": 180
+},
+"name": "\ubc00\uac00\ub8e8 \ud3ec\ub300",
+"stack": 1
+},
+"11291": {
+"costs": {
+"6": 4050
+},
+"name": "\ubcc4\ub098\ubb34",
+"stack": 1
+},
+"159": {
+"costs": {
+"6": 23
+},
+"name": "\ub9d1\uc740 \uc0d8\ubb3c",
+"stack": 5
+},
+"21099": {
+"costs": {
+"6": 450
+},
+"name": "\uc870\ub9ac\ubc95: \ud6c8\uc81c \ucd1d\uba85\uc5b4",
+"stack": 1
+},
+"21219": {
+"costs": {
+"6": 4500
+},
+"name": "\uc870\ub9ac\ubc95: \ucd1d\uba85\uc5b4 \ubcc4\ubbf8",
+"stack": 1
+},
+"2678": {
+"costs": {
+"6": 9
+},
+"name": "\ubd80\ub4dc\ub7ec\uc6b4 \uc591\ub150",
+"stack": 5
+},
+"2692": {
+"costs": {
+"6": 36
+},
+"name": "\ub9e4\uc6b4 \uc591\ub150",
+"stack": 1
+},
+"272941": {
+"costs": {
+"6": 180000
+},
+"name": "\ub450\uaebc\uc6b4 \ud1b5\ub098\ubb34",
+"stack": 1
+},
+"3713": {
+"costs": {
+"6": 144
+},
+"name": "\ub3c5\ud2b9\ud55c \uc591\ub150",
+"stack": 1
+},
+"4470": {
+"costs": {
+"6": 35
+},
+"name": "\uc7a5\uc791\ub098\ubb34",
+"stack": 1
+},
+"4471": {
+"costs": {
+"6": 122
+},
+"name": "\ubd80\uc2ef\ub3cc\uacfc \ubd88\uc3d8\uc2dc\uac1c",
+"stack": 1
+},
+"4536": {
+"costs": {
+"6": 23
+},
+"name": "\uc724\uae30\ub098\ub294 \ube68\uac04 \uc0ac\uacfc",
+"stack": 5
+}
+}
+},
+"4225": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-26",
+"name": "Saenorion",
+"positions": [
+{
+"mapX": 0.6342,
+"mapY": 0.2289,
+"uiMap": 1457
+},
+{
+"mapX": 0.6388,
+"mapY": 0.2217,
+"uiMap": 1457
+}
+],
+"repairs": false,
+"sells": {
+"10290": {
+"costs": {
+"6": 2250
+},
+"name": "Pink Dye",
+"stack": 1
+},
+"14341": {
+"costs": {
+"6": 4500
+},
+"name": "Rune Thread",
+"stack": 1
+},
+"2320": {
+"costs": {
+"6": 9
+},
+"name": "Coarse Thread",
+"stack": 1
+},
+"2321": {
+"costs": {
+"6": 90
+},
+"name": "Fine Thread",
+"stack": 1
+},
+"2325": {
+"costs": {
+"6": 900
+},
+"name": "Black Dye",
+"stack": 1
+},
+"252783": {
+"costs": {
+"6": 450
+},
+"name": "Pattern: Mystic Medium Armor Kit",
+"stack": 1
+},
+"252784": {
+"costs": {
+"6": 450
+},
+"name": "Pattern: Forceful Medium Armor Kit",
+"stack": 1
+},
+"252811": {
+"costs": {
+"6": 1800
+},
+"name": "Pattern: Mystic Heavy Armor Kit",
+"stack": 1
+},
+"252812": {
+"costs": {
+"6": 1800
+},
+"name": "Pattern: Forceful Heavy Armor Kit",
+"stack": 1
+},
+"2604": {
+"costs": {
+"6": 45
+},
+"name": "Red Dye",
+"stack": 1
+},
+"2605": {
+"costs": {
+"6": 90
+},
+"name": "Green Dye",
+"stack": 1
+},
+"277716": {
+"costs": {
+"6": 135
+},
+"name": "Pattern: Light Leather Reagent Bag",
+"stack": 1
+},
+"4289": {
+"costs": {
+"6": 45
+},
+"name": "Salt",
+"stack": 1
+},
+"4291": {
+"costs": {
+"6": 450
+},
+"name": "Silken Thread",
+"stack": 1
+},
+"4340": {
+"costs": {
+"6": 315
+},
+"name": "Gray Dye",
+"stack": 1
+},
+"4341": {
+"costs": {
+"6": 450
+},
+"name": "Yellow Dye",
+"stack": 1
+},
+"4342": {
+"costs": {
+"6": 2250
+},
+"name": "Purple Dye",
+"stack": 1
+},
+"6260": {
+"costs": {
+"6": 45
+},
+"name": "Blue Dye",
+"stack": 1
+},
+"6261": {
+"costs": {
+"6": 900
+},
+"name": "Orange Dye",
+"stack": 1
+},
+"7005": {
+"costs": {
+"6": 9
+},
+"name": "Skinning Knife",
+"stack": 1
+},
+"7451": {
+"costs": {
+"6": 2520
+},
+"name": "Pattern: Green Whelp Bracers",
+"stack": 1
+},
+"8343": {
+"costs": {
+"6": 1800
+},
+"name": "Heavy Silken Thread",
+"stack": 1
+}
+}
+},
+"4234": {
+"builds": [
+"1.60.1.71037"
+],
+"lastSeen": "2026-11-24",
+"name": "\uc548\ub4dc\ub8e8\uc2a4",
+"positions": [
+{
+"mapX": 0.5572,
+"mapY": 0.8874,
+"uiMap": 1457
+}
+],
+"repairs": true,
+"sells": {
+"2527": {
+"costs": {
+"6": 26421
+},
+"name": "\ub2e8\ub2e8\ud55c \uc9c0\ud321\uc774",
+"stack": 1
+},
+"2535": {
+"costs": {
+"6": 55401
+},
+"name": "\uc804\ud22c \uc9c0\ud321\uc774",
+"stack": 1
 }
 }
 },
@@ -42519,14 +49034,21 @@
 "1.60.1.70862",
 "1.60.1.70888",
 "1.60.1.70938",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-25",
 "name": "Ronald Burch",
 "positions": [
 {
-"mapX": 0.6261,
-"mapY": 0.435,
+"mapX": 0.6269,
+"mapY": 0.4349,
+"uiMap": 1458
+},
+{
+"mapX": 0.6194,
+"mapY": 0.4348,
 "uiMap": 1458
 }
 ],
@@ -42536,7 +49058,8 @@
 "costs": {
 "4": 200,
 "5": 200,
-"6": 180
+"6": 180,
+"7": 180
 },
 "name": "Simple Flour",
 "stack": 1
@@ -42545,7 +49068,8 @@
 "costs": {
 "4": 4500,
 "5": 4500,
-"6": 4050
+"6": 4050,
+"7": 4050
 },
 "name": "Star Wood",
 "stack": 1
@@ -42554,7 +49078,8 @@
 "costs": {
 "4": 25,
 "5": 25,
-"6": 23
+"6": 23,
+"7": 23
 },
 "name": "Refreshing Spring Water",
 "stack": 5
@@ -42563,7 +49088,8 @@
 "costs": {
 "4": 500,
 "5": 500,
-"6": 450
+"6": 450,
+"7": 450
 },
 "name": "Recipe: Smoked Sagefish",
 "stack": 1
@@ -42572,7 +49098,8 @@
 "costs": {
 "4": 5000,
 "5": 5000,
-"6": 4500
+"6": 4500,
+"7": 4500
 },
 "name": "Recipe: Sagefish Delight",
 "stack": 1
@@ -42581,7 +49108,8 @@
 "costs": {
 "4": 10,
 "5": 10,
-"6": 9
+"6": 9,
+"7": 9
 },
 "name": "Mild Spices",
 "stack": 5
@@ -42590,7 +49118,8 @@
 "costs": {
 "4": 40,
 "5": 40,
-"6": 36
+"6": 36,
+"7": 36
 },
 "name": "Hot Spices",
 "stack": 1
@@ -42599,7 +49128,8 @@
 "costs": {
 "4": 200000,
 "5": 200000,
-"6": 180000
+"6": 180000,
+"7": 180000
 },
 "name": "Thick Logs",
 "stack": 1
@@ -42608,7 +49138,8 @@
 "costs": {
 "4": 160,
 "5": 160,
-"6": 144
+"6": 144,
+"7": 144
 },
 "name": "Soothing Spices",
 "stack": 1
@@ -42617,7 +49148,8 @@
 "costs": {
 "4": 38,
 "5": 38,
-"6": 35
+"6": 35,
+"7": 35
 },
 "name": "Simple Wood",
 "stack": 1
@@ -42626,7 +49158,8 @@
 "costs": {
 "4": 135,
 "5": 135,
-"6": 122
+"6": 122,
+"7": 122
 },
 "name": "Flint and Tinder",
 "stack": 1
@@ -42635,7 +49168,8 @@
 "costs": {
 "4": 25,
 "5": 25,
-"6": 23
+"6": 23,
+"7": 23
 },
 "name": "Shiny Red Apple",
 "stack": 5
@@ -42644,7 +49178,8 @@
 "costs": {
 "4": 1200,
 "5": 1200,
-"6": 1080
+"6": 1080,
+"7": 1080
 },
 "name": "Recipe: Bristle Whisker Catfish",
 "stack": 1
@@ -42653,7 +49188,8 @@
 "costs": {
 "4": 400,
 "5": 400,
-"6": 360
+"6": 360,
+"7": 360
 },
 "name": "Recipe: Rainbow Fin Albacore",
 "stack": 1
@@ -42799,14 +49335,15 @@
 "builds": [
 "1.60.1.70450",
 "1.60.1.70888",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71037"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-24",
 "name": "Eleanor Rusk",
 "positions": [
 {
-"mapX": 0.6876,
-"mapY": 0.4868,
+"mapX": 0.69,
+"mapY": 0.4844,
 "uiMap": 1458
 }
 ],
@@ -43079,14 +49616,15 @@
 "builds": [
 "1.60.1.70425",
 "1.60.1.70790",
-"1.60.1.70888"
+"1.60.1.70888",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-10",
+"lastSeen": "2026-11-26",
 "name": "Gordon Wendham",
 "positions": [
 {
-"mapX": 0.6181,
-"mapY": 0.4207,
+"mapX": 0.6175,
+"mapY": 0.4218,
 "uiMap": 1458
 }
 ],
@@ -43095,7 +49633,8 @@
 "1194": {
 "costs": {
 "5": 104,
-"6": 94
+"6": 94,
+"7": 94
 },
 "name": "Bastard Sword",
 "stack": 1
@@ -43103,7 +49642,8 @@
 "2130": {
 "costs": {
 "5": 54,
-"6": 49
+"6": 49,
+"7": 49
 },
 "name": "Club",
 "stack": 1
@@ -43111,7 +49651,8 @@
 "2131": {
 "costs": {
 "5": 54,
-"6": 49
+"6": 49,
+"7": 49
 },
 "name": "Shortsword",
 "stack": 1
@@ -43119,7 +49660,8 @@
 "2132": {
 "costs": {
 "5": 102,
-"6": 92
+"6": 92,
+"7": 92
 },
 "name": "Short Staff",
 "stack": 1
@@ -43127,7 +49669,8 @@
 "2134": {
 "costs": {
 "5": 82,
-"6": 74
+"6": 74,
+"7": 74
 },
 "name": "Hand Axe",
 "stack": 1
@@ -43135,7 +49678,8 @@
 "2139": {
 "costs": {
 "5": 57,
-"6": 52
+"6": 52,
+"7": 52
 },
 "name": "Dirk",
 "stack": 1
@@ -43143,7 +49687,8 @@
 "2479": {
 "costs": {
 "5": 107,
-"6": 97
+"6": 97,
+"7": 97
 },
 "name": "Broad Axe",
 "stack": 1
@@ -43151,7 +49696,8 @@
 "2480": {
 "costs": {
 "5": 72,
-"6": 65
+"6": 65,
+"7": 65
 },
 "name": "Large Club",
 "stack": 1
@@ -43159,7 +49705,8 @@
 "2488": {
 "costs": {
 "5": 536,
-"6": 483
+"6": 483,
+"7": 483
 },
 "name": "Gladius",
 "stack": 1
@@ -43167,7 +49714,8 @@
 "2489": {
 "costs": {
 "5": 342,
-"6": 308
+"6": 308,
+"7": 308
 },
 "name": "Two-handed Sword",
 "stack": 1
@@ -43175,7 +49723,8 @@
 "2490": {
 "costs": {
 "5": 540,
-"6": 486
+"6": 486,
+"7": 486
 },
 "name": "Tomahawk",
 "stack": 1
@@ -43183,7 +49732,8 @@
 "2491": {
 "costs": {
 "5": 484,
-"6": 436
+"6": 436,
+"7": 436
 },
 "name": "Large Axe",
 "stack": 1
@@ -43191,7 +49741,8 @@
 "2492": {
 "costs": {
 "5": 284,
-"6": 256
+"6": 256,
+"7": 256
 },
 "name": "Cudgel",
 "stack": 1
@@ -43199,7 +49750,8 @@
 "2493": {
 "costs": {
 "5": 701,
-"6": 631
+"6": 631,
+"7": 631
 },
 "name": "Wooden Mallet",
 "stack": 1
@@ -43207,7 +49759,8 @@
 "2494": {
 "costs": {
 "5": 401,
-"6": 361
+"6": 361,
+"7": 361
 },
 "name": "Stiletto",
 "stack": 1
@@ -43215,7 +49768,8 @@
 "2495": {
 "costs": {
 "5": 504,
-"6": 454
+"6": 454,
+"7": 454
 },
 "name": "Walking Stick",
 "stack": 1
@@ -44066,14 +50620,15 @@
 "builds": [
 "1.60.1.70790",
 "1.60.1.70888",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71037"
 ],
-"lastSeen": "2026-11-18",
+"lastSeen": "2026-11-24",
 "name": "Thomas Mordan",
 "positions": [
 {
-"mapX": 0.6936,
-"mapY": 0.3962,
+"mapX": 0.6931,
+"mapY": 0.3954,
 "uiMap": 1458
 }
 ],
@@ -44220,14 +50775,15 @@
 "4571": {
 "builds": [
 "1.60.1.70862",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-22",
+"lastSeen": "2026-11-25",
 "name": "Morley Bates",
 "positions": [
 {
-"mapX": 0.7872,
-"mapY": 0.2456,
+"mapX": 0.8077,
+"mapY": 0.2053,
 "uiMap": 1458
 }
 ],
@@ -44236,7 +50792,8 @@
 "1179": {
 "costs": {
 "5": 125,
-"6": 113
+"6": 113,
+"7": 113
 },
 "name": "Ice Cold Milk",
 "stack": 5
@@ -44244,7 +50801,8 @@
 "1205": {
 "costs": {
 "5": 500,
-"6": 450
+"6": 450,
+"7": 450
 },
 "name": "Melon Juice",
 "stack": 5
@@ -44252,7 +50810,8 @@
 "159": {
 "costs": {
 "5": 25,
-"6": 23
+"6": 23,
+"7": 23
 },
 "name": "Refreshing Spring Water",
 "stack": 5
@@ -44260,7 +50819,8 @@
 "1645": {
 "costs": {
 "5": 2000,
-"6": 1800
+"6": 1800,
+"7": 1800
 },
 "name": "Moonberry Juice",
 "stack": 5
@@ -44268,7 +50828,8 @@
 "1708": {
 "costs": {
 "5": 1000,
-"6": 900
+"6": 900,
+"7": 900
 },
 "name": "Sweet Nectar",
 "stack": 5
@@ -44276,7 +50837,8 @@
 "4604": {
 "costs": {
 "5": 25,
-"6": 23
+"6": 23,
+"7": 23
 },
 "name": "Forest Mushroom Cap",
 "stack": 5
@@ -44284,7 +50846,8 @@
 "4605": {
 "costs": {
 "5": 125,
-"6": 113
+"6": 113,
+"7": 113
 },
 "name": "Red-speckled Mushroom",
 "stack": 5
@@ -44292,7 +50855,8 @@
 "4606": {
 "costs": {
 "5": 500,
-"6": 450
+"6": 450,
+"7": 450
 },
 "name": "Spongy Morel",
 "stack": 5
@@ -44300,7 +50864,8 @@
 "4607": {
 "costs": {
 "5": 1000,
-"6": 900
+"6": 900,
+"7": 900
 },
 "name": "Delicious Cave Mold",
 "stack": 5
@@ -44308,7 +50873,8 @@
 "4608": {
 "costs": {
 "5": 2000,
-"6": 1800
+"6": 1800,
+"7": 1800
 },
 "name": "Raw Black Truffle",
 "stack": 5
@@ -44316,7 +50882,8 @@
 "8766": {
 "costs": {
 "5": 4000,
-"6": 3600
+"6": 3600,
+"7": 3600
 },
 "name": "Morning Glory Dew",
 "stack": 5
@@ -44324,7 +50891,8 @@
 "8948": {
 "costs": {
 "5": 4000,
-"6": 3600
+"6": 3600,
+"7": 3600
 },
 "name": "Dried King Bolete",
 "stack": 5
@@ -44424,14 +50992,15 @@
 "builds": [
 "1.60.1.70790",
 "1.60.1.70938",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-26",
 "name": "Hannah Akeley",
 "positions": [
 {
-"mapX": 0.8243,
-"mapY": 0.1632,
+"mapX": 0.8253,
+"mapY": 0.1633,
 "uiMap": 1458
 }
 ],
@@ -44581,19 +51150,20 @@
 "1.60.1.70790",
 "1.60.1.70862",
 "1.60.1.70938",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-21",
+"lastSeen": "2026-11-25",
 "name": "Millie Gregorian",
 "positions": [
 {
-"mapX": 0.7061,
-"mapY": 0.3046,
+"mapX": 0.7029,
+"mapY": 0.3011,
 "uiMap": 1458
 },
 {
-"mapX": 0.7072,
-"mapY": 0.2969,
+"mapX": 0.7082,
+"mapY": 0.2947,
 "uiMap": 1458
 }
 ],
@@ -44602,7 +51172,8 @@
 "10290": {
 "costs": {
 "5": 2500,
-"6": 2250
+"6": 2250,
+"7": 2250
 },
 "name": "Pink Dye",
 "stack": 1
@@ -44610,7 +51181,8 @@
 "10321": {
 "costs": {
 "5": 4500,
-"6": 4050
+"6": 4050,
+"7": 4050
 },
 "name": "Pattern: Tuxedo Shirt",
 "stack": 1
@@ -44618,7 +51190,8 @@
 "10323": {
 "costs": {
 "5": 4500,
-"6": 4050
+"6": 4050,
+"7": 4050
 },
 "name": "Pattern: Tuxedo Pants",
 "stack": 1
@@ -44626,7 +51199,8 @@
 "10326": {
 "costs": {
 "5": 5000,
-"6": 4500
+"6": 4500,
+"7": 4500
 },
 "name": "Pattern: Tuxedo Jacket",
 "stack": 1
@@ -44634,7 +51208,8 @@
 "14341": {
 "costs": {
 "5": 5000,
-"6": 4500
+"6": 4500,
+"7": 4500
 },
 "name": "Rune Thread",
 "stack": 1
@@ -44642,7 +51217,8 @@
 "2320": {
 "costs": {
 "5": 10,
-"6": 9
+"6": 9,
+"7": 9
 },
 "name": "Coarse Thread",
 "stack": 1
@@ -44650,7 +51226,8 @@
 "2321": {
 "costs": {
 "5": 100,
-"6": 90
+"6": 90,
+"7": 90
 },
 "name": "Fine Thread",
 "stack": 1
@@ -44658,7 +51235,8 @@
 "2324": {
 "costs": {
 "5": 25,
-"6": 23
+"6": 23,
+"7": 23
 },
 "name": "Bleach",
 "stack": 1
@@ -44666,7 +51244,8 @@
 "2325": {
 "costs": {
 "5": 1000,
-"6": 900
+"6": 900,
+"7": 900
 },
 "name": "Black Dye",
 "stack": 1
@@ -44674,7 +51253,8 @@
 "253665": {
 "costs": {
 "5": 150,
-"6": 135
+"6": 135,
+"7": 135
 },
 "name": "Pattern: Linen Reagent Bag",
 "stack": 1
@@ -44682,7 +51262,8 @@
 "253668": {
 "costs": {
 "5": 250,
-"6": 225
+"6": 225,
+"7": 225
 },
 "name": "Pattern: Woolen Reagent Bag",
 "stack": 1
@@ -44690,7 +51271,8 @@
 "2604": {
 "costs": {
 "5": 50,
-"6": 45
+"6": 45,
+"7": 45
 },
 "name": "Red Dye",
 "stack": 1
@@ -44698,7 +51280,8 @@
 "2605": {
 "costs": {
 "5": 100,
-"6": 90
+"6": 90,
+"7": 90
 },
 "name": "Green Dye",
 "stack": 1
@@ -44706,7 +51289,8 @@
 "4291": {
 "costs": {
 "5": 500,
-"6": 450
+"6": 450,
+"7": 450
 },
 "name": "Silken Thread",
 "stack": 1
@@ -44714,7 +51298,8 @@
 "4340": {
 "costs": {
 "5": 350,
-"6": 315
+"6": 315,
+"7": 315
 },
 "name": "Gray Dye",
 "stack": 1
@@ -44722,7 +51307,8 @@
 "4341": {
 "costs": {
 "5": 500,
-"6": 450
+"6": 450,
+"7": 450
 },
 "name": "Yellow Dye",
 "stack": 1
@@ -44730,7 +51316,8 @@
 "4342": {
 "costs": {
 "5": 2500,
-"6": 2250
+"6": 2250,
+"7": 2250
 },
 "name": "Purple Dye",
 "stack": 1
@@ -44738,7 +51325,8 @@
 "5772": {
 "costs": {
 "5": 500,
-"6": 450
+"6": 450,
+"7": 450
 },
 "name": "Pattern: Red Woolen Bag",
 "stack": 1
@@ -44746,7 +51334,8 @@
 "6260": {
 "costs": {
 "5": 50,
-"6": 45
+"6": 45,
+"7": 45
 },
 "name": "Blue Dye",
 "stack": 1
@@ -44754,7 +51343,8 @@
 "6261": {
 "costs": {
 "5": 1000,
-"6": 900
+"6": 900,
+"7": 900
 },
 "name": "Orange Dye",
 "stack": 1
@@ -44762,7 +51352,8 @@
 "6275": {
 "costs": {
 "5": 800,
-"6": 720
+"6": 720,
+"7": 720
 },
 "name": "Pattern: Greater Adept's Robe",
 "stack": 1
@@ -44770,7 +51361,8 @@
 "8343": {
 "costs": {
 "5": 2000,
-"6": 1800
+"6": 1800,
+"7": 1800
 },
 "name": "Heavy Silken Thread",
 "stack": 1
@@ -44785,14 +51377,15 @@
 "1.60.1.70888",
 "1.60.1.70938",
 "1.60.1.70959",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-22",
+"lastSeen": "2026-11-26",
 "name": "Salazar Bloch",
 "positions": [
 {
-"mapX": 0.7763,
-"mapY": 0.385,
+"mapX": 0.774,
+"mapY": 0.3868,
 "uiMap": 1458
 }
 ],
@@ -44831,7 +51424,8 @@
 },
 "1181": {
 "costs": {
-"6": 90
+"6": 90,
+"7": 90
 },
 "limited": true,
 "name": "Scroll of Spirit",
@@ -44879,12 +51473,13 @@
 "3012": {
 "costs": {
 "4": 200,
-"6": 180
+"6": 180,
+"7": 180
 },
 "limited": true,
 "name": "Scroll of Agility",
 "stack": 1,
-"stockMax": 2
+"stockMax": 3
 },
 "3013": {
 "costs": {
@@ -44894,7 +51489,7 @@
 "limited": true,
 "name": "Scroll of Protection",
 "stack": 1,
-"stockMax": 3
+"stockMax": 1
 },
 "954": {
 "costs": {
@@ -44914,7 +51509,7 @@
 "limited": true,
 "name": "Scroll of Intellect",
 "stack": 1,
-"stockMax": 3
+"stockMax": 1
 }
 }
 },
@@ -45363,16 +51958,327 @@
 }
 }
 },
+"4600": {
+"builds": [
+"1.60.1.71091"
+],
+"lastSeen": "2026-11-25",
+"name": "Geoffrey Hartwell",
+"positions": [
+{
+"mapX": 0.5825,
+"mapY": 0.3283,
+"uiMap": 1458
+}
+],
+"repairs": true,
+"sells": {
+"2520": {
+"costs": {
+"6": 22166
+},
+"name": "Broadsword",
+"stack": 1
+},
+"2521": {
+"costs": {
+"6": 27807
+},
+"name": "Flamberge",
+"stack": 1
+},
+"2523": {
+"costs": {
+"6": 25457
+},
+"name": "Bullova",
+"stack": 1
+},
+"2525": {
+"costs": {
+"6": 23841
+},
+"name": "War Hammer",
+"stack": 1
+},
+"2526": {
+"costs": {
+"6": 17403
+},
+"name": "Main Gauche",
+"stack": 1
+},
+"2528": {
+"costs": {
+"6": 46653
+},
+"name": "Falchion",
+"stack": 1
+},
+"2529": {
+"costs": {
+"6": 58528
+},
+"name": "Zweihander",
+"stack": 1
+},
+"2531": {
+"costs": {
+"6": 50553
+},
+"name": "Great Axe",
+"stack": 1
+},
+"2533": {
+"costs": {
+"6": 54997
+},
+"name": "War Maul",
+"stack": 1
+},
+"2534": {
+"costs": {
+"6": 40888
+},
+"name": "Rondel",
+"stack": 1
+}
+}
+},
+"4602": {
+"builds": [
+"1.60.1.71091"
+],
+"lastSeen": "2026-11-25",
+"name": "Benijah Fenner",
+"positions": [
+{
+"mapX": 0.5833,
+"mapY": 0.3263,
+"uiMap": 1458
+}
+],
+"repairs": true,
+"sells": {
+"11362": {
+"costs": {
+"6": 900
+},
+"name": "Medium Quiver",
+"stack": 1
+},
+"1197": {
+"costs": {
+"6": 2400
+},
+"name": "Giant Mace",
+"stack": 1
+},
+"15807": {
+"costs": {
+"6": 265
+},
+"name": "Light Crossbow",
+"stack": 1
+},
+"15808": {
+"costs": {
+"6": 3276
+},
+"name": "Fine Light Crossbow",
+"stack": 1
+},
+"15809": {
+"costs": {
+"6": 13222
+},
+"name": "Heavy Crossbow",
+"stack": 1
+},
+"2026": {
+"costs": {
+"6": 5658
+},
+"name": "Rock Hammer",
+"stack": 1
+},
+"2028": {
+"costs": {
+"6": 4559
+},
+"name": "Hammer",
+"stack": 1
+},
+"2030": {
+"costs": {
+"6": 4990
+},
+"name": "Gnarled Staff",
+"stack": 1
+},
+"2101": {
+"costs": {
+"6": 4
+},
+"name": "Light Quiver",
+"stack": 1
+},
+"2512": {
+"costs": {
+"6": 9
+},
+"name": "Rough Arrow",
+"stack": 200
+},
+"2515": {
+"costs": {
+"6": 45
+},
+"name": "Sharp Arrow",
+"stack": 200
+},
+"3030": {
+"costs": {
+"6": 270
+},
+"name": "Razor Arrow",
+"stack": 200
+},
+"7371": {
+"costs": {
+"6": 1800
+},
+"name": "Heavy Quiver",
+"stack": 1
+},
+"852": {
+"costs": {
+"6": 1566
+},
+"name": "Mace",
+"stack": 1
+},
+"854": {
+"costs": {
+"6": 2720
+},
+"name": "Quarter Staff",
+"stack": 1
+},
+"924": {
+"costs": {
+"6": 9875
+},
+"name": "Maul",
+"stack": 1
+},
+"925": {
+"costs": {
+"6": 7018
+},
+"name": "Flail",
+"stack": 1
+},
+"928": {
+"costs": {
+"6": 8874
+},
+"name": "Long Staff",
+"stack": 1
+}
+}
+},
+"4603": {
+"builds": [
+"1.60.1.71091"
+],
+"lastSeen": "2026-11-25",
+"name": "Nicholas Atwood",
+"positions": [
+{
+"mapX": 0.6222,
+"mapY": 0.2704,
+"uiMap": 1458
+}
+],
+"repairs": true,
+"sells": {
+"11284": {
+"costs": {
+"7": 900
+},
+"name": "Accurate Slugs",
+"stack": 200
+},
+"2509": {
+"costs": {
+"7": 373
+},
+"name": "Ornate Blunderbuss",
+"stack": 1
+},
+"2510": {
+"costs": {
+"7": 37
+},
+"name": "Solid Blunderbuss",
+"stack": 1
+},
+"2516": {
+"costs": {
+"7": 9
+},
+"name": "Light Shot",
+"stack": 200
+},
+"2519": {
+"costs": {
+"7": 45
+},
+"name": "Heavy Shot",
+"stack": 200
+},
+"3023": {
+"costs": {
+"7": 3394
+},
+"name": "Large Bore Blunderbuss",
+"stack": 1
+},
+"3024": {
+"costs": {
+"7": 6389
+},
+"name": "BKP 2700 \"Enforcer\"",
+"stack": 1
+},
+"3033": {
+"costs": {
+"7": 270
+},
+"name": "Solid Shot",
+"stack": 200
+},
+"5441": {
+"costs": {
+"7": 90
+},
+"name": "Small Shot Pouch",
+"stack": 1
+}
+}
+},
 "4604": {
 "builds": [
-"1.60.1.70790"
+"1.60.1.70790",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-05",
+"lastSeen": "2026-11-25",
 "name": "Abigail Sawyer",
 "positions": [
 {
-"mapX": 0.5491,
-"mapY": 0.3807,
+"mapX": 0.547,
+"mapY": 0.3805,
 "uiMap": 1458
 }
 ],
@@ -45380,14 +52286,16 @@
 "sells": {
 "11285": {
 "costs": {
-"5": 1000
+"5": 1000,
+"6": 900
 },
 "name": "Jagged Arrow",
 "stack": 200
 },
 "11303": {
 "costs": {
-"5": 3184
+"5": 3184,
+"6": 2866
 },
 "limited": true,
 "name": "Fine Shortbow",
@@ -45396,49 +52304,65 @@
 },
 "11362": {
 "costs": {
-"5": 1000
+"5": 1000,
+"6": 900
 },
 "name": "Medium Quiver",
 "stack": 1
 },
 "2512": {
 "costs": {
-"5": 10
+"5": 10,
+"6": 9
 },
 "name": "Rough Arrow",
 "stack": 200
 },
 "2515": {
 "costs": {
-"5": 50
+"5": 50,
+"6": 45
 },
 "name": "Sharp Arrow",
 "stack": 200
 },
+"287063": {
+"costs": {
+"6": 3251
+},
+"limited": true,
+"name": "Serrated Knife",
+"stack": 1,
+"stockMax": 1
+},
 "3026": {
 "costs": {
-"5": 3812
+"5": 3812,
+"6": 3431
 },
 "name": "Reinforced Bow",
 "stack": 1
 },
 "3027": {
 "costs": {
-"5": 6349
+"5": 6349,
+"6": 5715
 },
 "name": "Heavy Recurve Bow",
 "stack": 1
 },
 "3030": {
 "costs": {
-"5": 300
+"5": 300,
+"6": 270
 },
 "name": "Razor Arrow",
 "stack": 200
 },
 "5439": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "name": "Small Quiver",
 "stack": 1
@@ -45448,19 +52372,20 @@
 "4610": {
 "builds": [
 "1.60.1.70790",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-25",
 "name": "Algernon",
 "positions": [
 {
-"mapX": 0.5168,
-"mapY": 0.7527,
+"mapX": 0.5185,
+"mapY": 0.7465,
 "uiMap": 1458
 },
 {
-"mapX": 0.5198,
-"mapY": 0.7425,
+"mapX": 0.5138,
+"mapY": 0.7431,
 "uiMap": 1458
 }
 ],
@@ -45468,42 +52393,54 @@
 "sells": {
 "13477": {
 "costs": {
-"4": 12000
+"4": 12000,
+"6": 10800,
+"7": 10800
 },
 "name": "Recipe: Superior Mana Potion",
 "stack": 1
 },
 "18256": {
 "costs": {
-"4": 30000
+"4": 30000,
+"6": 27000,
+"7": 27000
 },
 "name": "Imbued Vial",
 "stack": 5
 },
 "3371": {
 "costs": {
-"4": 20
+"4": 20,
+"6": 18,
+"7": 18
 },
 "name": "Empty Vial",
 "stack": 5
 },
 "3372": {
 "costs": {
-"4": 200
+"4": 200,
+"6": 180,
+"7": 180
 },
 "name": "Leaded Vial",
 "stack": 5
 },
 "8925": {
 "costs": {
-"4": 2500
+"4": 2500,
+"6": 2250,
+"7": 2250
 },
 "name": "Crystal Vial",
 "stack": 5
 },
 "9301": {
 "costs": {
-"4": 10000
+"4": 10000,
+"6": 9000,
+"7": 9000
 },
 "name": "Recipe: Elixir of Shadow Power",
 "stack": 1
@@ -45705,14 +52642,16 @@
 "1.60.1.70840",
 "1.60.1.70862",
 "1.60.1.70888",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71037",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-26",
 "name": "Felicia Doan",
 "positions": [
 {
-"mapX": 0.6437,
-"mapY": 0.5015,
+"mapX": 0.64,
+"mapY": 0.498,
 "uiMap": 1458
 }
 ],
@@ -46668,14 +53607,15 @@
 "4879": {
 "builds": [
 "1.60.1.70862",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-21",
+"lastSeen": "2026-11-25",
 "name": "Ogg'marr",
 "positions": [
 {
-"mapX": 0.366,
-"mapY": 0.3099,
+"mapX": 0.3665,
+"mapY": 0.311,
 "uiMap": 1445
 }
 ],
@@ -46806,13 +53746,14 @@
 "4884": {
 "builds": [
 "1.60.1.70888",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-21",
+"lastSeen": "2026-11-25",
 "name": "Zulrg",
 "positions": [
 {
-"mapX": 0.3625,
+"mapX": 0.3621,
 "mapY": 0.3173,
 "uiMap": 1445
 }
@@ -47013,6 +53954,117 @@
 "6": 45
 },
 "name": "Red Ribboned Wrapping Paper",
+"stack": 1
+}
+}
+},
+"4954": {
+"builds": [
+"1.60.1.71091"
+],
+"lastSeen": "2026-11-25",
+"name": "Uttnar",
+"positions": [
+{
+"mapX": 0.741,
+"mapY": 0.338,
+"uiMap": 1417
+}
+],
+"repairs": false,
+"sells": {
+"117": {
+"costs": {
+"6": 23
+},
+"name": "Tough Jerky",
+"stack": 5
+},
+"2287": {
+"costs": {
+"6": 113
+},
+"name": "Haunch of Meat",
+"stack": 5
+},
+"3770": {
+"costs": {
+"6": 450
+},
+"name": "Mutton Chop",
+"stack": 5
+},
+"3771": {
+"costs": {
+"6": 900
+},
+"name": "Wild Hog Shank",
+"stack": 5
+},
+"4599": {
+"costs": {
+"6": 1800
+},
+"name": "Cured Ham Steak",
+"stack": 5
+},
+"8952": {
+"costs": {
+"6": 3600
+},
+"name": "Roasted Quail",
+"stack": 5
+}
+}
+},
+"4963": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-27",
+"name": "Mikhail",
+"positions": [
+{
+"mapX": 0.1064,
+"mapY": 0.6074,
+"uiMap": 1437
+}
+],
+"repairs": false,
+"sells": {
+"2593": {
+"costs": {
+"5": 150
+},
+"name": "Flask of Stormwind Tawny",
+"stack": 1
+},
+"2594": {
+"costs": {
+"5": 1500
+},
+"name": "Flagon of Dwarven Honeymead",
+"stack": 1
+},
+"2595": {
+"costs": {
+"5": 2000
+},
+"name": "Jug of Badlands Bourbon",
+"stack": 1
+},
+"2596": {
+"costs": {
+"5": 120
+},
+"name": "Skin of Dwarven Stout",
+"stack": 1
+},
+"2723": {
+"costs": {
+"5": 50
+},
+"name": "Bottle of Dalaran Noir",
 "stack": 1
 }
 }
@@ -47698,14 +54750,15 @@
 },
 "5188": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71037"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-24",
 "name": "Garyl",
 "positions": [
 {
-"mapX": 0.4385,
-"mapY": 0.7452,
+"mapX": 0.4373,
+"mapY": 0.7444,
 "uiMap": 1454
 }
 ],
@@ -47713,8 +54766,30 @@
 "sells": {
 "5976": {
 "costs": {
+"4": 10000,
 "6": 9000
 },
+"name": "Guild Tabard",
+"stack": 1
+}
+}
+},
+"5190": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-27",
+"name": "Merill Pleasance",
+"positions": [
+{
+"mapX": 0.6935,
+"mapY": 0.4441,
+"uiMap": 1458
+}
+],
+"repairs": false,
+"sells": {
+"5976": {
 "name": "Guild Tabard",
 "stack": 1
 }
@@ -47795,14 +54870,17 @@
 },
 "5411": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71037",
+"1.60.1.71091",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-18",
+"lastSeen": "2026-11-25",
 "name": "Krinkle Goodsteel",
 "positions": [
 {
-"mapX": 0.5148,
-"mapY": 0.2876,
+"mapX": 0.5149,
+"mapY": 0.2874,
 "uiMap": 1446
 }
 ],
@@ -47810,49 +54888,56 @@
 "sells": {
 "18567": {
 "costs": {
-"5": 150000
+"5": 150000,
+"6": 135000
 },
 "name": "Elemental Flux",
 "stack": 1
 },
 "2880": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "name": "Weak Flux",
 "stack": 1
 },
 "2901": {
 "costs": {
-"5": 10
+"5": 10,
+"6": 9
 },
 "name": "Mining Pick",
 "stack": 1
 },
 "3466": {
 "costs": {
-"5": 2000
+"5": 2000,
+"6": 1800
 },
 "name": "Strong Flux",
 "stack": 1
 },
 "3857": {
 "costs": {
-"5": 500
+"5": 500,
+"6": 450
 },
 "name": "Coal",
 "stack": 1
 },
 "5956": {
 "costs": {
-"5": 18
+"5": 18,
+"6": 17
 },
 "name": "Blacksmith Hammer",
 "stack": 1
 },
 "6047": {
 "costs": {
-"5": 4400
+"5": 4400,
+"6": 3960
 },
 "name": "Plans: Golden Scale Coif",
 "stack": 1
@@ -47861,14 +54946,15 @@
 },
 "5483": {
 "builds": [
-"1.60.1.70888"
+"1.60.1.70888",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-12",
+"lastSeen": "2026-11-26",
 "name": "Erika Tate",
 "positions": [
 {
-"mapX": 0.7851,
-"mapY": 0.5308,
+"mapX": 0.7847,
+"mapY": 0.5311,
 "uiMap": 1453
 }
 ],
@@ -47876,84 +54962,96 @@
 "sells": {
 "10284": {
 "costs": {
-"5": 200
+"5": 200,
+"6": 180
 },
 "name": "Simple Flour",
 "stack": 1
 },
 "11291": {
 "costs": {
-"5": 4500
+"5": 4500,
+"6": 4050
 },
 "name": "Star Wood",
 "stack": 1
 },
 "159": {
 "costs": {
-"5": 25
+"5": 25,
+"6": 23
 },
 "name": "Refreshing Spring Water",
 "stack": 5
 },
 "21099": {
 "costs": {
-"5": 500
+"5": 500,
+"6": 450
 },
 "name": "Recipe: Smoked Sagefish",
 "stack": 1
 },
 "21219": {
 "costs": {
-"5": 5000
+"5": 5000,
+"6": 4500
 },
 "name": "Recipe: Sagefish Delight",
 "stack": 1
 },
 "2678": {
 "costs": {
-"5": 10
+"5": 10,
+"6": 9
 },
 "name": "Mild Spices",
 "stack": 5
 },
 "2692": {
 "costs": {
-"5": 40
+"5": 40,
+"6": 36
 },
 "name": "Hot Spices",
 "stack": 1
 },
 "272941": {
 "costs": {
-"5": 200000
+"5": 200000,
+"6": 180000
 },
 "name": "Thick Logs",
 "stack": 1
 },
 "3713": {
 "costs": {
-"5": 160
+"5": 160,
+"6": 144
 },
 "name": "Soothing Spices",
 "stack": 1
 },
 "4470": {
 "costs": {
-"5": 38
+"5": 38,
+"6": 35
 },
 "name": "Simple Wood",
 "stack": 1
 },
 "4471": {
 "costs": {
-"5": 135
+"5": 135,
+"6": 122
 },
 "name": "Flint and Tinder",
 "stack": 1
 },
 "4536": {
 "costs": {
-"5": 25
+"5": 25,
+"6": 23
 },
 "name": "Shiny Red Apple",
 "stack": 5
@@ -48374,13 +55472,15 @@
 },
 "5594": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71091",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-18",
+"lastSeen": "2026-11-25",
 "name": "Alchemist Pestlezugg",
 "positions": [
 {
-"mapX": 0.5096,
+"mapX": 0.5094,
 "mapY": 0.2698,
 "uiMap": 1446
 }
@@ -50458,14 +57558,15 @@
 },
 "5817": {
 "builds": [
-"1.60.1.70790"
+"1.60.1.70790",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-05",
+"lastSeen": "2026-11-25",
 "name": "Shimra",
 "positions": [
 {
-"mapX": 0.4803,
-"mapY": 0.8001,
+"mapX": 0.4809,
+"mapY": 0.8022,
 "uiMap": 1454
 }
 ],
@@ -52645,14 +59746,15 @@
 },
 "6300": {
 "builds": [
-"1.60.1.70790"
+"1.60.1.70790",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-06",
-"name": "Elisa Steelhand",
+"lastSeen": "2026-11-28",
+"name": "\uc5d8\ub9ac\uc0ac \uc2a4\ud2f8\ud578\ub4dc",
 "positions": [
 {
-"mapX": 0.3815,
-"mapY": 0.4111,
+"mapX": 0.3813,
+"mapY": 0.4117,
 "uiMap": 1439
 }
 ],
@@ -52660,44 +59762,50 @@
 "sells": {
 "18567": {
 "costs": {
-"5": 150000
+"5": 150000,
+"6": 135000
 },
-"name": "Elemental Flux",
+"name": "\uc6d0\uc18c \uc735\ud574\ucd09\uc9c4\uc81c",
 "stack": 1
 },
 "2880": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
-"name": "Weak Flux",
+"name": "\uc57d\ud55c \uc735\ud574\ucd09\uc9c4\uc81c",
 "stack": 1
 },
 "2901": {
 "costs": {
-"5": 10
+"5": 10,
+"6": 9
 },
-"name": "Mining Pick",
+"name": "\ucc44\uad11\uc6a9 \uace1\uad2d\uc774",
 "stack": 1
 },
 "3466": {
 "costs": {
-"5": 2000
+"5": 2000,
+"6": 1800
 },
-"name": "Strong Flux",
+"name": "\uac15\ud55c \uc735\ud574\ucd09\uc9c4\uc81c",
 "stack": 1
 },
 "3857": {
 "costs": {
-"5": 500
+"5": 500,
+"6": 450
 },
-"name": "Coal",
+"name": "\uc11d\ud0c4",
 "stack": 1
 },
 "5956": {
 "costs": {
-"5": 18
+"5": 18,
+"6": 17
 },
-"name": "Blacksmith Hammer",
+"name": "\ub300\uc7a5\uc7a5\uc774 \ub9dd\uce58",
 "stack": 1
 }
 }
@@ -52705,14 +59813,15 @@
 "6301": {
 "builds": [
 "1.60.1.70790",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-21",
+"lastSeen": "2026-11-27",
 "name": "\uace8\ubcfc\ud2b8 \uc2a4\ud2f8\ud578\ub4dc",
 "positions": [
 {
-"mapX": 0.3811,
-"mapY": 0.4123,
+"mapX": 0.3817,
+"mapY": 0.4117,
 "uiMap": 1439
 }
 ],
@@ -52976,6 +60085,425 @@
 }
 }
 },
+"6373": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-28",
+"name": "Dane Winslow",
+"positions": [
+{
+"mapX": 0.4997,
+"mapY": 0.4273,
+"uiMap": 1429
+}
+],
+"repairs": false,
+"sells": {
+"16302": {
+"costs": {
+"5": 100
+},
+"name": "Grimoire of Firebolt (Rank 2)",
+"stack": 1
+},
+"16316": {
+"costs": {
+"5": 1500
+},
+"name": "Grimoire of Firebolt (Rank 3)",
+"stack": 1
+},
+"16317": {
+"costs": {
+"5": 5000
+},
+"name": "Grimoire of Firebolt (Rank 4)",
+"stack": 1
+},
+"16318": {
+"costs": {
+"5": 10000
+},
+"name": "Grimoire of Firebolt (Rank 5)",
+"stack": 1
+},
+"16319": {
+"costs": {
+"5": 14000
+},
+"name": "Grimoire of Firebolt (Rank 6)",
+"stack": 1
+},
+"16320": {
+"costs": {
+"5": 24000
+},
+"name": "Grimoire of Firebolt (Rank 7)",
+"stack": 1
+},
+"16321": {
+"costs": {
+"5": 100
+},
+"name": "Grimoire of Blood Pact (Rank 1)",
+"stack": 1
+},
+"16322": {
+"costs": {
+"5": 900
+},
+"name": "Grimoire of Blood Pact (Rank 2)",
+"stack": 1
+},
+"16323": {
+"costs": {
+"5": 4000
+},
+"name": "Grimoire of Blood Pact (Rank 3)",
+"stack": 1
+},
+"16324": {
+"costs": {
+"5": 10000
+},
+"name": "Grimoire of Blood Pact (Rank 4)",
+"stack": 1
+},
+"16325": {
+"costs": {
+"5": 15000
+},
+"name": "Grimoire of Blood Pact (Rank 5)",
+"stack": 1
+},
+"16326": {
+"costs": {
+"5": 900
+},
+"name": "Grimoire of Fire Shield (Rank 1)",
+"stack": 1
+},
+"16327": {
+"costs": {
+"5": 3000
+},
+"name": "Grimoire of Fire Shield (Rank 2)",
+"stack": 1
+},
+"16328": {
+"costs": {
+"5": 8000
+},
+"name": "Grimoire of Fire Shield (Rank 3)",
+"stack": 1
+},
+"16329": {
+"costs": {
+"5": 12000
+},
+"name": "Grimoire of Fire Shield (Rank 4)",
+"stack": 1
+},
+"16330": {
+"costs": {
+"5": 20000
+},
+"name": "Grimoire of Fire Shield (Rank 5)",
+"stack": 1
+},
+"16331": {
+"costs": {
+"5": 600
+},
+"name": "Grimoire of Phase Shift",
+"stack": 1
+}
+}
+},
+"6374": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-28",
+"name": "Cylina Darkheart",
+"positions": [
+{
+"mapX": 0.4445,
+"mapY": 0.6605,
+"uiMap": 1429
+}
+],
+"repairs": false,
+"sells": {
+"16302": {
+"costs": {
+"5": 100
+},
+"name": "Grimoire of Firebolt (Rank 2)",
+"stack": 1
+},
+"16316": {
+"costs": {
+"5": 1500
+},
+"name": "Grimoire of Firebolt (Rank 3)",
+"stack": 1
+},
+"16317": {
+"costs": {
+"5": 5000
+},
+"name": "Grimoire of Firebolt (Rank 4)",
+"stack": 1
+},
+"16318": {
+"costs": {
+"5": 10000
+},
+"name": "Grimoire of Firebolt (Rank 5)",
+"stack": 1
+},
+"16319": {
+"costs": {
+"5": 14000
+},
+"name": "Grimoire of Firebolt (Rank 6)",
+"stack": 1
+},
+"16320": {
+"costs": {
+"5": 24000
+},
+"name": "Grimoire of Firebolt (Rank 7)",
+"stack": 1
+},
+"16321": {
+"costs": {
+"5": 100
+},
+"name": "Grimoire of Blood Pact (Rank 1)",
+"stack": 1
+},
+"16322": {
+"costs": {
+"5": 900
+},
+"name": "Grimoire of Blood Pact (Rank 2)",
+"stack": 1
+},
+"16323": {
+"costs": {
+"5": 4000
+},
+"name": "Grimoire of Blood Pact (Rank 3)",
+"stack": 1
+},
+"16324": {
+"costs": {
+"5": 10000
+},
+"name": "Grimoire of Blood Pact (Rank 4)",
+"stack": 1
+},
+"16325": {
+"costs": {
+"5": 15000
+},
+"name": "Grimoire of Blood Pact (Rank 5)",
+"stack": 1
+},
+"16326": {
+"costs": {
+"5": 900
+},
+"name": "Grimoire of Fire Shield (Rank 1)",
+"stack": 1
+},
+"16327": {
+"costs": {
+"5": 3000
+},
+"name": "Grimoire of Fire Shield (Rank 2)",
+"stack": 1
+},
+"16328": {
+"costs": {
+"5": 8000
+},
+"name": "Grimoire of Fire Shield (Rank 3)",
+"stack": 1
+},
+"16329": {
+"costs": {
+"5": 12000
+},
+"name": "Grimoire of Fire Shield (Rank 4)",
+"stack": 1
+},
+"16330": {
+"costs": {
+"5": 20000
+},
+"name": "Grimoire of Fire Shield (Rank 5)",
+"stack": 1
+},
+"16331": {
+"costs": {
+"5": 600
+},
+"name": "Grimoire of Phase Shift",
+"stack": 1
+},
+"16346": {
+"costs": {
+"5": 2000
+},
+"name": "Grimoire of Torment (Rank 2)",
+"stack": 1
+},
+"16347": {
+"costs": {
+"5": 6000
+},
+"name": "Grimoire of Torment (Rank 3)",
+"stack": 1
+},
+"16348": {
+"costs": {
+"5": 11000
+},
+"name": "Grimoire of Torment (Rank 4)",
+"stack": 1
+},
+"16349": {
+"costs": {
+"5": 15000
+},
+"name": "Grimoire of Torment (Rank 5)",
+"stack": 1
+},
+"16350": {
+"costs": {
+"5": 26000
+},
+"name": "Grimoire of Torment (Rank 6)",
+"stack": 1
+},
+"16351": {
+"costs": {
+"5": 1200
+},
+"name": "Grimoire of Sacrifice (Rank 1)",
+"stack": 1
+},
+"16352": {
+"costs": {
+"5": 3000
+},
+"name": "Grimoire of Sacrifice (Rank 2)",
+"stack": 1
+},
+"16353": {
+"costs": {
+"5": 7000
+},
+"name": "Grimoire of Sacrifice (Rank 3)",
+"stack": 1
+},
+"16354": {
+"costs": {
+"5": 11000
+},
+"name": "Grimoire of Sacrifice (Rank 4)",
+"stack": 1
+},
+"16355": {
+"costs": {
+"5": 14000
+},
+"name": "Grimoire of Sacrifice (Rank 5)",
+"stack": 1
+},
+"16356": {
+"costs": {
+"5": 22000
+},
+"name": "Grimoire of Sacrifice (Rank 6)",
+"stack": 1
+},
+"16357": {
+"costs": {
+"5": 1500
+},
+"name": "Grimoire of Consume Shadows (Rank 1)",
+"stack": 1
+},
+"16358": {
+"costs": {
+"5": 4000
+},
+"name": "Grimoire of Consume Shadows (Rank 2)",
+"stack": 1
+},
+"16359": {
+"costs": {
+"5": 8000
+},
+"name": "Grimoire of Consume Shadows (Rank 3)",
+"stack": 1
+},
+"16360": {
+"costs": {
+"5": 11000
+},
+"name": "Grimoire of Consume Shadows (Rank 4)",
+"stack": 1
+},
+"16361": {
+"costs": {
+"5": 15000
+},
+"name": "Grimoire of Consume Shadows (Rank 5)",
+"stack": 1
+},
+"16362": {
+"costs": {
+"5": 24000
+},
+"name": "Grimoire of Consume Shadows (Rank 6)",
+"stack": 1
+},
+"16363": {
+"costs": {
+"5": 3000
+},
+"name": "Grimoire of Suffering (Rank 1)",
+"stack": 1
+},
+"16364": {
+"costs": {
+"5": 9000
+},
+"name": "Grimoire of Suffering (Rank 2)",
+"stack": 1
+},
+"16365": {
+"costs": {
+"5": 14000
+},
+"name": "Grimoire of Suffering (Rank 3)",
+"stack": 1
+},
+"16366": {
+"costs": {
+"5": 26000
+},
+"name": "Grimoire of Suffering (Rank 4)",
+"stack": 1
+}
+}
+},
 "6495": {
 "builds": [
 "1.60.1.70888",
@@ -53032,6 +60560,30 @@
 "5": 4000
 },
 "name": "Morning Glory Dew",
+"stack": 5
+}
+}
+},
+"6496": {
+"builds": [
+"1.60.1.71037"
+],
+"lastSeen": "2026-11-23",
+"name": "Brivelthwerp",
+"positions": [
+{
+"mapX": 0.7738,
+"mapY": 0.77,
+"uiMap": 1441
+}
+],
+"repairs": false,
+"sells": {
+"7228": {
+"costs": {
+"5": 500
+},
+"name": "Tigule's Strawberry Ice Cream",
 "stack": 5
 }
 }
@@ -53198,14 +60750,15 @@
 },
 "6568": {
 "builds": [
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-13",
+"lastSeen": "2026-11-25",
 "name": "Vizzklick",
 "positions": [
 {
-"mapX": 0.5104,
-"mapY": 0.2727,
+"mapX": 0.5106,
+"mapY": 0.2733,
 "uiMap": 1446
 }
 ],
@@ -53213,133 +60766,171 @@
 "sells": {
 "10290": {
 "costs": {
-"4": 2500
+"4": 2500,
+"5": 2500,
+"6": 2250
 },
 "name": "Pink Dye",
 "stack": 1
 },
 "14341": {
 "costs": {
-"4": 5000
+"4": 5000,
+"5": 5000,
+"6": 4500
 },
 "name": "Rune Thread",
 "stack": 1
 },
 "21358": {
 "costs": {
-"4": 12000
+"4": 12000,
+"5": 12000,
+"6": 10800
 },
 "name": "Pattern: Soul Pouch",
 "stack": 1
 },
 "2320": {
 "costs": {
-"4": 10
+"4": 10,
+"5": 10,
+"6": 9
 },
 "name": "Coarse Thread",
 "stack": 1
 },
 "2321": {
 "costs": {
-"4": 100
+"4": 100,
+"5": 100,
+"6": 90
 },
 "name": "Fine Thread",
 "stack": 1
 },
 "2324": {
 "costs": {
-"4": 25
+"4": 25,
+"5": 25,
+"6": 23
 },
 "name": "Bleach",
 "stack": 1
 },
 "2325": {
 "costs": {
-"4": 1000
+"4": 1000,
+"5": 1000,
+"6": 900
 },
 "name": "Black Dye",
 "stack": 1
 },
 "253665": {
 "costs": {
-"4": 150
+"4": 150,
+"5": 150,
+"6": 135
 },
 "name": "Pattern: Linen Reagent Bag",
 "stack": 1
 },
 "253668": {
 "costs": {
-"4": 250
+"4": 250,
+"5": 250,
+"6": 225
 },
 "name": "Pattern: Woolen Reagent Bag",
 "stack": 1
 },
 "2604": {
 "costs": {
-"4": 50
+"4": 50,
+"5": 50,
+"6": 45
 },
 "name": "Red Dye",
 "stack": 1
 },
 "2605": {
 "costs": {
-"4": 100
+"4": 100,
+"5": 100,
+"6": 90
 },
 "name": "Green Dye",
 "stack": 1
 },
 "4291": {
 "costs": {
-"4": 500
+"4": 500,
+"5": 500,
+"6": 450
 },
 "name": "Silken Thread",
 "stack": 1
 },
 "4340": {
 "costs": {
-"4": 350
+"4": 350,
+"5": 350,
+"6": 315
 },
 "name": "Gray Dye",
 "stack": 1
 },
 "4341": {
 "costs": {
-"4": 500
+"4": 500,
+"5": 500,
+"6": 450
 },
 "name": "Yellow Dye",
 "stack": 1
 },
 "4342": {
 "costs": {
-"4": 2500
+"4": 2500,
+"5": 2500,
+"6": 2250
 },
 "name": "Purple Dye",
 "stack": 1
 },
 "6260": {
 "costs": {
-"4": 50
+"4": 50,
+"5": 50,
+"6": 45
 },
 "name": "Blue Dye",
 "stack": 1
 },
 "6261": {
 "costs": {
-"4": 1000
+"4": 1000,
+"5": 1000,
+"6": 900
 },
 "name": "Orange Dye",
 "stack": 1
 },
 "7088": {
 "costs": {
-"4": 5000
+"4": 5000,
+"5": 5000,
+"6": 4500
 },
 "name": "Pattern: Crimson Silk Robe",
 "stack": 1
 },
 "8343": {
 "costs": {
-"4": 2000
+"4": 2000,
+"5": 2000,
+"6": 1800
 },
 "name": "Heavy Silken Thread",
 "stack": 1
@@ -53348,14 +60939,15 @@
 },
 "6574": {
 "builds": [
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-15",
+"lastSeen": "2026-11-25",
 "name": "Jun'ha",
 "positions": [
 {
-"mapX": 0.7275,
-"mapY": 0.3654,
+"mapX": 0.7277,
+"mapY": 0.3657,
 "uiMap": 1417
 }
 ],
@@ -53363,126 +60955,144 @@
 "sells": {
 "10290": {
 "costs": {
-"5": 2500
+"5": 2500,
+"6": 2250
 },
 "name": "Pink Dye",
 "stack": 1
 },
 "14341": {
 "costs": {
-"5": 5000
+"5": 5000,
+"6": 4500
 },
 "name": "Rune Thread",
 "stack": 1
 },
 "2320": {
 "costs": {
-"5": 10
+"5": 10,
+"6": 9
 },
 "name": "Coarse Thread",
 "stack": 1
 },
 "2321": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "name": "Fine Thread",
 "stack": 1
 },
 "2324": {
 "costs": {
-"5": 25
+"5": 25,
+"6": 23
 },
 "name": "Bleach",
 "stack": 1
 },
 "2325": {
 "costs": {
-"5": 1000
+"5": 1000,
+"6": 900
 },
 "name": "Black Dye",
 "stack": 1
 },
 "253665": {
 "costs": {
-"5": 150
+"5": 150,
+"6": 135
 },
 "name": "Pattern: Linen Reagent Bag",
 "stack": 1
 },
 "253668": {
 "costs": {
-"5": 250
+"5": 250,
+"6": 225
 },
 "name": "Pattern: Woolen Reagent Bag",
 "stack": 1
 },
 "2604": {
 "costs": {
-"5": 50
+"5": 50,
+"6": 45
 },
 "name": "Red Dye",
 "stack": 1
 },
 "2605": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "name": "Green Dye",
 "stack": 1
 },
 "4291": {
 "costs": {
-"5": 500
+"5": 500,
+"6": 450
 },
 "name": "Silken Thread",
 "stack": 1
 },
 "4340": {
 "costs": {
-"5": 350
+"5": 350,
+"6": 315
 },
 "name": "Gray Dye",
 "stack": 1
 },
 "4341": {
 "costs": {
-"5": 500
+"5": 500,
+"6": 450
 },
 "name": "Yellow Dye",
 "stack": 1
 },
 "4342": {
 "costs": {
-"5": 2500
+"5": 2500,
+"6": 2250
 },
 "name": "Purple Dye",
 "stack": 1
 },
 "6260": {
 "costs": {
-"5": 50
+"5": 50,
+"6": 45
 },
 "name": "Blue Dye",
 "stack": 1
 },
 "6261": {
 "costs": {
-"5": 1000
+"5": 1000,
+"6": 900
 },
 "name": "Orange Dye",
 "stack": 1
 },
 "7089": {
 "costs": {
-"5": 1500
+"5": 1500,
+"6": 1350
 },
 "name": "Pattern: Azure Silk Cloak",
 "stack": 1
 },
 "8343": {
 "costs": {
-"5": 2000
+"5": 2000,
+"6": 1800
 },
 "name": "Heavy Silken Thread",
 "stack": 1
@@ -53787,19 +61397,15 @@
 },
 "6730": {
 "builds": [
-"1.60.1.70888"
+"1.60.1.70888",
+"1.60.1.71037"
 ],
-"lastSeen": "2026-11-12",
+"lastSeen": "2026-11-23",
 "name": "Jinky Twizzlefixxit",
 "positions": [
 {
-"mapX": 0.7771,
-"mapY": 0.7805,
-"uiMap": 1441
-},
-{
-"mapX": 0.777,
-"mapY": 0.7778,
+"mapX": 0.7773,
+"mapY": 0.7781,
 "uiMap": 1441
 }
 ],
@@ -54174,13 +61780,19 @@
 "builds": [
 "1.60.1.70790",
 "1.60.1.70938",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-21",
+"lastSeen": "2026-11-28",
 "name": "\uc5ec\uad00\uc8fc\uc778 \uc0e4\uc6b0\uc2dc",
 "positions": [
 {
-"mapX": 0.3704,
+"mapX": 0.3697,
+"mapY": 0.4417,
+"uiMap": 1439
+},
+{
+"mapX": 0.3703,
 "mapY": 0.4406,
 "uiMap": 1439
 }
@@ -54406,14 +62018,21 @@
 "1.60.1.70840",
 "1.60.1.70938",
 "1.60.1.70959",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71091",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-21",
+"lastSeen": "2026-11-27",
 "name": "Innkeeper Allison",
 "positions": [
 {
-"mapX": 0.6033,
-"mapY": 0.7521,
+"mapX": 0.6028,
+"mapY": 0.7543,
+"uiMap": 1453
+},
+{
+"mapX": 0.6038,
+"mapY": 0.7497,
 "uiMap": 1453
 }
 ],
@@ -54837,14 +62456,15 @@
 },
 "6790": {
 "builds": [
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71037"
 ],
-"lastSeen": "2026-11-17",
+"lastSeen": "2026-11-24",
 "name": "Innkeeper Trelayne",
 "positions": [
 {
-"mapX": 0.7394,
-"mapY": 0.4447,
+"mapX": 0.7398,
+"mapY": 0.4441,
 "uiMap": 1431
 }
 ],
@@ -55291,14 +62911,15 @@
 "1.60.1.70888",
 "1.60.1.70938",
 "1.60.1.70959",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-21",
+"lastSeen": "2026-11-26",
 "name": "Innkeeper Gryshka",
 "positions": [
 {
-"mapX": 0.5419,
-"mapY": 0.6837,
+"mapX": 0.5407,
+"mapY": 0.6861,
 "uiMap": 1454
 }
 ],
@@ -55402,17 +63023,119 @@
 }
 }
 },
+"6930": {
+"builds": [
+"1.60.1.71091"
+],
+"lastSeen": "2026-11-25",
+"name": "Innkeeper Karakul",
+"positions": [
+{
+"mapX": 0.4508,
+"mapY": 0.5658,
+"uiMap": 1435
+}
+],
+"repairs": false,
+"sells": {
+"1179": {
+"costs": {
+"6": 113
+},
+"name": "Ice Cold Milk",
+"stack": 5
+},
+"1205": {
+"costs": {
+"6": 450
+},
+"name": "Melon Juice",
+"stack": 5
+},
+"159": {
+"costs": {
+"6": 23
+},
+"name": "Refreshing Spring Water",
+"stack": 5
+},
+"1645": {
+"costs": {
+"6": 1800
+},
+"name": "Moonberry Juice",
+"stack": 5
+},
+"1707": {
+"costs": {
+"6": 900
+},
+"name": "Stormwind Brie",
+"stack": 5
+},
+"1708": {
+"costs": {
+"6": 900
+},
+"name": "Sweet Nectar",
+"stack": 5
+},
+"2070": {
+"costs": {
+"6": 23
+},
+"name": "Darnassian Bleu",
+"stack": 5
+},
+"3927": {
+"costs": {
+"6": 1800
+},
+"name": "Fine Aged Cheddar",
+"stack": 5
+},
+"414": {
+"costs": {
+"6": 113
+},
+"name": "Dalaran Sharp",
+"stack": 5
+},
+"422": {
+"costs": {
+"6": 450
+},
+"name": "Dwarven Mild",
+"stack": 5
+},
+"8766": {
+"costs": {
+"6": 3600
+},
+"name": "Morning Glory Dew",
+"stack": 5
+},
+"8932": {
+"costs": {
+"6": 3600
+},
+"name": "Alterac Swiss",
+"stack": 5
+}
+}
+},
 "734": {
 "builds": [
 "1.60.1.70959",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-21",
+"lastSeen": "2026-11-25",
 "name": "Corporal Bluth",
 "positions": [
 {
-"mapX": 0.3797,
-"mapY": 0.0308,
+"mapX": 0.3796,
+"mapY": 0.0305,
 "uiMap": 1434
 }
 ],
@@ -56172,14 +63895,15 @@
 "7733": {
 "builds": [
 "1.60.1.70959",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-22",
+"lastSeen": "2026-11-25",
 "name": "Innkeeper Fizzgrimble",
 "positions": [
 {
-"mapX": 0.525,
-"mapY": 0.2796,
+"mapX": 0.5249,
+"mapY": 0.2795,
 "uiMap": 1446
 }
 ],
@@ -56187,91 +63911,104 @@
 "sells": {
 "117": {
 "costs": {
-"5": 25
+"5": 25,
+"6": 23
 },
 "name": "Tough Jerky",
 "stack": 5
 },
 "1179": {
 "costs": {
-"5": 125
+"5": 125,
+"6": 113
 },
 "name": "Ice Cold Milk",
 "stack": 5
 },
 "1205": {
 "costs": {
-"5": 500
+"5": 500,
+"6": 450
 },
 "name": "Melon Juice",
 "stack": 5
 },
 "159": {
 "costs": {
-"5": 25
+"5": 25,
+"6": 23
 },
 "name": "Refreshing Spring Water",
 "stack": 5
 },
 "1645": {
 "costs": {
-"5": 2000
+"5": 2000,
+"6": 1800
 },
 "name": "Moonberry Juice",
 "stack": 5
 },
 "1708": {
 "costs": {
-"5": 1000
+"5": 1000,
+"6": 900
 },
 "name": "Sweet Nectar",
 "stack": 5
 },
 "18046": {
 "costs": {
-"5": 12000
+"5": 12000,
+"6": 10800
 },
 "name": "Recipe: Tender Wolf Steak",
 "stack": 1
 },
 "2287": {
 "costs": {
-"5": 125
+"5": 125,
+"6": 113
 },
 "name": "Haunch of Meat",
 "stack": 5
 },
 "3770": {
 "costs": {
-"5": 500
+"5": 500,
+"6": 450
 },
 "name": "Mutton Chop",
 "stack": 5
 },
 "3771": {
 "costs": {
-"5": 1000
+"5": 1000,
+"6": 900
 },
 "name": "Wild Hog Shank",
 "stack": 5
 },
 "4599": {
 "costs": {
-"5": 2000
+"5": 2000,
+"6": 1800
 },
 "name": "Cured Ham Steak",
 "stack": 5
 },
 "8766": {
 "costs": {
-"5": 4000
+"5": 4000,
+"6": 3600
 },
 "name": "Morning Glory Dew",
 "stack": 5
 },
 "8952": {
 "costs": {
-"5": 4000
+"5": 4000,
+"6": 3600
 },
 "name": "Roasted Quail",
 "stack": 5
@@ -56531,14 +64268,20 @@
 "7854": {
 "builds": [
 "1.60.1.70888",
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-16",
+"lastSeen": "2026-11-24",
 "name": "Jangdor Swiftstrider",
 "positions": [
 {
-"mapX": 0.7451,
-"mapY": 0.4296,
+"mapX": 0.7445,
+"mapY": 0.4297,
+"uiMap": 1444
+},
+{
+"mapX": 0.745,
+"mapY": 0.4283,
 "uiMap": 1444
 }
 ],
@@ -56952,6 +64695,488 @@
 }
 }
 },
+"7940": {
+"builds": [
+"1.60.1.71091"
+],
+"lastSeen": "2026-11-25",
+"name": "Darnall",
+"positions": [
+{
+"mapX": 0.516,
+"mapY": 0.3321,
+"uiMap": 1450
+}
+],
+"repairs": false,
+"sells": {
+"10290": {
+"costs": {
+"4": 2500
+},
+"name": "Pink Dye",
+"stack": 1
+},
+"14341": {
+"costs": {
+"4": 5000
+},
+"name": "Rune Thread",
+"stack": 1
+},
+"14469": {
+"costs": {
+"4": 12000
+},
+"name": "Pattern: Runecloth Robe",
+"stack": 1
+},
+"14472": {
+"costs": {
+"4": 12000
+},
+"name": "Pattern: Runecloth Cloak",
+"stack": 1
+},
+"14488": {
+"costs": {
+"4": 20000
+},
+"name": "Pattern: Runecloth Boots",
+"stack": 1
+},
+"2320": {
+"costs": {
+"4": 10
+},
+"name": "Coarse Thread",
+"stack": 1
+},
+"2321": {
+"costs": {
+"4": 100
+},
+"name": "Fine Thread",
+"stack": 1
+},
+"2324": {
+"costs": {
+"4": 25
+},
+"name": "Bleach",
+"stack": 1
+},
+"2325": {
+"costs": {
+"4": 1000
+},
+"name": "Black Dye",
+"stack": 1
+},
+"253665": {
+"costs": {
+"4": 150
+},
+"name": "Pattern: Linen Reagent Bag",
+"stack": 1
+},
+"253668": {
+"costs": {
+"4": 250
+},
+"name": "Pattern: Woolen Reagent Bag",
+"stack": 1
+},
+"2604": {
+"costs": {
+"4": 50
+},
+"name": "Red Dye",
+"stack": 1
+},
+"2605": {
+"costs": {
+"4": 100
+},
+"name": "Green Dye",
+"stack": 1
+},
+"4291": {
+"costs": {
+"4": 500
+},
+"name": "Silken Thread",
+"stack": 1
+},
+"4340": {
+"costs": {
+"4": 350
+},
+"name": "Gray Dye",
+"stack": 1
+},
+"4341": {
+"costs": {
+"4": 500
+},
+"name": "Yellow Dye",
+"stack": 1
+},
+"4342": {
+"costs": {
+"4": 2500
+},
+"name": "Purple Dye",
+"stack": 1
+},
+"6260": {
+"costs": {
+"4": 50
+},
+"name": "Blue Dye",
+"stack": 1
+},
+"6261": {
+"costs": {
+"4": 1000
+},
+"name": "Orange Dye",
+"stack": 1
+},
+"8343": {
+"costs": {
+"4": 2000
+},
+"name": "Heavy Silken Thread",
+"stack": 1
+}
+}
+},
+"7952": {
+"builds": [
+"1.60.1.71091"
+],
+"lastSeen": "2026-11-25",
+"name": "Zjolnir",
+"positions": [
+{
+"mapX": 0.5519,
+"mapY": 0.7565,
+"uiMap": 1411
+}
+],
+"repairs": false,
+"sells": {
+"18788": {
+"costs": {
+"6": 1800000
+},
+"name": "Swift Blue Raptor",
+"stack": 1
+},
+"18789": {
+"costs": {
+"6": 1800000
+},
+"name": "Swift Olive Raptor",
+"stack": 1
+},
+"18790": {
+"costs": {
+"6": 1800000
+},
+"name": "Swift Orange Raptor",
+"stack": 1
+},
+"8588": {
+"costs": {
+"6": 180000
+},
+"name": "Whistle of the Emerald Raptor",
+"stack": 1
+},
+"8591": {
+"costs": {
+"6": 180000
+},
+"name": "Whistle of the Turquoise Raptor",
+"stack": 1
+},
+"8592": {
+"costs": {
+"6": 180000
+},
+"name": "Whistle of the Violet Raptor",
+"stack": 1
+}
+}
+},
+"8125": {
+"builds": [
+"1.60.1.71091"
+],
+"lastSeen": "2026-11-25",
+"name": "Dirge Quikcleave",
+"positions": [
+{
+"mapX": 0.5259,
+"mapY": 0.281,
+"uiMap": 1446
+}
+],
+"repairs": false,
+"sells": {
+"117": {
+"costs": {
+"5": 25
+},
+"name": "Tough Jerky",
+"stack": 5
+},
+"1179": {
+"costs": {
+"5": 125
+},
+"name": "Ice Cold Milk",
+"stack": 5
+},
+"1205": {
+"costs": {
+"5": 500
+},
+"name": "Melon Juice",
+"stack": 5
+},
+"159": {
+"costs": {
+"5": 25
+},
+"name": "Refreshing Spring Water",
+"stack": 5
+},
+"1645": {
+"costs": {
+"5": 2000
+},
+"name": "Moonberry Juice",
+"stack": 5
+},
+"1708": {
+"costs": {
+"5": 1000
+},
+"name": "Sweet Nectar",
+"stack": 5
+},
+"18046": {
+"costs": {
+"5": 12000
+},
+"name": "Recipe: Tender Wolf Steak",
+"stack": 1
+},
+"2287": {
+"costs": {
+"5": 125
+},
+"name": "Haunch of Meat",
+"stack": 5
+},
+"3770": {
+"costs": {
+"5": 500
+},
+"name": "Mutton Chop",
+"stack": 5
+},
+"3771": {
+"costs": {
+"5": 1000
+},
+"name": "Wild Hog Shank",
+"stack": 5
+},
+"4599": {
+"costs": {
+"5": 2000
+},
+"name": "Cured Ham Steak",
+"stack": 5
+},
+"8766": {
+"costs": {
+"5": 4000
+},
+"name": "Morning Glory Dew",
+"stack": 5
+},
+"8952": {
+"costs": {
+"5": 4000
+},
+"name": "Roasted Quail",
+"stack": 5
+}
+}
+},
+"8137": {
+"builds": [
+"1.60.1.71091",
+"1.60.1.71139"
+],
+"lastSeen": "2026-11-25",
+"name": "Gikkix",
+"positions": [
+{
+"mapX": 0.6663,
+"mapY": 0.2212,
+"uiMap": 1446
+}
+],
+"repairs": false,
+"sells": {
+"1179": {
+"costs": {
+"5": 125,
+"6": 113
+},
+"name": "Ice Cold Milk",
+"stack": 5
+},
+"1205": {
+"costs": {
+"5": 500,
+"6": 450
+},
+"name": "Melon Juice",
+"stack": 5
+},
+"13939": {
+"costs": {
+"5": 16000,
+"6": 14400
+},
+"name": "Recipe: Spotted Yellowtail",
+"stack": 1
+},
+"13942": {
+"costs": {
+"5": 16000,
+"6": 14400
+},
+"name": "Recipe: Grilled Squid",
+"stack": 1
+},
+"13945": {
+"costs": {
+"5": 20000,
+"6": 18000
+},
+"name": "Recipe: Nightfin Soup",
+"stack": 1
+},
+"13946": {
+"costs": {
+"5": 20000,
+"6": 18000
+},
+"name": "Recipe: Poached Sunscale Salmon",
+"stack": 1
+},
+"159": {
+"costs": {
+"5": 25,
+"6": 23
+},
+"name": "Refreshing Spring Water",
+"stack": 5
+},
+"1645": {
+"costs": {
+"5": 2000,
+"6": 1800
+},
+"name": "Moonberry Juice",
+"stack": 5
+},
+"1708": {
+"costs": {
+"5": 1000,
+"6": 900
+},
+"name": "Sweet Nectar",
+"stack": 5
+},
+"4603": {
+"costs": {
+"5": 80,
+"6": 72
+},
+"limited": true,
+"name": "Raw Spotted Yellowtail",
+"stack": 1,
+"stockMax": 5
+},
+"6289": {
+"costs": {
+"5": 20,
+"6": 18
+},
+"limited": true,
+"name": "Raw Longjaw Mud Snapper",
+"stack": 1,
+"stockMax": 5
+},
+"6303": {
+"costs": {
+"5": 20,
+"6": 18
+},
+"limited": true,
+"name": "Raw Slitherskin Mackerel",
+"stack": 1,
+"stockMax": 5
+},
+"6308": {
+"costs": {
+"5": 40,
+"6": 36
+},
+"limited": true,
+"name": "Raw Bristle Whisker Catfish",
+"stack": 1,
+"stockMax": 5
+},
+"6362": {
+"costs": {
+"5": 80,
+"6": 72
+},
+"limited": true,
+"name": "Raw Rockscale Cod",
+"stack": 1,
+"stockMax": 5
+},
+"8766": {
+"costs": {
+"5": 4000,
+"6": 3600
+},
+"name": "Morning Glory Dew",
+"stack": 5
+},
+"8959": {
+"costs": {
+"5": 3200,
+"6": 2880
+},
+"limited": true,
+"name": "Raw Spinefin Halibut",
+"stack": 1,
+"stockMax": 5
+}
+}
+},
 "8139": {
 "builds": [
 "1.60.1.70959"
@@ -57133,14 +65358,20 @@
 "8143": {
 "builds": [
 "1.60.1.70862",
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71037"
 ],
-"lastSeen": "2026-11-16",
+"lastSeen": "2026-11-23",
 "name": "Loorana",
 "positions": [
 {
-"mapX": 0.7547,
-"mapY": 0.4378,
+"mapX": 0.7553,
+"mapY": 0.4388,
+"uiMap": 1444
+},
+{
+"mapX": 0.7545,
+"mapY": 0.4387,
 "uiMap": 1444
 }
 ],
@@ -57247,19 +65478,21 @@
 "8145": {
 "builds": [
 "1.60.1.70888",
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-16",
+"lastSeen": "2026-11-24",
 "name": "Sheendra Tallgrass",
 "positions": [
 {
-"mapX": 0.7449,
-"mapY": 0.4281,
+"mapX": 0.7448,
+"mapY": 0.4283,
 "uiMap": 1444
 },
 {
-"mapX": 0.7456,
-"mapY": 0.4274,
+"mapX": 0.7449,
+"mapY": 0.4272,
 "uiMap": 1444
 }
 ],
@@ -57582,19 +65815,29 @@
 },
 "8159": {
 "builds": [
-"1.60.1.70888"
+"1.60.1.70888",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-12",
+"lastSeen": "2026-11-25",
 "name": "Worb Strongstitch",
 "positions": [
 {
-"mapX": 0.7474,
-"mapY": 0.4259,
+"mapX": 0.7471,
+"mapY": 0.4265,
 "uiMap": 1444
 }
 ],
 "repairs": true,
 "sells": {
+"12254": {
+"costs": {
+"6": 20175
+},
+"limited": true,
+"name": "Well Oiled Cloak",
+"stack": 1,
+"stockMax": 1
+},
 "2429": {
 "costs": {
 "6": 9125
@@ -59123,32 +67366,45 @@
 },
 "8404": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71037"
 ],
-"lastSeen": "2026-11-20",
+"lastSeen": "2026-11-24",
 "name": "Xan'tish",
 "positions": [
 {
-"mapX": 0.3404,
-"mapY": 0.8094,
+"mapX": 0.3827,
+"mapY": 0.8114,
 "uiMap": 1454
 }
 ],
 "repairs": false,
 "sells": {
 "10360": {
+"costs": {
+"6": 4500
+},
 "name": "Black Kingsnake",
 "stack": 1
 },
 "10361": {
+"costs": {
+"6": 4500
+},
 "name": "Brown Snake",
 "stack": 1
 },
 "10392": {
+"costs": {
+"6": 4500
+},
 "name": "Crimson Snake",
 "stack": 1
 },
 "280703": {
+"costs": {
+"6": 4500
+},
 "name": "Jungle Boa",
 "stack": 1
 }
@@ -59999,14 +68255,15 @@
 "9501": {
 "builds": [
 "1.60.1.70862",
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-16",
+"lastSeen": "2026-11-25",
 "name": "Innkeeper Adegwa",
 "positions": [
 {
 "mapX": 0.7383,
-"mapY": 0.3264,
+"mapY": 0.3262,
 "uiMap": 1417
 }
 ],
@@ -60416,14 +68673,15 @@
 "983": {
 "builds": [
 "1.60.1.70938",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71091"
 ],
-"lastSeen": "2026-11-21",
+"lastSeen": "2026-11-25",
 "name": "Thultazor",
 "positions": [
 {
-"mapX": 0.4583,
-"mapY": 0.531,
+"mapX": 0.4577,
+"mapY": 0.5309,
 "uiMap": 1435
 }
 ],
