@@ -40,6 +40,8 @@ The Gear plan's stat weights, the level 60 sets and the raid night consumables c
 ([wowsims/forever](https://github.com/wowsims/forever) and [wowsims/classic](https://github.com/wowsims/classic)).
 Their files are in `data/gear/wowsims-forever/`, `data/gear/wowsims/` and `data/talents/wowsims_raid.json`, and
 what jsal.ui uses of them is built into `jsalUI/Gear/GearData.lua` and `jsalUI/Endgame/ConsumablesData.lua`.
+The Gear plan reads a Wowhead gear planner link (`jsalUI/Gear/Goal.lua`) as WoWSims Forever's importer does
+(`ui/features/import-export/importers/wowhead_gear_planner.ts` and `wowhead_hash.ts`), written again in Lua.
 
 > Copyright (c) 2022 wowsims team (wowsims/forever)
 > Copyright (c) 2024 wowsims team (wowsims/classic)
