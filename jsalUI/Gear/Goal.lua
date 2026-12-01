@@ -1079,6 +1079,206 @@ function Goal.SaveSet(key, ids)
     Changed()
 end
 
+-- A Wowhead gear planner link, read for the gear in it: the sets menu turns one into a
+-- set of your own (Goal.ImportLink, below). Only the item in each place is kept; enchants, gems
+-- and the rest are read past. In a block of its own, its names kept to it.
+--
+-- The link is wowhead.com/forever/gear-planner/<class>/<race>/<code> (or /classic/...). The code's
+-- first character, in the alphabet below, is its format: 5 ("F") is what Forever's planner writes,
+-- each character six bits and each number as long as its leading bits say; 0 to 4 ("A" to "E") are
+-- the older form the Classic planner's guides still link, the code being the bytes in URL-safe
+-- base64. A higher one is newer than this reader and is refused.
+-- Read as WoWSims Forever's importer reads it (github.com/wowsims/forever,
+-- ui/features/import-export/importers/wowhead_gear_planner.ts and wowhead_hash.ts; MIT licence,
+-- Copyright (c) 2022 wowsims team), written again here in Lua 5.1 with plain arithmetic.
+do
+    local ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+    local NEWEST = 5        -- the newest format read here
+    local OLD_NEWEST = 4    -- and the newest of the byte form
+    local VALUE = {}
+    for i = 1, #ALPHABET do VALUE[ALPHABET:sub(i, i)] = i - 1 end
+    -- The powers of two the reads shift by, as whole numbers.
+    local POW = {}
+    for k = 0, 30 do POW[k] = k == 0 and 1 or POW[k - 1] * 2 end
+
+    -- The code's characters as their values (0 to 63), from the one at `from`.
+    local function Values(code, from)
+        local out = {}
+        for i = from, #code do out[#out + 1] = VALUE[code:sub(i, i)] or 0 end
+        return out
+    end
+
+    ---------------------------------------------------------------------------
+    -- The planner's own form (version 5).
+    ---------------------------------------------------------------------------
+    -- The next number: its first character's leading one-bits say how many more characters it has; each
+    -- more character adds six bits, and the lengths are offset so each number has one way to be written.
+    -- Past the end it reads 0, as WoWSims' does.
+    local function Number(r)
+        local v = r.v[r.i]
+        if not v then return 0 end
+        r.i = r.i + 1
+        local extra = 0
+        while extra < 6 and math.floor(v / POW[5 - extra]) % 2 == 1 do extra = extra + 1 end
+        local value = extra <= 5 and v % POW[5 - extra] or 0
+        local offset = 0
+        for n = 1, extra do
+            offset = offset + POW[5 * n]
+            value = value * 64 + (r.v[r.i] or 0)
+            r.i = r.i + 1
+        end
+        return value + offset
+    end
+
+    local function Flag(flags, bit) return math.floor(flags / POW[bit]) % 2 == 1 end
+
+    -- After the version: the data env (16 is Forever), gender, level, three talent trees (a count, then the
+    -- talents seven to a number), two strings (the talents' version, the old calculator's), then the items.
+    -- Each item: its flags (bit 7 a random suffix, 6 an upgrade, 5 a reforge, 4-2 how many gems, 1-0 how
+    -- many enchants), its slot and item ID, then each value its flags mark. The read stops where the
+    -- characters do, whatever count a garbled link states.
+    local function ReadCurrent(code)
+        local r = { v = Values(code, 2), i = 1 }
+        local left = function() return r.i <= #r.v end
+        local out = { version = NEWEST, items = {} }
+        out.env = Number(r)
+        Number(r)
+        out.level = Number(r)
+        for _ = 1, 3 do
+            local count = Number(r)
+            while count > 0 and left() do
+                Number(r)
+                count = count - math.min(7, count)
+            end
+        end
+        for _ = 1, 2 do
+            local length = Number(r)
+            r.i = r.i + length
+        end
+        local count = Number(r)
+        while count > 0 and left() do
+            local flags = Number(r)
+            local slot, id = Number(r), Number(r)
+            local skip = math.floor(flags / 4) % 8 + flags % 4
+            for _, bit in ipairs({ 7, 6, 5 }) do
+                if Flag(flags, bit) then skip = skip + 1 end
+            end
+            for _ = 1, skip do Number(r) end
+            out.items[#out.items + 1] = { slot = slot, id = id }
+            count = count - 1
+        end
+        return out
+    end
+
+    ---------------------------------------------------------------------------
+    -- The byte form (versions 0 to 4).
+    ---------------------------------------------------------------------------
+    -- URL-safe base64 with no padding, as bytes: four characters make three.
+    local function Bytes(code)
+        local v, out = Values(code, 1), {}
+        for i = 1, #v, 4 do
+            local a, b, c, d = v[i], v[i + 1], v[i + 2], v[i + 3]
+            if not b then break end
+            local n = ((a * 64 + b) * 64 + (c or 0)) * 64 + (d or 0)
+            out[#out + 1] = math.floor(n / 65536) % 256
+            if c then out[#out + 1] = math.floor(n / 256) % 256 end
+            if d then out[#out + 1] = n % 256 end
+        end
+        return out
+    end
+
+    -- The version byte, the level (from 1), the talents (from 2: a length, then that many bytes), another
+    -- length and its bytes (from 3), then items to the end: a slot byte (its low five bits the slot; 128
+    -- marks an enchant, 64 a random suffix, 32 a second enchant), the item ID in two bytes (three from 4),
+    -- then each ID it marks in the same width.
+    local function ReadOld(code)
+        local b = Bytes(code)
+        local i = 1
+        local function Byte()
+            local x = b[i]
+            i = i + 1
+            return x or 0
+        end
+        local version = Byte()
+        if version > OLD_NEWEST then return nil, "newer" end
+        local out = { version = version, items = {} }
+        if version > 0 then out.level = Byte() end
+        if version > 1 then
+            i = i + Byte()
+            if version > 2 then i = i + Byte() end
+        end
+        local function Id()
+            local id = 0
+            if version > 3 then id = Byte() * 65536 end
+            return id + Byte() * 256 + Byte()
+        end
+        while #b - i + 1 >= 3 do
+            local slot = Byte()
+            out.items[#out.items + 1] = { slot = slot % 32, id = Id() }
+            for _, bit in ipairs({ 7, 6, 5 }) do
+                if Flag(slot, bit) then Id() end
+            end
+        end
+        return out
+    end
+
+    -- A pasted link read: { class = "hunter", race = "night-elf", version, level, env, items = { { slot, id }
+    -- ... } }, the slots the game's equipment slots (1 head ... 18 ranged), in the link's order. Else nil and
+    -- why: "link" (not a gear planner link), "empty" (a planner link with no gear in it) or "newer" (a format
+    -- newer than this reader).
+    function Gear.ReadPlannerLink(text)
+        text = tostring(text or "")
+        local class, race, code = text:match("gear%-planner[/=]([%a%-]+)/([%a%-]+)/([%w_%-]+)")
+        if not code then
+            return nil, text:find("gear-planner", 1, true) and "empty" or "link"
+        end
+        local version = VALUE[code:sub(1, 1)]
+        if version > NEWEST then return nil, "newer" end
+        local out, why
+        if version == NEWEST then out = ReadCurrent(code) else out, why = ReadOld(code) end
+        if not out then return nil, why end
+        out.class, out.race = class:lower(), race:lower()
+        if #out.items == 0 then return nil, "empty" end
+        return out
+    end
+end
+
+-- A Wowhead gear planner link (Gear.ReadPlannerLink, above) made a set of your own, named
+-- "Wowhead set" and the lowest number none of yours has: each piece in its place, and a place the link
+-- leaves out empty. A piece the game's client doesn't know (GetItemInfoInstant has nothing for it: it
+-- isn't in Forever) leaves its place empty too. Only the item IDs are kept, as in every set of yours.
+-- Returns the new set's key, how many pieces went in and how many the link holds in the set's places;
+-- else nil and why, with nothing saved: Gear.ReadPlannerLink's "link", "empty" or "newer", "class" (a
+-- set for another class, named third, as the link writes it) or "none" (none of its pieces are in Forever).
+function Goal.ImportLink(text)
+    local link, why = Gear.ReadPlannerLink(text)
+    if not link then return nil, why end
+    local _, classFile = UnitClass("player")
+    if link.class:gsub("%-", ""):upper() ~= classFile then return nil, "class", (link.class:gsub("%-", " ")) end
+    local place = {}
+    for i, equip in ipairs(SET_EQUIP) do place[equip] = i end
+    local known = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+    local ids, seen, got, of = {}, {}, 0, 0
+    for i = 1, #SET_EQUIP do ids[i] = 0 end
+    for _, item in ipairs(link.items) do
+        local i = place[item.slot]
+        if i and not seen[i] and item.id > 0 then
+            seen[i] = true
+            of = of + 1
+            if not known or known(item.id) then
+                ids[i] = item.id
+                got = got + 1
+            end
+        end
+    end
+    if of == 0 then return nil, "empty" end
+    if got == 0 then return nil, "none" end
+    local taken, n = {}, 1
+    for _, set in ipairs(Goal.OwnSets()) do taken[set.name] = true end
+    while taken["Wowhead set " .. n] do n = n + 1 end
+    return Goal.NewSet(ids, nil, "Wowhead set " .. n), got, of
+end
+
 -- Whether an item fits place `i` (the sets' order): its kind of slot, or for the off hand
 -- what a hand holds. Nil while the game hasn't sent it.
 function Goal.Fits(id, i)
