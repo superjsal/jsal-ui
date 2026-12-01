@@ -1378,12 +1378,16 @@ def sold_by(item, quartermasters):
     return sides.pop() if len(sides) == 1 else 0
 
 
-def twins(items):
+def twins(items, sides=None, class_of=None):
     """Each Horde quartermaster piece and its Alliance twin, "horde:alliance", for the Barrens' pair
     and Warsong Gulch's: the one piece of the other quartermaster of the pair with the same slot,
     kind, quality, levels and classes (by name, past the side's word, where several are alike), and
     only where each is the other's one match: a piece with two or more alike and no name to tell them
-    apart, or whose other side's piece isn't in the lists, has no twin."""
+    apart, or whose other side's piece isn't in the lists, has no twin.
+    And the honor vendors' Premier pieces, each side's (`sides`, pvp_sides) the other's mirror: the one
+    Premier piece of the other side with the same slot, kind, quality, levels and class (`class_of`, the
+    item set's), each the other's one match (Premier Chain Shoulders, the Horde's, and Premier Chainmail
+    Pauldrons, the Alliance's: the same stats, read on Wowhead Forever 30 Nov 2026)."""
     key = lambda x: (x[5], x[6], x[7], x[2], x[4], x[3], str(x[9]))
     words = ("Darkspear ", "Theramore ", "Raider ", "Outrider's ", "Sentinel's ")
     def bare(n):
@@ -1406,6 +1410,18 @@ def twins(items):
             a = match(h, by[1])
             if a is not None and match(a, by[2]) is h:
                 out.append(f"{h[0]}:{a[0]}")
+    if sides:
+        def premier_key(x):
+            return (x[5], x[6], x[7], x[2], x[4], x[3], str((class_of or {}).get(x[0], x[9])))
+        by = {1: [], 2: []}
+        for x in items:
+            side = x[8] or sides.get(x[0], 0)
+            if x[1].startswith("Premier ") and side in by:
+                by[side].append(x)
+        for h in by[2]:
+            same = [a for a in by[1] if premier_key(a) == premier_key(h)]
+            if len(same) == 1 and [y for y in by[2] if premier_key(y) == premier_key(h)] == [h]:
+                out.append(f"{h[0]}:{same[0][0]}")
     return ";".join(sorted(out))
 
 
@@ -1778,9 +1794,10 @@ def main():
         "    skillnames = { " + ", ".join(f"[{line}] = {lua_string(skill_names[line])}" for line in sorted({v[0] for v in skilled.values()}) if line in skill_names) + " },",
         "    -- Items got by a quest, a vendor or a craft that need a raid first, separated by \";\".",
         "    raid = " + lua_string(";".join(str(i) for i in sorted(raid))) + ",",
-        "    -- The Barrens' and Warsong Gulch's quartermasters' twin pieces, \"Horde:Alliance\", separated by",
+        "    -- The Barrens' and Warsong Gulch's quartermasters' twin pieces, and the honor vendors' Premier",
+        "    -- pieces' mirrors, \"Horde:Alliance\", separated by",
         "    -- \";\": a set's piece from the other side's is its twin from yours.",
-        "    twins = " + lua_string(twins(data["items"])) + ",",
+        "    twins = " + lua_string(twins(data["items"], sides, class_of)) + ",",
         "    -- WoWSims Forever's pre-raid sets (its batch sims, MIT): by class, the build each talent tree",
         "    -- starts on (false: none), and each build: the trees it goes with (specs), its set, and its cheap",
         "    -- one, as 17 item IDs in the order head, neck, shoulder, back, chest, wrist, hands, waist, legs,",

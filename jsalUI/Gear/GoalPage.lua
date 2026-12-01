@@ -805,13 +805,7 @@ local function SlotList(view, rowH, onPick, bare)
                             r.gain:SetText("estimate")
                             r.gain:SetTextColor(Style.Color("muted"))
                         end
-                        local only = row.estimate == "made" and row.base and Goal.MadeOnly and Goal.MadeOnly(row.base.id)
-                        -- Or it asks a standing or a PvP rank you don't have yet: said in the game's words.
-                        local need = row.estimate == "need" and row.base and Gear.NeedText and Gear.NeedText(row.base.id)
-                        r.lines[#r.lines + 1] = only
-                            and ("WoWSims' piece here can only be made by %s, so this one is picked by your stat weights."):format(only.name)
-                            or need and ("WoWSims' piece here needs %s, which you don't have yet, so this one is picked by your stat weights."):format(need)
-                            or "WoWSims' piece here is for the other faction, so this one is picked by your stat weights."
+                        r.lines[#r.lines + 1] = "WoWSims' piece here is for the other faction, so this one is picked by your stat weights."
                     -- Only where the set is WoWSims' or was started from it: a set of yours started empty
                     -- or from a Wowhead link isn't WoWSims' pick, whatever piece it shares with theirs.
                     elseif row.share and row.share <= 0 and row.base and row.base.id == row.goal.id
@@ -851,13 +845,21 @@ local function SlotList(view, rowH, onPick, bare)
                     r.where:ClearAllPoints()
                     r.where:SetPoint("RIGHT", -whereR, 0)
                     Gear.ShortSource(r.where, row.goal.e, LEFT_W - whereR - (NAME_X + (r.name:GetWidth() or 0) + 12), wide)
-                    -- A piece of a set of yours that needs a profession, or a profession's skill, you don't have
-                    -- stays in the set, and its line says so plainly where its source was: "needs Engineering 300".
-                    local need, met, kind
-                    if Gear.NeedText then need, met, kind = Gear.NeedText(row.goal.id) end
-                    if need and not met and kind == "skill" then
-                        r.where:SetText("|cff" .. ((Style.hex and Style.hex.red) or "ef7a66") .. "needs " .. need .. "|r")
-                        if r.lines then r.lines[#r.lines + 1] = "Needs " .. need .. ", which you don't have yet." end
+                    -- A piece of the set that takes what you don't have yet (Goal.Takes: a profession's skill,
+                    -- a standing, a PvP rank, or the profession of a craft that binds when made) stays in the set,
+                    -- and its line says so plainly where its source was, where that fits: "needs Enchanting 300".
+                    local takes = Goal.Takes and Goal.Takes(row.goal.id)
+                    if takes then
+                        local words = "needs " .. takes
+                        if Style.Wide(r.where, #words * 6.5) <= LEFT_W - whereR - (NAME_X + (r.name:GetWidth() or 0) + 12) then
+                            r.where:SetText("|cff" .. ((Style.hex and Style.hex.red) or "ef7a66") .. words .. "|r")
+                        end
+                        local bound = Goal.From(row.goal.e).bound
+                        if r.lines then
+                            r.lines[#r.lines + 1] = bound
+                                and ("Binds when made: only whoever makes it, with %s, can wear it."):format(takes)
+                                or ("Needs %s, which you don't have yet."):format(takes)
+                        end
                     end
                 end
                 r:Fit()

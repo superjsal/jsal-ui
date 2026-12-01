@@ -1356,35 +1356,36 @@ end
 -- is the weights' best your side can get there, as a spec with no set has, and marked in the
 -- second table returned (place: true). `Estimate(i, ids)` picks it; IDs alone are scored by one
 -- slot (LightEstimate). With nothing to pick, the place is empty (0).
--- So is a craft that binds when made, of a profession you don't have (Goal.CanGet): marked "made"
--- in the second table, its own ID kept in the third (place: ID), the way back to it (WayBack); and a
--- piece that asks a standing or a PvP rank you don't have, the same way, marked "need".
+-- Every other piece of WoWSims' set stays, as WoWSims gives it ("if its prebis it should show"): a
+-- craft that binds when made, of a profession you don't have, and a piece that asks a standing or a
+-- PvP rank you don't have yet, each row saying what it takes (Goal.Takes); the slot's options still
+-- offer what you can get now.
 local function IdsOf(build, cheap, side, Estimate)
-    local ids, estimated, made = {}, {}, {}
+    local ids, estimated = {}, {}
     for n in ((cheap and build.cheap) or build.full or ""):gmatch("%d+") do ids[#ids + 1] = Twin(tonumber(n), side) end
     for i, id in ipairs(ids) do
         if OtherSides(id, side) then
             estimated[i] = true
             ids[i] = (Estimate or LightEstimate)(i, ids) or 0
-        elseif id > 0 and not Goal.CanGet(Gear.Lookup(id) or { id = id, kind = "", place = "" }) then
-            estimated[i], made[i] = (Gear.OutOfReach and Gear.OutOfReach(id)) and "need" or "made", id
-            ids[i] = (Estimate or LightEstimate)(i, ids) or 0
         end
     end
-    return ids, estimated, made
+    return ids, estimated
 end
 
--- The pieces a set's rows keep as the way back to WoWSims' own (SetRows' `base`), from IdsOf's three
--- tables: WoWSims' piece itself where a craft you can't make stands aside (it's still the sims' pick,
--- and says whose it is), else the set's; and which of those are the weights' estimate.
-local function WayBack(ids, estimated, made)
-    if not next(made) then return ids, estimated end
-    local base, guessed = {}, {}
-    for i, id in ipairs(ids) do base[i] = made[i] or id end
-    for i, how in pairs(estimated) do
-        if not made[i] then guessed[i] = how end
+-- What a piece takes that you don't have yet, in a player's words: the standing or the PvP rank it asks
+-- ("Exalted with Frostwolf Clan", "PvP rank Sergeant"), a profession's skill to wear it ("Engineering
+-- 300"), or, for a craft that binds when made, the profession and skill that makes it ("Enchanting
+-- 300"). Nil for a piece you can get now, or where the game hasn't answered yet.
+function Goal.Takes(id)
+    if not id or id <= 0 then return nil end
+    local need, met
+    if Gear.NeedText then need, met = Gear.NeedText(id) end
+    if need and met == false then return need end
+    local only = Goal.MadeOnly(id)
+    if only and not Goal.CanGet(Gear.Lookup(id) or { id = id, kind = "", place = "" }) then
+        return only.name .. (only.skill and (" " .. only.skill) or "")
     end
-    return base, guessed
+    return nil
 end
 
 function Goal.ChosenSet()
@@ -1531,6 +1532,15 @@ function Goal.Summary()
         end
     end
     out.runs, out.other, out.unknown = Goal.Runs(out.rows, Goal.BEFORE, Share)
+    -- What's next from elsewhere is a piece you can get now first: one that takes a profession, a standing or a
+    -- rank you don't have yet (Goal.Takes, kept as the row's `takes`) comes after, and its line says what it takes.
+    local now, later = {}, {}
+    for _, row in ipairs(out.other or {}) do
+        row.takes = Goal.Takes(row.goal.id)
+        if row.takes then later[#later + 1] = row else now[#now + 1] = row end
+    end
+    for _, row in ipairs(later) do now[#now + 1] = row end
+    out.other = now
     summary = out
     -- A stand-in or a piece still waiting is worked out again when next asked, once they're in.
     if waiting then summaryKey = nil end
@@ -1607,21 +1617,18 @@ local function Finish(out, ctx, spec, build, cheap, draft, classFile, raids)
         for _, b in ipairs(from and {} or builds or {}) do
             if b.key == start then from = b end
         end
-        local baseIds, estimated, made
-        if from then baseIds, estimated, made = IdsOf(from, false, ctx.side, Estimate) end
-        local back, backEstimated
-        if from then back, backEstimated = WayBack(baseIds, estimated, made) end
-        out[Goal.BEFORE] = SetRows(ctx, draft or own.ids, true, back, nil, backEstimated)
+        local back, estimated
+        if from then back, estimated = IdsOf(from, false, ctx.side, Estimate) end
+        out[Goal.BEFORE] = SetRows(ctx, draft or own.ids, true, back, nil, estimated)
         for i in pairs(estimated or {}) do reads[SlotOfPlace(i).key] = true end
         chosen = own
     elseif chosen then
-        local ids, estimated, made = IdsOf(chosen, cheap, ctx.side, Estimate)
-        local back, backEstimated = WayBack(ids, estimated, made)
+        local ids, estimated = IdsOf(chosen, cheap, ctx.side, Estimate)
         local count = 0
         for _ in pairs(estimated) do count = count + 1 end
         out.set = { builds = specBuilds, start = start, key = chosen.key, name = chosen.name, cheap = cheap and chosen.cheap ~= nil, hasCheap = chosen.cheap ~= nil,
                     ids = ids, estimated = count }
-        out[Goal.BEFORE] = SetRows(ctx, draft or ids, nil, back, not draft and estimated or nil, backEstimated)
+        out[Goal.BEFORE] = SetRows(ctx, draft or ids, nil, ids, not draft and estimated or nil, estimated)
         for i in pairs(estimated) do reads[SlotOfPlace(i).key] = true end
     else
         out[Goal.BEFORE] = StageRows(ctx, Goal.BEFORE)

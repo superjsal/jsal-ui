@@ -96,6 +96,9 @@ function Facts.Read(s)
             elseif (from.kind == "zone" and place ~= "") or from.kind == "pvp" then
                 p.how = from.text
             end
+            -- What it takes that you don't have yet (a profession, a standing, a PvP rank), after how it's got.
+            local takes = Goal and Goal.Takes and Goal.Takes(e.id)
+            if takes then p.how = (p.how and (p.how .. " \194\183 ") or "") .. "needs " .. takes end
         end
     end
     table.sort(out.pieces, ByLevel)
