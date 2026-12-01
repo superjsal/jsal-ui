@@ -1,6 +1,7 @@
-# jsal.ui 0.3.68
+# jsal.ui 0.3.69
 
-- Protection warriors and paladins: the Gear plan weighs gear by WoWSims' newest tank weights. Dodge and Parry count for less than before.
-- Gear plan: every piece the honor vendors sell now says PvP, so you can tell it apart from gear you get by playing dungeons and quests.
-- Trainers, vendors, quest drops and fishing catches follow players' newest finds.
+- Recipes follow Blizzard's 1 December hotfixes: SAF-T Tabs and SAF-T Copper Bomb take Linen Cloth, Skywall Souffle takes one Small Egg and Mild Spices, and Pincer Bites takes Mild Spices.
+- Gear plan: priests and warlocks can be planned The Magician's Cord now, and every class Don Rodrigo's Band.
+- Gear plan: Don Julio's Band and Don Rodrigo's Band can't be worn together any more, so the plan never picks both.
+- Enhancement shamans: the Gear plan counts Fire Damage, from WoWSims' newest weights.
 - Everything in this version: jsal.io/jsal-ui/updates
