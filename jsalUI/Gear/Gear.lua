@@ -1413,7 +1413,27 @@ end
 -- A piece's asks by its ID, read once: `faction` and `standing` (the standing as the game numbers
 -- it, 3 Neutral to 7 Exalted), `rank` (1 to 14), and for an honor vendor's epic upgrade `seal`, the
 -- seal it takes, whose rank it has. Nil for a piece that asks nothing.
+-- A battleground faction is asked of your own side: a piece both sides' quartermasters sell (Don Julio's
+-- Band, at Alterac Valley's two) names the Alliance's faction in the data, and its tooltip asks each side
+-- for its own (Exalted with Frostwolf Clan for the Horde). The Alliance's to the Horde's, and back.
+local HORDE_OF = { [730] = 729, [509] = 510, [890] = 889 }
+local ALLIANCE_OF = { [729] = 730, [510] = 509, [889] = 890 }
 local requires
+local function OwnSide(need)
+    if not (need and need.faction) then return need end
+    local mine = ns.Compat and ns.Compat.Faction and ns.Compat.Faction()
+    local faction = (mine == "Horde" and HORDE_OF[need.faction]) or (mine == "Alliance" and ALLIANCE_OF[need.faction]) or nil
+    if not faction then return need end
+    requires.own = requires.own or {}
+    local own = requires.own[need]
+    if not (own and own.faction == faction) then
+        own = {}
+        for k, v in pairs(need) do own[k] = v end
+        own.faction = faction
+        requires.own[need] = own
+    end
+    return own
+end
 function Gear.Requires(id)
     local data = ns.GearData
     if not (requires and requires.from == data) then
@@ -1432,7 +1452,7 @@ function Gear.Requires(id)
             if need then need.seal = tonumber(seal) end
         end
     end
-    return id and requires.by[id] or nil
+    return OwnSide(id and requires.by[id] or nil)
 end
 
 -- Where you stand, as the game answers: kept once it has answered, until its events say it may have

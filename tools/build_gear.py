@@ -170,9 +170,12 @@ SEALS = {275240: (9,), 275244: (6,), 275243: (8,), 275239: (10,), 275242: (7,), 
 # The PvP vendors, by NPC ID, with their side (1 Alliance, 2 Horde): the honor vendors in Stormwind and Orgrimmar
 # (Captain Dirgehammer and Lady Palanseer, armor; Captain O'Neal and Sergeant Thunderhorn, weapons; Officer Areyn,
 # Sergeant Ba'sha and Brave Stonehide, the rest) and the battlegrounds' quartermasters (Samuel Hawke and Rutherford
-# Twing, Arathi Basin; Illiyana Moonblaze and Kelm Hargunth, Warsong Gulch; Thanthaldis Snowgleam, Alterac Valley).
+# Twing, Arathi Basin; Illiyana Moonblaze and Kelm Hargunth, Warsong Gulch; Thanthaldis Snowgleam and Jekyll
+# Flandring, Alterac Valley). A piece both of a battleground's quartermasters sell is both sides': Alterac Valley's
+# exalted rewards (Don Julio's Band, The Unstoppable Force), which EG Link saw each sell and whose Wowhead Forever
+# tooltip asks "Stormpike Guard - Exalted" and "Frostwolf Clan - Exalted" both (read 30 Nov 2026).
 PVP_VENDORS = {12777: 1, 12782: 1, 12805: 1, 15127: 1, 14753: 1, 13217: 1,
-               12792: 2, 14581: 2, 12799: 2, 12793: 2, 15126: 2, 14754: 2}
+               12792: 2, 14581: 2, 12799: 2, 12793: 2, 15126: 2, 14754: 2, 13219: 2}
 # The battlegrounds' factions, by ID: the League of Arathor and the Defilers, the Stormpike Guard and the Frostwolf
 # Clan, the Silverwing Sentinels and the Warsong Outriders.
 BATTLEGROUND_FACTIONS = {509, 510, 730, 729, 890, 889}
