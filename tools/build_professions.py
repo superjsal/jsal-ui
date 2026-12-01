@@ -14,6 +14,8 @@ data/professions):
 and from Wowhead Forever (data/professions/wowhead-learned.txt), the skill each recipe is
 learned at and how: the game's files have 1 there for nearly every recipe. And from the same
 lists (data/professions/wowhead-specializations.txt), the specialisation a recipe needs.
+A hotfix the game's tables don't carry yet (data/hotfix_corrections.json, tools/hotfixes.py) is put
+over SpellReagents' and ItemSparse's rows as they're read.
 
 It also writes what each material is worth (`value`, in copper), so the road can weigh a
 Righteous Orb against a piece of leather: the price the game's item table gives it, a
@@ -53,6 +55,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from maps import forever_spot  # noqa: E402
 from build_recipe_sources import dropped_unsold, season_recipes  # noqa: E402
+import hotfixes  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SPELLS = ROOT / "data" / "spells"
@@ -276,6 +279,15 @@ ENCHANT_SLOTS = ["2H Weapon", "Weapon", "Shield", "Bracer", "Chest", "Cloak", "B
 TAUGHT = {(129, "Heavy Mageweave Bandage"), (129, "Runecloth Bandage"), (129, "Heavy Runecloth Bandage")}
 
 
+def recipe_reagents():
+    """By recipe spell: its reagents and how many of each, from SpellReagents with the hotfixes put over it."""
+    out = {}
+    for r in hotfixes.fix(rows(PROF, "SpellReagents"), "data/professions/SpellReagents.csv"):
+        pairs = [(int(r[f"Reagent_{i}"]), int(r[f"ReagentCount_{i}"])) for i in range(8)]
+        out[int(r["SpellID"])] = [(item, count) for item, count in pairs if item > 0 and count > 0]
+    return out
+
+
 def learned():
     out = {}
     for line in (PROF / "wowhead-learned.txt").read_text(encoding="utf-8").splitlines():
@@ -292,16 +304,13 @@ def main():
     build = sys.argv[1] if len(sys.argv) > 1 else "unknown"
     names = {int(r["ID"]): r["Name_lang"] for r in rows(SPELLS, "SpellName")}
     abilities = rows(SPELLS, "SkillLineAbility")
-    reagents = {}
-    for r in rows(PROF, "SpellReagents"):
-        pairs = [(int(r[f"Reagent_{i}"]), int(r[f"ReagentCount_{i}"])) for i in range(8)]
-        reagents[int(r["SpellID"])] = [(item, count) for item, count in pairs if item > 0 and count > 0]
+    reagents = recipe_reagents()
     makes = {}
     for r in rows(PROF, "SpellEffect"):
         if r["Effect"] == "24" and r["DifficultyID"] == "0" and int(r["EffectItemType"] or 0) > 0:
             points = float(r.get("EffectBasePointsF") or 0)
             makes[int(r["SpellID"])] = (int(r["EffectItemType"]), max(1, int(round(points)) or 1))
-    items = {int(r["ID"]): r for r in rows(PROF, "ItemSparse")}
+    items = {int(r["ID"]): r for r in hotfixes.fix(rows(PROF, "ItemSparse"), "data/professions/ItemSparse.csv")}
     patterns = {}
     for item_id, item in items.items():
         m = PATTERN.match(item["Display_lang"])
