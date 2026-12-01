@@ -189,11 +189,15 @@ end
 
 ---------------------------------------------------------------------------
 -- The sets menu under its pill: WoWSims' builds for your spec, its own
--- marked "default", then a rule and your sets: each set, then a new one, and
--- for the one you're on Rename and Delete. `act(what, key, words)` does them;
--- Delete asks once ("Sure?") for three seconds; Rename edits the name in place.
+-- marked "default", then a rule and your sets: each set, then a new one, an
+-- import from a Wowhead link, and for the one you're on Rename and Delete.
+-- `act(what, key, words)` does them; Delete asks once ("Sure?") for three
+-- seconds; Rename edits the name in place; the import turns the menu into a
+-- box to paste the link in.
 ---------------------------------------------------------------------------
 local MENU_W, MENU_ROW, MENU_GAP = 220, 24, 8
+-- The paste box is wider: a link is one long line, and the line under it has to fit.
+local IMPORT_W = 340
 local LIT = { gold = "goldHover", red = "red" }
 -- The menu's lines, from what it's opened with and your sets. `current` is the set you're on when it's
 -- one of yours. `builds` are WoWSims' builds for your spec (Goal.SpecBuilds), `on` the one you're on
@@ -213,6 +217,7 @@ local function MenuList(current, from, builds, on, start)
     end
     list[#list + 1] = { words = "+ New empty set", what = "empty" }
     list[#list + 1] = { words = "+ New set from \226\128\156" .. (from or "your goal") .. "\226\128\157", what = "new" }
+    list[#list + 1] = { words = "+ Import a Wowhead link", what = "import" }
     local mine = current and Goal.OwnSet and Goal.OwnSet(current)
     if mine then
         list[#list + 1] = { words = "Rename \226\128\156" .. mine.name .. "\226\128\157", what = "rename", key = current }
@@ -271,6 +276,7 @@ local function SetsMenu(parent, act)
             end
             self.sure = nil
             if self.what == "rename" then return menu:Rename(self.key) end
+            if self.what == "import" then return menu:Import() end
             menu:Hide()
             act(self.what, self.key)
         end))
@@ -279,14 +285,85 @@ local function SetsMenu(parent, act)
     end
     local field = Style.Field(menu, MENU_W - 28)
     field.well:Hide()
+    -- A Wowhead link runs to about 300 letters: no limit here (a set's name is cut to 24 as it's kept).
+    field:SetMaxLetters(0)
+    -- The paste box's own: a heading, the field's hint while it's empty, a line under it, and in that
+    -- line's place what was wrong with a link (gold) and what that means (muted).
+    local heading = Style.Text(menu, 13, "muted")
+    heading:SetPoint("TOPLEFT", 14, -12)
+    heading:SetText("IMPORT A WOWHEAD SET")
+    local hint = Style.Text(field.well, 12, "muted")
+    hint:SetPoint("LEFT", 8, 0)
+    hint:SetText("Link from Wowhead's gear planner")
+    local help = Style.Text(menu, 12, "muted")
+    help:SetText("Paste it and hit Enter. Enchants and gems aren't kept.")
+    local wrong = Style.Text(menu, 12, "gold")
+    local meant = Style.Text(menu, 12, "muted")
+    for _, t in ipairs({ help, wrong, meant }) do t:SetWidth(IMPORT_W - 28) end
+    help:SetPoint("TOPLEFT", field.well, "BOTTOMLEFT", 0, -8)
+    wrong:SetPoint("TOPLEFT", field.well, "BOTTOMLEFT", 0, -8)
+    meant:SetPoint("TOPLEFT", wrong, "BOTTOMLEFT", 0, -2)
+    local pasteParts = { heading, hint, help, wrong, meant }
+    for _, t in ipairs(pasteParts) do t:Hide() end
+    field:SetScript("OnTextChanged", Guard(function(self)
+        hint:SetShown((menu.importing and self:GetText() == "") and true or false)
+    end))
+    -- The menu as long as the paste box's words are, with their lines (a guess where the game hasn't said).
+    local function Tall(t)
+        local h = t.GetStringHeight and t:GetStringHeight()
+        return (type(h) == "number" and h > 0) and h or 16
+    end
+    local function FitPaste()
+        local h = 34 + 26 + 8 + (wrong:IsShown() and (Tall(wrong) + 2 + Tall(meant)) or Tall(help))
+        menu:SetHeight(h + 12)
+    end
+    -- Back to the menu's own width, with none of the paste box showing.
+    local function Plain()
+        menu.importing = nil
+        for _, t in ipairs(pasteParts) do t:Hide() end
+        menu:SetWidth(MENU_W)
+        field.well:SetWidth(MENU_W - 28)
+    end
     field:SetScript("OnEnterPressed", Guard(function(self)
-        act("rename", menu.renaming, self:GetText())
+        if menu.importing then
+            -- A link that can't be made a set says why, and the menu stays with the paste in it.
+            local said, means = act("import", nil, self:GetText())
+            if said then
+                help:Hide()
+                wrong:SetText(said)
+                meant:SetText(means or "")
+                wrong:Show()
+                meant:Show()
+                return FitPaste()
+            end
+        else
+            act("rename", menu.renaming, self:GetText())
+        end
         menu:Hide()
     end))
     field:SetScript("OnEscapePressed", Guard(function() menu:Hide() end))
-    -- Whether a set's new name is being typed in it.
+    -- Whether a set's new name, or a link, is being typed in it.
     function menu:Typing() return field.well:IsShown() and true or false end
+    -- The paste box: the menu's lines give way to the heading, the field and the line under it.
+    function menu:Import()
+        self.renaming = nil
+        for _, b in ipairs(lines) do b:Hide() end
+        Plain()
+        self.importing = true
+        self:SetWidth(IMPORT_W)
+        field.well:SetWidth(IMPORT_W - 28)
+        field.well:ClearAllPoints()
+        field.well:SetPoint("TOPLEFT", 14, -34)
+        field.well:Show()
+        field:SetText("")
+        heading:Show()
+        hint:Show()
+        help:Show()
+        field:SetFocus()
+        FitPaste()
+    end
     function menu:Rename(key)
+        Plain()
         self.renaming = key
         for _, b in ipairs(lines) do b:Hide() end
         field.well:ClearAllPoints()
@@ -301,6 +378,7 @@ local function SetsMenu(parent, act)
     -- Opened with what MenuList lists. A build picked here is kept; the spec on the Gear plan's top stays.
     function menu:Open(anchor, current, from, builds, on, start)
         if self:IsShown() then return self:Hide() end
+        Plain()
         field.well:Hide()
         local list = MenuList(current, from, builds, on, start)
         local y = 6
@@ -353,6 +431,14 @@ local function Hero(view, width, onStage, onCost, onSets, onDraft)
     card.note = Style.Text(card, 12, "muted")
     card.note:SetPoint("TOPRIGHT", card.stages, "BOTTOMRIGHT", 0, -8)
     card.note:SetJustifyH("RIGHT")
+    -- Before the line that says how a Wowhead link's import went: the game's check, in green.
+    card.tick = card:CreateTexture(nil, "OVERLAY")
+    card.tick:SetTexture(CHECK)
+    card.tick:SetSize(16, 16)
+    card.tick:SetDesaturated(true)
+    card.tick:SetVertexColor(Style.Color("green"))
+    card.tick:SetPoint("RIGHT", card.note, "LEFT", -2, 0)
+    card.tick:Hide()
     -- A change to the set waiting to be kept, under the stages: what changed, then Save (over a set
     -- of yours), Save as new set and Undo. On WoWSims' set there's nothing of yours to save over,
     -- so Save as new set stands first, gold.
@@ -436,7 +522,18 @@ local function Hero(view, width, onStage, onCost, onSets, onDraft)
         -- with no set), not the raids' stage's.
         local owed = read.waiting or 0
         if stage == Goal.BEFORE and read.waitingBefore then owed = read.waitingBefore end
-        if owed > 0 then
+        -- A set just made from a Wowhead link: how many of its pieces came, and why any didn't, while the
+        -- page stays open on it. (Ahead of the pieces the game hasn't sent yet: a new set's are rarely in.)
+        local result = set and set.own and set.imported
+        if result then
+            local missing = result.of - result.got
+            local got = result.of == 1 and "Got its one piece from Wowhead."
+                or missing == 0 and ("Got all %d pieces from Wowhead."):format(result.of)
+                or ("Got %d of %d pieces from Wowhead."):format(result.got, result.of)
+            local lost = missing == 1 and "1 isn't in Forever, so its slot is empty."
+                or missing > 1 and ("%d aren't in Forever, so their slots are empty."):format(missing) or nil
+            self.note:SetText(Style.Tint("text") .. got .. "|r" .. (lost and (" " .. Style.Tint("muted") .. lost .. "|r") or ""))
+        elseif owed > 0 then
             self.note:SetText(("Checking %d piece%s the game hasn't sent yet..."):format(owed, owed == 1 and "" or "s"))
         elseif set and set.own then
             self.note:SetText("Your set \226\128\156" .. set.name .. "\226\128\157" .. (set.from and (", started from WoWSims' " .. set.from) or ""))
@@ -451,6 +548,7 @@ local function Hero(view, width, onStage, onCost, onSets, onDraft)
         end
         local changed = stage == Goal.BEFORE and set and set.changed
         local own = changed and set.own and true or false
+        self.tick:SetShown((result and not changed) and true or false)
         self.undo:SetShown(changed and true or false)
         self.save:SetShown(own)
         self.saveNew:SetShown(own)
@@ -714,7 +812,10 @@ local function SlotList(view, rowH, onPick, bare)
                             and ("WoWSims' piece here can only be made by %s, so this one is picked by your stat weights."):format(only.name)
                             or need and ("WoWSims' piece here needs %s, which you don't have yet, so this one is picked by your stat weights."):format(need)
                             or "WoWSims' piece here is for the other faction, so this one is picked by your stat weights."
-                    elseif row.share and row.share <= 0 and row.base and row.base.id == row.goal.id then
+                    -- Only where the set is WoWSims' or was started from it: a set of yours started empty
+                    -- or from a Wowhead link isn't WoWSims' pick, whatever piece it shares with theirs.
+                    elseif row.share and row.share <= 0 and row.base and row.base.id == row.goal.id
+                        and not (read and read.set and read.set.own and not read.set.from) then
                         r.gain:SetText("WoWSims' pick")
                         r.gain:SetTextColor(Style.Color("muted"))
                         r.lines[#r.lines + 1] = "WoWSims tested this piece in full. Stat weights can't measure what it does."
@@ -1587,6 +1688,9 @@ function Gear.GoalView(page, width, height)
     local showing, stage, retrying, chosen = false, Goal.BEFORE, false, nil
     -- `shownFor`: the spec the page was last drawn for, which a change is made on.
     local last, menu, draft, shownFor
+    -- The set last made from a Wowhead link and how it went ({ key, got, of }), said on the top card
+    -- while the page stays open on that set.
+    local imported
     local function Keep()
         ns.char.prebis = type(ns.char.prebis) == "table" and ns.char.prebis or {}
         return ns.char.prebis
@@ -1669,8 +1773,41 @@ function Gear.GoalView(page, width, height)
         if not fits then return "That doesn't go in this slot." end
         return Use(id)
     end
+    -- Why a Wowhead link wasn't made a set, as Goal.ImportLink says, in the paste box's two lines.
+    local NOT_IMPORTED = {
+        link = { "That isn't a Wowhead gear planner link.", "Nothing changed. Copy it from the planner page." },
+        empty = { "That link has no gear in it.", "Nothing changed. Add some gear in the planner first." },
+        newer = { "That's a kind of link jsal.ui can't read yet.", "Nothing changed. An update to jsal.ui will read it." },
+        none = { "None of that set's pieces are in Forever.", "Nothing changed. Try a link from Wowhead's Forever planner." },
+    }
+    -- A class as the game names it in the player's language, from its file name ("MAGE"), else as `fallback`
+    -- has it; lower case as the line is in an English game, as the game writes it in any other.
+    local function ClassWord(file, fallback)
+        local names = type(LOCALIZED_CLASS_NAMES_MALE) == "table" and LOCALIZED_CLASS_NAMES_MALE or {}
+        local word = names[file] or fallback or ""
+        local locale = GetLocale and GetLocale() or "enUS"
+        return locale:sub(1, 2) == "en" and word:lower() or word
+    end
+    local function NotImported(why, class)
+        if why == "class" then
+            -- The link's class by its file name ("high elf" is HIGHELF), both in the game's own words.
+            local theirs = ClassWord(class:gsub("[%s%-]", ""):upper(), class)
+            local name, file = UnitClass("player")
+            return ("That's a %s set, and you're a %s."):format(theirs, ClassWord(file, name or file)),
+                ("Nothing changed. Import it on your %s."):format(theirs)
+        end
+        local said = NOT_IMPORTED[why] or NOT_IMPORTED.link
+        return said[1], said[2]
+    end
     local function Sets(what, key, words)
-        if what == "choose" then
+        if what ~= "rename" and what ~= "import" then imported = nil end
+        if what == "import" then
+            -- A link made a set of yours and chosen; one that can't be says why, and nothing changes.
+            local made, got, of = Goal.ImportLink(words)
+            if not made then return NotImported(got, of) end
+            Keep().build = made
+            imported = { key = made, got = got, of = of }
+        elseif what == "choose" then
             Keep().build = key
         elseif what == "build" then
             -- One of WoWSims' builds for your spec, kept for the character; deleting a set of yours
@@ -1726,6 +1863,8 @@ function Gear.GoalView(page, width, height)
     view:SetPoint("TOPLEFT", page.heading, "BOTTOMLEFT", 0, -TOP)
     view:SetSize(width, height - TOP)
     view:Hide()
+    -- An import's line is said while the page is open: put away with it.
+    view:SetScript("OnHide", Guard(function() imported = nil end))
     local function Build()
         local body = height - TOP - HERO_H - HERO_GAP - FOOT
         hero = Hero(view, width, function(key)
@@ -1909,7 +2048,10 @@ function Gear.GoalView(page, width, height)
         waitPlace = nil
         shownFor = spec
         behind = coming and true or false
-        if read.set then read.set.draft, read.set.changed = draft and true or nil, draft and draft.labels or nil end
+        if read.set then
+            read.set.draft, read.set.changed = draft and true or nil, draft and draft.labels or nil
+            read.set.imported = imported and imported.key == read.set.key and imported or nil
+        end
         last = read
         MenuStale(spec, true)
         for i, row in ipairs(wantPlace and read[Goal.BEFORE] and read[Goal.BEFORE].rows or {}) do
