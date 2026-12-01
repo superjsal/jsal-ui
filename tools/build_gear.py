@@ -170,9 +170,12 @@ SEALS = {275240: (9,), 275244: (6,), 275243: (8,), 275239: (10,), 275242: (7,), 
 # The PvP vendors, by NPC ID, with their side (1 Alliance, 2 Horde): the honor vendors in Stormwind and Orgrimmar
 # (Captain Dirgehammer and Lady Palanseer, armor; Captain O'Neal and Sergeant Thunderhorn, weapons; Officer Areyn,
 # Sergeant Ba'sha and Brave Stonehide, the rest) and the battlegrounds' quartermasters (Samuel Hawke and Rutherford
-# Twing, Arathi Basin; Illiyana Moonblaze and Kelm Hargunth, Warsong Gulch; Thanthaldis Snowgleam, Alterac Valley).
+# Twing, Arathi Basin; Illiyana Moonblaze and Kelm Hargunth, Warsong Gulch; Thanthaldis Snowgleam and Jekyll
+# Flandring, Alterac Valley). A piece both of a battleground's quartermasters sell is both sides': Alterac Valley's
+# exalted rewards (Don Julio's Band, The Unstoppable Force), which EG Link saw each sell and whose Wowhead Forever
+# tooltip asks "Stormpike Guard - Exalted" and "Frostwolf Clan - Exalted" both (read 30 Nov 2026).
 PVP_VENDORS = {12777: 1, 12782: 1, 12805: 1, 15127: 1, 14753: 1, 13217: 1,
-               12792: 2, 14581: 2, 12799: 2, 12793: 2, 15126: 2, 14754: 2}
+               12792: 2, 14581: 2, 12799: 2, 12793: 2, 15126: 2, 14754: 2, 13219: 2}
 # The battlegrounds' factions, by ID: the League of Arathor and the Defilers, the Stormpike Guard and the Frostwolf
 # Clan, the Silverwing Sentinels and the Warsong Outriders.
 BATTLEGROUND_FACTIONS = {509, 510, 730, 729, 890, 889}
@@ -389,6 +392,7 @@ RAID_VENDORS = {"Rin'wosho the Trader": ZUL_GURUB}
 # goes with (the Gear plan's sets menu offers a tree only its own), and the build each talent tree starts on (None:
 # WoWSims has no pre-raid set for it, and the goal is the weights' own). A hunter's builds are ways to play, not
 # trees, so each goes with all three; a warrior's two Protection builds go with Protection.
+# Feral's is WoWSims' Cat set, which replaced its Feral pre-raid set (gone upstream since 26 Nov 2026).
 PREBIS = {
     "HUNTER": ([("weave", "Weave", "hunter_dps_prebis_weave", (1, 2, 3)),
                 ("turret", "Turret", "hunter_dps_prebis_turret", (1, 2, 3)),
@@ -399,7 +403,7 @@ PREBIS = {
     "WARRIOR": ([("arms", "Arms", "warrior_dps_prebis_arms", (1,)), ("fury", "Fury", "warrior_dps_prebis_fury", (2,)),
                  ("offensive", "Prot offensive", "warrior_protection_prebis_offensive", (3,)),
                  ("balanced", "Prot balanced", "warrior_protection_prebis_balanced", (3,))], ["arms", "fury", "balanced"]),
-    "DRUID": ([("balance", "Balance", "druid_balance_defaults", (1,)), ("feral", "Feral", "druid_feralcat_pre_raid", (2,))],
+    "DRUID": ([("balance", "Balance", "druid_balance_defaults", (1,)), ("feral", "Feral", "druid_feralcat_cat", (2,))],
               ["balance", "feral", None]),
     "PRIEST": ([("healer", "Healer", "priest_healer_preraid", (1, 2))], ["healer", "healer", None]),
 }
@@ -941,6 +945,14 @@ def stamina(out):
     out["ITEM_MOD_STAMINA_SHORT"] = max(out.get("ITEM_MOD_STAMINA_SHORT", 0), round(STAMINA_SHARE * top, 3))
 
 
+# A druid's Feral Attack Power ("+140 Attack Power in Cat, Bear, and Dire Bear forms only") is Attack Power in
+# those forms: WoWSims Forever turns one into the other 1:1 (its sim/druid/forms.go) and, since 87ce9ed, weighs
+# Attack Power alone. A druid's weights with no Feral Attack Power of their own give it Attack Power's.
+def feral_attack_power(out):
+    if "ITEM_MOD_FERAL_ATTACK_POWER_SHORT" not in out and out.get("ITEM_MOD_ATTACK_POWER_SHORT"):
+        out["ITEM_MOD_FERAL_ATTACK_POWER_SHORT"] = out["ITEM_MOD_ATTACK_POWER_SHORT"]
+
+
 def forever_weights(file, preset):
     text = (SRC / "wowsims-forever" / f"{file}.ts").read_text(encoding="utf-8")
     found = re.search(r"const " + preset + r"\s*=", text)
@@ -1369,12 +1381,16 @@ def sold_by(item, quartermasters):
     return sides.pop() if len(sides) == 1 else 0
 
 
-def twins(items):
+def twins(items, sides=None, class_of=None):
     """Each Horde quartermaster piece and its Alliance twin, "horde:alliance", for the Barrens' pair
     and Warsong Gulch's: the one piece of the other quartermaster of the pair with the same slot,
     kind, quality, levels and classes (by name, past the side's word, where several are alike), and
     only where each is the other's one match: a piece with two or more alike and no name to tell them
-    apart, or whose other side's piece isn't in the lists, has no twin."""
+    apart, or whose other side's piece isn't in the lists, has no twin.
+    And the honor vendors' Premier pieces, each side's (`sides`, pvp_sides) the other's mirror: the one
+    Premier piece of the other side with the same slot, kind, quality, levels and class (`class_of`, the
+    item set's), each the other's one match (Premier Chain Shoulders, the Horde's, and Premier Chainmail
+    Pauldrons, the Alliance's: the same stats, read on Wowhead Forever 30 Nov 2026)."""
     key = lambda x: (x[5], x[6], x[7], x[2], x[4], x[3], str(x[9]))
     words = ("Darkspear ", "Theramore ", "Raider ", "Outrider's ", "Sentinel's ")
     def bare(n):
@@ -1397,6 +1413,18 @@ def twins(items):
             a = match(h, by[1])
             if a is not None and match(a, by[2]) is h:
                 out.append(f"{h[0]}:{a[0]}")
+    if sides:
+        def premier_key(x):
+            return (x[5], x[6], x[7], x[2], x[4], x[3], str((class_of or {}).get(x[0], x[9])))
+        by = {1: [], 2: []}
+        for x in items:
+            side = x[8] or sides.get(x[0], 0)
+            if x[1].startswith("Premier ") and side in by:
+                by[side].append(x)
+        for h in by[2]:
+            same = [a for a in by[1] if premier_key(a) == premier_key(h)]
+            if len(same) == 1 and [y for y in by[2] if premier_key(y) == premier_key(h)] == [h]:
+                out.append(f"{h[0]}:{same[0][0]}")
     return ";".join(sorted(out))
 
 
@@ -1725,6 +1753,8 @@ def main():
                 spec = "forever:" + "/".join(forever)
             else:
                 stats, dps = weights(spec)
+            if class_file == "DRUID":
+                feral_attack_power(stats)
             stat_text = ", ".join(f"{k} = {v:g}" for k, v in sorted(stats.items()) if v)
             dps_text = ", ".join(f"{k} = {v:g}" for k, v in sorted(dps.items()) if v)
             parts.append(f"        {{ sim = {lua_string(spec)}, stats = {{ {stat_text} }}, dps = {{ {dps_text} }} }},")
@@ -1767,9 +1797,10 @@ def main():
         "    skillnames = { " + ", ".join(f"[{line}] = {lua_string(skill_names[line])}" for line in sorted({v[0] for v in skilled.values()}) if line in skill_names) + " },",
         "    -- Items got by a quest, a vendor or a craft that need a raid first, separated by \";\".",
         "    raid = " + lua_string(";".join(str(i) for i in sorted(raid))) + ",",
-        "    -- The Barrens' and Warsong Gulch's quartermasters' twin pieces, \"Horde:Alliance\", separated by",
+        "    -- The Barrens' and Warsong Gulch's quartermasters' twin pieces, and the honor vendors' Premier",
+        "    -- pieces' mirrors, \"Horde:Alliance\", separated by",
         "    -- \";\": a set's piece from the other side's is its twin from yours.",
-        "    twins = " + lua_string(twins(data["items"])) + ",",
+        "    twins = " + lua_string(twins(data["items"], sides, class_of)) + ",",
         "    -- WoWSims Forever's pre-raid sets (its batch sims, MIT): by class, the build each talent tree",
         "    -- starts on (false: none), and each build: the trees it goes with (specs), its set, and its cheap",
         "    -- one, as 17 item IDs in the order head, neck, shoulder, back, chest, wrist, hands, waist, legs,",

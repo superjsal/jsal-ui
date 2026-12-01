@@ -1341,7 +1341,8 @@ local function Hero(page, width)
             end
         elseif piece then
             local from = ns.GearGoal.From(piece.goal.e)
-            Fits(nextRow.line, { { piece.label, " \194\183 " .. (from.text or "") }, { piece.label, "" } }, lineRoom)
+            local how = piece.takes and ("needs " .. piece.takes) or from.text or ""
+            Fits(nextRow.line, { { piece.label, " \194\183 " .. how }, { piece.label, "" } }, lineRoom)
         elseif (s.unknown or 0) > 0 then
             Fits(nextRow.line, { { "", ("%d piece%s: where to get %s isn't known yet"):format(s.unknown, s.unknown == 1 and "" or "s", s.unknown == 1 and "it" or "them") } }, lineRoom)
         else

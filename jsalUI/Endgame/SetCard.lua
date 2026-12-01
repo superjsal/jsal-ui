@@ -250,7 +250,7 @@ function ns.EndgameSet(parent, width)
         elseif piece then
             runName:SetText(piece.label)
             local from = ns.GearGoal.From(piece.goal.e)
-            Fits(runLine, { from.text or "", "" }, inner)
+            Fits(runLine, { piece.takes and ("needs " .. piece.takes) or from.text or "", "" }, inner)
         elseif (s.unknown or 0) > 0 then
             runName:SetText("")
             Fits(runLine, { ("%d piece%s: where to get %s isn't known yet"):format(s.unknown, s.unknown == 1 and "" or "s",

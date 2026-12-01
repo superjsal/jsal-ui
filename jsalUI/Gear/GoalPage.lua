@@ -805,13 +805,7 @@ local function SlotList(view, rowH, onPick, bare)
                             r.gain:SetText("estimate")
                             r.gain:SetTextColor(Style.Color("muted"))
                         end
-                        local only = row.estimate == "made" and row.base and Goal.MadeOnly and Goal.MadeOnly(row.base.id)
-                        -- Or it asks a standing or a PvP rank you don't have yet: said in the game's words.
-                        local need = row.estimate == "need" and row.base and Gear.NeedText and Gear.NeedText(row.base.id)
-                        r.lines[#r.lines + 1] = only
-                            and ("WoWSims' piece here can only be made by %s, so this one is picked by your stat weights."):format(only.name)
-                            or need and ("WoWSims' piece here needs %s, which you don't have yet, so this one is picked by your stat weights."):format(need)
-                            or "WoWSims' piece here is for the other faction, so this one is picked by your stat weights."
+                        r.lines[#r.lines + 1] = "WoWSims' piece here is for the other faction, so this one is picked by your stat weights."
                     -- Only where the set is WoWSims' or was started from it: a set of yours started empty
                     -- or from a Wowhead link isn't WoWSims' pick, whatever piece it shares with theirs.
                     elseif row.share and row.share <= 0 and row.base and row.base.id == row.goal.id
@@ -851,13 +845,28 @@ local function SlotList(view, rowH, onPick, bare)
                     r.where:ClearAllPoints()
                     r.where:SetPoint("RIGHT", -whereR, 0)
                     Gear.ShortSource(r.where, row.goal.e, LEFT_W - whereR - (NAME_X + (r.name:GetWidth() or 0) + 12), wide)
-                    -- A piece of a set of yours that needs a profession, or a profession's skill, you don't have
-                    -- stays in the set, and its line says so plainly where its source was: "needs Engineering 300".
-                    local need, met, kind
-                    if Gear.NeedText then need, met, kind = Gear.NeedText(row.goal.id) end
-                    if need and not met and kind == "skill" then
-                        r.where:SetText("|cff" .. ((Style.hex and Style.hex.red) or "ef7a66") .. "needs " .. need .. "|r")
-                        if r.lines then r.lines[#r.lines + 1] = "Needs " .. need .. ", which you don't have yet." end
+                    -- A piece of the set that takes what you don't have yet (Goal.Takes: a profession's skill,
+                    -- a standing, a PvP rank, or the profession of a craft that binds when made) stays in the set,
+                    -- and its line says so plainly where its source was, where that fits: "needs Enchanting 300".
+                    -- Measured as drawn: the words are set, then measured; where they don't fit, the shorter
+                    -- "needs Honored" (the standing's word, the profession's name, "a PvP rank"), else the source.
+                    local takes = Goal.Takes and Goal.Takes(row.goal.id)
+                    if takes then
+                        local room = LEFT_W - whereR - (NAME_X + (r.name:GetWidth() or 0) + 12)
+                        local was = r.where:GetText() or ""
+                        local short = takes:find("^PvP rank") and "a PvP rank" or (takes:match("^(%S+)") or takes)
+                        local fits = false
+                        for _, words in ipairs({ "needs " .. takes, "needs " .. short }) do
+                            r.where:SetText("|cff" .. ((Style.hex and Style.hex.red) or "ef7a66") .. words .. "|r")
+                            if Style.Wide(r.where, #words * 6.5) <= room then fits = true break end
+                        end
+                        if not fits then r.where:SetText(was) end
+                        local bound = Goal.From(row.goal.e).bound
+                        if r.lines then
+                            r.lines[#r.lines + 1] = bound
+                                and ("Binds when made: only whoever makes it, with %s, can wear it."):format(takes)
+                                or ("Needs %s, which you don't have yet."):format(takes)
+                        end
                     end
                 end
                 r:Fit()
@@ -902,8 +911,10 @@ local function PieceRow(parent, width)
     r.act:SetPoint("RIGHT", -14, 0)
     Tipped(r, 46)
     -- `chance` is a number, false for a boss's piece nobody has counted, nil for a piece
-    -- that isn't from a run; `act` shows the action in its place.
-    function r:Set(row, stage, sub, chance, act)
+    -- that isn't from a run; `act` shows the action in its place; `needs`, what the piece takes that you don't
+    -- have yet (Goal.Takes), in red in the chance's place ("needs Exalted with Stormpike Guard"), no action.
+    function r:Set(row, stage, sub, chance, act, needs)
+        if needs then chance, act = nil, nil end
         local name, quality, texture = ItemInfo(row.goal.id)
         self.box.icon:SetTexture(texture)
         self.name:SetText(Colored(name, quality or row.goal.e.quality))
@@ -915,6 +926,8 @@ local function PieceRow(parent, width)
         if chance then
             self.chance:SetText(("%d%%"):format(math.floor(chance + 0.5)))
             self.fill:SetWidth(math.max(1, 44 * math.min(1, chance / FULL_BAR)))
+        elseif needs then
+            self.chance:SetText("|cff" .. ((Style.hex and Style.hex.red) or "ef7a66") .. "needs " .. needs .. "|r")
         else
             self.chance:SetText(chance == false and (MUTED .. "no count yet|r") or "")
         end
@@ -925,6 +938,8 @@ local function PieceRow(parent, width)
             right = 14 + Style.Wide(self.act.text, 130) + RIGHT_GAP
         elseif chance ~= nil then
             right = 14 + 44 + 8 + Style.Wide(self.chance, chance and 30 or 80) + RIGHT_GAP
+        elseif needs then
+            right = 14 + 44 + 8 + Style.Wide(self.chance, (#needs + 6) * 6.5) + RIGHT_GAP
         end
         self:Room(right)
     end
@@ -1218,7 +1233,8 @@ local function Runs(view, width, height, onUse, onAdd, onBack, note)
                 local r = Piece(used)
                 local from = Goal.From(row.goal.e)
                 -- A craft that binds when made can't be ordered: it would bind to the guildmate who makes it.
-                r:Set(row, stage, row.label .. " · " .. from.text, nil, from.kind == "crafted" and not from.bound and orders)
+                r:Set(row, stage, row.label .. " · " .. from.text, nil, from.kind == "crafted" and not from.bound and orders,
+                    Goal.Takes and Goal.Takes(row.goal.id))
                 r.rule:SetShown(k > 1)
                 r:ClearAllPoints()
                 r:SetPoint("TOPLEFT", 0, -(y + (k - 1) * PIECE_H))
@@ -1623,6 +1639,12 @@ local function NearWhere(view, width, height, top)
                 elseif kind == "crafted" then
                     -- A craft that binds when made can't be ordered: it would bind to the guildmate who makes it.
                     if orders and not from.bound then order = true end
+                end
+                -- One that takes what you don't have yet says so at its right, in red, the quest's name to its tooltip.
+                local takes = Goal.Takes and Goal.Takes(piece.row.goal.id)
+                if takes then
+                    where = where or right
+                    right = "|cff" .. ((Style.hex and Style.hex.red) or "ef7a66") .. "needs " .. takes .. "|r"
                 end
                 entries[kind][#entries[kind] + 1] = { piece = piece, right = right, where = where }
             end
