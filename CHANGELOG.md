@@ -1,7 +1,7 @@
-# jsal.ui 0.3.66
+# jsal.ui 0.3.67
 
-- Gear plan: stat weights, best sets and raid consumables are WoWSims Forever's newest, with warlock and Retribution paladin weights worked out again. The Smite priest build for 60 is gone, as WoWSims dropped it.
-- Gear plan: the Stormwind and Orgrimmar honor vendors now offer only the Premier pieces they really sell. Before, the plan sent you there for old honor gear they don't have.
-- Gear plan: a starred two-hander now loses its star once the one-hander and off hand you wear are as good together. Before, it kept its star.
-- Professions and Training: data from Forever's newest game build. Leatherworking's Centaur Hoofwarmers pattern is at its trainers, and Stormwind's mage portal trainer shows prices.
+- Gear plan: paste a link from Wowhead's gear planner to make that set your goal. Enchants and gems aren't kept.
+- Gear plan: every piece of a WoWSims set now shows, saying what it takes when you can't get it yet (a profession, a reputation). Before, those pieces were quietly swapped for something else.
+- Feral druids: the Gear plan follows WoWSims' newest Cat set, gear weights and raid consumables, and a weapon's attack power in Cat and Bear form counts again.
+- Gear plan: Alterac Valley's exalted rewards show for the Horde too, and the Feralheart pieces say which cities sell them.
 - And a few smaller fixes. Everything in this version: jsal.io/jsal-ui/updates
