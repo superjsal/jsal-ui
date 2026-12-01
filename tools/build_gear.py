@@ -135,6 +135,9 @@ an "Equip:" one that procs (its spell's aura triggers a spell or damage on a hit
 both, with an "Equip:" effect that doesn't proc, or with no row in the tables, is in neither: what it does isn't
 pinned down, and the plan says nothing of it.
 
+A hotfix the game's tables or Wowhead's lists don't carry yet (data/hotfix_corrections.json, tools/hotfixes.py) is
+put over their rows as they're read: ItemSparse, ItemLimitCategory, SpellReagents and wowhead-items.json.
+
 Run: python -I tools/build_gear.py [--places <file>] [--out <file>]
 """
 
@@ -147,6 +150,9 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import hotfixes  # noqa: E402
+
 SRC = ROOT / "data" / "gear"
 OUT = ROOT / "jsalUI" / "Gear" / "GearData.lua"
 PLACES = SRC / "wowhead-places.json"
@@ -478,20 +484,31 @@ def prebis_lines(items):
 
 SPARSE = ROOT / "data" / "professions" / "ItemSparse.csv"
 _sparse = None
+_sparse_rows = None
+
+
+def sparse_rows():
+    """The game's ItemSparse rows, read once, with the hotfixes its build doesn't carry put over them
+    (data/hotfix_corrections.json, tools/hotfixes.py); none when the table isn't there."""
+    global _sparse_rows
+    if _sparse_rows is None:
+        _sparse_rows = []
+        if SPARSE.exists():
+            with open(SPARSE, newline="", encoding="utf-8") as f:
+                _sparse_rows = hotfixes.fix(list(csv.DictReader(f)), "data/professions/ItemSparse.csv")
+    return _sparse_rows
 
 
 def sparse():
     """The game's ItemSparse, by item ID: (name, inventory type, classes, PvP rank, faction ID, Flags_0, item
-    level), each as the table has it."""
+    level), each as the table has it, hotfixes put over it."""
     global _sparse
     if _sparse is None:
         _sparse = {}
-        if SPARSE.exists():
-            with open(SPARSE, newline="", encoding="utf-8") as f:
-                for r in csv.DictReader(f):
-                    _sparse[int(r["ID"])] = (r["Display_lang"], int(r["InventoryType"]), int(r["AllowableClass"]),
-                                             int(r["RequiredPVPRank"]), int(r["MinFactionID"]), int(r["Flags_0"]),
-                                             int(r["ItemLevel"]))
+        for r in sparse_rows():
+            _sparse[int(r["ID"])] = (r["Display_lang"], int(r["InventoryType"]), int(r["AllowableClass"]),
+                                     int(r["RequiredPVPRank"]), int(r["MinFactionID"]), int(r["Flags_0"]),
+                                     int(r["ItemLevel"]))
     return _sparse
 
 
@@ -544,17 +561,17 @@ LIMITS = ROOT / "data" / "gear" / "ItemLimitCategory.csv"
 
 def limit_groups():
     """By item ID, the limit category of a piece of which the game allows only one (ItemSparse's LimitCategory, whose
-    Quantity in ItemLimitCategory is 1)."""
+    Quantity in ItemLimitCategory is 1), both with the hotfixes their build doesn't carry put over them."""
     if not (LIMITS.exists() and SPARSE.exists()):
         return {}
     with open(LIMITS, newline="", encoding="utf-8") as f:
-        one = {int(r["ID"]) for r in csv.DictReader(f) if r["Quantity"] == "1"}
+        categories = hotfixes.fix(list(csv.DictReader(f)), "data/gear/ItemLimitCategory.csv")
+    one = {int(r["ID"]) for r in categories if r["Quantity"] == "1"}
     out = {}
-    with open(SPARSE, newline="", encoding="utf-8") as f:
-        for r in csv.DictReader(f):
-            category = int(r["LimitCategory"] or 0)
-            if category in one:
-                out[int(r["ID"])] = category
+    for r in sparse_rows():
+        category = int(r["LimitCategory"] or 0)
+        if category in one:
+            out[int(r["ID"])] = category
     return out
 
 
@@ -574,12 +591,10 @@ def required_skills():
                 if int(r["ParentSkillLineID"] or 0):
                     parent[line] = int(r["ParentSkillLineID"])
     out = {}
-    if SPARSE.exists():
-        with open(SPARSE, newline="", encoding="utf-8") as f:
-            for r in csv.DictReader(f):
-                line = int(r["RequiredSkill"] or 0)
-                if line:
-                    out[int(r["ID"])] = (parent.get(line, line), int(r["RequiredSkillRank"] or 0))
+    for r in sparse_rows():
+        line = int(r["RequiredSkill"] or 0)
+        if line:
+            out[int(r["ID"])] = (parent.get(line, line), int(r["RequiredSkillRank"] or 0))
     return out, {line: names[line] for line in {v[0] for v in out.values()} if line in names}
 
 
@@ -845,8 +860,8 @@ def set_vendors(items, pvp, placed):
 def craft_reagents():
     """By a craft's spell ID: the items it takes."""
     out = {}
-    with open(ROOT / "data" / "professions" / "SpellReagents.csv", encoding="utf-8") as f:
-        for row in csv.DictReader(f):
+    with open(ROOT / "data" / "professions" / "SpellReagents.csv", newline="", encoding="utf-8") as f:
+        for row in hotfixes.fix(list(csv.DictReader(f)), "data/professions/SpellReagents.csv"):
             out[int(row["SpellID"])] = {int(row["Reagent_%d" % i]) for i in range(8) if row["Reagent_%d" % i] != "0"}
     return out
 
@@ -1598,6 +1613,7 @@ def main():
         OUT = pathlib.Path(args[args.index("--out") + 1])
     sys.path.insert(0, str(ROOT / "tools"))
     data = json.loads((SRC / "wowhead-items.json").read_text(encoding="utf-8"))
+    hotfixes.fix(data["items"], "data/gear/wowhead-items.json", fields=data["fields"])
     zones = json.loads((SRC / "zones.json").read_text(encoding="utf-8"))
     dungeons_of, read_ids = read_places(places_file, zones)
     placed, to_boss, more = 0, 0, {}

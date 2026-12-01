@@ -1,0 +1,77 @@
+{
+  "about": "Blizzard's hotfixes to recipes and items that the game's tables (data/professions, data/gear, from wago.tools at a build) and Wowhead's lists (data/gear/wowhead-items.json) don't carry yet. tools/build_professions.py and tools/build_gear.py put each over the rows they read (tools/hotfixes.py): a change only where the source still says its \"from\", a row only where the source lacks it. Where the source agrees, the build prints that the entry is no longer needed: take it out then. Each entry says the hotfix's date and where the new value was read. Values are IDs and numbers.",
+  "corrections": [
+    {
+      "file": "data/professions/SpellReagents.csv",
+      "key": {"SpellID": 1266893},
+      "change": {"Reagent_0": {"from": 2570, "to": 2589}},
+      "what": "SAF-T Tabs (spell 1266893) takes Linen Cloth (2589), not Linen Cloak (2570)",
+      "hotfix": "2026-12-01",
+      "source": "Forever hotfixes of 1 Dec 2026 (Wowhead news 384039); wago.tools hotfix rows (Forever US, build 71091) and Wowhead Forever's spell tooltip, 1 Dec 2026"
+    },
+    {
+      "file": "data/professions/SpellReagents.csv",
+      "key": {"SpellID": 1266906},
+      "change": {"Reagent_3": {"from": 2570, "to": 2589}},
+      "what": "SAF-T Copper Bomb (spell 1266906) takes Linen Cloth (2589), not Linen Cloak (2570)",
+      "hotfix": "2026-12-01",
+      "source": "Forever hotfixes of 1 Dec 2026 (Wowhead news 384039); wago.tools hotfix rows (Forever US, build 71091) and Wowhead Forever's spell tooltip, 1 Dec 2026"
+    },
+    {
+      "file": "data/professions/SpellReagents.csv",
+      "key": {"SpellID": 1270633},
+      "change": {"ReagentCount_0": {"from": 2, "to": 1}, "Reagent_1": {"from": 10284, "to": 2678}},
+      "what": "Skywall Souffle (spell 1270633) takes one Small Egg (6889) and Mild Spices (2678), not two Small Eggs and Simple Flour (10284)",
+      "hotfix": "2026-12-01",
+      "source": "Forever hotfixes of 1 Dec 2026 (Wowhead news 384039); wago.tools hotfix rows (Forever US, build 71091) and Wowhead Forever's spell tooltip, 1 Dec 2026"
+    },
+    {
+      "file": "data/professions/SpellReagents.csv",
+      "key": {"SpellID": 1270635},
+      "change": {"Reagent_1": {"from": 10284, "to": 2678}},
+      "what": "Pincer Bites (spell 1270635) takes Mild Spices (2678), not Simple Flour (10284), beside its Crawler Claw (2675)",
+      "hotfix": "2026-12-01",
+      "source": "Forever hotfixes of 1 Dec 2026 (Wowhead news 384039); wago.tools hotfix rows (Forever US, build 71091) and Wowhead Forever's spell tooltip, 1 Dec 2026"
+    },
+    {
+      "file": "data/professions/ItemSparse.csv",
+      "key": {"ID": 19325},
+      "change": {"LimitCategory": {"from": 0, "to": 722}},
+      "what": "Don Julio's Band (19325) is of limit category 722, Band of Don",
+      "hotfix": "2026-12-01",
+      "source": "Forever hotfixes of 1 Dec 2026 (Wowhead news 384039); wago.tools hotfix rows for ItemSparse (Forever US, build 71091), 1 Dec 2026"
+    },
+    {
+      "file": "data/professions/ItemSparse.csv",
+      "key": {"ID": 21563},
+      "change": {"LimitCategory": {"from": 0, "to": 722}, "AllowableClass": {"from": -1136, "to": -1}},
+      "what": "Don Rodrigo's Band (21563) is of limit category 722, Band of Don, and any class can wear it",
+      "hotfix": "2026-12-01",
+      "source": "Forever hotfixes of 1 Dec 2026 (Wowhead news 384039); wago.tools hotfix rows for ItemSparse (Forever US, build 71091), 1 Dec 2026"
+    },
+    {
+      "file": "data/gear/ItemLimitCategory.csv",
+      "key": {"ID": 722},
+      "add": {"Name_lang": "Band of Don", "Quantity": 1, "Flags": 1},
+      "what": "Limit category 722, Band of Don: one can be worn",
+      "hotfix": "2026-12-01",
+      "source": "Forever hotfixes of 1 Dec 2026 (Wowhead news 384039); wago.tools hotfix rows for ItemLimitCategory (Forever US, build 71091), 1 Dec 2026"
+    },
+    {
+      "file": "data/gear/wowhead-items.json",
+      "key": {"id": 272393},
+      "change": {"reqclass": {"from": 128, "to": 400}},
+      "what": "The Magician's Cord (272393): priest, mage and warlock (16 + 128 + 256), not mage alone",
+      "hotfix": "2026-12-01",
+      "source": "Forever hotfixes of 1 Dec 2026 (Wowhead news 384039); wago.tools hotfix rows for ItemSparse (AllowableClass 400) and Wowhead Forever's item tooltip, 1 Dec 2026"
+    },
+    {
+      "file": "data/gear/wowhead-items.json",
+      "key": {"id": 21563},
+      "change": {"reqclass": {"from": 2960, "to": 0}},
+      "what": "Don Rodrigo's Band (21563): any class",
+      "hotfix": "2026-12-01",
+      "source": "Forever hotfixes of 1 Dec 2026 (Wowhead news 384039); wago.tools hotfix rows for ItemSparse (AllowableClass -1) and Wowhead Forever's item tooltip, 1 Dec 2026"
+    }
+  ]
+}
