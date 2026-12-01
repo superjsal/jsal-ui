@@ -380,6 +380,7 @@ end
 -- At 60's own row for a piece of your set at its place, as the Gear plan last worked it out (Goal.KeptRead:
 -- its `share`, and WoWSims' own piece as `base`). Nil where At 60 hasn't worked it out: nothing is worked
 -- out for Home.
+-- And the set it's a row of (Goal.Read's `set`), second.
 function Today.KeptRow(equip, id)
     local Goal = ns.GearGoal
     if not (Goal and Goal.running and Goal.KeptRead) then return nil end
@@ -387,7 +388,7 @@ function Today.KeptRow(equip, id)
     if not ok then ns.Report(read) end
     local stage = ok and read and read[Goal.BEFORE]
     for _, row in ipairs(stage and stage.rows or {}) do
-        if row.equip == equip and row.goal and row.goal.id == id then return row end
+        if row.equip == equip and row.goal and row.goal.id == id then return row, read.set end
     end
     return nil
 end
@@ -2580,15 +2581,17 @@ local function RunCard(parent, width)
     local function Pieces(n) return n == 1 and "1 piece" or (n .. " pieces") end
     -- What a piece adds, and whether it's WoWSims' pick: below 60 its row's own share. At 60, At 60's for it as
     -- the Gear plan last worked it out (Today.KeptRow), "sims' pick" for WoWSims' own piece the weights can't
-    -- rank, and nothing where At 60 hasn't worked it out yet.
+    -- rank, and nothing where At 60 hasn't worked it out yet. Nor on a set of yours that didn't start from one of
+    -- WoWSims' builds (started empty, or from a Wowhead link): its pieces aren't WoWSims' picks, whatever it shares.
     local function Gain(p, at60)
         local G = ns.Gear
         if not at60 then return G.ShareText and G.ShareText(p.row.share) or "", false end
-        local kept = Today.KeptRow(p.row.equip, p.row.goal.id)
+        local kept, set = Today.KeptRow(p.row.equip, p.row.goal.id)
         -- At 60's own where it's worked out, else the summary's (the same measure, worked out without it).
         local share = G.ShareText and G.ShareText(kept and kept.share or p.row.share)
         if share then return share, false end
-        if kept and not kept.estimate and kept.base and kept.base.id == p.row.goal.id then return "sims' pick", true end
+        local sims = not (set and set.own and not set.from)
+        if sims and kept and not kept.estimate and kept.base and kept.base.id == p.row.goal.id then return "sims' pick", true end
         return "", false
     end
 

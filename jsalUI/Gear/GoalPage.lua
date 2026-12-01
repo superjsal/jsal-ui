@@ -1780,11 +1780,21 @@ function Gear.GoalView(page, width, height)
         newer = { "That's a kind of link jsal.ui can't read yet.", "Nothing changed. An update to jsal.ui will read it." },
         none = { "None of that set's pieces are in Forever.", "Nothing changed. Try a link from Wowhead's Forever planner." },
     }
+    -- A class as the game names it in the player's language, from its file name ("MAGE"), else as `fallback`
+    -- has it; lower case as the line is in an English game, as the game writes it in any other.
+    local function ClassWord(file, fallback)
+        local names = type(LOCALIZED_CLASS_NAMES_MALE) == "table" and LOCALIZED_CLASS_NAMES_MALE or {}
+        local word = names[file] or fallback or ""
+        local locale = GetLocale and GetLocale() or "enUS"
+        return locale:sub(1, 2) == "en" and word:lower() or word
+    end
     local function NotImported(why, class)
         if why == "class" then
+            -- The link's class by its file name ("high elf" is HIGHELF), both in the game's own words.
+            local theirs = ClassWord(class:gsub("[%s%-]", ""):upper(), class)
             local name, file = UnitClass("player")
-            return ("That's a %s set, and you're a %s."):format(class, (name or file or ""):lower()),
-                ("Nothing changed. Import it on your %s."):format(class)
+            return ("That's a %s set, and you're a %s."):format(theirs, ClassWord(file, name or file)),
+                ("Nothing changed. Import it on your %s."):format(theirs)
         end
         local said = NOT_IMPORTED[why] or NOT_IMPORTED.link
         return said[1], said[2]
