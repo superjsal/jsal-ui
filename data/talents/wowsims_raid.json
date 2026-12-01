@@ -1,6 +1,6 @@
 {
   "source": "github.com/wowsims/forever (MIT licence), ui/specs/*/presets.ts, defaults.siml and builds/, the talents each build is simmed with",
-  "commit": "87ce9ed8acff055edf1a0628246c5c1c1524768f",
+  "commit": "4222b2f9ffa44617d794737d567c85b5fac5ddf9",
   "builds": [
     {
       "class": "warrior",
