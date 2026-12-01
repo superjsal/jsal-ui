@@ -96,9 +96,13 @@ function Facts.Read(s)
             elseif (from.kind == "zone" and place ~= "") or from.kind == "pvp" then
                 p.how = from.text
             end
-            -- What it takes that you don't have yet (a profession, a standing, a PvP rank), after how it's got.
+            -- What it takes that you don't have yet (a profession, a standing, a PvP rank), after how it's got:
+            -- such a piece is never one that can be had now, nor the biggest win (`takes`, Goal.Takes).
             local takes = Goal and Goal.Takes and Goal.Takes(e.id)
-            if takes then p.how = (p.how and (p.how .. " \194\183 ") or "") .. "needs " .. takes end
+            if takes then
+                p.takes = takes
+                p.how = (p.how and (p.how .. " \194\183 ") or "") .. "needs " .. takes
+            end
         end
     end
     table.sort(out.pieces, ByLevel)
@@ -142,12 +146,23 @@ function Facts.Sentence(g, level, link)
 end
 
 -- The sentence for the pieces still to get. One whose level isn't known is never counted as one that can be
--- had now, nor as the first: the sentence says how many such there are, after the rest.
+-- had now, nor as the first: the sentence says how many such there are, after the rest. Nor is one whose level
+-- you have but that takes what you don't have yet (`takes`: a profession, a standing, a PvP rank): the sentence
+-- names it last, with what it needs.
 function Facts.SentenceOf(g, pieces, level, link)
-    local now, later, unknown = {}, {}, {}
+    local now, later, unknown, waits = {}, {}, {}, {}
     for _, p in ipairs(pieces) do
         if p.unknown then unknown[#unknown + 1] = p
+        elseif p.takes and Facts.At(p) <= level then waits[#waits + 1] = p
         elseif Facts.At(p) <= level then now[#now + 1] = p else later[#later + 1] = p end
+    end
+    local function Waits(words)
+        if #waits == 0 then return words end
+        local first = link(waits[1].id, Named(waits[1].id))
+        local tail = #waits == 1 and ("%s needs %s first."):format(first, waits[1].takes)
+            or ("%s needs %s first, and %d more need%s something you don't have yet."):format(first, waits[1].takes,
+                #waits - 1, #waits == 2 and "s" or "")
+        return words and (words .. " " .. tail) or tail
     end
     local known = #now + #later
     -- Most of what's left: from the first quarter of it on, to the last.
@@ -170,7 +185,7 @@ function Facts.SentenceOf(g, pieces, level, link)
         end
         return words and (words .. " " .. tail) or tail
     end
-    if known == 0 then return Unknown(nil) end
+    if known == 0 then return Waits(Unknown(nil)) end
     if #now == 0 then
         local first = later[1]
         local at = Facts.At(first)
@@ -179,24 +194,26 @@ function Facts.SentenceOf(g, pieces, level, link)
         local rest = {}
         for i = 2, #later do rest[#rest + 1] = later[i] end
         local most = Most(#rest > 0 and later or {})
-        return Unknown(most and (words .. " " .. most) or words)
+        return Waits(Unknown(most and (words .. " " .. most) or words))
     end
     if #later == 0 then
-        return Unknown(#now == 1 and ("You can get %s now."):format(link(now[1].id, Named(now[1].id)))
-            or ("You can get all %d now, starting with %s."):format(#now, link(now[1].id, Named(now[1].id))))
+        return Waits(Unknown(#now == 1 and ("You can get %s now."):format(link(now[1].id, Named(now[1].id)))
+            or ("You can get all %d now, starting with %s."):format(#now, link(now[1].id, Named(now[1].id)))))
     end
     local lead = #now == 1 and ("You can get %s now."):format(link(now[1].id, Named(now[1].id)))
         or ("You can get %d now, starting with %s."):format(#now, link(now[1].id, Named(now[1].id)))
-    return Unknown(lead .. " " .. Most(later))
+    return Waits(Unknown(lead .. " " .. Most(later)))
 end
 
 -- How many pieces open at each level from `level` to 60: { [level] = count }. One that can be had now counts
--- at your level, one whose level isn't known at 60.
+-- at your level, one whose level isn't known at 60, and so does one whose level you have that takes what you
+-- don't have yet (`takes`): it isn't one you can get now.
 function Facts.Counts(pieces, level)
     local from = math.min(level, Facts.CAP - 1)
     local at = {}
     for _, p in ipairs(pieces) do
         local l = math.max(from, math.min(Facts.CAP, Facts.At(p)))
+        if p.takes and Facts.At(p) <= level then l = Facts.CAP end
         at[l] = (at[l] or 0) + 1
     end
     return at
@@ -240,17 +257,18 @@ function Facts.Where(p)
     return "Where it comes from isn't known"
 end
 
--- The pieces the card names: the `n` soonest by the level they open at (one whose level isn't known after the rest), a level's
--- ties by ID. Returns them, and how many
--- of all the pieces can be had now.
+-- The pieces the card names: the `n` soonest by the level they open at (one that takes what you don't have yet
+-- after those, one whose level isn't known after the rest), a level's ties by ID. Returns them, and how many
+-- of all the pieces can be had now (never one that takes something).
 function Facts.Next(g, level, n)
     local list, now = {}, 0
     for _, p in ipairs(g.pieces) do
         list[#list + 1] = p
-        if not p.unknown and Facts.At(p) <= level then now = now + 1 end
+        if not p.unknown and not p.takes and Facts.At(p) <= level then now = now + 1 end
     end
     table.sort(list, function(a, b)
         if (a.unknown and 1 or 0) ~= (b.unknown and 1 or 0) then return not a.unknown end
+        if (a.takes and 1 or 0) ~= (b.takes and 1 or 0) then return not a.takes end
         if Facts.At(a) ~= Facts.At(b) then return Facts.At(a) < Facts.At(b) end
         return a.id < b.id
     end)
@@ -261,6 +279,7 @@ end
 -- Where a piece comes from, short, for the words beside its name on the goal's next pieces: a dungeon's name
 -- (the level it opens at is at the line's right), else as Where says it.
 function Facts.Short(p)
+    if p.takes then return "needs " .. p.takes end
     local from = p.from or {}
     if from.kind == "run" then
         local run = from.runs and from.runs[1] or {}
@@ -360,11 +379,12 @@ end
 -- The goal's piece you don't wear that adds the most over what you wear, from At 60's kept read (Goal.KeptRead:
 -- its rows' `share`): { id, e, quality, label, equip, from, share }, or nil where none adds anything. Only one of
 -- the pieces the goal card counts (`g`, Facts.Read): never a place At 60 fills with its own estimate (a piece
--- only the other side can get stands in by your stat weights there), which the card leaves out.
+-- only the other side can get stands in by your stat weights there), which the card leaves out; nor one that
+-- takes what you don't have yet (`takes`), which you can't go and get.
 function Facts.Biggest(read, g)
     local stage = read and read[ns.GearGoal and ns.GearGoal.BEFORE or 1]
     local counted = {}
-    for _, p in ipairs(g and g.pieces or {}) do counted[p.id] = true end
+    for _, p in ipairs(g and g.pieces or {}) do counted[p.id] = not p.takes end
     local best
     for _, row in ipairs(stage and stage.rows or {}) do
         local share = row.goal and not row.done and not row.estimate and row.goal.id and counted[row.goal.id] and row.share

@@ -1382,7 +1382,7 @@ function Goal.Takes(id)
     if Gear.NeedText then need, met = Gear.NeedText(id) end
     if need and met == false then return need end
     local only = Goal.MadeOnly(id)
-    if only and not Goal.CanGet(Gear.Lookup(id) or { id = id, kind = "", place = "" }) then
+    if only and not Goal.CanGet((Gear.Lookup and Gear.Lookup(id)) or { id = id, kind = "", place = "" }) then
         return only.name .. (only.skill and (" " .. only.skill) or "")
     end
     return nil
