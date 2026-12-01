@@ -40,6 +40,7 @@
 "10668": "Beaten Corpse",
 "10678": "Plagued Hatchling",
 "10717": "Temporal Parasite",
+"10737": "Shy-Rotam",
 "10738": "High Chief Winterfall",
 "10806": "Ursius",
 "10807": "Brumeran",
@@ -52,6 +53,7 @@
 "10905": "Andorhal Tower Four",
 "10977": "Quixxil",
 "10978": "Legacki",
+"11064": "Darrowshire Spirit",
 "1110": "Skeletal Raider",
 "1115": "Rockjaw Skullthumper",
 "1117": "Rockjaw Bonesnapper",
@@ -80,6 +82,7 @@
 "1164": "Stonesplinter Bonesnapper",
 "1166": "Stonesplinter Seer",
 "11740": "Dredge Striker",
+"11741": "Dredge Crusher",
 "1178": "Mo'grosh Ogre",
 "1179": "Mo'grosh Enforcer",
 "118": "Prowler",
@@ -88,6 +91,7 @@
 "11858": "Grundig Darkcloud",
 "11878": "Nathanos Blightcaller",
 "11881": "Twilight Geolord",
+"11896": "Borelgore",
 "11910": "Grimtotem Ruffian",
 "11911": "Grimtotem Mercenary",
 "11912": "Grimtotem Brute",
@@ -109,6 +113,7 @@
 "122": "Defias Highwayman",
 "12201": "Princess Theradras",
 "12297": "Cured Gazelle",
+"12299": "Cured Deer",
 "1236": "Kobold Digger",
 "12423": "Guard Roberts",
 "12427": "Mountaineer Dolf",
@@ -163,6 +168,8 @@
 "1755": "Marzon the Silent Blade",
 "17689": "<TXT>Crown Guard Capture Quest Doodad",
 "1769": "Moonrage Whitescalp",
+"17690": "<TXT>Eastwall Capture Quest Doodad",
+"17696": "<TXT>Northpass Capture Quest Doodad",
 "17804": "Squire Rowe",
 "1783": "Skeletal Flayer",
 "1791": "Slavering Ghoul",
@@ -181,8 +188,12 @@
 "1946": "Lillith Nefara",
 "1973": "Ravenclaw Guardian",
 "1974": "Ravenclaw Drudger",
+"1984": "Young Thistle Boar",
+"1985": "Thistle Boar",
 "202": "Skeletal Horror",
 "203": "Skeletal Mage",
+"2031": "Young Nightsaber",
+"2032": "Mangy Nightsaber",
 "205": "Nightbane Dark Runner",
 "2053": "Haggard Refugee",
 "2054": "Sickly Refugee",
@@ -670,8 +681,10 @@
 "6510": "Bloodpetal Flayer",
 "6511": "Bloodpetal Thresher",
 "6512": "Bloodpetal Trapper",
+"6669": "The Threshwackonator 4100",
 "669": "Skullsplitter Hunter",
 "678": "Mosh'Ogg Mauler",
+"6788": "Den Mother",
 "679": "Mosh'Ogg Shaman",
 "681": "Young Stranglethorn Tiger",
 "682": "Stranglethorn Tiger",
@@ -687,6 +700,8 @@
 "7041": "Black Wyrmkin",
 "7044": "Black Drake",
 "7047": "Black Broodling",
+"707": "Rockjaw Trogg",
+"708": "Small Crag Boar",
 "709": "Mosh'Ogg Warmonger",
 "710": "Mosh'Ogg Spellcrafter",
 "7106": "Jadefire Rogue",
@@ -705,6 +720,7 @@
 "7156": "Deadwood Den Watcher",
 "7157": "Deadwood Avenger",
 "7158": "Deadwood Shaman",
+"724": "Burly Rockjaw Trogg",
 "7307": "Venture Co. Lookout",
 "7308": "Venture Co. Patroller",
 "7310": "Mutated Venture Co. Drone",
@@ -731,6 +747,7 @@
 "7669": "Servant of Grol",
 "767": "Swamp Jaguar",
 "7670": "Servant of Allistarj",
+"7671": "Servant of Sevine",
 "7725": "Grimtotem Raider",
 "7726": "Grimtotem Naturalist",
 "7727": "Grimtotem Shaman",
@@ -40097,6 +40114,13 @@
 1.0
 ]
 },
+"66291": {
+"level": 60,
+"xp": [
+0,
+1.0
+]
+},
 "66292": {
 "level": 60,
 "xp": [
@@ -55938,6 +55962,30 @@
 2.0
 ]
 },
+"84201": {
+"items": [
+16698,
+16700
+],
+"level": 60,
+"obj": [
+[
+"i",
+16698,
+1
+],
+[
+"i",
+16700,
+1
+]
+],
+"race": 6130900294268439629,
+"xp": [
+2,
+2.0
+]
+},
 "84202": {
 "items": [
 16731,
@@ -60618,6 +60666,41 @@
 ],
 "xp": [
 0,
+1.0
+]
+},
+"8856": {
+"items": [
+7079,
+19440,
+20452,
+20807
+],
+"level": 0,
+"obj": [
+[
+"i",
+7079,
+4
+],
+[
+"i",
+19440,
+4
+],
+[
+"i",
+20452,
+4
+],
+[
+"i",
+20807,
+1
+]
+],
+"xp": [
+1,
 1.0
 ]
 },
@@ -90674,6 +90757,6 @@
 ]
 }
 },
-"revision": "58ca87ef508e58bdf2b548f69d5609b75dd4bab7",
+"revision": "1fbd6d34ae32d6aa9489f33cd96384c10f67f929",
 "source": "EG Link output: World of Warcraft: Forever (Efficient Games, CC BY 4.0)"
 }
