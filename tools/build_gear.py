@@ -942,6 +942,14 @@ def stamina(out):
     out["ITEM_MOD_STAMINA_SHORT"] = max(out.get("ITEM_MOD_STAMINA_SHORT", 0), round(STAMINA_SHARE * top, 3))
 
 
+# A druid's Feral Attack Power ("+140 Attack Power in Cat, Bear, and Dire Bear forms only") is Attack Power in
+# those forms: WoWSims Forever turns one into the other 1:1 (its sim/druid/forms.go) and, since 87ce9ed, weighs
+# Attack Power alone. A druid's weights with no Feral Attack Power of their own give it Attack Power's.
+def feral_attack_power(out):
+    if "ITEM_MOD_FERAL_ATTACK_POWER_SHORT" not in out and out.get("ITEM_MOD_ATTACK_POWER_SHORT"):
+        out["ITEM_MOD_FERAL_ATTACK_POWER_SHORT"] = out["ITEM_MOD_ATTACK_POWER_SHORT"]
+
+
 def forever_weights(file, preset):
     text = (SRC / "wowsims-forever" / f"{file}.ts").read_text(encoding="utf-8")
     found = re.search(r"const " + preset + r"\s*=", text)
@@ -1726,6 +1734,8 @@ def main():
                 spec = "forever:" + "/".join(forever)
             else:
                 stats, dps = weights(spec)
+            if class_file == "DRUID":
+                feral_attack_power(stats)
             stat_text = ", ".join(f"{k} = {v:g}" for k, v in sorted(stats.items()) if v)
             dps_text = ", ".join(f"{k} = {v:g}" for k, v in sorted(dps.items()) if v)
             parts.append(f"        {{ sim = {lua_string(spec)}, stats = {{ {stat_text} }}, dps = {{ {dps_text} }} }},")
