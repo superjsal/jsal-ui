@@ -12,6 +12,7 @@
 1466|Gretta Finespindle|1|Apprentice Leatherworking
 1632|Adele Fielder|1|Apprentice Leatherworking
 1651|Lee Brown|1|Apprentice Fishing
+1683|Warg Deepwater|2|Journeyman Fishing
 2329|Michelle Belle|2|Journeyman First Aid
 2399|Daryl Stack|4|Artisan Tailoring
 2798|Pand Stonebinder|2|Journeyman First Aid
@@ -49,6 +50,10 @@
 3605|Nadyia Maneweaver|1|Apprentice Leatherworking
 3704|Mahani|2|Journeyman Tailoring
 3967|Aayndia Floralwind|2|Journeyman Leatherworking
+4160|Ainethil|3|Expert Alchemist
+4204|Firodren Mooncaller|3|Expert Herbalism
+4210|Alegorn|2|Journeyman Cook
+4211|Dannelor|2|Journeyman First Aid
 4212|Telonis|3|Expert Leatherworking
 4552|Eunice Burch|2|Journeyman Cook
 4573|Armand Cromwell|1|Apprentice Fishing
@@ -76,6 +81,7 @@
 5811|Kamari|1|Apprentice Leatherworking
 5939|Vira Younghoof|2|Journeyman First Aid
 5941|Lau'Tiki|1|Apprentice Fishing
+5943|Rawrk|2|Journeyman First Aid
 6094|Byancie|1|Apprentice First Aid
 6286|Zarrin|2|Journeyman Cook
 6289|Rand Rhobart|1|Apprentice Skinning
@@ -92,6 +98,7 @@
 11026|Sprite Jumpsprocket|1|Apprentice Engineer
 11028|Jemma Quikswitch|1|Apprentice Engineer
 11031|Franklin Lloyd|2|Journeyman Engineer
+11042|Sylvanna Forestmoon|2|Journeyman Alchemist
 11044|Doctor Martin Felben|1|Apprentice Alchemist
 11046|Whuut|1|Apprentice Alchemist
 11047|Kray|1|Apprentice Alchemist
@@ -105,11 +112,13 @@
 11084|Tarn|2|Journeyman Leatherworking
 11096|Randal Worth|1|Apprentice Leatherworking
 11098|Hahrana Ironhide|4|Artisan Leatherworking
+12025|Malvor|3|Expert Herbalism
 12032|Lui'Mala|2|Journeyman Fishing
 247223|Nancy Songflower|1|Apprentice Herbalism
 247226|Kelsey Fargo|1|Apprentice Mining
 247227|Riley Peltskinner|1|Apprentice Skinning
 249235|Kaylaena Springwhisper|1|Apprentice Engineer
+251684|Strange Hermit|1|Apprentice Engineer
 251905|Zerril Softbreeze|2|Journeyman Cook
 251992|Fenn Fairweather|2|Journeyman Fishing
 251993|Indari Sunseam|1|Apprentice Leatherworking
