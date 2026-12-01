@@ -1657,6 +1657,10 @@ def main():
             unique.append(item_id)
         missed = []
         kind, place = where(item, zones, missed)
+        # A piece an honor vendor sells is bought with honor: "PvP", as the ones Wowhead files under PvP with no
+        # seller are (Premier Chain Boots, which Wowhead has Lady Palanseer sell, beside the set's Shoulders).
+        if kind == "Vendor" and (vendor_ids(item) | {SEEN_SELLERS.get(item_id)}) & HONOR_VENDORS:
+            kind = "PvP"
         # A drop whose wing isn't found, by its own page's droppers (see the top): a world drop under the rule,
         # else the first wing they drop it in, the others in `more`. With no wing among them it stays lost.
         if missed and item_id in read_ids:
