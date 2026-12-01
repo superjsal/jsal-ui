@@ -24,10 +24,13 @@ ns.ConsumablesData = {
         },
         ["druid/feralcat"] = {
             { 274274, "flask", 7200 },   -- Flask of Natural Aggression
-            { 250328, "elixir", 1800 },   -- Elixir of Cunning
+            { 13452, "elixir", 1800 },   -- Elixir of the Mongoose
             { 250329, "elixir", 1800 },   -- Elixir of the Phalanx
             { 250341, "elixir", 1800 },   -- Greater Mageblood Elixir
-            { 250351, "elixir", 1800 },   -- Elixir of the Grizzly
+            { 9088, "elixir", 1800 },   -- Gift of Arthas
+            { 247755, "elixir", 1800 },   -- Elixir of Minor Force
+            { 13454, "elixir", 3600 },   -- Greater Arcane Elixir
+            { 6373, "elixir", 1800 },   -- Elixir of Fire Power
             { 250072, "food", 900 },   -- Swiftstrike Steak
             { 12643, "weapon", 1800 },   -- Dense Weightstone
             { 13444, "potion", 0 },   -- Major Mana Potion
@@ -37,6 +40,9 @@ ns.ConsumablesData = {
             { 12460, "extra", 600 },   -- Juju Might
             { 8412, "extra", 3600 },   -- Ground Scorpok Assay
             { 10646, "extra", 0 },   -- Goblin Sapper Charge
+            { 12451, "extra", 1800 },   -- Juju Power
+            { 21151, "extra", 900 },   -- Rumsey Rum Black Label
+            { 12217, "extra", 600 },   -- Dragonbreath Chili
         },
         ["druid/restoration"] = {
             { 250066, "food", 900 },   -- Soaring Pamplona

@@ -389,6 +389,7 @@ RAID_VENDORS = {"Rin'wosho the Trader": ZUL_GURUB}
 # goes with (the Gear plan's sets menu offers a tree only its own), and the build each talent tree starts on (None:
 # WoWSims has no pre-raid set for it, and the goal is the weights' own). A hunter's builds are ways to play, not
 # trees, so each goes with all three; a warrior's two Protection builds go with Protection.
+# Feral's is WoWSims' Cat set, which replaced its Feral pre-raid set (gone upstream since 26 Nov 2026).
 PREBIS = {
     "HUNTER": ([("weave", "Weave", "hunter_dps_prebis_weave", (1, 2, 3)),
                 ("turret", "Turret", "hunter_dps_prebis_turret", (1, 2, 3)),
@@ -399,7 +400,7 @@ PREBIS = {
     "WARRIOR": ([("arms", "Arms", "warrior_dps_prebis_arms", (1,)), ("fury", "Fury", "warrior_dps_prebis_fury", (2,)),
                  ("offensive", "Prot offensive", "warrior_protection_prebis_offensive", (3,)),
                  ("balanced", "Prot balanced", "warrior_protection_prebis_balanced", (3,))], ["arms", "fury", "balanced"]),
-    "DRUID": ([("balance", "Balance", "druid_balance_defaults", (1,)), ("feral", "Feral", "druid_feralcat_pre_raid", (2,))],
+    "DRUID": ([("balance", "Balance", "druid_balance_defaults", (1,)), ("feral", "Feral", "druid_feralcat_cat", (2,))],
               ["balance", "feral", None]),
     "PRIEST": ([("healer", "Healer", "priest_healer_preraid", (1, 2))], ["healer", "healer", None]),
 }
