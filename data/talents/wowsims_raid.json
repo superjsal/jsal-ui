@@ -1,6 +1,6 @@
 {
   "source": "github.com/wowsims/forever (MIT licence), ui/specs/*/presets.ts, defaults.siml and builds/, the talents each build is simmed with",
-  "commit": "6fc57db2c231fae4f49eca1f759603dcd1a2678d",
+  "commit": "791c8911764c265d12c3e6e85db7e47a4405ed4b",
   "builds": [
     {
       "class": "warrior",
@@ -131,7 +131,7 @@
     {
       "class": "priest",
       "name": "Disc",
-      "talents": "005025021330011531-335001030301",
+      "talents": "005005031330011531-335020030301",
       "sets": [
         "healer"
       ]
@@ -139,11 +139,10 @@
     {
       "class": "priest",
       "name": "Holy",
-      "talents": "00520101133-33505003030121531",
+      "talents": "00500502103-33505003030121531",
       "sets": [
         "healer"
-      ],
-      "leftOut": "three Holy talents in Discipline's third row come before ten points above them, which Forever's trees don't allow"
+      ]
     },
     {
       "class": "shaman",

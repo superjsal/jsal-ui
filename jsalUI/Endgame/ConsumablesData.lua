@@ -137,7 +137,7 @@ ns.ConsumablesData = {
         ["shaman/elemental"] = {
             { 13512, "flask", 7200 },   -- Flask of Supreme Power
             { 250343, "elixir", 1800 },   -- Elixir of Nature Power
-            { 9155, "elixir", 1800 },   -- Arcane Elixir
+            { 13454, "elixir", 3600 },   -- Greater Arcane Elixir
             { 250338, "elixir", 1800 },   -- Elixir of Sages
             { 250341, "elixir", 1800 },   -- Greater Mageblood Elixir
             { 250335, "elixir", 1800 },   -- Elixir of Greater Fortitude
@@ -163,8 +163,15 @@ ns.ConsumablesData = {
             { 8410, "extra", 3600 },   -- R.O.I.D.S.
         },
         ["shaman/restoration"] = {
-            { 250066, "food", 900 },   -- Soaring Pamplona
+            { 13511, "flask", 7200 },   -- Flask of Distilled Wisdom
+            { 250333, "elixir", 1800 },   -- Greater Cleric's Elixir
+            { 250337, "elixir", 1800 },   -- Elixir of the Owl
+            { 250341, "elixir", 1800 },   -- Greater Mageblood Elixir
+            { 250329, "elixir", 1800 },   -- Elixir of the Phalanx
+            { 249870, "food", 900 },   -- Sage's Tea
+            { 20747, "weapon", 1800 },   -- Lesser Mana Oil
             { 13444, "potion", 0 },   -- Major Mana Potion
+            { 12662, "rune", 0 },   -- Demonic Rune
         },
         ["warlock/dps"] = {
             { 13512, "flask", 7200 },   -- Flask of Supreme Power
