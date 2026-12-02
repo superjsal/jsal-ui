@@ -132,6 +132,7 @@
 "13756": "PvP Graveyard Credit Marker",
 "13778": "PvP Tower Credit Marker",
 "13796": "PvP Mine Credit Marker",
+"13936": "Ravenholdt",
 "14026": "Trigger Guse",
 "14027": "Trigger Mulverick",
 "14028": "Trigger Jeztor",
@@ -410,6 +411,7 @@
 "261367": "Terry Longdrink",
 "261497": "Twilight Firecaller",
 "261711": "Empowered Brute",
+"261786": "Ironhide Ravasaur",
 "261813": "Venomridge",
 "262006": "Twilight Ritual Circle",
 "262036": "Ruined Ballista",
@@ -766,6 +768,8 @@
 "7995": "Vile Priestess Hexx",
 "80": "Kobold Laborer",
 "822": "Young Forest Bear",
+"8444": "Trade Master Kovic",
+"8447": "Clunk",
 "8518": "Rynthariel the Keymaster",
 "8563": "Woodsman",
 "8564": "Ranger",
@@ -33325,6 +33329,41 @@
 2.675
 ]
 },
+"5519": {
+"items": [
+14048,
+8170,
+14341,
+18240
+],
+"level": 60,
+"obj": [
+[
+"i",
+14048,
+4
+],
+[
+"i",
+8170,
+8
+],
+[
+"i",
+14341,
+2
+],
+[
+"i",
+18240,
+1
+]
+],
+"xp": [
+0,
+1.0
+]
+},
 "552": {
 "items": [
 3708
@@ -65811,6 +65850,29 @@
 1.0
 ]
 },
+"9185": {
+"items": [
+22606,
+15564
+],
+"level": 60,
+"obj": [
+[
+"i",
+22606,
+1
+],
+[
+"i",
+15564,
+25
+]
+],
+"xp": [
+0,
+1.0
+]
+},
 "91858": {
 "level": 22,
 "next": 91859,
@@ -70989,6 +71051,23 @@
 1.0
 ]
 },
+"93686": {
+"items": [
+8244
+],
+"level": 55,
+"obj": [
+[
+"i",
+8244,
+1
+]
+],
+"xp": [
+5,
+1.0
+]
+},
 "93689": {
 "level": 33,
 "xp": [
@@ -75448,6 +75527,30 @@
 "race": 6130900294268439629,
 "xp": [
 6,
+1.0
+]
+},
+"94399": {
+"items": [
+264360,
+264361
+],
+"level": 60,
+"obj": [
+[
+"i",
+264360,
+5
+],
+[
+"i",
+264361,
+5
+]
+],
+"race": 12261800583900083122,
+"xp": [
+0,
 1.0
 ]
 },
@@ -90757,6 +90860,6 @@
 ]
 }
 },
-"revision": "1fbd6d34ae32d6aa9489f33cd96384c10f67f929",
+"revision": "a76050122d3e8cbec7bf0d24653c14d1fcdc0233",
 "source": "EG Link output: World of Warcraft: Forever (Efficient Games, CC BY 4.0)"
 }

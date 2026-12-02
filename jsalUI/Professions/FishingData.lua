@@ -5,7 +5,7 @@
 --   zones aren't here until they're measured.
 -- catches: [uiMap] = { catches seen, x, y of the spot fished from most, then each of the most caught
 --   things that aren't junk, item and percent of every catch }. What players caught in Forever: EG Link
---   output (Efficient Games, https://efficient.games, CC BY 4.0), revision 1fbd6d3.
+--   output (Efficient Games, https://efficient.games, CC BY 4.0), revision a760501.
 -- gear: poles, lures and what's worn, with each one's bonus, what it needs and where it comes from.
 local _, ns = ...
 
