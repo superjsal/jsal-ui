@@ -2361,8 +2361,8 @@ local function RaidCard(parent, width, height)
     return c, function()
         local RN = ns.RaidNight
         local high = c.high or height
-        local list
-        if RN then list = select(2, RN.Spec()) end
+        local spec, list
+        if RN then spec, list = RN.Spec() end
         local saved = RN and RN.Saved()
         local lines = list and RN.Lines() or {}
         local short, full = {}, {}
@@ -2372,7 +2372,7 @@ local function RaidCard(parent, width, height)
         local open = list ~= nil and #lines > 0
         c.empty:SetText(not RN and "" or (not list and "WoWSims has no raid consumables for your spec yet.")
             or (#lines == 0 and "You've taken every line off. Endgame puts them back.") or "")
-        c.note:SetText(open and ("%d night%s \194\183 %s"):format(saved.nights, saved.nights == 1 and "" or "s", saved.max and "Max DPS" or "Simple") or "")
+        c.note:SetText(open and ("%d night%s \194\183 %s"):format(saved.nights, saved.nights == 1 and "" or "s", saved.max and (RN.MaxWords and RN.MaxWords(spec) or "Max DPS") or "Simple") or "")
         -- The shopping list's line at its foot, where the card has room for it under the count.
         local foot = open and high >= 120
         c.get:SetShown(open)

@@ -79,6 +79,12 @@ function RaidNight.ListWords(spec)
     return (RaidNight.SpecWords(spec):gsub("s$", "")) .. " list"
 end
 
+-- What the whole list is called: a healer's list is for healing, every other one for damage.
+local HEALS = { ["druid/restoration"] = true, ["paladin/holy"] = true, ["priest/healer"] = true, ["shaman/restoration"] = true }
+function RaidNight.MaxWords(spec)
+    return HEALS[spec or ""] and "Max healing" or "Max DPS"
+end
+
 -- How many one night takes of a consumable { item, kind, seconds }.
 function RaidNight.PerNight(c, saved)
     saved = saved or RaidNight.Saved()

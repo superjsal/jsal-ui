@@ -356,7 +356,15 @@ function ns.EndgameNightPaint(card, p, room)
     local below = (ns.Pretend and ns.Pretend.Level() or UnitLevel("player") or 0) < 60
     -- The set's own name is on the set's card: here it's WoWSims' list, for the set's spec where there's no set.
     local whose = setName and "WoWSims' list" or (spec and ("WoWSims' " .. RN.ListWords(spec))) or ""
-    p.whose:SetText(list and (whose .. " · " .. (saved.max and "max DPS" or "simple")) or whose)
+    local maxWords = RN.MaxWords and RN.MaxWords(spec) or "Max DPS"
+    p.whose:SetText(list and (whose .. " · " .. (saved.max and maxWords:lower():gsub("dps$", "DPS") or "simple")) or whose)
+    -- The tab says the same: "Max healing" for a healer.
+    local maxTab = p.choice.byKey and p.choice.byKey.max
+    if maxTab and maxTab.words ~= maxWords then
+        maxTab.words = maxWords
+        maxTab.label:SetText(maxWords)
+        p.choice:Layout()
+    end
     -- The heading: RAID NIGHT, then whose list at the right; below 60 "Hide ‹" takes the right and
     -- whose list sits left of it; at 60 it is at the right. Where the heading and the name wouldn't fit whole on
     -- one line, the name is on a line of its own under the heading.
