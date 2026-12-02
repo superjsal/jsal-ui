@@ -1,6 +1,6 @@
 {
 "about": "Every trainer players opened on WoW Forever, from EG Link output: World of Warcraft: Forever (https://github.com/JIVESCORP/eg-link-output-wowf), data from Efficient Games (https://efficient.games), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); merged across live builds and reduced to name, spots, services, levels and costs by tools/refresh_eglink.py.",
-"revision": "1fbd6d34ae32d6aa9489f33cd96384c10f67f929",
+"revision": "a76050122d3e8cbec7bf0d24653c14d1fcdc0233",
 "trainers": {
 "11025": {
 "builds": [
@@ -3123,12 +3123,12 @@
 "1.60.1.71037",
 "1.60.1.71139"
 ],
-"lastSeen": "2026-12-01",
+"lastSeen": "2026-12-02",
 "name": "Faldron",
 "positions": [
 {
-"mapX": 0.6453,
-"mapY": 0.2138,
+"mapX": 0.6468,
+"mapY": 0.2144,
 "uiMap": 1457
 }
 ],
@@ -6385,14 +6385,15 @@
 "11865": {
 "builds": [
 "1.60.1.70938",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-21",
+"lastSeen": "2026-12-02",
 "name": "Buliwyf Stonehand",
 "positions": [
 {
-"mapX": 0.6144,
-"mapY": 0.8895,
+"mapX": 0.614,
+"mapY": 0.8914,
 "uiMap": 1455
 }
 ],
@@ -6419,6 +6420,22 @@
 },
 "level": 0,
 "name": "Two-Handed Axes",
+"skillRank": 0
+},
+"198": {
+"costs": {
+"5": 1000
+},
+"level": 0,
+"name": "One-Handed Maces",
+"skillRank": 0
+},
+"199": {
+"costs": {
+"5": 1000
+},
+"level": 0,
+"name": "Two-Handed Maces",
 "skillRank": 0
 },
 "266": {
@@ -6559,12 +6576,12 @@
 "1.60.1.71037",
 "1.60.1.71139"
 ],
-"lastSeen": "2026-11-28",
+"lastSeen": "2026-12-01",
 "name": "Sayoc",
 "positions": [
 {
-"mapX": 0.8143,
-"mapY": 0.1935,
+"mapX": 0.8154,
+"mapY": 0.1949,
 "uiMap": 1454
 }
 ],
@@ -9030,14 +9047,20 @@
 },
 "13084": {
 "builds": [
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-21",
+"lastSeen": "2026-12-02",
 "name": "Bixi Wobblebonk",
 "positions": [
 {
-"mapX": 0.6188,
-"mapY": 0.8916,
+"mapX": 0.6205,
+"mapY": 0.8941,
+"uiMap": 1455
+},
+{
+"mapX": 0.6139,
+"mapY": 0.878,
 "uiMap": 1455
 }
 ],
@@ -12366,7 +12389,7 @@
 "builds": [
 "1.60.1.71139"
 ],
-"lastSeen": "2026-11-28",
+"lastSeen": "2026-12-02",
 "name": "Gretta Finespindle",
 "positions": [
 {
@@ -16174,6 +16197,142 @@
 "name": "Light Leather Bracers",
 "skill": "Leatherworking",
 "skillRank": 45
+}
+},
+"tradeskill": true,
+"trainerType": 2
+},
+"2327": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-12-01",
+"name": "Shaina Fuller",
+"positions": [
+{
+"mapX": 0.529,
+"mapY": 0.4481,
+"uiMap": 1453
+}
+],
+"services": {
+"1230117": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "First Aid Kit",
+"rankText": "Tier 1",
+"skill": "First Aid",
+"skillRank": 20
+},
+"1244431": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "Minor Healing Potion",
+"skill": "First Aid",
+"skillRank": 1
+},
+"1244432": {
+"costs": {
+"5": 150
+},
+"level": 0,
+"name": "Lesser Healing Potion",
+"skill": "First Aid",
+"skillRank": 55
+},
+"1244433": {
+"costs": {
+"5": 800
+},
+"level": 0,
+"name": "Healing Potion",
+"skill": "First Aid",
+"skillRank": 110
+},
+"1259342": {
+"costs": {
+"5": 250
+},
+"level": 0,
+"name": "Simple Poultice",
+"skill": "First Aid",
+"skillRank": 90
+},
+"1259347": {
+"costs": {
+"5": 1200
+},
+"level": 0,
+"name": "Woolen Tourniquet",
+"skill": "First Aid",
+"skillRank": 120
+},
+"3273": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "Apprentice First Aid",
+"skillRank": 0
+},
+"3274": {
+"costs": {
+"5": 500
+},
+"level": 0,
+"name": "Journeyman First Aid",
+"skill": "First Aid",
+"skillRank": 50,
+"step": true
+},
+"3276": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "Heavy Linen Bandage",
+"skill": "First Aid",
+"skillRank": 40
+},
+"3277": {
+"costs": {
+"5": 250
+},
+"level": 0,
+"name": "Wool Bandage",
+"skill": "First Aid",
+"skillRank": 80
+},
+"3278": {
+"costs": {
+"5": 1000
+},
+"level": 0,
+"name": "Heavy Wool Bandage",
+"skill": "First Aid",
+"skillRank": 115
+},
+"7928": {
+"costs": {
+"5": 5000
+},
+"level": 0,
+"name": "Silk Bandage",
+"skill": "First Aid",
+"skillRank": 150
+},
+"7934": {
+"costs": {
+"5": 250
+},
+"level": 0,
+"name": "Anti-Venom",
+"skill": "First Aid",
+"skillRank": 80
 }
 },
 "tradeskill": true,
@@ -19999,12 +20158,12 @@
 "builds": [
 "1.60.1.71139"
 ],
-"lastSeen": "2026-11-28",
+"lastSeen": "2026-12-01",
 "name": "Larimaine Purdue",
 "positions": [
 {
-"mapX": 0.5026,
-"mapY": 0.8593,
+"mapX": 0.5029,
+"mapY": 0.861,
 "uiMap": 1453
 }
 ],
@@ -28373,7 +28532,7 @@
 "costs": {
 "5": 100
 },
-"level": 6,
+"level": 0,
 "name": "Hunter's Mark",
 "rankText": "Rank 1",
 "skillRank": 0
@@ -29348,7 +29507,7 @@
 "costs": {
 "5": 100
 },
-"level": 6,
+"level": 0,
 "name": "Arcane Shot",
 "rankText": "Rank 1",
 "skillRank": 0
@@ -30641,7 +30800,7 @@
 "builds": [
 "1.60.1.71139"
 ],
-"lastSeen": "2026-11-28",
+"lastSeen": "2026-12-02",
 "name": "Eldrun Stormbreaker",
 "positions": [
 {
@@ -30650,9 +30809,1493 @@
 "uiMap": 1455
 },
 {
-"mapX": 0.4751,
-"mapY": 0.1367,
+"mapX": 0.4764,
+"mapY": 0.1378,
 "uiMap": 1455
+}
+],
+"services": {
+"10391": {
+"costs": {
+"5": 10000
+},
+"level": 38,
+"name": "Lightning Bolt",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"10392": {
+"costs": {
+"5": 19000
+},
+"level": 44,
+"name": "Lightning Bolt",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"10395": {
+"costs": {
+"5": 21000
+},
+"level": 48,
+"name": "Healing Wave",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"10396": {
+"costs": {
+"5": 28000
+},
+"level": 56,
+"name": "Healing Wave",
+"rankText": "Rank 9",
+"skillRank": 0
+},
+"10399": {
+"costs": {
+"5": 3400
+},
+"level": 24,
+"name": "Rockbiter Weapon",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10406": {
+"costs": {
+"5": 8000
+},
+"level": 34,
+"name": "Stoneskin Totem",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10407": {
+"costs": {
+"5": 19000
+},
+"level": 44,
+"name": "Stoneskin Totem",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10408": {
+"costs": {
+"5": 27000
+},
+"level": 54,
+"name": "Stoneskin Totem",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"10412": {
+"costs": {
+"5": 9000
+},
+"level": 36,
+"name": "Earth Shock",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10413": {
+"costs": {
+"5": 21000
+},
+"level": 48,
+"name": "Earth Shock",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"10414": {
+"costs": {
+"5": 33000
+},
+"level": 60,
+"name": "Earth Shock",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"10427": {
+"costs": {
+"5": 21000
+},
+"level": 48,
+"name": "Stoneclaw Totem",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10428": {
+"costs": {
+"5": 32000
+},
+"level": 58,
+"name": "Stoneclaw Totem",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"10431": {
+"costs": {
+"5": 21000
+},
+"level": 48,
+"name": "Lightning Shield",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"10432": {
+"costs": {
+"5": 28000
+},
+"level": 56,
+"name": "Lightning Shield",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"10437": {
+"costs": {
+"5": 25000
+},
+"level": 50,
+"name": "Searing Totem",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10438": {
+"costs": {
+"5": 33000
+},
+"level": 60,
+"name": "Searing Totem",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"10442": {
+"costs": {
+"5": 26000
+},
+"level": 52,
+"name": "Strength of Earth Totem",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10447": {
+"costs": {
+"5": 12000
+},
+"level": 40,
+"name": "Flame Shock",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10448": {
+"costs": {
+"5": 26000
+},
+"level": 52,
+"name": "Flame Shock",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10456": {
+"costs": {
+"5": 10000
+},
+"level": 38,
+"name": "Frostbrand Weapon",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10462": {
+"costs": {
+"5": 25000
+},
+"level": 50,
+"name": "Healing Stream Totem",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10463": {
+"costs": {
+"5": 33000
+},
+"level": 60,
+"name": "Healing Stream Totem",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10466": {
+"costs": {
+"5": 19000
+},
+"level": 44,
+"name": "Lesser Healing Wave",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10467": {
+"costs": {
+"5": 26000
+},
+"level": 52,
+"name": "Lesser Healing Wave",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10468": {
+"costs": {
+"5": 33000
+},
+"level": 60,
+"name": "Lesser Healing Wave",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"10472": {
+"costs": {
+"5": 20000
+},
+"level": 46,
+"name": "Frost Shock",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10473": {
+"costs": {
+"5": 32000
+},
+"level": 58,
+"name": "Frost Shock",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10478": {
+"costs": {
+"5": 10000
+},
+"level": 38,
+"name": "Frost Resistance Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"10479": {
+"costs": {
+"5": 27000
+},
+"level": 54,
+"name": "Frost Resistance Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10486": {
+"costs": {
+"5": 25000
+},
+"level": 50,
+"name": "Windfury Weapon",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10495": {
+"costs": {
+"5": 9000
+},
+"level": 36,
+"name": "Mana Spring Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"10496": {
+"costs": {
+"5": 20000
+},
+"level": 46,
+"name": "Mana Spring Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10497": {
+"costs": {
+"5": 28000
+},
+"level": 56,
+"name": "Mana Spring Totem",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10526": {
+"costs": {
+"5": 21000
+},
+"level": 48,
+"name": "Flametongue Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10537": {
+"costs": {
+"5": 18000
+},
+"level": 42,
+"name": "Fire Resistance Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"10538": {
+"costs": {
+"5": 32000
+},
+"level": 58,
+"name": "Fire Resistance Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10585": {
+"costs": {
+"5": 9000
+},
+"level": 36,
+"name": "Magma Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"10586": {
+"costs": {
+"5": 20000
+},
+"level": 46,
+"name": "Magma Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10587": {
+"costs": {
+"5": 28000
+},
+"level": 56,
+"name": "Magma Totem",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10595": {
+"costs": {
+"5": 5700
+},
+"level": 30,
+"name": "Nature Resistance Totem",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"10600": {
+"costs": {
+"5": 19000
+},
+"level": 44,
+"name": "Nature Resistance Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"10601": {
+"costs": {
+"5": 33000
+},
+"level": 60,
+"name": "Nature Resistance Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10605": {
+"costs": {
+"5": 28000
+},
+"level": 56,
+"name": "Chain Lightning",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10613": {
+"costs": {
+"5": 18000
+},
+"level": 42,
+"name": "Windfury Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"10614": {
+"costs": {
+"5": 26000
+},
+"level": 52,
+"name": "Windfury Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10622": {
+"costs": {
+"5": 20000
+},
+"level": 46,
+"name": "Chain Heal",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"10623": {
+"costs": {
+"5": 27000
+},
+"level": 54,
+"name": "Chain Heal",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10627": {
+"costs": {
+"5": 28000
+},
+"level": 56,
+"name": "Grace of Air Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1064": {
+"costs": {
+"5": 12000
+},
+"level": 40,
+"name": "Chain Heal",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"1239242": {
+"costs": {
+"5": 25000
+},
+"level": 50,
+"name": "Riptide",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1239243": {
+"costs": {
+"5": 33000
+},
+"level": 60,
+"name": "Riptide",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"131": {
+"costs": {
+"5": 3300
+},
+"level": 22,
+"name": "Water Breathing",
+"skillRank": 0
+},
+"1325256": {
+"costs": {
+"5": 32000
+},
+"level": 58,
+"name": "Mana Tide Totem",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"15107": {
+"costs": {
+"5": 9000
+},
+"level": 36,
+"name": "Windwall Totem",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"15111": {
+"costs": {
+"5": 20000
+},
+"level": 46,
+"name": "Windwall Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"15112": {
+"costs": {
+"5": 28000
+},
+"level": 56,
+"name": "Windwall Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"15207": {
+"costs": {
+"5": 25000
+},
+"level": 50,
+"name": "Lightning Bolt",
+"rankText": "Rank 9",
+"skillRank": 0
+},
+"15208": {
+"costs": {
+"5": 28000
+},
+"level": 56,
+"name": "Lightning Bolt",
+"rankText": "Rank 10",
+"skillRank": 0
+},
+"16314": {
+"costs": {
+"5": 8000
+},
+"level": 34,
+"name": "Rockbiter Weapon",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"16315": {
+"costs": {
+"5": 19000
+},
+"level": 44,
+"name": "Rockbiter Weapon",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"16316": {
+"costs": {
+"5": 27000
+},
+"level": 54,
+"name": "Rockbiter Weapon",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"16339": {
+"costs": {
+"5": 9000
+},
+"level": 36,
+"name": "Flametongue Weapon",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"16341": {
+"costs": {
+"5": 20000
+},
+"level": 46,
+"name": "Flametongue Weapon",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"16342": {
+"costs": {
+"5": 28000
+},
+"level": 56,
+"name": "Flametongue Weapon",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"16355": {
+"costs": {
+"5": 21000
+},
+"level": 48,
+"name": "Frostbrand Weapon",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"16356": {
+"costs": {
+"5": 32000
+},
+"level": 58,
+"name": "Frostbrand Weapon",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"16362": {
+"costs": {
+"5": 33000
+},
+"level": 60,
+"name": "Windfury Weapon",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"16387": {
+"costs": {
+"5": 32000
+},
+"level": 58,
+"name": "Flametongue Totem",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"17354": {
+"costs": {
+"5": 10000
+},
+"level": 38,
+"name": "Mana Tide Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"17359": {
+"costs": {
+"5": 21000
+},
+"level": 48,
+"name": "Mana Tide Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"2008": {
+"costs": {
+"5": 700
+},
+"level": 0,
+"name": "Ancestral Spirit",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"20608": {
+"costs": {
+"5": 5700
+},
+"level": 30,
+"name": "Reincarnation",
+"rankText": "Passive",
+"skillRank": 0
+},
+"20609": {
+"costs": {
+"5": 3400
+},
+"level": 24,
+"name": "Ancestral Spirit",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"20610": {
+"costs": {
+"5": 9000
+},
+"level": 36,
+"name": "Ancestral Spirit",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"20776": {
+"costs": {
+"5": 21000
+},
+"level": 48,
+"name": "Ancestral Spirit",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"20777": {
+"costs": {
+"5": 33000
+},
+"level": 60,
+"name": "Ancestral Spirit",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"2484": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "Earthbind Totem",
+"skillRank": 0
+},
+"2645": {
+"costs": {
+"5": 2300
+},
+"level": 20,
+"name": "Ghost Wolf",
+"skillRank": 0
+},
+"2860": {
+"costs": {
+"5": 21000
+},
+"level": 48,
+"name": "Chain Lightning",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"2870": {
+"costs": {
+"5": 3300
+},
+"level": 22,
+"name": "Cure Disease",
+"skillRank": 0
+},
+"324": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "Lightning Shield",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"325": {
+"costs": {
+"5": 1100
+},
+"level": 16,
+"name": "Lightning Shield",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"332": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "Healing Wave",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"36936": {
+"costs": {
+"5": 2300
+},
+"level": 20,
+"name": "Totemic Recall",
+"skillRank": 0
+},
+"370": {
+"costs": {
+"5": 700
+},
+"level": 12,
+"name": "Purge",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"408341": {
+"costs": {
+"5": 700
+},
+"level": 12,
+"name": "Fire Nova",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"408342": {
+"costs": {
+"5": 3300
+},
+"level": 22,
+"name": "Fire Nova",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"408343": {
+"costs": {
+"5": 7000
+},
+"level": 32,
+"name": "Fire Nova",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"408344": {
+"costs": {
+"5": 18000
+},
+"level": 42,
+"name": "Fire Nova",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"408345": {
+"costs": {
+"5": 26000
+},
+"level": 52,
+"name": "Fire Nova",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"421": {
+"costs": {
+"5": 7000
+},
+"level": 32,
+"name": "Chain Lightning",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"437009": {
+"costs": {
+"5": 3300
+},
+"level": 22,
+"name": "Totemic Call",
+"skillRank": 0
+},
+"526": {
+"costs": {
+"5": 1100
+},
+"level": 16,
+"name": "Cure Poison",
+"skillRank": 0
+},
+"529": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "Lightning Bolt",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"546": {
+"costs": {
+"5": 5000
+},
+"level": 28,
+"name": "Water Walking",
+"skillRank": 0
+},
+"547": {
+"costs": {
+"5": 700
+},
+"level": 0,
+"name": "Healing Wave",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"548": {
+"costs": {
+"5": 900
+},
+"level": 14,
+"name": "Lightning Bolt",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"556": {
+"costs": {
+"5": 5700
+},
+"level": 30,
+"name": "Astral Recall",
+"skillRank": 0
+},
+"5675": {
+"costs": {
+"5": 4300
+},
+"level": 26,
+"name": "Mana Spring Totem",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"5730": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "Stoneclaw Totem",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"6041": {
+"costs": {
+"5": 7000
+},
+"level": 32,
+"name": "Lightning Bolt",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"6196": {
+"costs": {
+"5": 4300
+},
+"level": 26,
+"name": "Far Sight",
+"skillRank": 0
+},
+"6363": {
+"costs": {
+"5": 2300
+},
+"level": 20,
+"name": "Searing Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"6364": {
+"costs": {
+"5": 5700
+},
+"level": 30,
+"name": "Searing Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"6365": {
+"costs": {
+"5": 12000
+},
+"level": 40,
+"name": "Searing Totem",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"6375": {
+"costs": {
+"5": 5700
+},
+"level": 30,
+"name": "Healing Stream Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"6377": {
+"costs": {
+"5": 12000
+},
+"level": 40,
+"name": "Healing Stream Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"6390": {
+"costs": {
+"5": 1200
+},
+"level": 18,
+"name": "Stoneclaw Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"6391": {
+"costs": {
+"5": 5000
+},
+"level": 28,
+"name": "Stoneclaw Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"6392": {
+"costs": {
+"5": 10000
+},
+"level": 38,
+"name": "Stoneclaw Totem",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"6495": {
+"costs": {
+"5": 8000
+},
+"level": 34,
+"name": "Sentry Totem",
+"skillRank": 0
+},
+"66842": {
+"costs": {
+"5": 2300
+},
+"level": 20,
+"name": "Call of the Elements",
+"skillRank": 0
+},
+"66843": {
+"costs": {
+"5": 5700
+},
+"level": 30,
+"name": "Call of the Ancestors",
+"skillRank": 0
+},
+"66844": {
+"costs": {
+"5": 12000
+},
+"level": 40,
+"name": "Call of the Spirits",
+"skillRank": 0
+},
+"8004": {
+"costs": {
+"5": 2300
+},
+"level": 20,
+"name": "Lesser Healing Wave",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8005": {
+"costs": {
+"5": 12000
+},
+"level": 40,
+"name": "Healing Wave",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"8008": {
+"costs": {
+"5": 5000
+},
+"level": 28,
+"name": "Lesser Healing Wave",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8010": {
+"costs": {
+"5": 9000
+},
+"level": 36,
+"name": "Lesser Healing Wave",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"8012": {
+"costs": {
+"5": 7000
+},
+"level": 32,
+"name": "Purge",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8017": {
+"costs": {
+"5": 10
+},
+"level": 0,
+"name": "Rockbiter Weapon",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8018": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "Rockbiter Weapon",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8019": {
+"costs": {
+"5": 1100
+},
+"level": 16,
+"name": "Rockbiter Weapon",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"8024": {
+"costs": {
+"5": 400
+},
+"level": 0,
+"name": "Flametongue Weapon",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8027": {
+"costs": {
+"5": 1200
+},
+"level": 18,
+"name": "Flametongue Weapon",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8030": {
+"costs": {
+"5": 4300
+},
+"level": 26,
+"name": "Flametongue Weapon",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"8033": {
+"costs": {
+"5": 2300
+},
+"level": 20,
+"name": "Frostbrand Weapon",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8038": {
+"costs": {
+"5": 5000
+},
+"level": 28,
+"name": "Frostbrand Weapon",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8042": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "Earth Shock",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8044": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "Earth Shock",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8045": {
+"costs": {
+"5": 900
+},
+"level": 14,
+"name": "Earth Shock",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"8046": {
+"costs": {
+"5": 3400
+},
+"level": 24,
+"name": "Earth Shock",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"8050": {
+"costs": {
+"5": 400
+},
+"level": 0,
+"name": "Flame Shock",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8052": {
+"costs": {
+"5": 1200
+},
+"level": 18,
+"name": "Flame Shock",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8053": {
+"costs": {
+"5": 5000
+},
+"level": 28,
+"name": "Flame Shock",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"8056": {
+"costs": {
+"5": 2300
+},
+"level": 20,
+"name": "Frost Shock",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8058": {
+"costs": {
+"5": 8000
+},
+"level": 34,
+"name": "Frost Shock",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8075": {
+"costs": {
+"5": 400
+},
+"level": 0,
+"name": "Strength of Earth Totem",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8134": {
+"costs": {
+"5": 12000
+},
+"level": 40,
+"name": "Lightning Shield",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"8143": {
+"costs": {
+"5": 1200
+},
+"level": 18,
+"name": "Tremor Totem",
+"skillRank": 0
+},
+"8154": {
+"costs": {
+"5": 900
+},
+"level": 14,
+"name": "Stoneskin Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8155": {
+"costs": {
+"5": 3400
+},
+"level": 24,
+"name": "Stoneskin Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"8160": {
+"costs": {
+"5": 3400
+},
+"level": 24,
+"name": "Strength of Earth Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8161": {
+"costs": {
+"5": 10000
+},
+"level": 38,
+"name": "Strength of Earth Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"8166": {
+"costs": {
+"5": 3300
+},
+"level": 22,
+"name": "Poison Cleansing Totem",
+"skillRank": 0
+},
+"8170": {
+"costs": {
+"5": 10000
+},
+"level": 38,
+"name": "Disease Cleansing Totem",
+"skillRank": 0
+},
+"8177": {
+"costs": {
+"5": 5700
+},
+"level": 30,
+"name": "Grounding Totem",
+"skillRank": 0
+},
+"8181": {
+"costs": {
+"5": 3400
+},
+"level": 24,
+"name": "Frost Resistance Totem",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8184": {
+"costs": {
+"5": 5000
+},
+"level": 28,
+"name": "Fire Resistance Totem",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8190": {
+"costs": {
+"5": 4300
+},
+"level": 26,
+"name": "Magma Totem",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8227": {
+"costs": {
+"5": 5000
+},
+"level": 28,
+"name": "Flametongue Totem",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8232": {
+"costs": {
+"5": 5700
+},
+"level": 30,
+"name": "Windfury Weapon",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8235": {
+"costs": {
+"5": 12000
+},
+"level": 40,
+"name": "Windfury Weapon",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8249": {
+"costs": {
+"5": 10000
+},
+"level": 38,
+"name": "Flametongue Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8512": {
+"costs": {
+"5": 7000
+},
+"level": 32,
+"name": "Windfury Totem",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8737": {
+"costs": {
+"5": 12000
+},
+"level": 40,
+"name": "Mail",
+"skillRank": 0
+},
+"8835": {
+"costs": {
+"5": 18000
+},
+"level": 42,
+"name": "Grace of Air Totem",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"905": {
+"costs": {
+"5": 3400
+},
+"level": 24,
+"name": "Lightning Shield",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"913": {
+"costs": {
+"5": 1200
+},
+"level": 18,
+"name": "Healing Wave",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"915": {
+"costs": {
+"5": 2300
+},
+"level": 20,
+"name": "Lightning Bolt",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"930": {
+"costs": {
+"5": 12000
+},
+"level": 40,
+"name": "Chain Lightning",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"939": {
+"costs": {
+"5": 3400
+},
+"level": 24,
+"name": "Healing Wave",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"943": {
+"costs": {
+"5": 4300
+},
+"level": 26,
+"name": "Lightning Bolt",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"945": {
+"costs": {
+"5": 7000
+},
+"level": 32,
+"name": "Lightning Shield",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"959": {
+"costs": {
+"5": 7000
+},
+"level": 32,
+"name": "Healing Wave",
+"rankText": "Rank 6",
+"skillRank": 0
+}
+},
+"tradeskill": false,
+"trainerType": 0
+},
+"258113": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-12-02",
+"name": "Ingrid Dunwald",
+"positions": [
+{
+"mapX": 0.4754,
+"mapY": 0.5196,
+"uiMap": 1426
 }
 ],
 "services": {
@@ -31879,7 +33522,7 @@
 "costs": {
 "5": 400
 },
-"level": 10,
+"level": 0,
 "name": "Strength of Earth Totem",
 "rankText": "Rank 1",
 "skillRank": 0
@@ -34956,12 +36599,12 @@
 "1.60.1.70959",
 "1.60.1.71139"
 ],
-"lastSeen": "2026-11-28",
+"lastSeen": "2026-12-01",
 "name": "Hanashi",
 "positions": [
 {
-"mapX": 0.8135,
-"mapY": 0.1946,
+"mapX": 0.8149,
+"mapY": 0.1958,
 "uiMap": 1454
 }
 ],
@@ -35278,21 +36921,28 @@
 },
 "2836": {
 "builds": [
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-24",
+"lastSeen": "2026-12-01",
 "name": "Brikk Keencraft",
 "positions": [
 {
-"mapX": 0.2901,
-"mapY": 0.7548,
+"mapX": 0.29,
+"mapY": 0.7552,
+"uiMap": 1434
+},
+{
+"mapX": 0.2889,
+"mapY": 0.7526,
 "uiMap": 1434
 }
 ],
 "services": {
 "10001": {
 "costs": {
-"5": 15000
+"5": 15000,
+"6": 13500
 },
 "level": 0,
 "name": "Big Black Mace",
@@ -35301,7 +36951,8 @@
 },
 "1230171": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "level": 0,
 "name": "Sharpening Wheel",
@@ -35311,7 +36962,8 @@
 },
 "1252229": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "level": 0,
 "name": "Gemmed Copper Boots",
@@ -35320,7 +36972,8 @@
 },
 "1252230": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "level": 0,
 "name": "Strange Copper Boots",
@@ -35329,7 +36982,8 @@
 },
 "1252231": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "level": 0,
 "name": "Glowing Copper Boots",
@@ -35338,7 +36992,8 @@
 },
 "1252305": {
 "costs": {
-"5": 4250
+"5": 4250,
+"6": 3825
 },
 "level": 0,
 "name": "Officer's Belt",
@@ -35347,7 +37002,8 @@
 },
 "1252306": {
 "costs": {
-"5": 4250
+"5": 4250,
+"6": 3825
 },
 "level": 0,
 "name": "Sentinel's Belt",
@@ -35356,7 +37012,8 @@
 },
 "1252307": {
 "costs": {
-"5": 4250
+"5": 4250,
+"6": 3825
 },
 "level": 0,
 "name": "Warder's Belt",
@@ -35365,7 +37022,8 @@
 },
 "1252308": {
 "costs": {
-"5": 4250
+"5": 4250,
+"6": 3825
 },
 "level": 0,
 "name": "Prefect's Belt",
@@ -35374,7 +37032,8 @@
 },
 "1252309": {
 "costs": {
-"5": 4250
+"5": 4250,
+"6": 3825
 },
 "level": 0,
 "name": "Justicar's Belt",
@@ -35383,7 +37042,8 @@
 },
 "14379": {
 "costs": {
-"5": 250
+"5": 250,
+"6": 225
 },
 "level": 0,
 "name": "Golden Rod",
@@ -35392,7 +37052,8 @@
 },
 "14380": {
 "costs": {
-"5": 2500
+"5": 2500,
+"6": 2250
 },
 "level": 0,
 "name": "Truesilver Rod",
@@ -35401,7 +37062,8 @@
 },
 "15972": {
 "costs": {
-"5": 7500
+"5": 7500,
+"6": 6750
 },
 "level": 0,
 "name": "Glinting Steel Dagger",
@@ -35410,7 +37072,8 @@
 },
 "16639": {
 "costs": {
-"5": 10000
+"5": 10000,
+"6": 9000
 },
 "level": 0,
 "name": "Dense Grinding Stone",
@@ -35419,7 +37082,8 @@
 },
 "16640": {
 "costs": {
-"5": 10000
+"5": 10000,
+"6": 9000
 },
 "level": 0,
 "name": "Dense Weightstone",
@@ -35428,7 +37092,8 @@
 },
 "16641": {
 "costs": {
-"5": 10000
+"5": 10000,
+"6": 9000
 },
 "level": 0,
 "name": "Dense Sharpening Stone",
@@ -35437,7 +37102,8 @@
 },
 "19666": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "level": 0,
 "name": "Silver Skeleton Key",
@@ -35446,7 +37112,8 @@
 },
 "19667": {
 "costs": {
-"5": 250
+"5": 250,
+"6": 225
 },
 "level": 0,
 "name": "Golden Skeleton Key",
@@ -35455,7 +37122,8 @@
 },
 "19668": {
 "costs": {
-"5": 2500
+"5": 2500,
+"6": 2250
 },
 "level": 0,
 "name": "Truesilver Skeleton Key",
@@ -35464,7 +37132,8 @@
 },
 "19669": {
 "costs": {
-"5": 10000
+"5": 10000,
+"6": 9000
 },
 "level": 0,
 "name": "Arcanite Skeleton Key",
@@ -35473,7 +37142,8 @@
 },
 "2018": {
 "costs": {
-"5": 10
+"5": 10,
+"6": 9
 },
 "level": 1,
 "name": "Apprentice Blacksmith",
@@ -35482,7 +37152,8 @@
 },
 "20201": {
 "costs": {
-"5": 10000
+"5": 10000,
+"6": 9000
 },
 "level": 0,
 "name": "Arcanite Rod",
@@ -35491,7 +37162,8 @@
 },
 "2661": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "level": 0,
 "name": "Copper Chain Belt",
@@ -35500,7 +37172,8 @@
 },
 "2662": {
 "costs": {
-"5": 50
+"5": 50,
+"6": 45
 },
 "level": 0,
 "name": "Copper Chain Pants",
@@ -35509,7 +37182,8 @@
 },
 "2664": {
 "costs": {
-"5": 500
+"5": 500,
+"6": 450
 },
 "level": 0,
 "name": "Runed Copper Bracers",
@@ -35518,7 +37192,8 @@
 },
 "2665": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "level": 0,
 "name": "Coarse Sharpening Stone",
@@ -35527,7 +37202,8 @@
 },
 "2666": {
 "costs": {
-"5": 200
+"5": 200,
+"6": 180
 },
 "level": 0,
 "name": "Runed Copper Belt",
@@ -35536,7 +37212,8 @@
 },
 "2668": {
 "costs": {
-"5": 300
+"5": 300,
+"6": 270
 },
 "level": 0,
 "name": "Rough Bronze Leggings",
@@ -35545,7 +37222,8 @@
 },
 "2670": {
 "costs": {
-"5": 500
+"5": 500,
+"6": 450
 },
 "level": 0,
 "name": "Rough Bronze Cuirass",
@@ -35554,7 +37232,8 @@
 },
 "2672": {
 "costs": {
-"5": 500
+"5": 500,
+"6": 450
 },
 "level": 0,
 "name": "Patterned Bronze Bracers",
@@ -35563,7 +37242,8 @@
 },
 "2674": {
 "costs": {
-"5": 1000
+"5": 1000,
+"6": 900
 },
 "level": 0,
 "name": "Heavy Sharpening Stone",
@@ -35572,7 +37252,8 @@
 },
 "2675": {
 "costs": {
-"5": 1000
+"5": 1000,
+"6": 900
 },
 "level": 0,
 "name": "Shining Silver Breastplate",
@@ -35581,7 +37262,8 @@
 },
 "2737": {
 "costs": {
-"5": 50
+"5": 50,
+"6": 45
 },
 "level": 0,
 "name": "Copper Mace",
@@ -35590,7 +37272,8 @@
 },
 "2738": {
 "costs": {
-"5": 50
+"5": 50,
+"6": 45
 },
 "level": 0,
 "name": "Copper Axe",
@@ -35599,7 +37282,8 @@
 },
 "2739": {
 "costs": {
-"5": 50
+"5": 50,
+"6": 45
 },
 "level": 0,
 "name": "Copper Shortsword",
@@ -35608,7 +37292,8 @@
 },
 "2740": {
 "costs": {
-"5": 200
+"5": 200,
+"6": 180
 },
 "level": 0,
 "name": "Bronze Mace",
@@ -35617,7 +37302,8 @@
 },
 "2741": {
 "costs": {
-"5": 200
+"5": 200,
+"6": 180
 },
 "level": 0,
 "name": "Bronze Axe",
@@ -35626,7 +37312,8 @@
 },
 "2742": {
 "costs": {
-"5": 200
+"5": 200,
+"6": 180
 },
 "level": 0,
 "name": "Bronze Shortsword",
@@ -35635,7 +37322,8 @@
 },
 "3100": {
 "costs": {
-"5": 500
+"5": 500,
+"6": 450
 },
 "level": 10,
 "name": "Journeyman Blacksmith",
@@ -35644,7 +37332,8 @@
 },
 "3116": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "level": 0,
 "name": "Coarse Weightstone",
@@ -35653,7 +37342,8 @@
 },
 "3117": {
 "costs": {
-"5": 1000
+"5": 1000,
+"6": 900
 },
 "level": 0,
 "name": "Heavy Weightstone",
@@ -35662,7 +37352,8 @@
 },
 "3292": {
 "costs": {
-"5": 500
+"5": 500,
+"6": 450
 },
 "level": 0,
 "name": "Heavy Copper Broadsword",
@@ -35671,7 +37362,8 @@
 },
 "3293": {
 "costs": {
-"5": 250
+"5": 250,
+"6": 225
 },
 "level": 0,
 "name": "Copper Battle Axe",
@@ -35680,7 +37372,8 @@
 },
 "3294": {
 "costs": {
-"5": 500
+"5": 500,
+"6": 450
 },
 "level": 0,
 "name": "Thick War Axe",
@@ -35689,7 +37382,8 @@
 },
 "3296": {
 "costs": {
-"5": 1000
+"5": 1000,
+"6": 900
 },
 "level": 0,
 "name": "Heavy Bronze Mace",
@@ -35698,7 +37392,8 @@
 },
 "3319": {
 "costs": {
-"5": 50
+"5": 50,
+"6": 45
 },
 "level": 0,
 "name": "Copper Chain Boots",
@@ -35707,7 +37402,8 @@
 },
 "3320": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "level": 0,
 "name": "Rough Grinding Stone",
@@ -35716,7 +37412,8 @@
 },
 "3323": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "level": 0,
 "name": "Runed Copper Gauntlets",
@@ -35725,7 +37422,8 @@
 },
 "3324": {
 "costs": {
-"5": 200
+"5": 200,
+"6": 180
 },
 "level": 0,
 "name": "Runed Copper Pants",
@@ -35734,7 +37432,8 @@
 },
 "3326": {
 "costs": {
-"5": 250
+"5": 250,
+"6": 225
 },
 "level": 0,
 "name": "Coarse Grinding Stone",
@@ -35743,7 +37442,8 @@
 },
 "3328": {
 "costs": {
-"5": 500
+"5": 500,
+"6": 450
 },
 "level": 0,
 "name": "Rough Bronze Shoulders",
@@ -35752,7 +37452,8 @@
 },
 "3331": {
 "costs": {
-"5": 500
+"5": 500,
+"6": 450
 },
 "level": 0,
 "name": "Silvered Bronze Boots",
@@ -35761,7 +37462,8 @@
 },
 "3333": {
 "costs": {
-"5": 1000
+"5": 1000,
+"6": 900
 },
 "level": 0,
 "name": "Silvered Bronze Gauntlets",
@@ -35770,7 +37472,8 @@
 },
 "3337": {
 "costs": {
-"5": 1000
+"5": 1000,
+"6": 900
 },
 "level": 0,
 "name": "Heavy Grinding Stone",
@@ -35779,7 +37482,8 @@
 },
 "3491": {
 "costs": {
-"5": 600
+"5": 600,
+"6": 540
 },
 "level": 0,
 "name": "Big Bronze Knife",
@@ -35788,7 +37492,8 @@
 },
 "3501": {
 "costs": {
-"5": 1000
+"5": 1000,
+"6": 900
 },
 "level": 0,
 "name": "Green Iron Bracers",
@@ -35797,7 +37502,8 @@
 },
 "3502": {
 "costs": {
-"5": 1250
+"5": 1250,
+"6": 1125
 },
 "level": 0,
 "name": "Green Iron Helm",
@@ -35806,7 +37512,8 @@
 },
 "3506": {
 "costs": {
-"5": 5000
+"5": 5000,
+"6": 4500
 },
 "level": 0,
 "name": "Green Iron Leggings",
@@ -35815,7 +37522,8 @@
 },
 "3508": {
 "costs": {
-"5": 7500
+"5": 7500,
+"6": 6750
 },
 "level": 0,
 "name": "Green Iron Hauberk",
@@ -35824,7 +37532,8 @@
 },
 "3538": {
 "costs": {
-"5": 5000
+"5": 5000,
+"6": 4500
 },
 "level": 20,
 "name": "Expert Blacksmith",
@@ -35833,7 +37542,8 @@
 },
 "6517": {
 "costs": {
-"5": 800
+"5": 800,
+"6": 720
 },
 "level": 0,
 "name": "Pearl-handled Dagger",
@@ -35842,7 +37552,8 @@
 },
 "7223": {
 "costs": {
-"5": 1000
+"5": 1000,
+"6": 900
 },
 "level": 0,
 "name": "Golden Scale Bracers",
@@ -35851,7 +37562,8 @@
 },
 "7408": {
 "costs": {
-"5": 300
+"5": 300,
+"6": 270
 },
 "level": 0,
 "name": "Heavy Copper Maul",
@@ -35860,7 +37572,8 @@
 },
 "7817": {
 "costs": {
-"5": 200
+"5": 200,
+"6": 180
 },
 "level": 0,
 "name": "Rough Bronze Boots",
@@ -35869,7 +37582,8 @@
 },
 "7818": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "level": 0,
 "name": "Silver Rod",
@@ -35878,7 +37592,8 @@
 },
 "8768": {
 "costs": {
-"5": 250
+"5": 250,
+"6": 225
 },
 "level": 0,
 "name": "Iron Buckle",
@@ -35887,7 +37602,8 @@
 },
 "8880": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "level": 0,
 "name": "Copper Dagger",
@@ -35896,7 +37612,8 @@
 },
 "9785": {
 "costs": {
-"5": 50000
+"5": 50000,
+"6": 45000
 },
 "level": 35,
 "name": "Artisan Blacksmith",
@@ -35906,7 +37623,8 @@
 },
 "9916": {
 "costs": {
-"5": 2500
+"5": 2500,
+"6": 2250
 },
 "level": 0,
 "name": "Steel Breastplate",
@@ -35915,7 +37633,8 @@
 },
 "9918": {
 "costs": {
-"5": 2500
+"5": 2500,
+"6": 2250
 },
 "level": 0,
 "name": "Solid Sharpening Stone",
@@ -35924,7 +37643,8 @@
 },
 "9920": {
 "costs": {
-"5": 2500
+"5": 2500,
+"6": 2250
 },
 "level": 0,
 "name": "Solid Grinding Stone",
@@ -35933,7 +37653,8 @@
 },
 "9921": {
 "costs": {
-"5": 2500
+"5": 2500,
+"6": 2250
 },
 "level": 0,
 "name": "Solid Weightstone",
@@ -35942,7 +37663,8 @@
 },
 "9926": {
 "costs": {
-"5": 5000
+"5": 5000,
+"6": 4500
 },
 "level": 0,
 "name": "Heavy Mithril Shoulder",
@@ -35951,7 +37673,8 @@
 },
 "9928": {
 "costs": {
-"5": 5000
+"5": 5000,
+"6": 4500
 },
 "level": 0,
 "name": "Heavy Mithril Gauntlet",
@@ -35960,7 +37683,8 @@
 },
 "9931": {
 "costs": {
-"5": 5000
+"5": 5000,
+"6": 4500
 },
 "level": 0,
 "name": "Mithril Plate Pants",
@@ -35969,7 +37693,8 @@
 },
 "9935": {
 "costs": {
-"5": 5000
+"5": 5000,
+"6": 4500
 },
 "level": 0,
 "name": "Steel Plate Helm",
@@ -35978,7 +37703,8 @@
 },
 "9959": {
 "costs": {
-"5": 15000
+"5": 15000,
+"6": 13500
 },
 "level": 0,
 "name": "Heavy Mithril Breastplate",
@@ -35987,7 +37713,8 @@
 },
 "9961": {
 "costs": {
-"5": 15000
+"5": 15000,
+"6": 13500
 },
 "level": 0,
 "name": "Mithril Coif",
@@ -35996,7 +37723,8 @@
 },
 "9968": {
 "costs": {
-"5": 20000
+"5": 20000,
+"6": 18000
 },
 "level": 0,
 "name": "Heavy Mithril Boots",
@@ -36005,7 +37733,8 @@
 },
 "9983": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "level": 0,
 "name": "Copper Claymore",
@@ -36014,7 +37743,8 @@
 },
 "9985": {
 "costs": {
-"5": 250
+"5": 250,
+"6": 225
 },
 "level": 0,
 "name": "Bronze Warhammer",
@@ -36023,7 +37753,8 @@
 },
 "9986": {
 "costs": {
-"5": 500
+"5": 500,
+"6": 450
 },
 "level": 0,
 "name": "Bronze Greatsword",
@@ -36032,7 +37763,8 @@
 },
 "9987": {
 "costs": {
-"5": 500
+"5": 500,
+"6": 450
 },
 "level": 0,
 "name": "Bronze Battle Axe",
@@ -36041,7 +37773,8 @@
 },
 "9993": {
 "costs": {
-"5": 10000
+"5": 10000,
+"6": 9000
 },
 "level": 0,
 "name": "Heavy Mithril Axe",
@@ -56480,12 +58213,12 @@
 "builds": [
 "1.60.1.71139"
 ],
-"lastSeen": "2026-11-27",
+"lastSeen": "2026-12-02",
 "name": "Harold Riggs",
 "positions": [
 {
-"mapX": 0.0811,
-"mapY": 0.5852,
+"mapX": 0.0814,
+"mapY": 0.586,
 "uiMap": 1437
 }
 ],
@@ -64533,9 +66266,14 @@
 "1.60.1.71091",
 "1.60.1.71139"
 ],
-"lastSeen": "2026-11-30",
+"lastSeen": "2026-12-01",
 "name": "Yelmak",
 "positions": [
+{
+"mapX": 0.5655,
+"mapY": 0.3403,
+"uiMap": 1454
+},
 {
 "mapX": 0.5666,
 "mapY": 0.3349,
@@ -66687,7 +68425,7 @@
 "1.60.1.71037",
 "1.60.1.71139"
 ],
-"lastSeen": "2026-11-30",
+"lastSeen": "2026-12-01",
 "name": "Sorek",
 "positions": [
 {
@@ -67028,6 +68766,15 @@
 "level": 0,
 "name": "Slam",
 "rankText": "Rank 4",
+"skillRank": 0
+},
+"1310200": {
+"costs": {
+"6": 36000
+},
+"level": 0,
+"name": "Slam",
+"rankText": "Rank 5",
 "skillRank": 0
 },
 "1464": {
@@ -81453,21 +83200,23 @@
 },
 "4146": {
 "builds": [
-"1.60.1.70790"
+"1.60.1.70790",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-05",
+"lastSeen": "2026-12-02",
 "name": "Jocaste",
 "positions": [
 {
-"mapX": 0.4029,
-"mapY": 0.0858,
+"mapX": 0.4028,
+"mapY": 0.0878,
 "uiMap": 1457
 }
 ],
 "services": {
 "1002": {
 "costs": {
-"5": 1200
+"5": 1200,
+"6": 1080
 },
 "level": 14,
 "name": "Eyes of the Beast",
@@ -81475,7 +83224,8 @@
 },
 "1130": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "level": 0,
 "name": "Hunter's Mark",
@@ -81484,7 +83234,8 @@
 },
 "1242634": {
 "costs": {
-"5": 7600
+"5": 7600,
+"6": 6840
 },
 "level": 30,
 "name": "Counterattack",
@@ -81493,7 +83244,8 @@
 },
 "1293525": {
 "costs": {
-"5": 13000
+"5": 13000,
+"6": 11700
 },
 "level": 36,
 "name": "Summon Hawk",
@@ -81502,7 +83254,8 @@
 },
 "1293526": {
 "costs": {
-"5": 29000
+"5": 29000,
+"6": 26100
 },
 "level": 48,
 "name": "Summon Hawk",
@@ -81511,7 +83264,8 @@
 },
 "1293527": {
 "costs": {
-"5": 42000
+"5": 42000,
+"6": 37800
 },
 "level": 60,
 "name": "Summon Hawk",
@@ -81520,7 +83274,8 @@
 },
 "1299348": {
 "costs": {
-"5": 10000
+"5": 10000,
+"6": 9000
 },
 "level": 32,
 "name": "Trueshot Aura",
@@ -81529,7 +83284,8 @@
 },
 "1299445": {
 "costs": {
-"5": 16000
+"5": 16000,
+"6": 14400
 },
 "level": 40,
 "name": "Aspect of the Beast",
@@ -81538,7 +83294,8 @@
 },
 "1299446": {
 "costs": {
-"5": 30000
+"5": 30000,
+"6": 27000
 },
 "level": 50,
 "name": "Aspect of the Beast",
@@ -81547,7 +83304,8 @@
 },
 "1299447": {
 "costs": {
-"5": 42000
+"5": 42000,
+"6": 37800
 },
 "level": 60,
 "name": "Aspect of the Beast",
@@ -81556,7 +83314,8 @@
 },
 "1310785": {
 "costs": {
-"5": 29000
+"5": 29000,
+"6": 26100
 },
 "level": 48,
 "name": "Sniper Shot",
@@ -81565,7 +83324,8 @@
 },
 "1310786": {
 "costs": {
-"5": 39000
+"5": 39000,
+"6": 35100
 },
 "level": 58,
 "name": "Sniper Shot",
@@ -81574,7 +83334,8 @@
 },
 "13159": {
 "costs": {
-"5": 16000
+"5": 16000,
+"6": 14400
 },
 "level": 40,
 "name": "Aspect of the Pack",
@@ -81582,7 +83343,8 @@
 },
 "13161": {
 "costs": {
-"5": 7600
+"5": 7600,
+"6": 6840
 },
 "level": 30,
 "name": "Aspect of the Beast",
@@ -81591,7 +83353,8 @@
 },
 "13163": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "level": 4,
 "name": "Aspect of the Monkey",
@@ -81599,7 +83362,8 @@
 },
 "13165": {
 "costs": {
-"5": 400
+"5": 400,
+"6": 360
 },
 "level": 0,
 "name": "Aspect of the Hawk",
@@ -81608,7 +83372,8 @@
 },
 "13542": {
 "costs": {
-"5": 23000
+"5": 23000,
+"6": 20700
 },
 "level": 44,
 "name": "Mend Pet",
@@ -81617,7 +83382,8 @@
 },
 "13543": {
 "costs": {
-"5": 36000
+"5": 36000,
+"6": 32400
 },
 "level": 52,
 "name": "Mend Pet",
@@ -81626,7 +83392,8 @@
 },
 "13544": {
 "costs": {
-"5": 42000
+"5": 42000,
+"6": 37800
 },
 "level": 60,
 "name": "Mend Pet",
@@ -81635,7 +83402,8 @@
 },
 "13549": {
 "costs": {
-"5": 400
+"5": 400,
+"6": 360
 },
 "level": 0,
 "name": "Serpent Sting",
@@ -81644,7 +83412,8 @@
 },
 "13550": {
 "costs": {
-"5": 1600
+"5": 1600,
+"6": 1440
 },
 "level": 18,
 "name": "Serpent Sting",
@@ -81653,7 +83422,8 @@
 },
 "13551": {
 "costs": {
-"5": 7400
+"5": 7400,
+"6": 6660
 },
 "level": 26,
 "name": "Serpent Sting",
@@ -81662,7 +83432,8 @@
 },
 "13552": {
 "costs": {
-"5": 11000
+"5": 11000,
+"6": 9900
 },
 "level": 34,
 "name": "Serpent Sting",
@@ -81671,7 +83442,8 @@
 },
 "13553": {
 "costs": {
-"5": 22000
+"5": 22000,
+"6": 19800
 },
 "level": 42,
 "name": "Serpent Sting",
@@ -81680,7 +83452,8 @@
 },
 "13554": {
 "costs": {
-"5": 30000
+"5": 30000,
+"6": 27000
 },
 "level": 50,
 "name": "Serpent Sting",
@@ -81689,7 +83462,8 @@
 },
 "13555": {
 "costs": {
-"5": 39000
+"5": 39000,
+"6": 35100
 },
 "level": 58,
 "name": "Serpent Sting",
@@ -81698,7 +83472,8 @@
 },
 "136": {
 "costs": {
-"5": 600
+"5": 600,
+"6": 540
 },
 "level": 12,
 "name": "Mend Pet",
@@ -81707,7 +83482,8 @@
 },
 "13795": {
 "costs": {
-"5": 1500
+"5": 1500,
+"6": 1350
 },
 "level": 16,
 "name": "Immolation Trap",
@@ -81716,7 +83492,8 @@
 },
 "13809": {
 "costs": {
-"5": 7500
+"5": 7500,
+"6": 6750
 },
 "level": 28,
 "name": "Frost Trap",
@@ -81724,7 +83501,8 @@
 },
 "13813": {
 "costs": {
-"5": 11000
+"5": 11000,
+"6": 9900
 },
 "level": 34,
 "name": "Explosive Trap",
@@ -81733,7 +83511,8 @@
 },
 "14260": {
 "costs": {
-"5": 200
+"5": 200,
+"6": 180
 },
 "level": 0,
 "name": "Raptor Strike",
@@ -81742,7 +83521,8 @@
 },
 "14261": {
 "costs": {
-"5": 1500
+"5": 1500,
+"6": 1350
 },
 "level": 16,
 "name": "Raptor Strike",
@@ -81751,7 +83531,8 @@
 },
 "14262": {
 "costs": {
-"5": 7200
+"5": 7200,
+"6": 6480
 },
 "level": 24,
 "name": "Raptor Strike",
@@ -81760,7 +83541,8 @@
 },
 "14263": {
 "costs": {
-"5": 10000
+"5": 10000,
+"6": 9000
 },
 "level": 32,
 "name": "Raptor Strike",
@@ -81769,7 +83551,8 @@
 },
 "14264": {
 "costs": {
-"5": 16000
+"5": 16000,
+"6": 14400
 },
 "level": 40,
 "name": "Raptor Strike",
@@ -81778,7 +83561,8 @@
 },
 "14265": {
 "costs": {
-"5": 29000
+"5": 29000,
+"6": 26100
 },
 "level": 48,
 "name": "Raptor Strike",
@@ -81787,7 +83571,8 @@
 },
 "14266": {
 "costs": {
-"5": 38000
+"5": 38000,
+"6": 34200
 },
 "level": 56,
 "name": "Raptor Strike",
@@ -81796,7 +83581,8 @@
 },
 "14267": {
 "costs": {
-"5": 15000
+"5": 15000,
+"6": 13500
 },
 "level": 38,
 "name": "Wing Clip",
@@ -81805,7 +83591,8 @@
 },
 "14268": {
 "costs": {
-"5": 42000
+"5": 42000,
+"6": 37800
 },
 "level": 60,
 "name": "Wing Clip",
@@ -81814,7 +83601,8 @@
 },
 "14269": {
 "costs": {
-"5": 7600
+"5": 7600,
+"6": 6840
 },
 "level": 30,
 "name": "Mongoose Bite",
@@ -81823,7 +83611,8 @@
 },
 "14270": {
 "costs": {
-"5": 23000
+"5": 23000,
+"6": 20700
 },
 "level": 44,
 "name": "Mongoose Bite",
@@ -81832,7 +83621,8 @@
 },
 "14271": {
 "costs": {
-"5": 39000
+"5": 39000,
+"6": 35100
 },
 "level": 58,
 "name": "Mongoose Bite",
@@ -81841,7 +83631,8 @@
 },
 "14272": {
 "costs": {
-"5": 11000
+"5": 11000,
+"6": 9900
 },
 "level": 34,
 "name": "Disengage",
@@ -81850,7 +83641,8 @@
 },
 "14273": {
 "costs": {
-"5": 29000
+"5": 29000,
+"6": 26100
 },
 "level": 48,
 "name": "Disengage",
@@ -81859,7 +83651,8 @@
 },
 "14274": {
 "costs": {
-"5": 2100
+"5": 2100,
+"6": 1890
 },
 "level": 20,
 "name": "Distracting Shot",
@@ -81868,7 +83661,8 @@
 },
 "14279": {
 "costs": {
-"5": 28000
+"5": 28000,
+"6": 25200
 },
 "level": 46,
 "name": "Viper Sting",
@@ -81877,7 +83671,8 @@
 },
 "14280": {
 "costs": {
-"5": 38000
+"5": 38000,
+"6": 34200
 },
 "level": 56,
 "name": "Viper Sting",
@@ -81886,7 +83681,8 @@
 },
 "14281": {
 "costs": {
-"5": 600
+"5": 600,
+"6": 540
 },
 "level": 12,
 "name": "Arcane Shot",
@@ -81895,7 +83691,8 @@
 },
 "14282": {
 "costs": {
-"5": 2100
+"5": 2100,
+"6": 1890
 },
 "level": 20,
 "name": "Arcane Shot",
@@ -81904,7 +83701,8 @@
 },
 "14283": {
 "costs": {
-"5": 7500
+"5": 7500,
+"6": 6750
 },
 "level": 28,
 "name": "Arcane Shot",
@@ -81913,7 +83711,8 @@
 },
 "14284": {
 "costs": {
-"5": 13000
+"5": 13000,
+"6": 11700
 },
 "level": 36,
 "name": "Arcane Shot",
@@ -81922,7 +83721,8 @@
 },
 "14285": {
 "costs": {
-"5": 23000
+"5": 23000,
+"6": 20700
 },
 "level": 44,
 "name": "Arcane Shot",
@@ -81931,7 +83731,8 @@
 },
 "14286": {
 "costs": {
-"5": 36000
+"5": 36000,
+"6": 32400
 },
 "level": 52,
 "name": "Arcane Shot",
@@ -81940,7 +83741,8 @@
 },
 "14287": {
 "costs": {
-"5": 42000
+"5": 42000,
+"6": 37800
 },
 "level": 60,
 "name": "Arcane Shot",
@@ -81949,7 +83751,8 @@
 },
 "14294": {
 "costs": {
-"5": 30000
+"5": 30000,
+"6": 27000
 },
 "level": 50,
 "name": "Volley",
@@ -81958,7 +83761,8 @@
 },
 "14295": {
 "costs": {
-"5": 39000
+"5": 39000,
+"6": 35100
 },
 "level": 58,
 "name": "Volley",
@@ -81967,7 +83771,8 @@
 },
 "14302": {
 "costs": {
-"5": 7400
+"5": 7400,
+"6": 6660
 },
 "level": 26,
 "name": "Immolation Trap",
@@ -81976,7 +83781,8 @@
 },
 "14303": {
 "costs": {
-"5": 13000
+"5": 13000,
+"6": 11700
 },
 "level": 36,
 "name": "Immolation Trap",
@@ -81985,7 +83791,8 @@
 },
 "14304": {
 "costs": {
-"5": 28000
+"5": 28000,
+"6": 25200
 },
 "level": 46,
 "name": "Immolation Trap",
@@ -81994,7 +83801,8 @@
 },
 "14305": {
 "costs": {
-"5": 38000
+"5": 38000,
+"6": 34200
 },
 "level": 56,
 "name": "Immolation Trap",
@@ -82003,7 +83811,8 @@
 },
 "14310": {
 "costs": {
-"5": 16000
+"5": 16000,
+"6": 14400
 },
 "level": 40,
 "name": "Freezing Trap",
@@ -82012,7 +83821,8 @@
 },
 "14311": {
 "costs": {
-"5": 42000
+"5": 42000,
+"6": 37800
 },
 "level": 60,
 "name": "Freezing Trap",
@@ -82021,7 +83831,8 @@
 },
 "14316": {
 "costs": {
-"5": 23000
+"5": 23000,
+"6": 20700
 },
 "level": 44,
 "name": "Explosive Trap",
@@ -82030,7 +83841,8 @@
 },
 "14317": {
 "costs": {
-"5": 37000
+"5": 37000,
+"6": 33300
 },
 "level": 54,
 "name": "Explosive Trap",
@@ -82039,7 +83851,8 @@
 },
 "14318": {
 "costs": {
-"5": 1600
+"5": 1600,
+"6": 1440
 },
 "level": 18,
 "name": "Aspect of the Hawk",
@@ -82048,7 +83861,8 @@
 },
 "14319": {
 "costs": {
-"5": 7500
+"5": 7500,
+"6": 6750
 },
 "level": 28,
 "name": "Aspect of the Hawk",
@@ -82057,7 +83871,8 @@
 },
 "14320": {
 "costs": {
-"5": 15000
+"5": 15000,
+"6": 13500
 },
 "level": 38,
 "name": "Aspect of the Hawk",
@@ -82066,7 +83881,8 @@
 },
 "14321": {
 "costs": {
-"5": 29000
+"5": 29000,
+"6": 26100
 },
 "level": 48,
 "name": "Aspect of the Hawk",
@@ -82075,7 +83891,8 @@
 },
 "14322": {
 "costs": {
-"5": 39000
+"5": 39000,
+"6": 35100
 },
 "level": 58,
 "name": "Aspect of the Hawk",
@@ -82084,7 +83901,8 @@
 },
 "14323": {
 "costs": {
-"5": 7000
+"5": 7000,
+"6": 6300
 },
 "level": 22,
 "name": "Hunter's Mark",
@@ -82093,7 +83911,8 @@
 },
 "14324": {
 "costs": {
-"5": 16000
+"5": 16000,
+"6": 14400
 },
 "level": 40,
 "name": "Hunter's Mark",
@@ -82102,7 +83921,8 @@
 },
 "14325": {
 "costs": {
-"5": 39000
+"5": 39000,
+"6": 35100
 },
 "level": 58,
 "name": "Hunter's Mark",
@@ -82111,7 +83931,8 @@
 },
 "14326": {
 "costs": {
-"5": 7600
+"5": 7600,
+"6": 6840
 },
 "level": 30,
 "name": "Scare Beast",
@@ -82120,7 +83941,8 @@
 },
 "14327": {
 "costs": {
-"5": 28000
+"5": 28000,
+"6": 25200
 },
 "level": 46,
 "name": "Scare Beast",
@@ -82129,7 +83951,8 @@
 },
 "1462": {
 "costs": {
-"5": 7200
+"5": 7200,
+"6": 6480
 },
 "level": 24,
 "name": "Beast Lore",
@@ -82137,7 +83960,8 @@
 },
 "1494": {
 "costs": {
-"5": 10
+"5": 10,
+"6": 9
 },
 "level": 0,
 "name": "Track Beasts",
@@ -82145,7 +83969,8 @@
 },
 "1495": {
 "costs": {
-"5": 1500
+"5": 1500,
+"6": 1350
 },
 "level": 16,
 "name": "Mongoose Bite",
@@ -82154,7 +83979,8 @@
 },
 "1499": {
 "costs": {
-"5": 2100
+"5": 2100,
+"6": 1890
 },
 "level": 20,
 "name": "Freezing Trap",
@@ -82163,7 +83989,8 @@
 },
 "1510": {
 "costs": {
-"5": 16000
+"5": 16000,
+"6": 14400
 },
 "level": 40,
 "name": "Volley",
@@ -82172,7 +83999,8 @@
 },
 "1513": {
 "costs": {
-"5": 1200
+"5": 1200,
+"6": 1080
 },
 "level": 14,
 "name": "Scare Beast",
@@ -82181,7 +84009,8 @@
 },
 "1543": {
 "costs": {
-"5": 10000
+"5": 10000,
+"6": 9000
 },
 "level": 32,
 "name": "Flare",
@@ -82189,7 +84018,8 @@
 },
 "15629": {
 "costs": {
-"5": 7600
+"5": 7600,
+"6": 6840
 },
 "level": 30,
 "name": "Distracting Shot",
@@ -82198,7 +84028,8 @@
 },
 "15630": {
 "costs": {
-"5": 16000
+"5": 16000,
+"6": 14400
 },
 "level": 40,
 "name": "Distracting Shot",
@@ -82207,7 +84038,8 @@
 },
 "15631": {
 "costs": {
-"5": 30000
+"5": 30000,
+"6": 27000
 },
 "level": 50,
 "name": "Distracting Shot",
@@ -82216,7 +84048,8 @@
 },
 "15632": {
 "costs": {
-"5": 42000
+"5": 42000,
+"6": 37800
 },
 "level": 60,
 "name": "Distracting Shot",
@@ -82225,7 +84058,8 @@
 },
 "19434": {
 "costs": {
-"5": 2100
+"5": 2100,
+"6": 1890
 },
 "level": 20,
 "name": "Aimed Shot",
@@ -82234,7 +84068,8 @@
 },
 "19506": {
 "costs": {
-"5": 16000
+"5": 16000,
+"6": 14400
 },
 "level": 40,
 "name": "Trueshot Aura",
@@ -82243,7 +84078,8 @@
 },
 "1978": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "level": 0,
 "name": "Serpent Sting",
@@ -82252,7 +84088,8 @@
 },
 "19878": {
 "costs": {
-"5": 10000
+"5": 10000,
+"6": 9000
 },
 "level": 32,
 "name": "Track Demons",
@@ -82260,7 +84097,8 @@
 },
 "19879": {
 "costs": {
-"5": 30000
+"5": 30000,
+"6": 27000
 },
 "level": 50,
 "name": "Track Dragonkin",
@@ -82268,7 +84106,8 @@
 },
 "19880": {
 "costs": {
-"5": 7400
+"5": 7400,
+"6": 6660
 },
 "level": 26,
 "name": "Track Elementals",
@@ -82276,7 +84115,8 @@
 },
 "19882": {
 "costs": {
-"5": 16000
+"5": 16000,
+"6": 14400
 },
 "level": 40,
 "name": "Track Giants",
@@ -82284,7 +84124,8 @@
 },
 "19883": {
 "costs": {
-"5": 400
+"5": 400,
+"6": 360
 },
 "level": 10,
 "name": "Track Humanoids",
@@ -82292,7 +84133,8 @@
 },
 "19884": {
 "costs": {
-"5": 1600
+"5": 1600,
+"6": 1440
 },
 "level": 18,
 "name": "Track Undead",
@@ -82300,7 +84142,8 @@
 },
 "19885": {
 "costs": {
-"5": 7200
+"5": 7200,
+"6": 6480
 },
 "level": 24,
 "name": "Track Hidden",
@@ -82308,7 +84151,8 @@
 },
 "20043": {
 "costs": {
-"5": 28000
+"5": 28000,
+"6": 25200
 },
 "level": 46,
 "name": "Aspect of the Wild",
@@ -82317,7 +84161,8 @@
 },
 "20190": {
 "costs": {
-"5": 38000
+"5": 38000,
+"6": 34200
 },
 "level": 56,
 "name": "Aspect of the Wild",
@@ -82326,7 +84171,8 @@
 },
 "20736": {
 "costs": {
-"5": 600
+"5": 600,
+"6": 540
 },
 "level": 12,
 "name": "Distracting Shot",
@@ -82335,7 +84181,8 @@
 },
 "20900": {
 "costs": {
-"5": 7500
+"5": 7500,
+"6": 6750
 },
 "level": 28,
 "name": "Aimed Shot",
@@ -82344,7 +84191,8 @@
 },
 "20901": {
 "costs": {
-"5": 13000
+"5": 13000,
+"6": 11700
 },
 "level": 36,
 "name": "Aimed Shot",
@@ -82353,7 +84201,8 @@
 },
 "20902": {
 "costs": {
-"5": 23000
+"5": 23000,
+"6": 20700
 },
 "level": 44,
 "name": "Aimed Shot",
@@ -82362,7 +84211,8 @@
 },
 "20903": {
 "costs": {
-"5": 36000
+"5": 36000,
+"6": 32400
 },
 "level": 52,
 "name": "Aimed Shot",
@@ -82371,7 +84221,8 @@
 },
 "20904": {
 "costs": {
-"5": 42000
+"5": 42000,
+"6": 37800
 },
 "level": 60,
 "name": "Aimed Shot",
@@ -82380,7 +84231,8 @@
 },
 "20905": {
 "costs": {
-"5": 30000
+"5": 30000,
+"6": 27000
 },
 "level": 50,
 "name": "Trueshot Aura",
@@ -82389,7 +84241,8 @@
 },
 "20906": {
 "costs": {
-"5": 42000
+"5": 42000,
+"6": 37800
 },
 "level": 60,
 "name": "Trueshot Aura",
@@ -82398,7 +84251,8 @@
 },
 "20909": {
 "costs": {
-"5": 22000
+"5": 22000,
+"6": 19800
 },
 "level": 42,
 "name": "Counterattack",
@@ -82407,7 +84261,8 @@
 },
 "20910": {
 "costs": {
-"5": 37000
+"5": 37000,
+"6": 33300
 },
 "level": 54,
 "name": "Counterattack",
@@ -82416,7 +84271,8 @@
 },
 "2643": {
 "costs": {
-"5": 1600
+"5": 1600,
+"6": 1440
 },
 "level": 18,
 "name": "Multi-Shot",
@@ -82424,7 +84280,8 @@
 },
 "2974": {
 "costs": {
-"5": 600
+"5": 600,
+"6": 540
 },
 "level": 12,
 "name": "Wing Clip",
@@ -82433,7 +84290,8 @@
 },
 "3034": {
 "costs": {
-"5": 13000
+"5": 13000,
+"6": 11700
 },
 "level": 36,
 "name": "Viper Sting",
@@ -82442,7 +84300,8 @@
 },
 "3043": {
 "costs": {
-"5": 7000
+"5": 7000,
+"6": 6300
 },
 "level": 22,
 "name": "Scorpid Sting",
@@ -82450,7 +84309,8 @@
 },
 "3044": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "level": 0,
 "name": "Arcane Shot",
@@ -82459,7 +84319,8 @@
 },
 "3045": {
 "costs": {
-"5": 7400
+"5": 7400,
+"6": 6660
 },
 "level": 26,
 "name": "Rapid Fire",
@@ -82467,7 +84328,8 @@
 },
 "3111": {
 "costs": {
-"5": 2100
+"5": 2100,
+"6": 1890
 },
 "level": 20,
 "name": "Mend Pet",
@@ -82476,7 +84338,8 @@
 },
 "3127": {
 "costs": {
-"5": 200
+"5": 200,
+"6": 180
 },
 "level": 8,
 "name": "Parry",
@@ -82485,7 +84348,8 @@
 },
 "3661": {
 "costs": {
-"5": 7500
+"5": 7500,
+"6": 6750
 },
 "level": 28,
 "name": "Mend Pet",
@@ -82494,7 +84358,8 @@
 },
 "3662": {
 "costs": {
-"5": 13000
+"5": 13000,
+"6": 11700
 },
 "level": 36,
 "name": "Mend Pet",
@@ -82503,7 +84368,8 @@
 },
 "5116": {
 "costs": {
-"5": 200
+"5": 200,
+"6": 180
 },
 "level": 0,
 "name": "Concussive Shot",
@@ -82511,7 +84377,8 @@
 },
 "5118": {
 "costs": {
-"5": 2100
+"5": 2100,
+"6": 1890
 },
 "level": 20,
 "name": "Aspect of the Cheetah",
@@ -82519,7 +84386,8 @@
 },
 "5384": {
 "costs": {
-"5": 7600
+"5": 7600,
+"6": 6840
 },
 "level": 30,
 "name": "Feign Death",
@@ -82527,7 +84395,8 @@
 },
 "6197": {
 "costs": {
-"5": 1200
+"5": 1200,
+"6": 1080
 },
 "level": 14,
 "name": "Eagle Eye",
@@ -82535,7 +84404,8 @@
 },
 "674": {
 "costs": {
-"5": 2100
+"5": 2100,
+"6": 1890
 },
 "level": 20,
 "name": "Dual Wield",
@@ -82544,7 +84414,8 @@
 },
 "781": {
 "costs": {
-"5": 2100
+"5": 2100,
+"6": 1890
 },
 "level": 20,
 "name": "Disengage",
@@ -82553,7 +84424,8 @@
 },
 "8737": {
 "costs": {
-"5": 16000
+"5": 16000,
+"6": 14400
 },
 "level": 40,
 "name": "Mail",
@@ -83226,7 +85098,7 @@
 "1.60.1.71037",
 "1.60.1.71139"
 ],
-"lastSeen": "2026-12-01",
+"lastSeen": "2026-12-02",
 "name": "Telonis",
 "positions": [
 {
@@ -85838,6 +87710,902 @@
 },
 "tradeskill": true,
 "trainerType": 2
+},
+"4565": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-12-02",
+"name": "Richard Kerwin",
+"positions": [
+{
+"mapX": 0.886,
+"mapY": 0.1609,
+"uiMap": 1458
+}
+],
+"services": {
+"1014": {
+"level": 0,
+"name": "Bane of Agony",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1086": {
+"level": 30,
+"name": "Demon Armor",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1088": {
+"level": 0,
+"name": "Shadow Bolt",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"1094": {
+"level": 0,
+"name": "Immolate",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"1098": {
+"level": 30,
+"name": "Subjugate Demon",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"1106": {
+"level": 28,
+"name": "Shadow Bolt",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"1108": {
+"level": 0,
+"name": "Curse of Weakness",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1120": {
+"level": 0,
+"name": "Drain Soul",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"11659": {
+"level": 44,
+"name": "Shadow Bolt",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"11660": {
+"level": 52,
+"name": "Shadow Bolt",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"11661": {
+"level": 60,
+"name": "Shadow Bolt",
+"rankText": "Rank 9",
+"skillRank": 0
+},
+"11665": {
+"level": 40,
+"name": "Immolate",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"11667": {
+"level": 50,
+"name": "Immolate",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"11668": {
+"level": 60,
+"name": "Immolate",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"11671": {
+"level": 44,
+"name": "Corruption",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"11672": {
+"level": 54,
+"name": "Corruption",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"11675": {
+"level": 52,
+"name": "Drain Soul",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"11677": {
+"level": 46,
+"name": "Rain of Fire",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"11678": {
+"level": 58,
+"name": "Rain of Fire",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"11683": {
+"level": 42,
+"name": "Hellfire",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"11684": {
+"level": 54,
+"name": "Hellfire",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"11687": {
+"level": 36,
+"name": "Life Tap",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"11688": {
+"level": 46,
+"name": "Life Tap",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"11689": {
+"level": 56,
+"name": "Life Tap",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"11693": {
+"level": 44,
+"name": "Health Funnel",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"11694": {
+"level": 52,
+"name": "Health Funnel",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"11695": {
+"level": 60,
+"name": "Health Funnel",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"11699": {
+"level": 46,
+"name": "Drain Life",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"11700": {
+"level": 54,
+"name": "Drain Life",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"11703": {
+"level": 44,
+"name": "Drain Mana",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"11704": {
+"level": 54,
+"name": "Drain Mana",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"11707": {
+"level": 42,
+"name": "Curse of Weakness",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"11708": {
+"level": 52,
+"name": "Curse of Weakness",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"11711": {
+"level": 38,
+"name": "Bane of Agony",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"11712": {
+"level": 48,
+"name": "Bane of Agony",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"11713": {
+"level": 58,
+"name": "Bane of Agony",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"11717": {
+"level": 56,
+"name": "Curse of Recklessness",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"11719": {
+"level": 50,
+"name": "Curse of Tongues",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"11725": {
+"level": 44,
+"name": "Subjugate Demon",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"11726": {
+"level": 58,
+"name": "Subjugate Demon",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"11729": {
+"level": 46,
+"name": "Create Healthstone",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"11730": {
+"level": 58,
+"name": "Create Healthstone",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"11733": {
+"level": 40,
+"name": "Demon Armor",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"11734": {
+"level": 50,
+"name": "Demon Armor",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"11735": {
+"level": 60,
+"name": "Demon Armor",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"11739": {
+"level": 42,
+"name": "Shadow Ward",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"11740": {
+"level": 52,
+"name": "Shadow Ward",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"11743": {
+"level": 50,
+"name": "Detect Invisibility",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"126": {
+"level": 0,
+"name": "Eye of Kilrogg",
+"rankText": "Summon",
+"skillRank": 0
+},
+"1293812": {
+"level": 50,
+"name": "Incinerate",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1293813": {
+"level": 60,
+"name": "Incinerate",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"1293818": {
+"level": 32,
+"name": "Conflagrate",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1311676": {
+"level": 30,
+"name": "Curse of the Elements",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1311677": {
+"level": 40,
+"name": "Curse of the Elements",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"1311680": {
+"level": 50,
+"name": "Curse of the Elements",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"132": {
+"level": 26,
+"name": "Detect Invisibility",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"1454": {
+"level": 0,
+"name": "Life Tap",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"1455": {
+"level": 0,
+"name": "Life Tap",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1456": {
+"level": 26,
+"name": "Life Tap",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"1714": {
+"level": 26,
+"name": "Curse of Tongues",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"172": {
+"level": 0,
+"name": "Corruption",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"17727": {
+"level": 48,
+"name": "Create Spellstone",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"17728": {
+"level": 60,
+"name": "Create Spellstone",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"17919": {
+"level": 26,
+"name": "Searing Pain",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"17920": {
+"level": 34,
+"name": "Searing Pain",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"17921": {
+"level": 42,
+"name": "Searing Pain",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"17922": {
+"level": 50,
+"name": "Searing Pain",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"17923": {
+"level": 58,
+"name": "Searing Pain",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"17924": {
+"level": 56,
+"name": "Soul Fire",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"17925": {
+"level": 50,
+"name": "Death Coil",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"17926": {
+"level": 58,
+"name": "Death Coil",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"17928": {
+"level": 54,
+"name": "Howl of Terror",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"17951": {
+"level": 36,
+"name": "Create Firestone",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"17952": {
+"level": 46,
+"name": "Create Firestone",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"17953": {
+"level": 56,
+"name": "Create Firestone",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"17962": {
+"level": 40,
+"name": "Conflagrate",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"18647": {
+"level": 48,
+"name": "Banish",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"18867": {
+"level": 24,
+"name": "Shadowburn",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"18868": {
+"level": 32,
+"name": "Shadowburn",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"18869": {
+"level": 40,
+"name": "Shadowburn",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"18870": {
+"level": 48,
+"name": "Shadowburn",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"18871": {
+"level": 56,
+"name": "Shadowburn",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"18879": {
+"level": 38,
+"name": "Siphon Life",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"18880": {
+"level": 48,
+"name": "Siphon Life",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"18881": {
+"level": 58,
+"name": "Siphon Life",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"18930": {
+"level": 48,
+"name": "Conflagrate",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"18931": {
+"level": 54,
+"name": "Conflagrate",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"18932": {
+"level": 60,
+"name": "Conflagrate",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"1949": {
+"level": 30,
+"name": "Hellfire",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"20752": {
+"level": 30,
+"name": "Create Soulstone",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"20755": {
+"level": 40,
+"name": "Create Soulstone",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"20756": {
+"level": 50,
+"name": "Create Soulstone",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"20757": {
+"level": 60,
+"name": "Create Soulstone",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"2362": {
+"level": 36,
+"name": "Create Spellstone",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"2941": {
+"level": 30,
+"name": "Immolate",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"2970": {
+"level": 38,
+"name": "Detect Invisibility",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"348": {
+"level": 0,
+"name": "Immolate",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"3698": {
+"level": 0,
+"name": "Health Funnel",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"3699": {
+"level": 28,
+"name": "Health Funnel",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"3700": {
+"level": 36,
+"name": "Health Funnel",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"440892": {
+"level": 20,
+"name": "Curse of the Elements",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"5138": {
+"level": 0,
+"name": "Drain Mana",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"5484": {
+"level": 40,
+"name": "Howl of Terror",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"5500": {
+"level": 24,
+"name": "Sense Demons",
+"skillRank": 0
+},
+"5676": {
+"level": 0,
+"name": "Searing Pain",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"5697": {
+"level": 0,
+"name": "Unending Breath",
+"skillRank": 0
+},
+"5699": {
+"level": 34,
+"name": "Create Healthstone",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"5740": {
+"level": 0,
+"name": "Rain of Fire",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"5782": {
+"level": 0,
+"name": "Fear",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"603": {
+"level": 60,
+"name": "Bane of Doom",
+"skillRank": 0
+},
+"6201": {
+"level": 0,
+"name": "Create Healthstone",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"6202": {
+"level": 0,
+"name": "Create Healthstone",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"6205": {
+"level": 0,
+"name": "Curse of Weakness",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"6213": {
+"level": 32,
+"name": "Fear",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"6215": {
+"level": 56,
+"name": "Fear",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"6217": {
+"level": 28,
+"name": "Bane of Agony",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"6219": {
+"level": 34,
+"name": "Rain of Fire",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"6222": {
+"level": 0,
+"name": "Corruption",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"6223": {
+"level": 0,
+"name": "Corruption",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"6226": {
+"level": 34,
+"name": "Drain Mana",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"6229": {
+"level": 32,
+"name": "Shadow Ward",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"6353": {
+"level": 48,
+"name": "Soul Fire",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"6366": {
+"level": 28,
+"name": "Create Firestone",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"6789": {
+"level": 42,
+"name": "Death Coil",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"689": {
+"level": 0,
+"name": "Drain Life",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"693": {
+"level": 0,
+"name": "Create Soulstone",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"695": {
+"level": 0,
+"name": "Shadow Bolt",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"696": {
+"level": 0,
+"name": "Demon Skin",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"698": {
+"level": 0,
+"name": "Ritual of Summoning",
+"skillRank": 0
+},
+"699": {
+"level": 0,
+"name": "Drain Life",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"702": {
+"level": 0,
+"name": "Curse of Weakness",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"704": {
+"level": 0,
+"name": "Curse of Recklessness",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"705": {
+"level": 0,
+"name": "Shadow Bolt",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"706": {
+"level": 0,
+"name": "Demon Armor",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"707": {
+"level": 0,
+"name": "Immolate",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"709": {
+"level": 30,
+"name": "Drain Life",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"710": {
+"level": 28,
+"name": "Banish",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"755": {
+"level": 0,
+"name": "Health Funnel",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"7641": {
+"level": 36,
+"name": "Shadow Bolt",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"7646": {
+"level": 32,
+"name": "Curse of Weakness",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"7648": {
+"level": 34,
+"name": "Corruption",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"7651": {
+"level": 38,
+"name": "Drain Life",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"7658": {
+"level": 28,
+"name": "Curse of Recklessness",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"7659": {
+"level": 42,
+"name": "Curse of Recklessness",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"8288": {
+"level": 0,
+"name": "Drain Soul",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8289": {
+"level": 38,
+"name": "Drain Soul",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"980": {
+"level": 0,
+"name": "Bane of Agony",
+"rankText": "Rank 1",
+"skillRank": 0
+}
+},
+"tradeskill": false,
+"trainerType": 0
 },
 "4568": {
 "builds": [
@@ -91669,7 +94437,7 @@
 "builds": [
 "1.60.1.71139"
 ],
-"lastSeen": "2026-11-28",
+"lastSeen": "2026-12-02",
 "name": "Fimble Finespindle",
 "positions": [
 {
@@ -93908,7 +96676,7 @@
 "builds": [
 "1.60.1.71139"
 ],
-"lastSeen": "2026-11-28",
+"lastSeen": "2026-12-01",
 "name": "Jennea Cannon",
 "positions": [
 {
@@ -100605,7 +103373,7 @@
 "1.60.1.70959",
 "1.60.1.71139"
 ],
-"lastSeen": "2026-11-28",
+"lastSeen": "2026-12-01",
 "name": "Sellandus",
 "positions": [
 {
@@ -105071,6 +107839,71 @@
 "name": "Expert Skinning",
 "skill": "Skinning",
 "skillRank": 125
+}
+},
+"tradeskill": true,
+"trainerType": 2
+},
+"6291": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-12-02",
+"name": "Balthus Stoneflayer",
+"positions": [
+{
+"mapX": 0.3999,
+"mapY": 0.3301,
+"uiMap": 1455
+}
+],
+"services": {
+"10768": {
+"costs": {
+"5": 50000
+},
+"level": 0,
+"name": "Artisan Skinning",
+"skill": "Skinning",
+"skillRank": 200
+},
+"1229517": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "Camp Chair",
+"rankText": "Tier 1",
+"skill": "Skinning",
+"skillRank": 20
+},
+"8613": {
+"costs": {
+"5": 10
+},
+"level": 0,
+"name": "Apprentice Skinning",
+"profession": true,
+"skillRank": 0
+},
+"8617": {
+"costs": {
+"5": 500
+},
+"level": 0,
+"name": "Journeyman Skinning",
+"skill": "Skinning",
+"skillRank": 50
+},
+"8618": {
+"costs": {
+"5": 5000
+},
+"level": 0,
+"name": "Expert Skinning",
+"skill": "Skinning",
+"skillRank": 125,
+"step": true
 }
 },
 "tradeskill": true,

@@ -13,6 +13,7 @@
 1632|Adele Fielder|1|Apprentice Leatherworking
 1651|Lee Brown|1|Apprentice Fishing
 1683|Warg Deepwater|2|Journeyman Fishing
+2327|Shaina Fuller|2|Journeyman First Aid
 2329|Michelle Belle|2|Journeyman First Aid
 2399|Daryl Stack|4|Artisan Tailoring
 2798|Pand Stonebinder|2|Journeyman First Aid
@@ -85,6 +86,7 @@
 6094|Byancie|1|Apprentice First Aid
 6286|Zarrin|2|Journeyman Cook
 6289|Rand Rhobart|1|Apprentice Skinning
+6291|Balthus Stoneflayer|3|Expert Skinning
 6295|Wilma Ranthal|4|Artisan Skinning
 6306|Helene Peltskinner|3|Expert Skinning
 6387|Dranh|3|Expert Skinning

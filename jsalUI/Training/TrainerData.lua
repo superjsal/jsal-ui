@@ -193,7 +193,7 @@ ns.TrainerData = {
         { npc = 252382, name = "Sessaria Skystride", map = 2521, x = 0.582, y = 0.784, a = false, h = true, top = 60, lacks = {} },
         { npc = 254082, name = "Aarnor Galestrike", map = 2521, x = 0.434, y = 0.448, a = false, h = true, top = 60, lacks = {} },
         { npc = 257446, name = "Teo Hammerstorm", map = 1426, x = 0.288, y = 0.662, a = true, h = false, top = 6, lacks = {} },
-        { npc = 258113, name = "Ingrid Dunwald", map = 1426, x = 0.474, y = 0.52, a = true, h = false, top = 60, lacks = {} },
+        { npc = 258113, name = "Ingrid Dunwald", map = 1426, x = 0.4754, y = 0.5196, a = true, h = false, top = 60, lacks = {} },
         { npc = 262558, name = "Palah Thunderhoof", map = 1412, x = 0.334, y = 0.224, a = false, h = true, top = 60, lacks = {} },
         sells = { 131, 324, 325, 332, 370, 421, 526, 529, 546, 547, 548, 556, 905, 913, 915, 930, 939, 943, 945, 959, 1064, 2008, 2484, 2645, 2860, 2870, 5675, 5730, 6041, 6196, 6363, 6364, 6365, 6375, 6377, 6390, 6391, 6392, 6495, 8004, 8005, 8008, 8010, 8012, 8017, 8018, 8019, 8024, 8027, 8030, 8033, 8038, 8042, 8044, 8045, 8046, 8050, 8052, 8053, 8056, 8058, 8075, 8134, 8143, 8154, 8155, 8160, 8161, 8166, 8170, 8177, 8181, 8184, 8190, 8227, 8232, 8235, 8249, 8512, 8737, 8835, 10391, 10392, 10395, 10396, 10399, 10406, 10407, 10408, 10412, 10413, 10414, 10427, 10428, 10431, 10432, 10437, 10438, 10442, 10447, 10448, 10456, 10462, 10463, 10466, 10467, 10468, 10472, 10473, 10478, 10479, 10486, 10495, 10496, 10497, 10526, 10537, 10538, 10585, 10586, 10587, 10595, 10600, 10601, 10605, 10613, 10614, 10622, 10623, 10627, 15107, 15111, 15112, 15207, 15208, 16314, 16315, 16316, 16339, 16341, 16342, 16355, 16356, 16362, 16387, 17354, 17359, 20608, 20609, 20610, 20776, 20777, 36936, 66842, 66843, 66844, 408341, 408342, 408343, 408344, 408345, 437009, 1239242, 1239243, 1325256 },
     },
@@ -263,7 +263,7 @@ ns.TrainerData = {
     },
     skill129 = {
         { npc = 2326, name = "Thamner Pol", tag = "Physician", map = 1426, x = 0.472, y = 0.524, a = true, h = false },
-        { npc = 2327, name = "Shaina Fuller", tag = "First Aid Trainer", map = 1453, x = 0.525, y = 0.452, a = true, h = false },
+        { npc = 2327, name = "Shaina Fuller", tag = "First Aid Trainer", map = 1453, x = 0.525, y = 0.452, a = true, h = false, teaches = { 3274, 3276, 3277, 3278, 7928, 7934, 1230117, 1244431, 1244432, 1244433, 1259342, 1259347 } },
         { npc = 2329, name = "Michelle Belle", tag = "Physician", map = 1429, x = 0.434, y = 0.656, a = true, h = false, teaches = { 3274, 3276, 3277, 3278, 7928, 7934, 1230117, 1244431, 1244432, 1244433, 1259342, 1259347 } },
         { npc = 2798, name = "Pand Stonebinder", tag = "First Aid Trainer", map = 1456, x = 0.294, y = 0.214, a = false, h = true, teaches = { 3274, 3276, 3277, 3278, 7928, 7934, 1230117, 1244431, 1244432, 1244433, 1259342, 1259347 } },
         { npc = 3181, name = "Fremal Doohickey", tag = "First Aid Trainer", map = 1437, x = 0.108, y = 0.612, a = true, h = false },
@@ -525,7 +525,7 @@ ns.TrainerData = {
     -- A mage's portal trainers players opened (Efficient Games' data, CC BY 4.0), and the
     -- teleports and portals each was seen to teach (spell IDs): its own city's.
     portal = {
-        { npc = 2485, name = "Larimaine Purdue", tag = "Portal Trainer", map = 1453, x = 0.5026, y = 0.8593, a = true, h = false, teaches = { 3561, 10059 } },
+        { npc = 2485, name = "Larimaine Purdue", tag = "Portal Trainer", map = 1453, x = 0.5029, y = 0.861, a = true, h = false, teaches = { 3561, 10059 } },
         { npc = 2492, name = "Lexington Mortaim", tag = "Portal Trainer", map = 1458, x = 0.84, y = 0.1577, a = false, h = true, teaches = { 3563, 11418 } },
         { npc = 5957, name = "Birgitte Cranston", tag = "Portal Trainer", map = 1456, x = 0.2228, y = 0.1676, a = false, h = true, teaches = { 3566, 11420 } },
         { npc = 5958, name = "Thuul", tag = "Portal Trainer", map = 1454, x = 0.3861, y = 0.8568, a = false, h = true, teaches = { 3567, 11417 } },
@@ -537,12 +537,12 @@ ns.TrainerData = {
     weapons = {
         { npc = 11869, name = "Ansekhwa", tag = "Weapon Master", map = 1456, x = 0.409, y = 0.6214, a = false, h = true, teaches = { 198, 199, 227, 266 } },
         { npc = 11870, name = "Archibald", tag = "Weapon Master", map = 1458, x = 0.5765, y = 0.3242, a = false, h = true, teaches = { 200, 201, 202, 1180, 5011 } },
-        { npc = 13084, name = "Bixi Wobblebonk", tag = "Weapon Master", map = 1455, x = 0.6188, y = 0.8916, a = true, h = false, teaches = { 1180, 2567, 5011 } },
-        { npc = 11865, name = "Buliwyf Stonehand", tag = "Weapon Master", map = 1455, x = 0.6144, y = 0.8895, a = true, h = false, teaches = { 196, 197, 198, 199, 266, 15590 } },
+        { npc = 13084, name = "Bixi Wobblebonk", tag = "Weapon Master", map = 1455, x = 0.6205, y = 0.8941, a = true, h = false, teaches = { 1180, 2567, 5011 } },
+        { npc = 11865, name = "Buliwyf Stonehand", tag = "Weapon Master", map = 1455, x = 0.614, y = 0.8914, a = true, h = false, teaches = { 196, 197, 198, 199, 266, 15590 } },
         { npc = 278680, name = "Gabbi Goodwhistle", tag = "Weapon Master", map = 1411, x = 0.428, y = 0.6815, a = false, h = true, teaches = { 201, 227, 1180 } },
-        { npc = 2704, name = "Hanashi", tag = "Weapon Master", map = 1454, x = 0.8135, y = 0.1946, a = false, h = true, teaches = { 196, 197, 227, 264, 2567 } },
+        { npc = 2704, name = "Hanashi", tag = "Weapon Master", map = 1454, x = 0.8149, y = 0.1958, a = false, h = true, teaches = { 196, 197, 227, 264, 2567 } },
         { npc = 11866, name = "Ilyenia Moonfire", tag = "Weapon Master", map = 1457, x = 0.5769, y = 0.4652, a = true, h = false, teaches = { 227, 264, 1180, 2567, 15590 } },
-        { npc = 11868, name = "Sayoc", tag = "Weapon Master", map = 1454, x = 0.8143, y = 0.1935, a = false, h = true, teaches = { 196, 197, 227, 264, 1180, 2567, 15590 } },
+        { npc = 11868, name = "Sayoc", tag = "Weapon Master", map = 1454, x = 0.8154, y = 0.1949, a = false, h = true, teaches = { 196, 197, 227, 264, 1180, 2567, 15590 } },
         { npc = 11867, name = "Woo Ping", tag = "Weapon Master", map = 1453, x = 0.6391, y = 0.6895, a = true, h = false, teaches = { 200, 201, 202, 227, 1180, 5011 } },
     },
 }
