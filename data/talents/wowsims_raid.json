@@ -1,6 +1,6 @@
 {
   "source": "github.com/wowsims/forever (MIT licence), ui/specs/*/presets.ts, defaults.siml and builds/, the talents each build is simmed with",
-  "commit": "791c8911764c265d12c3e6e85db7e47a4405ed4b",
+  "commit": "554a347eca83b8eb333cbfa8ea7254f70a90b831",
   "builds": [
     {
       "class": "warrior",
@@ -49,7 +49,7 @@
     {
       "class": "hunter",
       "name": "SV Weave",
-      "talents": "-00530501114-500230230050220151",
+      "talents": "-00530501114-500230230050221051",
       "sets": [
         "weave"
       ]
@@ -57,7 +57,7 @@
     {
       "class": "hunter",
       "name": "MM",
-      "talents": "5-0053452511522051-5",
+      "talents": "502-0053552501520051-5",
       "sets": [
         "turret"
       ]
@@ -106,8 +106,8 @@
     },
     {
       "class": "rogue",
-      "name": "Subtlety Hemo",
-      "talents": "00530301-320003-005233031321001151",
+      "name": "Subtlety Death Mark",
+      "talents": "005320011-320003-025210231321101151",
       "sets": []
     },
     {

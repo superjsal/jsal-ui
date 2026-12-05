@@ -51,15 +51,15 @@ ns.ConsumablesData = {
         ["hunter/dps"] = {
             { 274274, "flask", 7200 },   -- Flask of Natural Aggression
             { 13452, "elixir", 1800 },   -- Elixir of the Mongoose
+            { 9206, "elixir", 3600 },   -- Elixir of Greater Strength
             { 250341, "elixir", 1800 },   -- Greater Mageblood Elixir
             { 250072, "food", 900 },   -- Swiftstrike Steak
-            { 18262, "weapon", 1800 },   -- Elemental Sharpening Stone
+            { 12404, "weapon", 1800 },   -- Dense Sharpening Stone
             { 13444, "potion", 0 },   -- Major Mana Potion
             { 250943, "potion", 0 },   -- Major Frenzy Potion
             { 12662, "rune", 0 },   -- Demonic Rune
             { 18588, "explosive", 0 },   -- Ez-Thro Dynamite II
             { 10646, "extra", 0 },   -- Goblin Sapper Charge
-            { 10310, "extra", 1800 },   -- Scroll of Strength IV
             { 12460, "extra", 600 },   -- Juju Might
             { 12217, "extra", 600 },   -- Dragonbreath Chili
             { 8412, "extra", 3600 },   -- Ground Scorpok Assay
@@ -68,9 +68,10 @@ ns.ConsumablesData = {
             { 13512, "flask", 7200 },   -- Flask of Supreme Power
             { 13454, "elixir", 3600 },   -- Greater Arcane Elixir
             { 250348, "elixir", 1800 },   -- Elixir of the Whale
-            { 20007, "elixir", 3600 },   -- Mageblood Elixir
-            { 13935, "food", 900 },   -- Baked Salmon
-            { 20749, "weapon", 1800 },   -- Brilliant Wizard Oil
+            { 250341, "elixir", 1800 },   -- Greater Mageblood Elixir
+            { 250329, "elixir", 1800 },   -- Elixir of the Phalanx
+            { 13933, "food", 900 },   -- Lobster Stew
+            { 20750, "weapon", 1800 },   -- Wizard Oil
             { 277502, "weapon", 0 },   -- Scroll of Imbue Precision
             { 13444, "potion", 0 },   -- Major Mana Potion
         },
@@ -137,6 +138,7 @@ ns.ConsumablesData = {
         ["shaman/elemental"] = {
             { 13512, "flask", 7200 },   -- Flask of Supreme Power
             { 250343, "elixir", 1800 },   -- Elixir of Nature Power
+            { 6373, "elixir", 1800 },   -- Elixir of Fire Power
             { 13454, "elixir", 3600 },   -- Greater Arcane Elixir
             { 250338, "elixir", 1800 },   -- Elixir of Sages
             { 250341, "elixir", 1800 },   -- Greater Mageblood Elixir
@@ -196,6 +198,7 @@ ns.ConsumablesData = {
             { 12460, "extra", 600 },   -- Juju Might
             { 5206, "extra", 600 },   -- Bogling Root
             { 8410, "extra", 3600 },   -- R.O.I.D.S.
+            { 12217, "extra", 600 },   -- Dragonbreath Chili
         },
         ["warrior/dps:arms"] = {
             { 13452, "elixir", 1800 },   -- Elixir of the Mongoose
@@ -208,6 +211,7 @@ ns.ConsumablesData = {
             { 12460, "extra", 600 },   -- Juju Might
             { 5206, "extra", 600 },   -- Bogling Root
             { 8410, "extra", 3600 },   -- R.O.I.D.S.
+            { 12217, "extra", 600 },   -- Dragonbreath Chili
         },
         ["warrior/protection"] = {
             { 13452, "elixir", 1800 },   -- Elixir of the Mongoose
@@ -225,6 +229,7 @@ ns.ConsumablesData = {
             { 12460, "extra", 600 },   -- Juju Might
             { 5206, "extra", 600 },   -- Bogling Root
             { 8410, "extra", 3600 },   -- R.O.I.D.S.
+            { 12217, "extra", 600 },   -- Dragonbreath Chili
         },
     },
     trees = {
