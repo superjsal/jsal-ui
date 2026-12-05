@@ -214,31 +214,41 @@
       "class": "warlock",
       "name": "Demo (Fire Brand)",
       "talents": "011-0305003201220301351-0050055003",
-      "sets": []
+      "sets": [
+        "demo_fire_brand"
+      ]
     },
     {
       "class": "warlock",
       "name": "Demo (Shadow Brand)",
       "talents": "011-0005003231220301351-0550005003",
-      "sets": []
+      "sets": [
+        "demo_shadow_brand"
+      ]
     },
     {
       "class": "warlock",
       "name": "Destro",
       "talents": "2550002013--0050355103101351",
-      "sets": []
+      "sets": [
+        "destro"
+      ]
     },
     {
       "class": "warlock",
       "name": "SM/Ruin",
       "talents": "2550002013520105--0550205003",
-      "sets": []
+      "sets": [
+        "sm_ruin"
+      ]
     },
     {
       "class": "warlock",
       "name": "Aff (Wrack)",
       "talents": "25500020135201351-0050203001-05",
-      "sets": []
+      "sets": [
+        "aff_wrack"
+      ]
     },
     {
       "class": "druid",

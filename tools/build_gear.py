@@ -398,14 +398,19 @@ RAID_VENDORS = {"Rin'wosho the Trader": ZUL_GURUB}
 # goes with (the Gear plan's sets menu offers a tree only its own), and the build each talent tree starts on (None:
 # WoWSims has no pre-raid set for it, and the goal is the weights' own). A hunter's builds are ways to play, not
 # trees, so each goes with all three; a warrior's two Protection builds go with Protection.
-# Feral's is WoWSims' Cat set, which replaced its Feral pre-raid set (gone upstream since 26 Nov 2026).
+# Feral's is WoWSims' Cat set, which replaced its Feral pre-raid set (gone upstream since 26 Nov 2026). A warlock's
+# are one per build, as WoWSims keeps them since its one pre-raid set went (9ca0a36, 4 Dec 2026).
 PREBIS = {
     "HUNTER": ([("weave", "Weave", "hunter_dps_prebis_weave", (1, 2, 3)),
                 ("turret", "Turret", "hunter_dps_prebis_turret", (1, 2, 3)),
                 ("melee", "Melee", "hunter_dps_prebis_melee", (1, 2, 3))], ["turret", "turret", "weave"]),
     "MAGE": ([("arcane", "Arcane", "mage_dps_preraid", (1,)), ("fire", "Fire", "mage_dps_preraidFire", (2,)),
               ("frost", "Frost", "mage_dps_preraidFrost", (3,))], ["arcane", "fire", "frost"]),
-    "WARLOCK": ([("preraid", "Pre-raid", "warlock_dps_preraid", (1, 2, 3))], ["preraid", "preraid", "preraid"]),
+    "WARLOCK": ([("aff_wrack", "Aff (Wrack)", "warlock_dps_aff_wrack", (1,)),
+                 ("sm_ruin", "SM/Ruin", "warlock_dps_sm_ruin", (1,)),
+                 ("demo_fire_brand", "Demo (Fire Brand)", "warlock_dps_demo_fire_brand", (2,)),
+                 ("demo_shadow_brand", "Demo (Shadow Brand)", "warlock_dps_demo_shadow_brand", (2,)),
+                 ("destro", "Destro", "warlock_dps_destro", (3,))], ["aff_wrack", "demo_fire_brand", "destro"]),
     "WARRIOR": ([("arms", "Arms", "warrior_dps_prebis_arms", (1,)), ("fury", "Fury", "warrior_dps_prebis_fury", (2,)),
                  ("offensive", "Prot offensive", "warrior_protection_prebis_offensive", (3,)),
                  ("balanced", "Prot balanced", "warrior_protection_prebis_balanced", (3,))], ["arms", "fury", "balanced"]),

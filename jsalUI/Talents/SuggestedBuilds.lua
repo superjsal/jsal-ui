@@ -582,7 +582,7 @@ ns.SuggestedBuilds = {
         id = "wowsims-warlock-demo-fire-brand", class = 9,
         name = "Demo (Fire Brand)", spec = "Demonology",
         source = "WoWSims Forever",
-        raid = true, talents = "011-0305003201220301351-0050055003", sets = {  },
+        raid = true, talents = "011-0305003201220301351-0050055003", sets = { "demo_fire_brand" },
         order = {
             105908, 105908, 105908, 105906, 105906, 105906, 105906, 105906,
             105903, 105903, 105903, 105899, 105899, 105900, 105898, 105898,
@@ -597,7 +597,7 @@ ns.SuggestedBuilds = {
         id = "wowsims-warlock-demo-shadow-brand", class = 9,
         name = "Demo (Shadow Brand)", spec = "Demonology",
         source = "WoWSims Forever",
-        raid = true, talents = "011-0005003231220301351-0550005003", sets = {  },
+        raid = true, talents = "011-0005003231220301351-0550005003", sets = { "demo_shadow_brand" },
         order = {
             105906, 105906, 105906, 105906, 105906, 105903, 105903, 105903,
             105899, 105899, 105901, 105901, 105901, 105900, 105898, 105898,
@@ -612,7 +612,7 @@ ns.SuggestedBuilds = {
         id = "wowsims-warlock-destro", class = 9,
         name = "Destro", spec = "Destruction",
         source = "WoWSims Forever",
-        raid = true, talents = "2550002013--0050355103101351", sets = {  },
+        raid = true, talents = "2550002013--0050355103101351", sets = { "destro" },
         order = {
             105888, 105888, 105888, 105888, 105888, 105887, 105887, 105887,
             105886, 105886, 105886, 105886, 105886, 105883, 105883, 105883,
@@ -627,7 +627,7 @@ ns.SuggestedBuilds = {
         id = "wowsims-warlock-sm-ruin", class = 9,
         name = "SM/Ruin", spec = "Affliction",
         source = "WoWSims Forever",
-        raid = true, talents = "2550002013520105--0550205003", sets = {  },
+        raid = true, talents = "2550002013520105--0550205003", sets = { "sm_ruin" },
         order = {
             105921, 105921, 105925, 105925, 105925, 105925, 105925, 105924,
             105924, 105924, 105924, 105924, 105919, 105919, 105916, 105917,
@@ -642,7 +642,7 @@ ns.SuggestedBuilds = {
         id = "wowsims-warlock-aff-wrack", class = 9,
         name = "Aff (Wrack)", spec = "Affliction",
         source = "WoWSims Forever",
-        raid = true, talents = "25500020135201351-0050203001-05", sets = {  },
+        raid = true, talents = "25500020135201351-0050203001-05", sets = { "aff_wrack" },
         order = {
             105921, 105921, 105925, 105925, 105925, 105925, 105925, 105924,
             105924, 105924, 105924, 105924, 105919, 105919, 105916, 105917,
