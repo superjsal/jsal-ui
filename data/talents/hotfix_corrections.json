@@ -1,17 +1,4 @@
 {
   "about": "Talent changes Blizzard made by hotfix that no build's tables carry yet. tools/build_talents.py puts each over the tables, only where they still say its \"from\"; where they say its \"to\", it prints that the entry is now in the tables and can be removed. Add an entry only once the change is seen in game or on Wowhead's talent calculator. Values are IDs and numbers, never names.",
-  "corrections": [
-    {
-      "node": 104936,
-      "what": "Druid, Balance, row 6 column 2: Moonfury (spell 16896) became Dreamstate (spell 408258), still 5 ranks (hotfix push 114344, 24-25 Nov 2026)",
-      "spell": {"from": 16896, "to": 408258},
-      "confirmed": "the game's talent window, 25 Nov 2026"
-    },
-    {
-      "node": 104933,
-      "what": "Druid, Balance, row 4 column 3: Improved Starfire (spell 16850) went from 5 ranks to 2 (hotfix push 114344, 24-25 Nov 2026)",
-      "ranks": {"from": 5, "to": 2},
-      "confirmed": "WoWSims Forever 72c2dba (ui/sim/talents/trees/druid.json) and Wowhead's Forever talent calculator, 25 Nov 2026"
-    }
-  ]
+  "corrections": []
 }

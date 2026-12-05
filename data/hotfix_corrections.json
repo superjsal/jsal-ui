@@ -50,14 +50,6 @@
       "source": "Forever hotfixes of 1 Dec 2026 (Wowhead news 384039); wago.tools hotfix rows for ItemSparse (Forever US, build 71091), 1 Dec 2026"
     },
     {
-      "file": "data/gear/ItemLimitCategory.csv",
-      "key": {"ID": 722},
-      "add": {"Name_lang": "Band of Don", "Quantity": 1, "Flags": 1},
-      "what": "Limit category 722, Band of Don: one can be worn",
-      "hotfix": "2026-12-01",
-      "source": "Forever hotfixes of 1 Dec 2026 (Wowhead news 384039); wago.tools hotfix rows for ItemLimitCategory (Forever US, build 71091), 1 Dec 2026"
-    },
-    {
       "file": "data/gear/wowhead-items.json",
       "key": {"id": 272393},
       "change": {"reqclass": {"from": 128, "to": 400}},
