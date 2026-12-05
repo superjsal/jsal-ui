@@ -67,6 +67,12 @@ def ranks_seen():
     (ROOT / "data" / "trainers" / "ranks-seen.txt").write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
 
 
+def latin(text):
+    """True when `text` has no letter outside Latin script: EG Link's name for a trainer only a Korean client
+    opened is Korean, which the Training page would draw as boxes."""
+    return all(ord(c) < 0x250 or not c.isalpha() for c in text)
+
+
 def weapon_masters(seen_lines):
     import json
     import re
@@ -82,7 +88,7 @@ def weapon_masters(seen_lines):
         for npc, t in json.loads(EGLINK.read_text(encoding="utf-8"))["trainers"].items():
             teaches = {int(s) for s in (t.get("services") or {}) if int(s) in weapon_ids}
             # A weapon master teaches weapons and nothing else; a class trainer isn't one.
-            if not teaches or len(teaches) * 2 <= len(t.get("services") or {}):
+            if not teaches or len(teaches) * 2 <= len(t.get("services") or {}) or not latin(t["name"]):
                 continue
             m = master(t["name"])
             m["teaches"] |= teaches
@@ -271,6 +277,9 @@ def class_trainers(listed, portal_npcs):
         npc, services = int(npc), t.get("services") or {}
         if npc in listed or npc in portal_npcs or t.get("tradeskill") or not services:
             continue
+        if not latin(t["name"]):
+            left.append(f"{npc}: no English name")
+            continue
         ids = {int(s) for s in services}
         best, share = None, 0
         for class_id, own in spells.items():
@@ -334,7 +343,7 @@ def portal_trainers():
         services = t.get("services") or {}
         teaches = sorted(int(s) for s in services if int(s) in portal)
         spot = (t.get("positions") or [{}])[0]
-        if not teaches or len(teaches) < len(services) or not spot.get("uiMap"):
+        if not teaches or len(teaches) < len(services) or not spot.get("uiMap") or not latin(t["name"]):
             continue
         map_id = int(spot["uiMap"])
         a, h = map_id in ALLIANCE_MAPS, map_id in HORDE_MAPS

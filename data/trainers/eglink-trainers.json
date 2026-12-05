@@ -1,6 +1,6 @@
 {
 "about": "Every trainer players opened on WoW Forever, from EG Link output: World of Warcraft: Forever (https://github.com/JIVESCORP/eg-link-output-wowf), data from Efficient Games (https://efficient.games), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); merged across live builds and reduced to name, spots, services, levels and costs by tools/refresh_eglink.py.",
-"revision": "a76050122d3e8cbec7bf0d24653c14d1fcdc0233",
+"revision": "0b2a341c4e28f2a8a1e1bced558f52327f9ed82c",
 "trainers": {
 "11025": {
 "builds": [
@@ -1446,14 +1446,15 @@
 "1.60.1.70450",
 "1.60.1.70938",
 "1.60.1.70959",
-"1.60.1.71091"
+"1.60.1.71091",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-25",
+"lastSeen": "2026-12-04",
 "name": "Victor Ward",
 "positions": [
 {
-"mapX": 0.7026,
-"mapY": 0.2951,
+"mapX": 0.7018,
+"mapY": 0.2947,
 "uiMap": 1458
 }
 ],
@@ -2250,14 +2251,15 @@
 "11066": {
 "builds": [
 "1.60.1.70790",
-"1.60.1.70840"
+"1.60.1.70840",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-07",
+"lastSeen": "2026-12-04",
 "name": "Jhag",
 "positions": [
 {
-"mapX": 0.5364,
-"mapY": 0.382,
+"mapX": 0.5352,
+"mapY": 0.3827,
 "uiMap": 1454
 }
 ],
@@ -2495,14 +2497,15 @@
 "builds": [
 "1.60.1.70790",
 "1.60.1.70862",
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71309"
 ],
-"lastSeen": "2026-11-15",
+"lastSeen": "2026-12-05",
 "name": "Betty Quin",
 "positions": [
 {
-"mapX": 0.5304,
-"mapY": 0.7389,
+"mapX": 0.5311,
+"mapY": 0.74,
 "uiMap": 1453
 }
 ],
@@ -4223,6 +4226,710 @@
 "tradeskill": true,
 "trainerType": 2
 },
+"11097": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-12-03",
+"name": "Drakk Stonehand",
+"positions": [
+{
+"mapX": 0.1341,
+"mapY": 0.4339,
+"uiMap": 1425
+}
+],
+"services": {
+"10482": {
+"costs": {
+"4": 2000
+},
+"level": 0,
+"name": "Cured Thick Hide",
+"skill": "Leatherworking",
+"skillRank": 175
+},
+"10487": {
+"costs": {
+"4": 2000
+},
+"level": 0,
+"name": "Thick Armor Kit",
+"skill": "Leatherworking",
+"skillRank": 175
+},
+"10499": {
+"costs": {
+"4": 3000
+},
+"level": 0,
+"name": "Nightscape Tunic",
+"skill": "Leatherworking",
+"skillRank": 180
+},
+"10507": {
+"costs": {
+"4": 3000
+},
+"level": 0,
+"name": "Nightscape Headband",
+"skill": "Leatherworking",
+"skillRank": 180
+},
+"10511": {
+"costs": {
+"4": 3000
+},
+"level": 0,
+"name": "Turtle Scale Breastplate",
+"skill": "Leatherworking",
+"skillRank": 185
+},
+"10518": {
+"costs": {
+"4": 3500
+},
+"level": 0,
+"name": "Turtle Scale Bracers",
+"skill": "Leatherworking",
+"skillRank": 185
+},
+"10548": {
+"costs": {
+"4": 4000
+},
+"level": 0,
+"name": "Nightscape Pants",
+"skill": "Leatherworking",
+"skillRank": 205
+},
+"10552": {
+"costs": {
+"4": 4000
+},
+"level": 0,
+"name": "Turtle Scale Helm",
+"skill": "Leatherworking",
+"skillRank": 205
+},
+"10556": {
+"costs": {
+"4": 4500
+},
+"level": 0,
+"name": "Turtle Scale Leggings",
+"skill": "Leatherworking",
+"skillRank": 210
+},
+"10558": {
+"costs": {
+"4": 4500
+},
+"level": 0,
+"name": "Nightscape Boots",
+"skill": "Leatherworking",
+"skillRank": 210
+},
+"10662": {
+"costs": {
+"4": 50000
+},
+"level": 35,
+"name": "Artisan Leatherworking",
+"skill": "Leatherworking",
+"skillRank": 200,
+"step": true
+},
+"1229432": {
+"costs": {
+"4": 100
+},
+"level": 0,
+"name": "Camp Tent",
+"rankText": "Tier 1",
+"skill": "Leatherworking",
+"skillRank": 20
+},
+"1255075": {
+"costs": {
+"4": 2000
+},
+"level": 0,
+"name": "Mender's Leather Belt",
+"skill": "Leatherworking",
+"skillRank": 150
+},
+"1255076": {
+"costs": {
+"4": 2000
+},
+"level": 0,
+"name": "Skycaller's Leather Belt",
+"skill": "Leatherworking",
+"skillRank": 150
+},
+"1255077": {
+"costs": {
+"4": 2000
+},
+"level": 0,
+"name": "Skirmisher's Leather Belt",
+"skill": "Leatherworking",
+"skillRank": 150
+},
+"1255078": {
+"costs": {
+"4": 2000
+},
+"level": 0,
+"name": "Warden's Leather Belt",
+"skill": "Leatherworking",
+"skillRank": 150
+},
+"1255079": {
+"costs": {
+"4": 2000
+},
+"level": 0,
+"name": "Stalker's Leather Belt",
+"skill": "Leatherworking",
+"skillRank": 150
+},
+"1255080": {
+"costs": {
+"4": 2000
+},
+"level": 0,
+"name": "Skulker's Leather Belt",
+"skill": "Leatherworking",
+"skillRank": 150
+},
+"1255081": {
+"costs": {
+"4": 2000
+},
+"level": 0,
+"name": "Prowler's Leather Belt",
+"skill": "Leatherworking",
+"skillRank": 150
+},
+"1255143": {
+"costs": {
+"4": 500
+},
+"level": 0,
+"name": "Moonglow Boots",
+"skill": "Leatherworking",
+"skillRank": 35
+},
+"1255144": {
+"costs": {
+"4": 500
+},
+"level": 0,
+"name": "Murloc Scale Shoes",
+"skill": "Leatherworking",
+"skillRank": 35
+},
+"1255145": {
+"costs": {
+"4": 500
+},
+"level": 0,
+"name": "Dark Leather Boots",
+"skill": "Leatherworking",
+"skillRank": 35
+},
+"1255146": {
+"costs": {
+"4": 500
+},
+"level": 0,
+"name": "Black Whelp Slippers",
+"skill": "Leatherworking",
+"skillRank": 35
+},
+"14930": {
+"costs": {
+"4": 3600
+},
+"level": 0,
+"name": "Quickdraw Quiver",
+"skill": "Leatherworking",
+"skillRank": 200
+},
+"14932": {
+"costs": {
+"4": 3600
+},
+"level": 0,
+"name": "Thick Leather Ammo Pouch",
+"skill": "Leatherworking",
+"skillRank": 200
+},
+"19047": {
+"costs": {
+"4": 5000
+},
+"level": 0,
+"name": "Cured Rugged Hide",
+"skill": "Leatherworking",
+"skillRank": 225
+},
+"19058": {
+"costs": {
+"4": 5000
+},
+"level": 0,
+"name": "Rugged Armor Kit",
+"skill": "Leatherworking",
+"skillRank": 225
+},
+"20648": {
+"costs": {
+"4": 500
+},
+"level": 0,
+"name": "Medium Leather",
+"skill": "Leatherworking",
+"skillRank": 75
+},
+"20649": {
+"costs": {
+"4": 1000
+},
+"level": 0,
+"name": "Heavy Leather",
+"skill": "Leatherworking",
+"skillRank": 125
+},
+"20650": {
+"costs": {
+"4": 4000
+},
+"level": 0,
+"name": "Thick Leather",
+"skill": "Leatherworking",
+"skillRank": 175
+},
+"2108": {
+"costs": {
+"4": 10
+},
+"level": 1,
+"name": "Apprentice Leatherworking",
+"profession": true,
+"skillRank": 0
+},
+"2153": {
+"costs": {
+"4": 50
+},
+"level": 0,
+"name": "Handstitched Leather Pants",
+"skill": "Leatherworking",
+"skillRank": 15
+},
+"2159": {
+"costs": {
+"4": 250
+},
+"level": 0,
+"name": "Fine Leather Cloak",
+"skill": "Leatherworking",
+"skillRank": 50
+},
+"2160": {
+"costs": {
+"4": 100
+},
+"level": 0,
+"name": "Embossed Leather Vest",
+"skill": "Leatherworking",
+"skillRank": 35
+},
+"2161": {
+"costs": {
+"4": 100
+},
+"level": 0,
+"name": "Embossed Leather Boots",
+"skill": "Leatherworking",
+"skillRank": 50
+},
+"2162": {
+"costs": {
+"4": 100
+},
+"level": 0,
+"name": "Embossed Leather Cloak",
+"skill": "Leatherworking",
+"skillRank": 40
+},
+"2165": {
+"costs": {
+"4": 250
+},
+"level": 0,
+"name": "Medium Armor Kit",
+"skill": "Leatherworking",
+"skillRank": 75
+},
+"2166": {
+"costs": {
+"4": 450
+},
+"level": 0,
+"name": "Toughened Leather Armor",
+"skill": "Leatherworking",
+"skillRank": 95
+},
+"2167": {
+"costs": {
+"4": 350
+},
+"level": 0,
+"name": "Gray Leather Boots",
+"skill": "Leatherworking",
+"skillRank": 75
+},
+"2168": {
+"costs": {
+"4": 350
+},
+"level": 0,
+"name": "Dark Leather Cloak",
+"skill": "Leatherworking",
+"skillRank": 85
+},
+"22331": {
+"costs": {
+"4": 5000
+},
+"level": 0,
+"name": "Rugged Leather",
+"skill": "Leatherworking",
+"skillRank": 225
+},
+"3104": {
+"costs": {
+"4": 500
+},
+"level": 10,
+"name": "Journeyman Leatherworking",
+"skill": "Leatherworking",
+"skillRank": 50
+},
+"3753": {
+"costs": {
+"4": 75
+},
+"level": 0,
+"name": "Handstitched Leather Belt",
+"skill": "Leatherworking",
+"skillRank": 25
+},
+"3756": {
+"costs": {
+"4": 150
+},
+"level": 0,
+"name": "Embossed Leather Gloves",
+"skill": "Leatherworking",
+"skillRank": 40
+},
+"3759": {
+"costs": {
+"4": 200
+},
+"level": 0,
+"name": "Embossed Leather Pants",
+"skill": "Leatherworking",
+"skillRank": 50
+},
+"3760": {
+"costs": {
+"4": 600
+},
+"level": 0,
+"name": "Hillman's Cloak",
+"skill": "Leatherworking",
+"skillRank": 125
+},
+"3761": {
+"costs": {
+"4": 350
+},
+"level": 0,
+"name": "Fine Leather Tunic",
+"skill": "Leatherworking",
+"skillRank": 60
+},
+"3763": {
+"costs": {
+"4": 300
+},
+"level": 0,
+"name": "Fine Leather Belt",
+"skill": "Leatherworking",
+"skillRank": 55
+},
+"3764": {
+"costs": {
+"4": 500
+},
+"level": 0,
+"name": "Hillman's Leather Gloves",
+"skill": "Leatherworking",
+"skillRank": 120
+},
+"3766": {
+"costs": {
+"4": 400
+},
+"level": 0,
+"name": "Dark Leather Belt",
+"skill": "Leatherworking",
+"skillRank": 100
+},
+"3768": {
+"costs": {
+"4": 500
+},
+"level": 0,
+"name": "Hillman's Shoulders",
+"skill": "Leatherworking",
+"skillRank": 105
+},
+"3770": {
+"costs": {
+"4": 500
+},
+"level": 0,
+"name": "Toughened Leather Gloves",
+"skill": "Leatherworking",
+"skillRank": 110
+},
+"3774": {
+"costs": {
+"4": 1000
+},
+"level": 0,
+"name": "Green Leather Belt",
+"skill": "Leatherworking",
+"skillRank": 135
+},
+"3776": {
+"costs": {
+"4": 1200
+},
+"level": 0,
+"name": "Green Leather Bracers",
+"skill": "Leatherworking",
+"skillRank": 155
+},
+"3780": {
+"costs": {
+"4": 750
+},
+"level": 0,
+"name": "Heavy Armor Kit",
+"skill": "Leatherworking",
+"skillRank": 125
+},
+"3811": {
+"costs": {
+"4": 5000
+},
+"level": 20,
+"name": "Expert Leatherworking",
+"skill": "Leatherworking",
+"skillRank": 100
+},
+"3816": {
+"costs": {
+"4": 50
+},
+"level": 0,
+"name": "Cured Light Hide",
+"skill": "Leatherworking",
+"skillRank": 30
+},
+"3817": {
+"costs": {
+"4": 200
+},
+"level": 0,
+"name": "Cured Medium Hide",
+"skill": "Leatherworking",
+"skillRank": 75
+},
+"3818": {
+"costs": {
+"4": 500
+},
+"level": 0,
+"name": "Cured Heavy Hide",
+"skill": "Leatherworking",
+"skillRank": 125
+},
+"6661": {
+"costs": {
+"4": 2000
+},
+"level": 0,
+"name": "Barbaric Harness",
+"skill": "Leatherworking",
+"skillRank": 165
+},
+"7135": {
+"costs": {
+"4": 400
+},
+"level": 0,
+"name": "Dark Leather Pants",
+"skill": "Leatherworking",
+"skillRank": 90
+},
+"7147": {
+"costs": {
+"4": 1000
+},
+"level": 0,
+"name": "Guardian Pants",
+"skill": "Leatherworking",
+"skillRank": 135
+},
+"7151": {
+"costs": {
+"4": 1200
+},
+"level": 0,
+"name": "Barbaric Shoulders",
+"skill": "Leatherworking",
+"skillRank": 150
+},
+"7156": {
+"costs": {
+"4": 2400
+},
+"level": 0,
+"name": "Guardian Gloves",
+"skill": "Leatherworking",
+"skillRank": 165
+},
+"9060": {
+"costs": {
+"4": 100
+},
+"level": 0,
+"name": "Light Leather Quiver",
+"skill": "Leatherworking",
+"skillRank": 25
+},
+"9062": {
+"costs": {
+"4": 100
+},
+"level": 0,
+"name": "Small Leather Ammo Pouch",
+"skill": "Leatherworking",
+"skillRank": 25
+},
+"9065": {
+"costs": {
+"4": 150
+},
+"level": 0,
+"name": "Light Leather Bracers",
+"skill": "Leatherworking",
+"skillRank": 45
+},
+"9068": {
+"costs": {
+"4": 400
+},
+"level": 0,
+"name": "Light Leather Pants",
+"skill": "Leatherworking",
+"skillRank": 70
+},
+"9074": {
+"costs": {
+"4": 500
+},
+"level": 0,
+"name": "Nimble Leather Gloves",
+"skill": "Leatherworking",
+"skillRank": 95
+},
+"9145": {
+"costs": {
+"4": 500
+},
+"level": 0,
+"name": "Fletcher's Gloves",
+"skill": "Leatherworking",
+"skillRank": 100
+},
+"9193": {
+"costs": {
+"4": 500
+},
+"level": 0,
+"name": "Heavy Quiver",
+"skill": "Leatherworking",
+"skillRank": 125
+},
+"9194": {
+"costs": {
+"4": 500
+},
+"level": 0,
+"name": "Heavy Leather Ammo Pouch",
+"skill": "Leatherworking",
+"skillRank": 125
+},
+"9196": {
+"costs": {
+"4": 1500
+},
+"level": 0,
+"name": "Dusky Leather Armor",
+"skill": "Leatherworking",
+"skillRank": 150
+},
+"9198": {
+"costs": {
+"4": 2000
+},
+"level": 0,
+"name": "Frost Leather Cloak",
+"skill": "Leatherworking",
+"skillRank": 155
+},
+"9201": {
+"costs": {
+"4": 2000
+},
+"level": 0,
+"name": "Dusky Bracers",
+"skill": "Leatherworking",
+"skillRank": 160
+},
+"9206": {
+"costs": {
+"4": 2500
+},
+"level": 0,
+"name": "Dusky Belt",
+"skill": "Leatherworking",
+"skillRank": 170
+}
+},
+"tradeskill": true,
+"trainerType": 2
+},
 "11098": {
 "builds": [
 "1.60.1.71037",
@@ -4927,6 +5634,1514 @@
 },
 "tradeskill": true,
 "trainerType": 2
+},
+"11178": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-12-02",
+"name": "Borgosh Corebender",
+"positions": [
+{
+"mapX": 0.7965,
+"mapY": 0.236,
+"uiMap": 1454
+}
+],
+"services": {
+"10003": {
+"costs": {
+"6": 13500
+},
+"level": 0,
+"name": "The Shatterer",
+"skill": "Blacksmithing",
+"skillRank": 210
+},
+"10007": {
+"costs": {
+"6": 13500
+},
+"level": 0,
+"name": "Phantom Blade",
+"skill": "Blacksmithing",
+"skillRank": 220
+},
+"10011": {
+"costs": {
+"6": 13500
+},
+"level": 0,
+"name": "Blight",
+"skill": "Blacksmithing",
+"skillRank": 225
+},
+"10015": {
+"costs": {
+"6": 13500
+},
+"level": 0,
+"name": "Truesilver Champion",
+"skill": "Blacksmithing",
+"skillRank": 235
+}
+},
+"tradeskill": true,
+"trainerType": 2
+},
+"11397": {
+"builds": [
+"1.60.1.71309"
+],
+"lastSeen": "2026-12-05",
+"name": "\ub098\ub77c \ub9c8\uc774\ub370\ub85c\uc2a4",
+"positions": [
+{
+"mapX": 0.3583,
+"mapY": 0.6327,
+"uiMap": 1453
+}
+],
+"services": {
+"1004": {
+"costs": {
+"6": 5040
+},
+"level": 30,
+"name": "\uc131\uc2a4\ub7ec\uc6b4 \uc77c\uaca9",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"1006": {
+"costs": {
+"6": 11700
+},
+"level": 40,
+"name": "\ub0b4\uba74\uc758 \uc5f4\uc815",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"10874": {
+"costs": {
+"6": 11700
+},
+"level": 40,
+"name": "\ub9c8\ub098 \uc5f0\uc18c",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"10875": {
+"costs": {
+"6": 16200
+},
+"level": 48,
+"name": "\ub9c8\ub098 \uc5f0\uc18c",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"10876": {
+"costs": {
+"6": 23400
+},
+"level": 56,
+"name": "\ub9c8\ub098 \uc5f0\uc18c",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"10880": {
+"costs": {
+"6": 8100
+},
+"level": 34,
+"name": "\ubd80\ud65c",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"10881": {
+"costs": {
+"6": 15300
+},
+"level": 46,
+"name": "\ubd80\ud65c",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"10888": {
+"costs": {
+"6": 12600
+},
+"level": 42,
+"name": "\uc601\ud63c\uc758 \uc808\uaddc",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"10890": {
+"costs": {
+"6": 23400
+},
+"level": 56,
+"name": "\uc601\ud63c\uc758 \uc808\uaddc",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"10892": {
+"costs": {
+"6": 12600
+},
+"level": 42,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uace0\ud1b5",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"10893": {
+"costs": {
+"6": 18000
+},
+"level": 50,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uace0\ud1b5",
+"rankText": "7 \ub808\ubca8",
+"skillRank": 0
+},
+"10894": {
+"costs": {
+"6": 24300
+},
+"level": 58,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uace0\ud1b5",
+"rankText": "8 \ub808\ubca8",
+"skillRank": 0
+},
+"10898": {
+"costs": {
+"6": 12600
+},
+"level": 42,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \ubcf4\ud638\ub9c9",
+"rankText": "7 \ub808\ubca8",
+"skillRank": 0
+},
+"10899": {
+"costs": {
+"6": 16200
+},
+"level": 48,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \ubcf4\ud638\ub9c9",
+"rankText": "8 \ub808\ubca8",
+"skillRank": 0
+},
+"10900": {
+"costs": {
+"6": 22500
+},
+"level": 54,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \ubcf4\ud638\ub9c9",
+"rankText": "9 \ub808\ubca8",
+"skillRank": 0
+},
+"10901": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \ubcf4\ud638\ub9c9",
+"rankText": "10 \ub808\ubca8",
+"skillRank": 0
+},
+"10909": {
+"costs": {
+"6": 14400
+},
+"level": 44,
+"name": "\ub9c8\uc74c\uc758 \ub208",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"10911": {
+"costs": {
+"6": 14400
+},
+"level": 44,
+"name": "\uc815\uc2e0 \uc9c0\ubc30",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"10912": {
+"costs": {
+"6": 24300
+},
+"level": 58,
+"name": "\uc815\uc2e0 \uc9c0\ubc30",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"10915": {
+"costs": {
+"6": 14400
+},
+"level": 44,
+"name": "\uc21c\uac04 \uce58\uc720",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"10916": {
+"costs": {
+"6": 18000
+},
+"level": 50,
+"name": "\uc21c\uac04 \uce58\uc720",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"10917": {
+"costs": {
+"6": 23400
+},
+"level": 56,
+"name": "\uc21c\uac04 \uce58\uc720",
+"rankText": "7 \ub808\ubca8",
+"skillRank": 0
+},
+"10927": {
+"costs": {
+"6": 14400
+},
+"level": 44,
+"name": "\uc18c\uc0dd",
+"rankText": "7 \ub808\ubca8",
+"skillRank": 0
+},
+"10928": {
+"costs": {
+"6": 18000
+},
+"level": 50,
+"name": "\uc18c\uc0dd",
+"rankText": "8 \ub808\ubca8",
+"skillRank": 0
+},
+"10929": {
+"costs": {
+"6": 23400
+},
+"level": 56,
+"name": "\uc18c\uc0dd",
+"rankText": "9 \ub808\ubca8",
+"skillRank": 0
+},
+"10933": {
+"costs": {
+"6": 15300
+},
+"level": 46,
+"name": "\uc131\uc2a4\ub7ec\uc6b4 \uc77c\uaca9",
+"rankText": "7 \ub808\ubca8",
+"skillRank": 0
+},
+"10934": {
+"costs": {
+"6": 22500
+},
+"level": 54,
+"name": "\uc131\uc2a4\ub7ec\uc6b4 \uc77c\uaca9",
+"rankText": "8 \ub808\ubca8",
+"skillRank": 0
+},
+"10937": {
+"costs": {
+"6": 16200
+},
+"level": 48,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \uc778\ub0b4",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"10938": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \uc778\ub0b4",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"10941": {
+"costs": {
+"6": 18000
+},
+"level": 50,
+"name": "\uc18c\uc2e4",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"10942": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "\uc18c\uc2e4",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"10945": {
+"costs": {
+"6": 15300
+},
+"level": 46,
+"name": "\uc815\uc2e0 \ubd84\uc5f4",
+"rankText": "7 \ub808\ubca8",
+"skillRank": 0
+},
+"10946": {
+"costs": {
+"6": 21600
+},
+"level": 52,
+"name": "\uc815\uc2e0 \ubd84\uc5f4",
+"rankText": "8 \ub808\ubca8",
+"skillRank": 0
+},
+"10947": {
+"costs": {
+"6": 24300
+},
+"level": 58,
+"name": "\uc815\uc2e0 \ubd84\uc5f4",
+"rankText": "9 \ub808\ubca8",
+"skillRank": 0
+},
+"10951": {
+"costs": {
+"6": 18000
+},
+"level": 50,
+"name": "\ub0b4\uba74\uc758 \uc5f4\uc815",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"10952": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "\ub0b4\uba74\uc758 \uc5f4\uc815",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"10953": {
+"costs": {
+"6": 21600
+},
+"level": 52,
+"name": "\ud3c9\uc815",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"10955": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "\uc5b8\ub370\ub4dc \uc18d\ubc15",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"10957": {
+"costs": {
+"6": 12600
+},
+"level": 42,
+"name": "\uc5b4\ub460\uc758 \ubcf4\ud638",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"10958": {
+"costs": {
+"6": 23400
+},
+"level": 56,
+"name": "\uc5b4\ub460\uc758 \ubcf4\ud638",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"10960": {
+"costs": {
+"6": 18000
+},
+"level": 50,
+"name": "\uce58\uc720\uc758 \uae30\uc6d0",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"10961": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "\uce58\uc720\uc758 \uae30\uc6d0",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"10963": {
+"costs": {
+"6": 15300
+},
+"level": 46,
+"name": "\uc0c1\uae09 \uce58\uc720",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"10964": {
+"costs": {
+"6": 21600
+},
+"level": 52,
+"name": "\uc0c1\uae09 \uce58\uc720",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"10965": {
+"costs": {
+"6": 24300
+},
+"level": 58,
+"name": "\uc0c1\uae09 \uce58\uc720",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"1240720": {
+"costs": {
+"6": 11700
+},
+"level": 40,
+"name": "\ud68c\uac1c",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"1240721": {
+"costs": {
+"6": 18000
+},
+"level": 50,
+"name": "\ud68c\uac1c",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"1240826": {
+"costs": {
+"6": 18000
+},
+"level": 50,
+"name": "\ud68c\ubcf5\uc758 \uae30\uc6d0",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"1240827": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "\ud68c\ubcf5\uc758 \uae30\uc6d0",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"1243": {
+"costs": {
+"6": 9
+},
+"level": 0,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \uc778\ub0b4",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"1244": {
+"costs": {
+"6": 720
+},
+"level": 0,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \uc778\ub0b4",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"1245": {
+"costs": {
+"6": 4500
+},
+"level": 24,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \uc778\ub0b4",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"1309595": {
+"costs": {
+"6": 7200
+},
+"level": 32,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uc8fd\uc74c",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"1309633": {
+"costs": {
+"6": 11700
+},
+"level": 40,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uc8fd\uc74c",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"1309635": {
+"costs": {
+"6": 16200
+},
+"level": 48,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uc8fd\uc74c",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"1309636": {
+"costs": {
+"6": 23400
+},
+"level": 56,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uc8fd\uc74c",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"1316995": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "\ud68c\uac1c",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"139": {
+"costs": {
+"6": 180
+},
+"level": 0,
+"name": "\uc18c\uc0dd",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"14752": {
+"costs": {
+"6": 5040
+},
+"level": 30,
+"name": "\ucc9c\uc0c1\uc758 \uc815\uc2e0",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"14818": {
+"costs": {
+"6": 11700
+},
+"level": 40,
+"name": "\ucc9c\uc0c1\uc758 \uc815\uc2e0",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"14819": {
+"costs": {
+"6": 18000
+},
+"level": 50,
+"name": "\ucc9c\uc0c1\uc758 \uc815\uc2e0",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"14914": {
+"costs": {
+"6": 1890
+},
+"level": 20,
+"name": "\uc2e0\uc131\ud55c \ubd88\uaf43",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"15261": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "\uc2e0\uc131\ud55c \ubd88\uaf43",
+"rankText": "8 \ub808\ubca8",
+"skillRank": 0
+},
+"15262": {
+"costs": {
+"6": 4500
+},
+"level": 24,
+"name": "\uc2e0\uc131\ud55c \ubd88\uaf43",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"15263": {
+"costs": {
+"6": 5040
+},
+"level": 30,
+"name": "\uc2e0\uc131\ud55c \ubd88\uaf43",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"15264": {
+"costs": {
+"6": 9000
+},
+"level": 36,
+"name": "\uc2e0\uc131\ud55c \ubd88\uaf43",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"15265": {
+"costs": {
+"6": 12600
+},
+"level": 42,
+"name": "\uc2e0\uc131\ud55c \ubd88\uaf43",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"15266": {
+"costs": {
+"6": 16200
+},
+"level": 48,
+"name": "\uc2e0\uc131\ud55c \ubd88\uaf43",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"15267": {
+"costs": {
+"6": 22500
+},
+"level": 54,
+"name": "\uc2e0\uc131\ud55c \ubd88\uaf43",
+"rankText": "7 \ub808\ubca8",
+"skillRank": 0
+},
+"15430": {
+"costs": {
+"6": 4770
+},
+"level": 28,
+"name": "\uc2e0\uc131\ud55c \ud3ed\ubc1c",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"15431": {
+"costs": {
+"6": 9000
+},
+"level": 36,
+"name": "\uc2e0\uc131\ud55c \ud3ed\ubc1c",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"17": {
+"costs": {
+"6": 90
+},
+"level": 0,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \ubcf4\ud638\ub9c9",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"1706": {
+"costs": {
+"6": 8100
+},
+"level": 34,
+"name": "\uacf5\uc911 \ubd80\uc591",
+"skillRank": 0
+},
+"17311": {
+"costs": {
+"6": 4770
+},
+"level": 28,
+"name": "\uc815\uc2e0\uc758 \ucc44\ucc0d",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"17312": {
+"costs": {
+"6": 9000
+},
+"level": 36,
+"name": "\uc815\uc2e0\uc758 \ucc44\ucc0d",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"17313": {
+"costs": {
+"6": 14400
+},
+"level": 44,
+"name": "\uc815\uc2e0\uc758 \ucc44\ucc0d",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"17314": {
+"costs": {
+"6": 21600
+},
+"level": 52,
+"name": "\uc815\uc2e0\uc758 \ucc44\ucc0d",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"18807": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "\uc815\uc2e0\uc758 \ucc44\ucc0d",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"19276": {
+"costs": {
+"6": 4770
+},
+"level": 28,
+"name": "\ud30c\uba78\uc758 \uc5ed\ubcd1",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"19277": {
+"costs": {
+"6": 9000
+},
+"level": 36,
+"name": "\ud30c\uba78\uc758 \uc5ed\ubcd1",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"19278": {
+"costs": {
+"6": 14400
+},
+"level": 44,
+"name": "\ud30c\uba78\uc758 \uc5ed\ubcd1",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"19279": {
+"costs": {
+"6": 21600
+},
+"level": 52,
+"name": "\ud30c\uba78\uc758 \uc5ed\ubcd1",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"19280": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "\ud30c\uba78\uc758 \uc5ed\ubcd1",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"19296": {
+"costs": {
+"6": 2700
+},
+"level": 18,
+"name": "\ubcc4\uc870\uac01",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"19299": {
+"costs": {
+"6": 9000
+},
+"level": 26,
+"name": "\ubcc4\uc870\uac01",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"19302": {
+"costs": {
+"6": 14400
+},
+"level": 34,
+"name": "\ubcc4\uc870\uac01",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"19303": {
+"costs": {
+"6": 24300
+},
+"level": 42,
+"name": "\ubcc4\uc870\uac01",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"19304": {
+"costs": {
+"6": 32400
+},
+"level": 50,
+"name": "\ubcc4\uc870\uac01",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"19305": {
+"costs": {
+"6": 44100
+},
+"level": 58,
+"name": "\ubcc4\uc870\uac01",
+"rankText": "7 \ub808\ubca8",
+"skillRank": 0
+},
+"2006": {
+"costs": {
+"6": 270
+},
+"level": 0,
+"name": "\ubd80\ud65c",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"2010": {
+"costs": {
+"6": 2970
+},
+"level": 22,
+"name": "\ubd80\ud65c",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"2052": {
+"costs": {
+"6": 90
+},
+"level": 0,
+"name": "\ud558\uae09 \uce58\uc720",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"2053": {
+"costs": {
+"6": 270
+},
+"level": 0,
+"name": "\ud558\uae09 \uce58\uc720",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"2054": {
+"costs": {
+"6": 1260
+},
+"level": 16,
+"name": "\uce58\uc720",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"2055": {
+"costs": {
+"6": 2970
+},
+"level": 22,
+"name": "\uce58\uc720",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"2060": {
+"costs": {
+"6": 11700
+},
+"level": 40,
+"name": "\uc0c1\uae09 \uce58\uc720",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"2061": {
+"costs": {
+"6": 1890
+},
+"level": 20,
+"name": "\uc21c\uac04 \uce58\uc720",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"20770": {
+"costs": {
+"6": 24300
+},
+"level": 58,
+"name": "\ubd80\ud65c",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"2096": {
+"costs": {
+"6": 2970
+},
+"level": 22,
+"name": "\ub9c8\uc74c\uc758 \ub208",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"2767": {
+"costs": {
+"6": 8100
+},
+"level": 34,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uace0\ud1b5",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"27681": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "\uc815\uc2e0\ub825\uc758 \uae30\uc6d0",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"27799": {
+"costs": {
+"6": 14400
+},
+"level": 44,
+"name": "\uc2e0\uc131\ud55c \ud3ed\ubc1c",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"27800": {
+"costs": {
+"6": 21600
+},
+"level": 52,
+"name": "\uc2e0\uc131\ud55c \ud3ed\ubc1c",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"27801": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "\uc2e0\uc131\ud55c \ud3ed\ubc1c",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"27841": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "\ucc9c\uc0c1\uc758 \uc815\uc2e0",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"2791": {
+"costs": {
+"6": 9000
+},
+"level": 36,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \uc778\ub0b4",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"2944": {
+"costs": {
+"6": 1890
+},
+"level": 20,
+"name": "\ud30c\uba78\uc758 \uc5ed\ubcd1",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"3747": {
+"costs": {
+"6": 4500
+},
+"level": 24,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \ubcf4\ud638\ub9c9",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"453": {
+"costs": {
+"6": 1890
+},
+"level": 20,
+"name": "\ud3c9\uc815",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"527": {
+"costs": {
+"6": 1350
+},
+"level": 18,
+"name": "\ub9c8\ubc95 \ubb34\ud6a8\ud654",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"528": {
+"costs": {
+"6": 810
+},
+"level": 0,
+"name": "\uc9c8\ubcd1 \uce58\ub8cc",
+"skillRank": 0
+},
+"552": {
+"costs": {
+"6": 7200
+},
+"level": 32,
+"name": "\uc9c8\ubcd1 \ud574\uc81c",
+"skillRank": 0
+},
+"586": {
+"costs": {
+"6": 180
+},
+"level": 0,
+"name": "\uc18c\uc2e4",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"588": {
+"costs": {
+"6": 720
+},
+"level": 0,
+"name": "\ub0b4\uba74\uc758 \uc5f4\uc815",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"589": {
+"costs": {
+"6": 90
+},
+"level": 0,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uace0\ud1b5",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"591": {
+"costs": {
+"6": 90
+},
+"level": 0,
+"name": "\uc131\uc2a4\ub7ec\uc6b4 \uc77c\uaca9",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"592": {
+"costs": {
+"6": 720
+},
+"level": 0,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \ubcf4\ud638\ub9c9",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"594": {
+"costs": {
+"6": 270
+},
+"level": 0,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uace0\ud1b5",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"596": {
+"costs": {
+"6": 5040
+},
+"level": 30,
+"name": "\uce58\uc720\uc758 \uae30\uc6d0",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"598": {
+"costs": {
+"6": 810
+},
+"level": 0,
+"name": "\uc131\uc2a4\ub7ec\uc6b4 \uc77c\uaca9",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"600": {
+"costs": {
+"6": 1350
+},
+"level": 18,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \ubcf4\ud638\ub9c9",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"602": {
+"costs": {
+"6": 5040
+},
+"level": 30,
+"name": "\ub0b4\uba74\uc758 \uc5f4\uc815",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"605": {
+"costs": {
+"6": 5040
+},
+"level": 30,
+"name": "\uc815\uc2e0 \uc9c0\ubc30",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"6060": {
+"costs": {
+"6": 10800
+},
+"level": 38,
+"name": "\uc131\uc2a4\ub7ec\uc6b4 \uc77c\uaca9",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"6063": {
+"costs": {
+"6": 4770
+},
+"level": 28,
+"name": "\uce58\uc720",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"6064": {
+"costs": {
+"6": 8100
+},
+"level": 34,
+"name": "\uce58\uc720",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"6065": {
+"costs": {
+"6": 5040
+},
+"level": 30,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \ubcf4\ud638\ub9c9",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"6066": {
+"costs": {
+"6": 9000
+},
+"level": 36,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \ubcf4\ud638\ub9c9",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"6074": {
+"costs": {
+"6": 810
+},
+"level": 0,
+"name": "\uc18c\uc0dd",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"6075": {
+"costs": {
+"6": 1890
+},
+"level": 20,
+"name": "\uc18c\uc0dd",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"6076": {
+"costs": {
+"6": 4680
+},
+"level": 26,
+"name": "\uc18c\uc0dd",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"6077": {
+"costs": {
+"6": 7200
+},
+"level": 32,
+"name": "\uc18c\uc0dd",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"6078": {
+"costs": {
+"6": 10800
+},
+"level": 38,
+"name": "\uc18c\uc0dd",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"6346": {
+"costs": {
+"6": 1890
+},
+"level": 20,
+"name": "\uacf5\ud3ec\uc758 \uc218\ud638\ubb3c",
+"skillRank": 0
+},
+"7128": {
+"costs": {
+"6": 1890
+},
+"level": 20,
+"name": "\ub0b4\uba74\uc758 \uc5f4\uc815",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"8092": {
+"costs": {
+"6": 270
+},
+"level": 0,
+"name": "\uc815\uc2e0 \ubd84\uc5f4",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"8102": {
+"costs": {
+"6": 1260
+},
+"level": 16,
+"name": "\uc815\uc2e0 \ubd84\uc5f4",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"8103": {
+"costs": {
+"6": 2970
+},
+"level": 22,
+"name": "\uc815\uc2e0 \ubd84\uc5f4",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"8104": {
+"costs": {
+"6": 4770
+},
+"level": 28,
+"name": "\uc815\uc2e0 \ubd84\uc5f4",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"8105": {
+"costs": {
+"6": 8100
+},
+"level": 34,
+"name": "\uc815\uc2e0 \ubd84\uc5f4",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"8106": {
+"costs": {
+"6": 11700
+},
+"level": 40,
+"name": "\uc815\uc2e0 \ubd84\uc5f4",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"8122": {
+"costs": {
+"6": 810
+},
+"level": 0,
+"name": "\uc601\ud63c\uc758 \uc808\uaddc",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"8124": {
+"costs": {
+"6": 4770
+},
+"level": 28,
+"name": "\uc601\ud63c\uc758 \uc808\uaddc",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"8129": {
+"costs": {
+"6": 4500
+},
+"level": 24,
+"name": "\ub9c8\ub098 \uc5f0\uc18c",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"8131": {
+"costs": {
+"6": 7200
+},
+"level": 32,
+"name": "\ub9c8\ub098 \uc5f0\uc18c",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"8192": {
+"costs": {
+"6": 9000
+},
+"level": 36,
+"name": "\ud3c9\uc815",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"9472": {
+"costs": {
+"6": 4680
+},
+"level": 26,
+"name": "\uc21c\uac04 \uce58\uc720",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"9473": {
+"costs": {
+"6": 7200
+},
+"level": 32,
+"name": "\uc21c\uac04 \uce58\uc720",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"9474": {
+"costs": {
+"6": 10800
+},
+"level": 38,
+"name": "\uc21c\uac04 \uce58\uc720",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"9484": {
+"costs": {
+"6": 1890
+},
+"level": 20,
+"name": "\uc5b8\ub370\ub4dc \uc18d\ubc15",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"9485": {
+"costs": {
+"6": 11700
+},
+"level": 40,
+"name": "\uc5b8\ub370\ub4dc \uc18d\ubc15",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"9578": {
+"costs": {
+"6": 1890
+},
+"level": 20,
+"name": "\uc18c\uc2e4",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"9579": {
+"costs": {
+"6": 5040
+},
+"level": 30,
+"name": "\uc18c\uc2e4",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"9592": {
+"costs": {
+"6": 11700
+},
+"level": 40,
+"name": "\uc18c\uc2e4",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"970": {
+"costs": {
+"6": 1350
+},
+"level": 18,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uace0\ud1b5",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"976": {
+"costs": {
+"6": 5040
+},
+"level": 30,
+"name": "\uc5b4\ub460\uc758 \ubcf4\ud638",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"984": {
+"costs": {
+"6": 2970
+},
+"level": 22,
+"name": "\uc131\uc2a4\ub7ec\uc6b4 \uc77c\uaca9",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"988": {
+"costs": {
+"6": 9000
+},
+"level": 36,
+"name": "\ub9c8\ubc95 \ubb34\ud6a8\ud654",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"992": {
+"costs": {
+"6": 4680
+},
+"level": 26,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uace0\ud1b5",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"996": {
+"costs": {
+"6": 11700
+},
+"level": 40,
+"name": "\uce58\uc720\uc758 \uae30\uc6d0",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+}
+},
+"tradeskill": false,
+"trainerType": 0
 },
 "11401": {
 "builds": [
@@ -6498,14 +8713,15 @@
 "1.60.1.70840",
 "1.60.1.70862",
 "1.60.1.70938",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71309"
 ],
-"lastSeen": "2026-11-18",
+"lastSeen": "2026-12-05",
 "name": "Woo Ping",
 "positions": [
 {
-"mapX": 0.6391,
-"mapY": 0.6895,
+"mapX": 0.6408,
+"mapY": 0.6901,
 "uiMap": 1453
 }
 ],
@@ -6574,20 +8790,22 @@
 "1.60.1.70862",
 "1.60.1.70959",
 "1.60.1.71037",
-"1.60.1.71139"
+"1.60.1.71139",
+"1.60.1.71309"
 ],
-"lastSeen": "2026-12-01",
+"lastSeen": "2026-12-05",
 "name": "Sayoc",
 "positions": [
 {
-"mapX": 0.8154,
-"mapY": 0.1949,
+"mapX": 0.8149,
+"mapY": 0.1937,
 "uiMap": 1454
 }
 ],
 "services": {
 "1180": {
 "costs": {
+"4": 1000,
 "5": 1000
 },
 "level": 0,
@@ -6698,14 +8916,15 @@
 "1.60.1.70790",
 "1.60.1.70938",
 "1.60.1.71037",
-"1.60.1.71091"
+"1.60.1.71091",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-25",
+"lastSeen": "2026-12-02",
 "name": "Archibald",
 "positions": [
 {
-"mapX": 0.5765,
-"mapY": 0.3242,
+"mapX": 0.5723,
+"mapY": 0.3277,
 "uiMap": 1458
 }
 ],
@@ -8802,14 +11021,15 @@
 "1.60.1.70862",
 "1.60.1.70938",
 "1.60.1.70959",
-"1.60.1.71139"
+"1.60.1.71139",
+"1.60.1.71309"
 ],
-"lastSeen": "2026-11-28",
+"lastSeen": "2026-12-05",
 "name": "Lawrence Schneider",
 "positions": [
 {
-"mapX": 0.5349,
-"mapY": 0.8164,
+"mapX": 0.5363,
+"mapY": 0.8179,
 "uiMap": 1453
 }
 ],
@@ -12899,14 +15119,15 @@
 },
 "2123": {
 "builds": [
-"1.60.1.70862"
+"1.60.1.70862",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-07",
+"lastSeen": "2026-12-04",
 "name": "Dark Cleric Duesten",
 "positions": [
 {
-"mapX": 0.3108,
-"mapY": 0.661,
+"mapX": 0.3112,
+"mapY": 0.6612,
 "uiMap": 1420
 }
 ],
@@ -12933,7 +15154,7 @@
 "costs": {
 "5": 100
 },
-"level": 0,
+"level": 4,
 "name": "Lesser Heal",
 "rankText": "Rank 2",
 "skillRank": 0
@@ -14531,14 +16752,15 @@
 },
 "2129": {
 "builds": [
-"1.60.1.70862"
+"1.60.1.70862",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-07",
+"lastSeen": "2026-12-04",
 "name": "Dark Cleric Beryl",
 "positions": [
 {
-"mapX": 0.6165,
-"mapY": 0.5223,
+"mapX": 0.6161,
+"mapY": 0.5221,
 "uiMap": 1420
 }
 ],
@@ -17345,14 +19567,15 @@
 "builds": [
 "1.60.1.70938",
 "1.60.1.70959",
-"1.60.1.71037"
+"1.60.1.71037",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-21",
+"lastSeen": "2026-12-02",
 "name": "Shari Stilwell",
 "positions": [
 {
-"mapX": 0.6027,
-"mapY": 0.5268,
+"mapX": 0.6026,
+"mapY": 0.5265,
 "uiMap": 1420
 }
 ],
@@ -22507,19 +24730,15 @@
 "251993": {
 "builds": [
 "1.60.1.70790",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-17",
+"lastSeen": "2026-12-03",
 "name": "Indari Sunseam",
 "positions": [
 {
-"mapX": 0.4469,
-"mapY": 0.446,
-"uiMap": 2521
-},
-{
-"mapX": 0.4465,
-"mapY": 0.4448,
+"mapX": 0.4464,
+"mapY": 0.4456,
 "uiMap": 2521
 }
 ],
@@ -34446,6 +36665,377 @@
 "tradeskill": true,
 "trainerType": 2
 },
+"259585": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-12-02",
+"name": "Master Mycologist Shurome",
+"positions": [
+{
+"mapX": 0.5149,
+"mapY": 0.8203,
+"uiMap": 1448
+}
+],
+"services": {
+"11448": {
+"costs": {
+"5": 9000
+},
+"level": 0,
+"name": "Greater Mana Potion",
+"skill": "Alchemy",
+"skillRank": 205
+},
+"11449": {
+"costs": {
+"5": 6500
+},
+"level": 0,
+"name": "Elixir of Agility",
+"skill": "Alchemy",
+"skillRank": 185
+},
+"11450": {
+"costs": {
+"5": 7500
+},
+"level": 0,
+"name": "Elixir of Defense",
+"skill": "Alchemy",
+"skillRank": 195
+},
+"11451": {
+"costs": {
+"5": 8000
+},
+"level": 0,
+"name": "Oil of Immolation",
+"skill": "Alchemy",
+"skillRank": 205
+},
+"11460": {
+"costs": {
+"5": 5000
+},
+"level": 0,
+"name": "Draught of Detect Undead",
+"skill": "Alchemy",
+"skillRank": 230
+},
+"11461": {
+"costs": {
+"5": 10000
+},
+"level": 0,
+"name": "Arcane Elixir",
+"skill": "Alchemy",
+"skillRank": 235
+},
+"11465": {
+"costs": {
+"5": 12000
+},
+"level": 0,
+"name": "Elixir of Greater Intellect",
+"skill": "Alchemy",
+"skillRank": 235
+},
+"11467": {
+"costs": {
+"5": 12000
+},
+"level": 0,
+"name": "Elixir of Greater Agility",
+"skill": "Alchemy",
+"skillRank": 240
+},
+"11478": {
+"costs": {
+"5": 14000
+},
+"level": 0,
+"name": "Draught of Detect Demon",
+"skill": "Alchemy",
+"skillRank": 250
+},
+"11611": {
+"costs": {
+"5": 50000
+},
+"level": 35,
+"name": "Artisan Alchemist",
+"skill": "Alchemy",
+"skillRank": 200
+},
+"1230564": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "Mana Well",
+"rankText": "Tier 1",
+"skill": "Alchemy",
+"skillRank": 20
+},
+"1249630": {
+"costs": {
+"5": 150
+},
+"level": 0,
+"name": "Cerulean Dye",
+"skill": "Alchemy",
+"skillRank": 40
+},
+"1249631": {
+"costs": {
+"5": 1500
+},
+"level": 0,
+"name": "Magenta Dye",
+"skill": "Alchemy",
+"skillRank": 120
+},
+"1249632": {
+"costs": {
+"5": 10000
+},
+"level": 0,
+"name": "Viridian Dye",
+"skill": "Alchemy",
+"skillRank": 215
+},
+"1249633": {
+"costs": {
+"5": 150
+},
+"level": 0,
+"name": "Sulfuric Acid",
+"skill": "Alchemy",
+"skillRank": 40
+},
+"12609": {
+"costs": {
+"5": 8000
+},
+"level": 0,
+"name": "Catseye Draught",
+"skill": "Alchemy",
+"skillRank": 200
+},
+"15833": {
+"costs": {
+"5": 10000
+},
+"level": 0,
+"name": "Dreamless Sleep Potion",
+"skill": "Alchemy",
+"skillRank": 230
+},
+"17551": {
+"costs": {
+"5": 15000
+},
+"level": 0,
+"name": "Stonescale Oil",
+"skill": "Alchemy",
+"skillRank": 250
+},
+"2259": {
+"costs": {
+"5": 10
+},
+"level": 1,
+"name": "Apprentice Alchemist",
+"profession": true,
+"skillRank": 0,
+"step": true
+},
+"22808": {
+"costs": {
+"5": 10000
+},
+"level": 0,
+"name": "Draught of Greater Water Breathing",
+"skill": "Alchemy",
+"skillRank": 215
+},
+"2329": {
+"costs": {
+"5": 50
+},
+"level": 0,
+"name": "Elixir of Minor Strength",
+"skill": "Alchemy",
+"skillRank": 15
+},
+"2331": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "Minor Mana Potion",
+"skill": "Alchemy",
+"skillRank": 25
+},
+"2332": {
+"costs": {
+"5": 150
+},
+"level": 0,
+"name": "Minor Rejuvenation Potion",
+"skill": "Alchemy",
+"skillRank": 40
+},
+"2334": {
+"costs": {
+"5": 250
+},
+"level": 0,
+"name": "Elixir of Minor Fortitude",
+"skill": "Alchemy",
+"skillRank": 50
+},
+"3101": {
+"costs": {
+"5": 500
+},
+"level": 10,
+"name": "Journeyman Alchemist",
+"skill": "Alchemy",
+"skillRank": 50
+},
+"3170": {
+"costs": {
+"5": 50
+},
+"level": 0,
+"name": "Minor Troll's Blood Elixir",
+"skill": "Alchemy",
+"skillRank": 15
+},
+"3171": {
+"costs": {
+"5": 500
+},
+"level": 0,
+"name": "Elixir of Wisdom",
+"skill": "Alchemy",
+"skillRank": 90
+},
+"3173": {
+"costs": {
+"5": 1500
+},
+"level": 0,
+"name": "Lesser Mana Potion",
+"skill": "Alchemy",
+"skillRank": 120
+},
+"3176": {
+"costs": {
+"5": 1500
+},
+"level": 0,
+"name": "Lesser Troll's Blood Elixir",
+"skill": "Alchemy",
+"skillRank": 125
+},
+"3177": {
+"costs": {
+"5": 2000
+},
+"level": 0,
+"name": "Elixir of Lesser Defense",
+"skill": "Alchemy",
+"skillRank": 130
+},
+"3448": {
+"costs": {
+"5": 5000
+},
+"level": 0,
+"name": "Lesser Invisibility Potion",
+"skill": "Alchemy",
+"skillRank": 165
+},
+"3450": {
+"costs": {
+"5": 6000
+},
+"level": 0,
+"name": "Elixir of Lesser Fortitude",
+"skill": "Alchemy",
+"skillRank": 175
+},
+"3452": {
+"costs": {
+"5": 5000
+},
+"level": 0,
+"name": "Mana Potion",
+"skill": "Alchemy",
+"skillRank": 160
+},
+"3464": {
+"costs": {
+"5": 5000
+},
+"level": 20,
+"name": "Expert Alchemist",
+"skill": "Alchemy",
+"skillRank": 125
+},
+"7179": {
+"costs": {
+"5": 450
+},
+"level": 0,
+"name": "Draught of Water Breathing",
+"skill": "Alchemy",
+"skillRank": 90
+},
+"7836": {
+"costs": {
+"5": 250
+},
+"level": 0,
+"name": "Blackmouth Oil",
+"skill": "Alchemy",
+"skillRank": 80
+},
+"7837": {
+"costs": {
+"5": 1000
+},
+"level": 0,
+"name": "Fire Oil",
+"skill": "Alchemy",
+"skillRank": 130
+},
+"7841": {
+"costs": {
+"5": 1000
+},
+"level": 0,
+"name": "Swim Speed Potion",
+"skill": "Alchemy",
+"skillRank": 100
+},
+"7845": {
+"costs": {
+"5": 3000
+},
+"level": 0,
+"name": "Elixir of Fire Power",
+"skill": "Alchemy",
+"skillRank": 140
+}
+},
+"tradeskill": true,
+"trainerType": 2
+},
 "260558": {
 "builds": [
 "1.60.1.70888",
@@ -36165,21 +38755,22 @@
 },
 "265756": {
 "builds": [
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-19",
+"lastSeen": "2026-12-04",
 "name": "Genn Fairweather",
 "positions": [
 {
 "mapX": 0.5381,
-"mapY": 0.8132,
+"mapY": 0.8124,
 "uiMap": 2521
 }
 ],
 "services": {
 "33388": {
 "costs": {
-"5": 1000000
+"5": 900000
 },
 "level": 40,
 "name": "Apprentice Riding",
@@ -36187,7 +38778,7 @@
 },
 "33391": {
 "costs": {
-"5": 10000000
+"5": 9000000
 },
 "level": 60,
 "name": "Journeyman Riding",
@@ -36202,14 +38793,15 @@
 "1.60.1.70374",
 "1.60.1.70450",
 "1.60.1.70790",
-"1.60.1.70862"
+"1.60.1.70862",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-09",
+"lastSeen": "2026-12-04",
 "name": "William Pickman",
 "positions": [
 {
-"mapX": 0.6167,
-"mapY": 0.5154,
+"mapX": 0.6177,
+"mapY": 0.515,
 "uiMap": 1420
 }
 ],
@@ -36285,7 +38877,8 @@
 "level": 0,
 "name": "Journeyman Cook",
 "skill": "Cooking",
-"skillRank": 50
+"skillRank": 50,
+"step": true
 },
 "6499": {
 "costs": {
@@ -36479,6 +39072,34 @@
 "tradeskill": true,
 "trainerType": 2
 },
+"267326": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-12-04",
+"name": "Florence Nightshade",
+"positions": [
+{
+"mapX": 0.3244,
+"mapY": 0.6522,
+"uiMap": 1420
+}
+],
+"services": {
+"2366": {
+"costs": {
+"5": 10
+},
+"level": 0,
+"name": "Apprentice Herbalism",
+"profession": true,
+"skillRank": 0,
+"step": true
+}
+},
+"tradeskill": true,
+"trainerType": 2
+},
 "267327": {
 "builds": [
 "1.60.1.70790"
@@ -36597,21 +39218,23 @@
 "1.60.1.70790",
 "1.60.1.70862",
 "1.60.1.70959",
-"1.60.1.71139"
+"1.60.1.71139",
+"1.60.1.71309"
 ],
-"lastSeen": "2026-12-01",
+"lastSeen": "2026-12-05",
 "name": "Hanashi",
 "positions": [
 {
 "mapX": 0.8149,
-"mapY": 0.1958,
+"mapY": 0.1937,
 "uiMap": 1454
 }
 ],
 "services": {
 "196": {
 "costs": {
-"5": 1000
+"5": 1000,
+"6": 900
 },
 "level": 0,
 "name": "One-Handed Axes",
@@ -36619,7 +39242,8 @@
 },
 "197": {
 "costs": {
-"5": 1000
+"5": 1000,
+"6": 900
 },
 "level": 0,
 "name": "Two-Handed Axes",
@@ -36627,7 +39251,9 @@
 },
 "227": {
 "costs": {
-"5": 1000
+"4": 1000,
+"5": 1000,
+"6": 900
 },
 "level": 0,
 "name": "Staves",
@@ -36635,7 +39261,8 @@
 },
 "2567": {
 "costs": {
-"5": 1000
+"5": 1000,
+"6": 900
 },
 "level": 0,
 "name": "Thrown",
@@ -36643,7 +39270,8 @@
 },
 "264": {
 "costs": {
-"5": 1000
+"5": 1000,
+"6": 900
 },
 "level": 0,
 "name": "Bows",
@@ -36843,14 +39471,15 @@
 },
 "2818": {
 "builds": [
-"1.60.1.71091"
+"1.60.1.71091",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-25",
+"lastSeen": "2026-12-02",
 "name": "Slagg",
 "positions": [
 {
 "mapX": 0.74,
-"mapY": 0.3371,
+"mapY": 0.3372,
 "uiMap": 1417
 }
 ],
@@ -37794,7 +40423,7 @@
 "1.60.1.71037",
 "1.60.1.71139"
 ],
-"lastSeen": "2026-12-01",
+"lastSeen": "2026-12-04",
 "name": "Snang",
 "positions": [
 {
@@ -40309,20 +42938,22 @@
 "builds": [
 "1.60.1.70790",
 "1.60.1.70888",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71309"
 ],
-"lastSeen": "2026-11-18",
+"lastSeen": "2026-12-05",
 "name": "Kah Mistrunner",
 "positions": [
 {
-"mapX": 0.5611,
-"mapY": 0.4677,
+"mapX": 0.5613,
+"mapY": 0.4693,
 "uiMap": 1456
 }
 ],
 "services": {
 "1229745": {
 "costs": {
+"4": 100,
 "5": 100,
 "6": 90
 },
@@ -40334,23 +42965,25 @@
 },
 "7620": {
 "costs": {
+"4": 100,
 "5": 100,
 "6": 90
 },
 "level": 1,
 "name": "Apprentice Fishing",
-"skillRank": 0
+"skillRank": 0,
+"step": true
 },
 "7731": {
 "costs": {
+"4": 500,
 "5": 500,
 "6": 450
 },
 "level": 10,
 "name": "Journeyman Fishing",
 "skill": "Fishing",
-"skillRank": 50,
-"step": true
+"skillRank": 50
 }
 },
 "tradeskill": true,
@@ -43517,8 +46150,8 @@
 "name": "Turak Runetotem",
 "positions": [
 {
-"mapX": 0.765,
-"mapY": 0.2764,
+"mapX": 0.7641,
+"mapY": 0.2787,
 "uiMap": 1456
 }
 ],
@@ -45334,6 +47967,1638 @@
 "9913": {
 "costs": {
 "5": 28000,
+"6": 25200
+},
+"level": 60,
+"name": "Prowl",
+"rankText": "Rank 3",
+"skillRank": 0
+}
+},
+"tradeskill": false,
+"trainerType": 0
+},
+"3034": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-12-04",
+"name": "Sheal Runetotem",
+"positions": [
+{
+"mapX": 0.7738,
+"mapY": 0.2732,
+"uiMap": 1456
+}
+],
+"services": {
+"1058": {
+"costs": {
+"6": 270
+},
+"level": 0,
+"name": "Rejuvenation",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1062": {
+"costs": {
+"6": 1350
+},
+"level": 0,
+"name": "Entangling Roots",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1075": {
+"costs": {
+"6": 3870
+},
+"level": 0,
+"name": "Thorns",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"1126": {
+"costs": {
+"6": 9
+},
+"level": 0,
+"name": "Mark of the Wild",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"1235826": {
+"costs": {
+"6": 16200
+},
+"level": 0,
+"name": "Lacerate",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"1235827": {
+"costs": {
+"6": 23400
+},
+"level": 58,
+"name": "Lacerate",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"1237948": {
+"costs": {
+"6": 3870
+},
+"level": 0,
+"name": "Revive",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1237949": {
+"costs": {
+"6": 7200
+},
+"level": 0,
+"name": "Revive",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"1237950": {
+"costs": {
+"6": 15300
+},
+"level": 0,
+"name": "Revive",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"1237951": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "Revive",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"1238069": {
+"costs": {
+"6": 16200
+},
+"level": 0,
+"name": "Primal Bite",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1238070": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "Primal Bite",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"1238214": {
+"costs": {
+"6": 16200
+},
+"level": 50,
+"name": "Wild Growth",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1238215": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "Wild Growth",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"1328616": {
+"costs": {
+"6": 6300
+},
+"level": 0,
+"name": "Lacerate",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1328618": {
+"costs": {
+"6": 3870
+},
+"level": 0,
+"name": "Ferocious Bite",
+"skillRank": 0
+},
+"1328829": {
+"costs": {
+"6": 5400
+},
+"level": 0,
+"name": "Poised",
+"rankText": "Passive",
+"skillRank": 0
+},
+"1430": {
+"costs": {
+"6": 1260
+},
+"level": 0,
+"name": "Rejuvenation",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"16689": {
+"costs": {
+"6": 270
+},
+"level": 0,
+"name": "Nature's Grasp",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"16810": {
+"costs": {
+"6": 1350
+},
+"level": 0,
+"name": "Nature's Grasp",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"16811": {
+"costs": {
+"6": 4050
+},
+"level": 0,
+"name": "Nature's Grasp",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"16812": {
+"costs": {
+"6": 8100
+},
+"level": 0,
+"name": "Nature's Grasp",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"16813": {
+"costs": {
+"6": 15300
+},
+"level": 0,
+"name": "Nature's Grasp",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"16864": {
+"costs": {
+"6": 2160
+},
+"level": 0,
+"name": "Omen of Clarity",
+"skillRank": 0
+},
+"16914": {
+"costs": {
+"6": 9000
+},
+"level": 0,
+"name": "Hurricane",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"17329": {
+"costs": {
+"6": 23400
+},
+"level": 58,
+"name": "Nature's Grasp",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"1735": {
+"costs": {
+"6": 2160
+},
+"level": 0,
+"name": "Demoralizing Roar",
+"skillRank": 0
+},
+"17401": {
+"costs": {
+"6": 16200
+},
+"level": 0,
+"name": "Hurricane",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"17402": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "Hurricane",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"1822": {
+"costs": {
+"6": 3870
+},
+"level": 0,
+"name": "Rake",
+"skillRank": 0
+},
+"1823": {
+"costs": {
+"6": 6300
+},
+"level": 0,
+"name": "Rake",
+"skillRank": 0
+},
+"1824": {
+"costs": {
+"6": 12600
+},
+"level": 0,
+"name": "Rake",
+"skillRank": 0
+},
+"1850": {
+"costs": {
+"6": 3960
+},
+"level": 0,
+"name": "Dash",
+"skillRank": 0
+},
+"18657": {
+"costs": {
+"6": 8100
+},
+"level": 0,
+"name": "Hibernate",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"18658": {
+"costs": {
+"6": 23400
+},
+"level": 58,
+"name": "Hibernate",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"20484": {
+"costs": {
+"6": 2160
+},
+"level": 0,
+"name": "Rebirth",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"20719": {
+"costs": {
+"6": 9000
+},
+"level": 0,
+"name": "Feline Grace",
+"rankText": "Passive",
+"skillRank": 0
+},
+"20739": {
+"costs": {
+"6": 4140
+},
+"level": 0,
+"name": "Rebirth",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"20742": {
+"costs": {
+"6": 9000
+},
+"level": 0,
+"name": "Rebirth",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"20747": {
+"costs": {
+"6": 16200
+},
+"level": 0,
+"name": "Rebirth",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"20748": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "Rebirth",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"2090": {
+"costs": {
+"6": 2970
+},
+"level": 0,
+"name": "Rejuvenation",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"2091": {
+"costs": {
+"6": 4050
+},
+"level": 0,
+"name": "Rejuvenation",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"22568": {
+"costs": {
+"6": 5400
+},
+"level": 0,
+"name": "Ferocious Bite",
+"skillRank": 0
+},
+"22812": {
+"costs": {
+"6": 12600
+},
+"level": 0,
+"name": "Barkskin",
+"skillRank": 0
+},
+"22827": {
+"costs": {
+"6": 9000
+},
+"level": 0,
+"name": "Ferocious Bite",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"22828": {
+"costs": {
+"6": 15300
+},
+"level": 0,
+"name": "Ferocious Bite",
+"skillRank": 0
+},
+"22829": {
+"costs": {
+"6": 22500
+},
+"level": 0,
+"name": "Ferocious Bite",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"22842": {
+"costs": {
+"6": 7200
+},
+"level": 0,
+"name": "Frenzied Regeneration",
+"skillRank": 0
+},
+"24974": {
+"costs": {
+"6": 4140
+},
+"level": 30,
+"name": "Insect Swarm",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"24975": {
+"costs": {
+"6": 9000
+},
+"level": 40,
+"name": "Insect Swarm",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"24976": {
+"costs": {
+"6": 16200
+},
+"level": 50,
+"name": "Insect Swarm",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"24977": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "Insect Swarm",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"2637": {
+"costs": {
+"6": 1350
+},
+"level": 0,
+"name": "Hibernate",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"2782": {
+"costs": {
+"6": 3870
+},
+"level": 0,
+"name": "Remove Curse",
+"skillRank": 0
+},
+"2893": {
+"costs": {
+"6": 3960
+},
+"level": 0,
+"name": "Abolish Poison",
+"skillRank": 0
+},
+"2908": {
+"costs": {
+"6": 2970
+},
+"level": 0,
+"name": "Soothe Animal",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"2912": {
+"costs": {
+"6": 2160
+},
+"level": 0,
+"name": "Starfire",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"29166": {
+"costs": {
+"6": 9000
+},
+"level": 0,
+"name": "Innervate",
+"skillRank": 0
+},
+"3029": {
+"costs": {
+"6": 4050
+},
+"level": 0,
+"name": "Claw",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"339": {
+"costs": {
+"6": 180
+},
+"level": 0,
+"name": "Entangling Roots",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"3627": {
+"costs": {
+"6": 6300
+},
+"level": 0,
+"name": "Rejuvenation",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"414644": {
+"costs": {
+"6": 9900
+},
+"level": 0,
+"name": "Lacerate",
+"skillRank": 0
+},
+"437138": {
+"costs": {
+"6": 720
+},
+"level": 0,
+"name": "Revive",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"467": {
+"costs": {
+"6": 90
+},
+"level": 0,
+"name": "Thorns",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"5177": {
+"costs": {
+"6": 90
+},
+"level": 0,
+"name": "Wrath",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"5178": {
+"costs": {
+"6": 810
+},
+"level": 0,
+"name": "Wrath",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"5179": {
+"costs": {
+"6": 2970
+},
+"level": 0,
+"name": "Wrath",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"5180": {
+"costs": {
+"6": 4140
+},
+"level": 0,
+"name": "Wrath",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"5186": {
+"costs": {
+"6": 180
+},
+"level": 0,
+"name": "Healing Touch",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"5187": {
+"costs": {
+"6": 810
+},
+"level": 0,
+"name": "Healing Touch",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"5188": {
+"costs": {
+"6": 2160
+},
+"level": 0,
+"name": "Healing Touch",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"5189": {
+"costs": {
+"6": 3960
+},
+"level": 0,
+"name": "Healing Touch",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"5195": {
+"costs": {
+"6": 4050
+},
+"level": 0,
+"name": "Entangling Roots",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"5196": {
+"costs": {
+"6": 8100
+},
+"level": 0,
+"name": "Entangling Roots",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"5201": {
+"costs": {
+"6": 8100
+},
+"level": 0,
+"name": "Claw",
+"skillRank": 0
+},
+"5209": {
+"costs": {
+"6": 4050
+},
+"level": 0,
+"name": "Challenging Roar",
+"skillRank": 0
+},
+"5211": {
+"costs": {
+"6": 810
+},
+"level": 0,
+"name": "Bash",
+"skillRank": 0
+},
+"5221": {
+"costs": {
+"6": 2160
+},
+"level": 0,
+"name": "Shred",
+"skillRank": 0
+},
+"5225": {
+"costs": {
+"6": 5400
+},
+"level": 0,
+"name": "Track Humanoids",
+"skillRank": 0
+},
+"5229": {
+"costs": {
+"6": 720
+},
+"level": 0,
+"name": "Enrage",
+"skillRank": 0
+},
+"5232": {
+"costs": {
+"6": 270
+},
+"level": 0,
+"name": "Mark of the Wild",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"5234": {
+"costs": {
+"6": 4140
+},
+"level": 0,
+"name": "Mark of the Wild",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"6756": {
+"costs": {
+"6": 2160
+},
+"level": 0,
+"name": "Mark of the Wild",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"6778": {
+"costs": {
+"6": 5400
+},
+"level": 0,
+"name": "Healing Touch",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"6780": {
+"costs": {
+"6": 8100
+},
+"level": 0,
+"name": "Wrath",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"6783": {
+"costs": {
+"6": 9000
+},
+"level": 0,
+"name": "Prowl",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"6785": {
+"costs": {
+"6": 5400
+},
+"level": 0,
+"name": "Ravage",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"6787": {
+"costs": {
+"6": 9900
+},
+"level": 0,
+"name": "Ravage",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"6798": {
+"costs": {
+"6": 4140
+},
+"level": 0,
+"name": "Bash",
+"skillRank": 0
+},
+"6800": {
+"costs": {
+"6": 4140
+},
+"level": 0,
+"name": "Shred",
+"skillRank": 0
+},
+"6808": {
+"costs": {
+"6": 1350
+},
+"level": 0,
+"name": "Maul",
+"skillRank": 0
+},
+"6809": {
+"costs": {
+"6": 3960
+},
+"level": 0,
+"name": "Maul",
+"skillRank": 0
+},
+"740": {
+"costs": {
+"6": 4140
+},
+"level": 0,
+"name": "Tranquility",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"769": {
+"costs": {
+"6": 6300
+},
+"level": 0,
+"name": "Swipe",
+"skillRank": 0
+},
+"770": {
+"costs": {
+"6": 1350
+},
+"level": 0,
+"name": "Faerie Fire",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"774": {
+"costs": {
+"6": 90
+},
+"level": 0,
+"name": "Rejuvenation",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"778": {
+"costs": {
+"6": 4140
+},
+"level": 0,
+"name": "Faerie Fire",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"779": {
+"costs": {
+"6": 1260
+},
+"level": 0,
+"name": "Swipe",
+"skillRank": 0
+},
+"780": {
+"costs": {
+"6": 3870
+},
+"level": 0,
+"name": "Swipe",
+"skillRank": 0
+},
+"782": {
+"costs": {
+"6": 810
+},
+"level": 0,
+"name": "Thorns",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"783": {
+"costs": {
+"6": 4140
+},
+"level": 0,
+"name": "Travel Form",
+"rankText": "Shapeshift",
+"skillRank": 0
+},
+"8903": {
+"costs": {
+"6": 8100
+},
+"level": 0,
+"name": "Healing Touch",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"8905": {
+"costs": {
+"6": 14400
+},
+"level": 0,
+"name": "Wrath",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"8907": {
+"costs": {
+"6": 9000
+},
+"level": 0,
+"name": "Mark of the Wild",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"8910": {
+"costs": {
+"6": 9000
+},
+"level": 0,
+"name": "Rejuvenation",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"8914": {
+"costs": {
+"6": 6300
+},
+"level": 0,
+"name": "Thorns",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"8918": {
+"costs": {
+"6": 9000
+},
+"level": 0,
+"name": "Tranquility",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8921": {
+"costs": {
+"6": 90
+},
+"level": 0,
+"name": "Moonfire",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8924": {
+"costs": {
+"6": 270
+},
+"level": 0,
+"name": "Moonfire",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8925": {
+"costs": {
+"6": 1260
+},
+"level": 0,
+"name": "Moonfire",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"8926": {
+"costs": {
+"6": 2970
+},
+"level": 0,
+"name": "Moonfire",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"8927": {
+"costs": {
+"6": 4050
+},
+"level": 0,
+"name": "Moonfire",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"8928": {
+"costs": {
+"6": 6300
+},
+"level": 0,
+"name": "Moonfire",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"8929": {
+"costs": {
+"6": 9000
+},
+"level": 0,
+"name": "Moonfire",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"8936": {
+"costs": {
+"6": 720
+},
+"level": 0,
+"name": "Regrowth",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8938": {
+"costs": {
+"6": 1350
+},
+"level": 0,
+"name": "Regrowth",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8939": {
+"costs": {
+"6": 3870
+},
+"level": 0,
+"name": "Regrowth",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"8940": {
+"costs": {
+"6": 4140
+},
+"level": 0,
+"name": "Regrowth",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"8941": {
+"costs": {
+"6": 7200
+},
+"level": 0,
+"name": "Regrowth",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"8949": {
+"costs": {
+"6": 3960
+},
+"level": 0,
+"name": "Starfire",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8950": {
+"costs": {
+"6": 6300
+},
+"level": 0,
+"name": "Starfire",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"8951": {
+"costs": {
+"6": 9900
+},
+"level": 0,
+"name": "Starfire",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"8955": {
+"costs": {
+"6": 8100
+},
+"level": 0,
+"name": "Soothe Animal",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8972": {
+"costs": {
+"6": 6300
+},
+"level": 0,
+"name": "Maul",
+"skillRank": 0
+},
+"8983": {
+"costs": {
+"6": 14400
+},
+"level": 0,
+"name": "Bash",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"8992": {
+"costs": {
+"6": 8100
+},
+"level": 0,
+"name": "Shred",
+"skillRank": 0
+},
+"8998": {
+"costs": {
+"6": 4050
+},
+"level": 0,
+"name": "Cower",
+"skillRank": 0
+},
+"9000": {
+"costs": {
+"6": 9000
+},
+"level": 0,
+"name": "Cower",
+"skillRank": 0
+},
+"9005": {
+"costs": {
+"6": 7200
+},
+"level": 0,
+"name": "Pounce",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"9490": {
+"costs": {
+"6": 5400
+},
+"level": 0,
+"name": "Demoralizing Roar",
+"skillRank": 0
+},
+"9492": {
+"costs": {
+"6": 4050
+},
+"level": 0,
+"name": "Rip",
+"skillRank": 0
+},
+"9493": {
+"costs": {
+"6": 7200
+},
+"level": 0,
+"name": "Rip",
+"skillRank": 0
+},
+"9634": {
+"costs": {
+"6": 9000
+},
+"level": 0,
+"name": "Dire Bear Form",
+"rankText": "Shapeshift",
+"skillRank": 0
+},
+"9745": {
+"costs": {
+"6": 9900
+},
+"level": 0,
+"name": "Maul",
+"skillRank": 0
+},
+"9747": {
+"costs": {
+"6": 9900
+},
+"level": 0,
+"name": "Demoralizing Roar",
+"skillRank": 0
+},
+"9749": {
+"costs": {
+"6": 9900
+},
+"level": 0,
+"name": "Faerie Fire",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"9750": {
+"costs": {
+"6": 9900
+},
+"level": 0,
+"name": "Regrowth",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"9752": {
+"costs": {
+"6": 12600
+},
+"level": 0,
+"name": "Rip",
+"skillRank": 0
+},
+"9754": {
+"costs": {
+"6": 12600
+},
+"level": 0,
+"name": "Swipe",
+"skillRank": 0
+},
+"9756": {
+"costs": {
+"6": 12600
+},
+"level": 0,
+"name": "Thorns",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"9758": {
+"costs": {
+"6": 12600
+},
+"level": 0,
+"name": "Healing Touch",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"9821": {
+"costs": {
+"6": 14400
+},
+"level": 0,
+"name": "Dash",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"9823": {
+"costs": {
+"6": 14400
+},
+"level": 0,
+"name": "Pounce",
+"skillRank": 0
+},
+"9827": {
+"costs": {
+"6": 22500
+},
+"level": 0,
+"name": "Pounce",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"9829": {
+"costs": {
+"6": 14400
+},
+"level": 0,
+"name": "Shred",
+"skillRank": 0
+},
+"9830": {
+"costs": {
+"6": 21600
+},
+"level": 0,
+"name": "Shred",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"9833": {
+"costs": {
+"6": 14400
+},
+"level": 0,
+"name": "Moonfire",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"9834": {
+"costs": {
+"6": 20700
+},
+"level": 0,
+"name": "Moonfire",
+"rankText": "Rank 9",
+"skillRank": 0
+},
+"9835": {
+"costs": {
+"6": 23400
+},
+"level": 58,
+"name": "Moonfire",
+"rankText": "Rank 10",
+"skillRank": 0
+},
+"9839": {
+"costs": {
+"6": 14400
+},
+"level": 0,
+"name": "Rejuvenation",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"9840": {
+"costs": {
+"6": 20700
+},
+"level": 0,
+"name": "Rejuvenation",
+"rankText": "Rank 9",
+"skillRank": 0
+},
+"9841": {
+"costs": {
+"6": 23400
+},
+"level": 58,
+"name": "Rejuvenation",
+"rankText": "Rank 10",
+"skillRank": 0
+},
+"9849": {
+"costs": {
+"6": 15300
+},
+"level": 0,
+"name": "Claw",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"9850": {
+"costs": {
+"6": 23400
+},
+"level": 58,
+"name": "Claw",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"9852": {
+"costs": {
+"6": 15300
+},
+"level": 0,
+"name": "Entangling Roots",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"9853": {
+"costs": {
+"6": 23400
+},
+"level": 58,
+"name": "Entangling Roots",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"9856": {
+"costs": {
+"6": 15300
+},
+"level": 0,
+"name": "Regrowth",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"9857": {
+"costs": {
+"6": 21600
+},
+"level": 0,
+"name": "Regrowth",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"9858": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "Regrowth",
+"rankText": "Rank 9",
+"skillRank": 0
+},
+"9862": {
+"costs": {
+"6": 16200
+},
+"level": 0,
+"name": "Tranquility",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"9863": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "Tranquility",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"9866": {
+"costs": {
+"6": 16200
+},
+"level": 0,
+"name": "Ravage",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"9867": {
+"costs": {
+"6": 23400
+},
+"level": 58,
+"name": "Ravage",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"9875": {
+"costs": {
+"6": 16200
+},
+"level": 0,
+"name": "Starfire",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"9876": {
+"costs": {
+"6": 23400
+},
+"level": 58,
+"name": "Starfire",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"9880": {
+"costs": {
+"6": 16200
+},
+"level": 0,
+"name": "Maul",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"9881": {
+"costs": {
+"6": 23400
+},
+"level": 58,
+"name": "Maul",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"9884": {
+"costs": {
+"6": 16200
+},
+"level": 0,
+"name": "Mark of the Wild",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"9885": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "Mark of the Wild",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"9888": {
+"costs": {
+"6": 16200
+},
+"level": 0,
+"name": "Healing Touch",
+"rankText": "Rank 9",
+"skillRank": 0
+},
+"9889": {
+"costs": {
+"6": 22500
+},
+"level": 0,
+"name": "Healing Touch",
+"rankText": "Rank 10",
+"skillRank": 0
+},
+"9892": {
+"costs": {
+"6": 20700
+},
+"level": 0,
+"name": "Cower",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"9894": {
+"costs": {
+"6": 20700
+},
+"level": 0,
+"name": "Rip",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"9896": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "Rip",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"9898": {
+"costs": {
+"6": 20700
+},
+"level": 0,
+"name": "Demoralizing Roar",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"99": {
+"costs": {
+"6": 270
+},
+"level": 0,
+"name": "Demoralizing Roar",
+"skillRank": 0
+},
+"9901": {
+"costs": {
+"6": 21600
+},
+"level": 0,
+"name": "Soothe Animal",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"9904": {
+"costs": {
+"6": 21600
+},
+"level": 0,
+"name": "Rake",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"9907": {
+"costs": {
+"6": 21600
+},
+"level": 0,
+"name": "Faerie Fire",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"9908": {
+"costs": {
+"6": 21600
+},
+"level": 0,
+"name": "Swipe",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"9910": {
+"costs": {
+"6": 21600
+},
+"level": 0,
+"name": "Thorns",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"9912": {
+"costs": {
+"6": 21600
+},
+"level": 0,
+"name": "Wrath",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"9913": {
+"costs": {
 "6": 25200
 },
 "level": 60,
@@ -50973,6 +55238,69 @@
 "tradeskill": false,
 "trainerType": 0
 },
+"3059": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-12-03",
+"name": "Harutt Thunderhorn",
+"positions": [
+{
+"mapX": 0.438,
+"mapY": 0.7673,
+"uiMap": 1412
+}
+],
+"services": {
+"100": {
+"costs": {
+"5": 100
+},
+"level": 4,
+"name": "Charge",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"3127": {
+"costs": {
+"5": 100
+},
+"level": 6,
+"name": "Parry",
+"rankText": "Passive",
+"skillRank": 0
+},
+"6343": {
+"costs": {
+"5": 100
+},
+"level": 6,
+"name": "Thunder Clap",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"6673": {
+"costs": {
+"5": 10
+},
+"level": 0,
+"name": "Battle Shout",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"772": {
+"costs": {
+"5": 100
+},
+"level": 4,
+"name": "Rend",
+"rankText": "Rank 1",
+"skillRank": 0
+}
+},
+"tradeskill": false,
+"trainerType": 0
+},
 "3061": {
 "builds": [
 "1.60.1.70938"
@@ -51028,6 +55356,920 @@
 "level": 6,
 "name": "Arcane Shot",
 "rankText": "Rank 1",
+"skillRank": 0
+}
+},
+"tradeskill": false,
+"trainerType": 0
+},
+"3063": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-12-03",
+"name": "Krang Stonehoof",
+"positions": [
+{
+"mapX": 0.4829,
+"mapY": 0.6368,
+"uiMap": 1412
+}
+],
+"services": {
+"100": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "Charge",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"11549": {
+"costs": {
+"5": 13000
+},
+"level": 32,
+"name": "Battle Shout",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"11550": {
+"costs": {
+"5": 30000
+},
+"level": 42,
+"name": "Battle Shout",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"11551": {
+"costs": {
+"5": 39000
+},
+"level": 52,
+"name": "Battle Shout",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"11554": {
+"costs": {
+"5": 14000
+},
+"level": 34,
+"name": "Demoralizing Shout",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"11555": {
+"costs": {
+"5": 31000
+},
+"level": 44,
+"name": "Demoralizing Shout",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"11556": {
+"costs": {
+"5": 40000
+},
+"level": 54,
+"name": "Demoralizing Shout",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"11564": {
+"costs": {
+"5": 13000
+},
+"level": 32,
+"name": "Heroic Strike",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"11565": {
+"costs": {
+"5": 23000
+},
+"level": 40,
+"name": "Heroic Strike",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"11566": {
+"costs": {
+"5": 33000
+},
+"level": 48,
+"name": "Heroic Strike",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"11567": {
+"costs": {
+"5": 42000
+},
+"level": 56,
+"name": "Heroic Strike",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"11572": {
+"costs": {
+"5": 23000
+},
+"level": 40,
+"name": "Rend",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"11573": {
+"costs": {
+"5": 36000
+},
+"level": 50,
+"name": "Rend",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"11574": {
+"costs": {
+"5": 49000
+},
+"level": 60,
+"name": "Rend",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"11578": {
+"costs": {
+"5": 32000
+},
+"level": 46,
+"name": "Charge",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"11580": {
+"costs": {
+"5": 33000
+},
+"level": 48,
+"name": "Thunder Clap",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"11581": {
+"costs": {
+"5": 48000
+},
+"level": 58,
+"name": "Thunder Clap",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"11584": {
+"costs": {
+"5": 31000
+},
+"level": 44,
+"name": "Overpower",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"11585": {
+"costs": {
+"5": 49000
+},
+"level": 60,
+"name": "Overpower",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"11596": {
+"costs": {
+"5": 32000
+},
+"level": 46,
+"name": "Sunder Armor",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"11597": {
+"costs": {
+"5": 48000
+},
+"level": 58,
+"name": "Sunder Armor",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"1160": {
+"costs": {
+"5": 1100
+},
+"level": 14,
+"name": "Demoralizing Shout",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"11600": {
+"costs": {
+"5": 31000
+},
+"level": 44,
+"name": "Revenge",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"11601": {
+"costs": {
+"5": 40000
+},
+"level": 54,
+"name": "Revenge",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"11604": {
+"costs": {
+"5": 32000
+},
+"level": 46,
+"name": "Slam",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"11605": {
+"costs": {
+"5": 40000
+},
+"level": 54,
+"name": "Slam",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"11608": {
+"costs": {
+"5": 23000
+},
+"level": 40,
+"name": "Cleave",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"11609": {
+"costs": {
+"5": 36000
+},
+"level": 50,
+"name": "Cleave",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"1161": {
+"costs": {
+"5": 7600
+},
+"level": 26,
+"name": "Challenging Shout",
+"skillRank": 0
+},
+"1240193": {
+"costs": {
+"5": 3400
+},
+"level": 20,
+"name": "Slam",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"1310185": {
+"costs": {
+"5": 1100
+},
+"level": 14,
+"name": "Tactical Mastery",
+"skillRank": 0
+},
+"1464": {
+"costs": {
+"5": 12000
+},
+"level": 30,
+"name": "Slam",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1608": {
+"costs": {
+"5": 6400
+},
+"level": 24,
+"name": "Heroic Strike",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"1671": {
+"costs": {
+"5": 13000
+},
+"level": 32,
+"name": "Shield Bash",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1672": {
+"costs": {
+"5": 39000
+},
+"level": 52,
+"name": "Shield Bash",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"1680": {
+"costs": {
+"5": 18000
+},
+"level": 36,
+"name": "Whirlwind",
+"skillRank": 0
+},
+"1715": {
+"costs": {
+"5": 200
+},
+"level": 8,
+"name": "Hamstring",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"1719": {
+"costs": {
+"5": 36000
+},
+"level": 50,
+"name": "Recklessness",
+"skillRank": 0
+},
+"18499": {
+"costs": {
+"5": 12000
+},
+"level": 30,
+"name": "Berserker Rage",
+"skillRank": 0
+},
+"20230": {
+"costs": {
+"5": 3400
+},
+"level": 20,
+"name": "Retaliation",
+"skillRank": 0
+},
+"20559": {
+"costs": {
+"5": 32000
+},
+"level": 46,
+"name": "Mocking Blow",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"20560": {
+"costs": {
+"5": 42000
+},
+"level": 56,
+"name": "Mocking Blow",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"20569": {
+"costs": {
+"5": 49000
+},
+"level": 60,
+"name": "Cleave",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"20616": {
+"costs": {
+"5": 30000
+},
+"level": 42,
+"name": "Intercept",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"20617": {
+"costs": {
+"5": 39000
+},
+"level": 52,
+"name": "Intercept",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"20658": {
+"costs": {
+"5": 13000
+},
+"level": 32,
+"name": "Execute",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"20660": {
+"costs": {
+"5": 23000
+},
+"level": 40,
+"name": "Execute",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"20661": {
+"costs": {
+"5": 33000
+},
+"level": 48,
+"name": "Execute",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"20662": {
+"costs": {
+"5": 42000
+},
+"level": 56,
+"name": "Execute",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"21551": {
+"costs": {
+"5": 33000
+},
+"level": 48,
+"name": "Mortal Strike",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"21552": {
+"costs": {
+"5": 40000
+},
+"level": 54,
+"name": "Mortal Strike",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"21553": {
+"costs": {
+"5": 49000
+},
+"level": 60,
+"name": "Mortal Strike",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"23892": {
+"costs": {
+"5": 33000
+},
+"level": 48,
+"name": "Bloodthirst",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"23893": {
+"costs": {
+"5": 40000
+},
+"level": 54,
+"name": "Bloodthirst",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"23894": {
+"costs": {
+"5": 49000
+},
+"level": 60,
+"name": "Bloodthirst",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"23923": {
+"costs": {
+"5": 33000
+},
+"level": 48,
+"name": "Shield Slam",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"23924": {
+"costs": {
+"5": 40000
+},
+"level": 54,
+"name": "Shield Slam",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"23925": {
+"costs": {
+"5": 49000
+},
+"level": 60,
+"name": "Shield Slam",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"2565": {
+"costs": {
+"5": 1500
+},
+"level": 16,
+"name": "Shield Block",
+"skillRank": 0
+},
+"2687": {
+"costs": {
+"5": 700
+},
+"level": 10,
+"name": "Bloodrage",
+"skillRank": 0
+},
+"284": {
+"costs": {
+"5": 200
+},
+"level": 8,
+"name": "Heroic Strike",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"285": {
+"costs": {
+"5": 1500
+},
+"level": 16,
+"name": "Heroic Strike",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"3127": {
+"costs": {
+"5": 100
+},
+"level": 6,
+"name": "Parry",
+"rankText": "Passive",
+"skillRank": 0
+},
+"402927": {
+"costs": {
+"5": 3400
+},
+"level": 20,
+"name": "Victory Rush",
+"skillRank": 0
+},
+"5242": {
+"costs": {
+"5": 900
+},
+"level": 12,
+"name": "Battle Shout",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"5246": {
+"costs": {
+"5": 5500
+},
+"level": 22,
+"name": "Intimidating Shout",
+"skillRank": 0
+},
+"5308": {
+"costs": {
+"5": 6400
+},
+"level": 24,
+"name": "Execute",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"6178": {
+"costs": {
+"5": 7600
+},
+"level": 26,
+"name": "Charge",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"6190": {
+"costs": {
+"5": 6400
+},
+"level": 24,
+"name": "Demoralizing Shout",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"6192": {
+"costs": {
+"5": 5500
+},
+"level": 22,
+"name": "Battle Shout",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"6343": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "Thunder Clap",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"6546": {
+"costs": {
+"5": 700
+},
+"level": 10,
+"name": "Rend",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"6547": {
+"costs": {
+"5": 3400
+},
+"level": 20,
+"name": "Rend",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"6548": {
+"costs": {
+"5": 12000
+},
+"level": 30,
+"name": "Rend",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"6552": {
+"costs": {
+"5": 19000
+},
+"level": 38,
+"name": "Pummel",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"6554": {
+"costs": {
+"5": 48000
+},
+"level": 58,
+"name": "Pummel",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"6572": {
+"costs": {
+"5": 1100
+},
+"level": 14,
+"name": "Revenge",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"6574": {
+"costs": {
+"5": 6400
+},
+"level": 24,
+"name": "Revenge",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"6673": {
+"costs": {
+"5": 10
+},
+"level": 0,
+"name": "Battle Shout",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"674": {
+"costs": {
+"5": 3400
+},
+"level": 20,
+"name": "Dual Wield",
+"rankText": "Passive",
+"skillRank": 0
+},
+"676": {
+"costs": {
+"5": 3200
+},
+"level": 18,
+"name": "Disarm",
+"skillRank": 0
+},
+"694": {
+"costs": {
+"5": 1500
+},
+"level": 16,
+"name": "Mocking Blow",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"72": {
+"costs": {
+"5": 900
+},
+"level": 12,
+"name": "Shield Bash",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"7369": {
+"costs": {
+"5": 12000
+},
+"level": 30,
+"name": "Cleave",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"7372": {
+"costs": {
+"5": 13000
+},
+"level": 32,
+"name": "Hamstring",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"7373": {
+"costs": {
+"5": 40000
+},
+"level": 54,
+"name": "Hamstring",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"7379": {
+"costs": {
+"5": 14000
+},
+"level": 34,
+"name": "Revenge",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"7384": {
+"costs": {
+"5": 900
+},
+"level": 12,
+"name": "Overpower",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"7400": {
+"costs": {
+"5": 7600
+},
+"level": 26,
+"name": "Mocking Blow",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"7402": {
+"costs": {
+"5": 18000
+},
+"level": 36,
+"name": "Mocking Blow",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"7405": {
+"costs": {
+"5": 5500
+},
+"level": 22,
+"name": "Sunder Armor",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"750": {
+"costs": {
+"5": 23000
+},
+"level": 40,
+"name": "Plate Mail",
+"skillRank": 0
+},
+"772": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "Rend",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"7887": {
+"costs": {
+"5": 11000
+},
+"level": 28,
+"name": "Overpower",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8198": {
+"costs": {
+"5": 3200
+},
+"level": 18,
+"name": "Thunder Clap",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8204": {
+"costs": {
+"5": 11000
+},
+"level": 28,
+"name": "Thunder Clap",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"8205": {
+"costs": {
+"5": 19000
+},
+"level": 38,
+"name": "Thunder Clap",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"8380": {
+"costs": {
+"5": 14000
+},
+"level": 34,
+"name": "Sunder Armor",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"845": {
+"costs": {
+"5": 3400
+},
+"level": 20,
+"name": "Cleave",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"871": {
+"costs": {
+"5": 11000
+},
+"level": 28,
+"name": "Shield Wall",
+"skillRank": 0
+},
+"8820": {
+"costs": {
+"5": 19000
+},
+"level": 38,
+"name": "Slam",
+"rankText": "Rank 3",
 "skillRank": 0
 }
 },
@@ -52151,6 +57393,1104 @@
 "tradeskill": false,
 "trainerType": 0
 },
+"3066": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-12-02",
+"name": "Narm Skychaser",
+"positions": [
+{
+"mapX": 0.474,
+"mapY": 0.626,
+"uiMap": 1412
+}
+],
+"services": {
+"10391": {
+"level": 38,
+"name": "Lightning Bolt",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"10392": {
+"level": 44,
+"name": "Lightning Bolt",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"10395": {
+"level": 48,
+"name": "Healing Wave",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"10396": {
+"level": 56,
+"name": "Healing Wave",
+"rankText": "Rank 9",
+"skillRank": 0
+},
+"10399": {
+"level": 24,
+"name": "Rockbiter Weapon",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10406": {
+"level": 34,
+"name": "Stoneskin Totem",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10407": {
+"level": 44,
+"name": "Stoneskin Totem",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10408": {
+"level": 54,
+"name": "Stoneskin Totem",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"10412": {
+"level": 36,
+"name": "Earth Shock",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10413": {
+"level": 48,
+"name": "Earth Shock",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"10414": {
+"level": 60,
+"name": "Earth Shock",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"10427": {
+"level": 48,
+"name": "Stoneclaw Totem",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10428": {
+"level": 58,
+"name": "Stoneclaw Totem",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"10431": {
+"level": 48,
+"name": "Lightning Shield",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"10432": {
+"level": 56,
+"name": "Lightning Shield",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"10437": {
+"level": 50,
+"name": "Searing Totem",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10438": {
+"level": 60,
+"name": "Searing Totem",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"10442": {
+"level": 52,
+"name": "Strength of Earth Totem",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10447": {
+"level": 40,
+"name": "Flame Shock",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10448": {
+"level": 52,
+"name": "Flame Shock",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10456": {
+"level": 38,
+"name": "Frostbrand Weapon",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10462": {
+"level": 50,
+"name": "Healing Stream Totem",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10463": {
+"level": 60,
+"name": "Healing Stream Totem",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10466": {
+"level": 44,
+"name": "Lesser Healing Wave",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10467": {
+"level": 52,
+"name": "Lesser Healing Wave",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10468": {
+"level": 60,
+"name": "Lesser Healing Wave",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"10472": {
+"level": 46,
+"name": "Frost Shock",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10473": {
+"level": 58,
+"name": "Frost Shock",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10478": {
+"level": 38,
+"name": "Frost Resistance Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"10479": {
+"level": 54,
+"name": "Frost Resistance Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10486": {
+"level": 50,
+"name": "Windfury Weapon",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10495": {
+"level": 36,
+"name": "Mana Spring Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"10496": {
+"level": 46,
+"name": "Mana Spring Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10497": {
+"level": 56,
+"name": "Mana Spring Totem",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10526": {
+"level": 48,
+"name": "Flametongue Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10537": {
+"level": 42,
+"name": "Fire Resistance Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"10538": {
+"level": 58,
+"name": "Fire Resistance Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10585": {
+"level": 36,
+"name": "Magma Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"10586": {
+"level": 46,
+"name": "Magma Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10587": {
+"level": 56,
+"name": "Magma Totem",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10595": {
+"level": 30,
+"name": "Nature Resistance Totem",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"10600": {
+"level": 44,
+"name": "Nature Resistance Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"10601": {
+"level": 60,
+"name": "Nature Resistance Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10605": {
+"level": 56,
+"name": "Chain Lightning",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10613": {
+"level": 42,
+"name": "Windfury Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"10614": {
+"level": 52,
+"name": "Windfury Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10622": {
+"level": 46,
+"name": "Chain Heal",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"10623": {
+"level": 54,
+"name": "Chain Heal",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10627": {
+"level": 56,
+"name": "Grace of Air Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1064": {
+"level": 40,
+"name": "Chain Heal",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"1239242": {
+"level": 50,
+"name": "Riptide",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1239243": {
+"level": 60,
+"name": "Riptide",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"131": {
+"level": 22,
+"name": "Water Breathing",
+"skillRank": 0
+},
+"1325256": {
+"level": 58,
+"name": "Mana Tide Totem",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"15107": {
+"level": 36,
+"name": "Windwall Totem",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"15111": {
+"level": 46,
+"name": "Windwall Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"15112": {
+"level": 56,
+"name": "Windwall Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"15207": {
+"level": 50,
+"name": "Lightning Bolt",
+"rankText": "Rank 9",
+"skillRank": 0
+},
+"15208": {
+"level": 56,
+"name": "Lightning Bolt",
+"rankText": "Rank 10",
+"skillRank": 0
+},
+"16314": {
+"level": 34,
+"name": "Rockbiter Weapon",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"16315": {
+"level": 44,
+"name": "Rockbiter Weapon",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"16316": {
+"level": 54,
+"name": "Rockbiter Weapon",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"16339": {
+"level": 36,
+"name": "Flametongue Weapon",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"16341": {
+"level": 46,
+"name": "Flametongue Weapon",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"16342": {
+"level": 56,
+"name": "Flametongue Weapon",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"16355": {
+"level": 48,
+"name": "Frostbrand Weapon",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"16356": {
+"level": 58,
+"name": "Frostbrand Weapon",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"16362": {
+"level": 60,
+"name": "Windfury Weapon",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"16387": {
+"level": 58,
+"name": "Flametongue Totem",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"17354": {
+"level": 38,
+"name": "Mana Tide Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"17359": {
+"level": 48,
+"name": "Mana Tide Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"2008": {
+"level": 12,
+"name": "Ancestral Spirit",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"20608": {
+"level": 30,
+"name": "Reincarnation",
+"rankText": "Passive",
+"skillRank": 0
+},
+"20609": {
+"level": 24,
+"name": "Ancestral Spirit",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"20610": {
+"level": 36,
+"name": "Ancestral Spirit",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"20776": {
+"level": 48,
+"name": "Ancestral Spirit",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"20777": {
+"level": 60,
+"name": "Ancestral Spirit",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"2484": {
+"level": 0,
+"name": "Earthbind Totem",
+"skillRank": 0
+},
+"2645": {
+"level": 20,
+"name": "Ghost Wolf",
+"skillRank": 0
+},
+"2860": {
+"level": 48,
+"name": "Chain Lightning",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"2870": {
+"level": 22,
+"name": "Cure Disease",
+"skillRank": 0
+},
+"324": {
+"level": 0,
+"name": "Lightning Shield",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"325": {
+"level": 16,
+"name": "Lightning Shield",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"332": {
+"level": 0,
+"name": "Healing Wave",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"36936": {
+"level": 20,
+"name": "Totemic Recall",
+"skillRank": 0
+},
+"370": {
+"level": 12,
+"name": "Purge",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"408341": {
+"level": 12,
+"name": "Fire Nova",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"408342": {
+"level": 22,
+"name": "Fire Nova",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"408343": {
+"level": 32,
+"name": "Fire Nova",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"408344": {
+"level": 42,
+"name": "Fire Nova",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"408345": {
+"level": 52,
+"name": "Fire Nova",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"421": {
+"level": 32,
+"name": "Chain Lightning",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"437009": {
+"level": 22,
+"name": "Totemic Call",
+"skillRank": 0
+},
+"526": {
+"level": 16,
+"name": "Cure Poison",
+"skillRank": 0
+},
+"529": {
+"level": 0,
+"name": "Lightning Bolt",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"546": {
+"level": 28,
+"name": "Water Walking",
+"skillRank": 0
+},
+"547": {
+"level": 12,
+"name": "Healing Wave",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"548": {
+"level": 14,
+"name": "Lightning Bolt",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"556": {
+"level": 30,
+"name": "Astral Recall",
+"skillRank": 0
+},
+"5675": {
+"level": 26,
+"name": "Mana Spring Totem",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"5730": {
+"level": 0,
+"name": "Stoneclaw Totem",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"6041": {
+"level": 32,
+"name": "Lightning Bolt",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"6196": {
+"level": 26,
+"name": "Far Sight",
+"skillRank": 0
+},
+"6363": {
+"level": 20,
+"name": "Searing Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"6364": {
+"level": 30,
+"name": "Searing Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"6365": {
+"level": 40,
+"name": "Searing Totem",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"6375": {
+"level": 30,
+"name": "Healing Stream Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"6377": {
+"level": 40,
+"name": "Healing Stream Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"6390": {
+"level": 18,
+"name": "Stoneclaw Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"6391": {
+"level": 28,
+"name": "Stoneclaw Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"6392": {
+"level": 38,
+"name": "Stoneclaw Totem",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"6495": {
+"level": 34,
+"name": "Sentry Totem",
+"skillRank": 0
+},
+"66842": {
+"level": 20,
+"name": "Call of the Elements",
+"skillRank": 0
+},
+"66843": {
+"level": 30,
+"name": "Call of the Ancestors",
+"skillRank": 0
+},
+"66844": {
+"level": 40,
+"name": "Call of the Spirits",
+"skillRank": 0
+},
+"8004": {
+"level": 20,
+"name": "Lesser Healing Wave",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8005": {
+"level": 40,
+"name": "Healing Wave",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"8008": {
+"level": 28,
+"name": "Lesser Healing Wave",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8010": {
+"level": 36,
+"name": "Lesser Healing Wave",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"8012": {
+"level": 32,
+"name": "Purge",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8017": {
+"level": 0,
+"name": "Rockbiter Weapon",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8018": {
+"level": 0,
+"name": "Rockbiter Weapon",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8019": {
+"level": 16,
+"name": "Rockbiter Weapon",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"8024": {
+"level": 0,
+"name": "Flametongue Weapon",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8027": {
+"level": 18,
+"name": "Flametongue Weapon",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8030": {
+"level": 26,
+"name": "Flametongue Weapon",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"8033": {
+"level": 20,
+"name": "Frostbrand Weapon",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8038": {
+"level": 28,
+"name": "Frostbrand Weapon",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8042": {
+"level": 0,
+"name": "Earth Shock",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8044": {
+"level": 0,
+"name": "Earth Shock",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8045": {
+"level": 14,
+"name": "Earth Shock",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"8046": {
+"level": 24,
+"name": "Earth Shock",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"8050": {
+"level": 0,
+"name": "Flame Shock",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8052": {
+"level": 18,
+"name": "Flame Shock",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8053": {
+"level": 28,
+"name": "Flame Shock",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"8056": {
+"level": 20,
+"name": "Frost Shock",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8058": {
+"level": 34,
+"name": "Frost Shock",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8075": {
+"level": 0,
+"name": "Strength of Earth Totem",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8134": {
+"level": 40,
+"name": "Lightning Shield",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"8143": {
+"level": 18,
+"name": "Tremor Totem",
+"skillRank": 0
+},
+"8154": {
+"level": 14,
+"name": "Stoneskin Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8155": {
+"level": 24,
+"name": "Stoneskin Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"8160": {
+"level": 24,
+"name": "Strength of Earth Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8161": {
+"level": 38,
+"name": "Strength of Earth Totem",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"8166": {
+"level": 22,
+"name": "Poison Cleansing Totem",
+"skillRank": 0
+},
+"8170": {
+"level": 38,
+"name": "Disease Cleansing Totem",
+"skillRank": 0
+},
+"8177": {
+"level": 30,
+"name": "Grounding Totem",
+"skillRank": 0
+},
+"8181": {
+"level": 24,
+"name": "Frost Resistance Totem",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8184": {
+"level": 28,
+"name": "Fire Resistance Totem",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8190": {
+"level": 26,
+"name": "Magma Totem",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8227": {
+"level": 28,
+"name": "Flametongue Totem",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8232": {
+"level": 30,
+"name": "Windfury Weapon",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8235": {
+"level": 40,
+"name": "Windfury Weapon",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8249": {
+"level": 38,
+"name": "Flametongue Totem",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8512": {
+"level": 32,
+"name": "Windfury Totem",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8737": {
+"level": 40,
+"name": "Mail",
+"skillRank": 0
+},
+"8835": {
+"level": 42,
+"name": "Grace of Air Totem",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"905": {
+"level": 24,
+"name": "Lightning Shield",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"913": {
+"level": 18,
+"name": "Healing Wave",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"915": {
+"level": 20,
+"name": "Lightning Bolt",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"930": {
+"level": 40,
+"name": "Chain Lightning",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"939": {
+"level": 24,
+"name": "Healing Wave",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"943": {
+"level": 26,
+"name": "Lightning Bolt",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"945": {
+"level": 32,
+"name": "Lightning Shield",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"959": {
+"level": 32,
+"name": "Healing Wave",
+"rankText": "Rank 6",
+"skillRank": 0
+}
+},
+"tradeskill": false,
+"trainerType": 0
+},
+"3067": {
+"builds": [
+"1.60.1.71139"
+],
+"lastSeen": "2026-12-03",
+"name": "Pyall Silentstride",
+"positions": [
+{
+"mapX": 0.4496,
+"mapY": 0.617,
+"uiMap": 1412
+}
+],
+"services": {
+"1229737": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "Basic Campfire Kit",
+"rankText": "Tier 1",
+"skill": "Cooking",
+"skillRank": 20
+},
+"21175": {
+"costs": {
+"5": 4000
+},
+"level": 0,
+"name": "Spider Sausage",
+"skill": "Cooking",
+"skillRank": 200
+},
+"2539": {
+"costs": {
+"5": 50
+},
+"level": 0,
+"name": "Spiced Wolf Meat",
+"skill": "Cooking",
+"skillRank": 10
+},
+"2541": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "Coyote Steak",
+"skill": "Cooking",
+"skillRank": 50
+},
+"2544": {
+"costs": {
+"5": 200
+},
+"level": 0,
+"name": "Crab Cake",
+"skill": "Cooking",
+"skillRank": 75
+},
+"2546": {
+"costs": {
+"5": 150
+},
+"level": 0,
+"name": "Dry Pork Ribs",
+"skill": "Cooking",
+"skillRank": 80
+},
+"2550": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "Apprentice Cook",
+"skillRank": 0,
+"step": true
+},
+"3102": {
+"costs": {
+"5": 500
+},
+"level": 0,
+"name": "Journeyman Cook",
+"skill": "Cooking",
+"skillRank": 50
+},
+"6499": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "Boiled Clams",
+"skill": "Cooking",
+"skillRank": 50
+},
+"6500": {
+"costs": {
+"5": 300
+},
+"level": 0,
+"name": "Goblin Deviled Clams",
+"skill": "Cooking",
+"skillRank": 125
+}
+},
+"tradeskill": true,
+"trainerType": 2
+},
 "3087": {
 "builds": [
 "1.60.1.70888"
@@ -53176,13 +59516,14 @@
 },
 "3170": {
 "builds": [
-"1.60.1.71091"
+"1.60.1.71091",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-25",
+"lastSeen": "2026-12-03",
 "name": "Kaplak",
 "positions": [
 {
-"mapX": 0.5194,
+"mapX": 0.5193,
 "mapY": 0.4371,
 "uiMap": 1411
 }
@@ -68425,12 +74766,12 @@
 "1.60.1.71037",
 "1.60.1.71139"
 ],
-"lastSeen": "2026-12-01",
+"lastSeen": "2026-12-04",
 "name": "Sorek",
 "positions": [
 {
-"mapX": 0.802,
-"mapY": 0.3243,
+"mapX": 0.8016,
+"mapY": 0.3248,
 "uiMap": 1454
 }
 ],
@@ -68442,6 +74783,7 @@
 },
 "level": 0,
 "name": "Charge",
+"rankText": "Rank 1",
 "skillRank": 0
 },
 "11549": {
@@ -68451,6 +74793,7 @@
 },
 "level": 0,
 "name": "Battle Shout",
+"rankText": "Rank 4",
 "skillRank": 0
 },
 "11550": {
@@ -68729,6 +75072,7 @@
 },
 "level": 0,
 "name": "Slam",
+"rankText": "Rank 1",
 "skillRank": 0
 },
 "1310185": {
@@ -68783,6 +75127,7 @@
 },
 "level": 0,
 "name": "Slam",
+"rankText": "Rank 2",
 "skillRank": 0
 },
 "1608": {
@@ -68792,6 +75137,7 @@
 },
 "level": 0,
 "name": "Heroic Strike",
+"rankText": "Rank 4",
 "skillRank": 0
 },
 "1671": {
@@ -68830,6 +75176,7 @@
 },
 "level": 0,
 "name": "Hamstring",
+"rankText": "Rank 1",
 "skillRank": 0
 },
 "1719": {
@@ -68916,6 +75263,7 @@
 },
 "level": 0,
 "name": "Execute",
+"rankText": "Rank 2",
 "skillRank": 0
 },
 "20660": {
@@ -69063,6 +75411,7 @@
 },
 "level": 0,
 "name": "Heroic Strike",
+"rankText": "Rank 2",
 "skillRank": 0
 },
 "285": {
@@ -69072,6 +75421,7 @@
 },
 "level": 0,
 "name": "Heroic Strike",
+"rankText": "Rank 3",
 "skillRank": 0
 },
 "3127": {
@@ -69100,6 +75450,7 @@
 },
 "level": 0,
 "name": "Battle Shout",
+"rankText": "Rank 2",
 "skillRank": 0
 },
 "5246": {
@@ -69118,6 +75469,7 @@
 },
 "level": 0,
 "name": "Execute",
+"rankText": "Rank 1",
 "skillRank": 0
 },
 "6178": {
@@ -69147,6 +75499,7 @@
 },
 "level": 0,
 "name": "Battle Shout",
+"rankText": "Rank 3",
 "skillRank": 0
 },
 "6343": {
@@ -69156,6 +75509,7 @@
 },
 "level": 0,
 "name": "Thunder Clap",
+"rankText": "Rank 1",
 "skillRank": 0
 },
 "6546": {
@@ -69235,6 +75589,7 @@
 },
 "level": 0,
 "name": "Battle Shout",
+"rankText": "Rank 1",
 "skillRank": 0
 },
 "674": {
@@ -69283,6 +75638,7 @@
 },
 "level": 0,
 "name": "Cleave",
+"rankText": "Rank 2",
 "skillRank": 0
 },
 "7372": {
@@ -69352,6 +75708,7 @@
 },
 "level": 0,
 "name": "Sunder Armor",
+"rankText": "Rank 2",
 "skillRank": 0
 },
 "750": {
@@ -69449,6 +75806,7 @@
 },
 "level": 38,
 "name": "Slam",
+"rankText": "Rank 3",
 "skillRank": 0
 }
 },
@@ -73781,14 +80139,15 @@
 },
 "3523": {
 "builds": [
-"1.60.1.70862"
+"1.60.1.70862",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-07",
+"lastSeen": "2026-12-04",
 "name": "Bowen Brisboise",
 "positions": [
 {
 "mapX": 0.5254,
-"mapY": 0.5561,
+"mapY": 0.556,
 "uiMap": 1420
 }
 ],
@@ -76679,18 +83038,1473 @@
 "tradeskill": false,
 "trainerType": 0
 },
+"376": {
+"builds": [
+"1.60.1.71309"
+],
+"lastSeen": "2026-12-05",
+"name": "\ub300\uc5ec\uc0ac\uc81c \ub85c\ub808\ub098",
+"positions": [
+{
+"mapX": 0.4972,
+"mapY": 0.449,
+"uiMap": 1453
+}
+],
+"services": {
+"1004": {
+"costs": {
+"5": 5600
+},
+"level": 30,
+"name": "\uc131\uc2a4\ub7ec\uc6b4 \uc77c\uaca9",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"1006": {
+"costs": {
+"5": 13000
+},
+"level": 40,
+"name": "\ub0b4\uba74\uc758 \uc5f4\uc815",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"10874": {
+"costs": {
+"5": 13000
+},
+"level": 40,
+"name": "\ub9c8\ub098 \uc5f0\uc18c",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"10875": {
+"costs": {
+"5": 18000
+},
+"level": 48,
+"name": "\ub9c8\ub098 \uc5f0\uc18c",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"10876": {
+"costs": {
+"5": 26000
+},
+"level": 56,
+"name": "\ub9c8\ub098 \uc5f0\uc18c",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"10880": {
+"costs": {
+"5": 9000
+},
+"level": 34,
+"name": "\ubd80\ud65c",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"10881": {
+"costs": {
+"5": 17000
+},
+"level": 46,
+"name": "\ubd80\ud65c",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"10888": {
+"costs": {
+"5": 14000
+},
+"level": 42,
+"name": "\uc601\ud63c\uc758 \uc808\uaddc",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"10890": {
+"costs": {
+"5": 26000
+},
+"level": 56,
+"name": "\uc601\ud63c\uc758 \uc808\uaddc",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"10892": {
+"costs": {
+"5": 14000
+},
+"level": 42,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uace0\ud1b5",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"10893": {
+"costs": {
+"5": 20000
+},
+"level": 50,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uace0\ud1b5",
+"rankText": "7 \ub808\ubca8",
+"skillRank": 0
+},
+"10894": {
+"costs": {
+"5": 27000
+},
+"level": 58,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uace0\ud1b5",
+"rankText": "8 \ub808\ubca8",
+"skillRank": 0
+},
+"10898": {
+"costs": {
+"5": 14000
+},
+"level": 42,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \ubcf4\ud638\ub9c9",
+"rankText": "7 \ub808\ubca8",
+"skillRank": 0
+},
+"10899": {
+"costs": {
+"5": 18000
+},
+"level": 48,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \ubcf4\ud638\ub9c9",
+"rankText": "8 \ub808\ubca8",
+"skillRank": 0
+},
+"10900": {
+"costs": {
+"5": 25000
+},
+"level": 54,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \ubcf4\ud638\ub9c9",
+"rankText": "9 \ub808\ubca8",
+"skillRank": 0
+},
+"10901": {
+"costs": {
+"5": 28000
+},
+"level": 60,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \ubcf4\ud638\ub9c9",
+"rankText": "10 \ub808\ubca8",
+"skillRank": 0
+},
+"10909": {
+"costs": {
+"5": 16000
+},
+"level": 44,
+"name": "\ub9c8\uc74c\uc758 \ub208",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"10911": {
+"costs": {
+"5": 16000
+},
+"level": 44,
+"name": "\uc815\uc2e0 \uc9c0\ubc30",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"10912": {
+"costs": {
+"5": 27000
+},
+"level": 58,
+"name": "\uc815\uc2e0 \uc9c0\ubc30",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"10915": {
+"costs": {
+"5": 16000
+},
+"level": 44,
+"name": "\uc21c\uac04 \uce58\uc720",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"10916": {
+"costs": {
+"5": 20000
+},
+"level": 50,
+"name": "\uc21c\uac04 \uce58\uc720",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"10917": {
+"costs": {
+"5": 26000
+},
+"level": 56,
+"name": "\uc21c\uac04 \uce58\uc720",
+"rankText": "7 \ub808\ubca8",
+"skillRank": 0
+},
+"10927": {
+"costs": {
+"5": 16000
+},
+"level": 44,
+"name": "\uc18c\uc0dd",
+"rankText": "7 \ub808\ubca8",
+"skillRank": 0
+},
+"10928": {
+"costs": {
+"5": 20000
+},
+"level": 50,
+"name": "\uc18c\uc0dd",
+"rankText": "8 \ub808\ubca8",
+"skillRank": 0
+},
+"10929": {
+"costs": {
+"5": 26000
+},
+"level": 56,
+"name": "\uc18c\uc0dd",
+"rankText": "9 \ub808\ubca8",
+"skillRank": 0
+},
+"10933": {
+"costs": {
+"5": 17000
+},
+"level": 46,
+"name": "\uc131\uc2a4\ub7ec\uc6b4 \uc77c\uaca9",
+"rankText": "7 \ub808\ubca8",
+"skillRank": 0
+},
+"10934": {
+"costs": {
+"5": 25000
+},
+"level": 54,
+"name": "\uc131\uc2a4\ub7ec\uc6b4 \uc77c\uaca9",
+"rankText": "8 \ub808\ubca8",
+"skillRank": 0
+},
+"10937": {
+"costs": {
+"5": 18000
+},
+"level": 48,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \uc778\ub0b4",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"10938": {
+"costs": {
+"5": 28000
+},
+"level": 60,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \uc778\ub0b4",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"10941": {
+"costs": {
+"5": 20000
+},
+"level": 50,
+"name": "\uc18c\uc2e4",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"10942": {
+"costs": {
+"5": 28000
+},
+"level": 60,
+"name": "\uc18c\uc2e4",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"10945": {
+"costs": {
+"5": 17000
+},
+"level": 46,
+"name": "\uc815\uc2e0 \ubd84\uc5f4",
+"rankText": "7 \ub808\ubca8",
+"skillRank": 0
+},
+"10946": {
+"costs": {
+"5": 24000
+},
+"level": 52,
+"name": "\uc815\uc2e0 \ubd84\uc5f4",
+"rankText": "8 \ub808\ubca8",
+"skillRank": 0
+},
+"10947": {
+"costs": {
+"5": 27000
+},
+"level": 58,
+"name": "\uc815\uc2e0 \ubd84\uc5f4",
+"rankText": "9 \ub808\ubca8",
+"skillRank": 0
+},
+"10951": {
+"costs": {
+"5": 20000
+},
+"level": 50,
+"name": "\ub0b4\uba74\uc758 \uc5f4\uc815",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"10952": {
+"costs": {
+"5": 28000
+},
+"level": 60,
+"name": "\ub0b4\uba74\uc758 \uc5f4\uc815",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"10953": {
+"costs": {
+"5": 24000
+},
+"level": 52,
+"name": "\ud3c9\uc815",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"10955": {
+"costs": {
+"5": 28000
+},
+"level": 60,
+"name": "\uc5b8\ub370\ub4dc \uc18d\ubc15",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"10957": {
+"costs": {
+"5": 14000
+},
+"level": 42,
+"name": "\uc5b4\ub460\uc758 \ubcf4\ud638",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"10958": {
+"costs": {
+"5": 26000
+},
+"level": 56,
+"name": "\uc5b4\ub460\uc758 \ubcf4\ud638",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"10960": {
+"costs": {
+"5": 20000
+},
+"level": 50,
+"name": "\uce58\uc720\uc758 \uae30\uc6d0",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"10961": {
+"costs": {
+"5": 28000
+},
+"level": 60,
+"name": "\uce58\uc720\uc758 \uae30\uc6d0",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"10963": {
+"costs": {
+"5": 17000
+},
+"level": 46,
+"name": "\uc0c1\uae09 \uce58\uc720",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"10964": {
+"costs": {
+"5": 24000
+},
+"level": 52,
+"name": "\uc0c1\uae09 \uce58\uc720",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"10965": {
+"costs": {
+"5": 27000
+},
+"level": 58,
+"name": "\uc0c1\uae09 \uce58\uc720",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"1240720": {
+"costs": {
+"5": 13000
+},
+"level": 40,
+"name": "\ud68c\uac1c",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"1240721": {
+"costs": {
+"5": 20000
+},
+"level": 50,
+"name": "\ud68c\uac1c",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"1240826": {
+"costs": {
+"5": 20000
+},
+"level": 50,
+"name": "\ud68c\ubcf5\uc758 \uae30\uc6d0",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"1240827": {
+"costs": {
+"5": 28000
+},
+"level": 60,
+"name": "\ud68c\ubcf5\uc758 \uae30\uc6d0",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"1243": {
+"costs": {
+"5": 10
+},
+"level": 0,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \uc778\ub0b4",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"1244": {
+"costs": {
+"5": 800
+},
+"level": 0,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \uc778\ub0b4",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"1245": {
+"costs": {
+"5": 5000
+},
+"level": 24,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \uc778\ub0b4",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"1309595": {
+"costs": {
+"5": 8000
+},
+"level": 32,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uc8fd\uc74c",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"1309633": {
+"costs": {
+"5": 13000
+},
+"level": 40,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uc8fd\uc74c",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"1309635": {
+"costs": {
+"5": 18000
+},
+"level": 48,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uc8fd\uc74c",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"1309636": {
+"costs": {
+"5": 26000
+},
+"level": 56,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uc8fd\uc74c",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"1316995": {
+"costs": {
+"5": 28000
+},
+"level": 60,
+"name": "\ud68c\uac1c",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"139": {
+"costs": {
+"5": 200
+},
+"level": 0,
+"name": "\uc18c\uc0dd",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"14752": {
+"costs": {
+"5": 5600
+},
+"level": 30,
+"name": "\ucc9c\uc0c1\uc758 \uc815\uc2e0",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"14818": {
+"costs": {
+"5": 13000
+},
+"level": 40,
+"name": "\ucc9c\uc0c1\uc758 \uc815\uc2e0",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"14819": {
+"costs": {
+"5": 20000
+},
+"level": 50,
+"name": "\ucc9c\uc0c1\uc758 \uc815\uc2e0",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"14914": {
+"costs": {
+"5": 2100
+},
+"level": 20,
+"name": "\uc2e0\uc131\ud55c \ubd88\uaf43",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"15261": {
+"costs": {
+"5": 28000
+},
+"level": 60,
+"name": "\uc2e0\uc131\ud55c \ubd88\uaf43",
+"rankText": "8 \ub808\ubca8",
+"skillRank": 0
+},
+"15262": {
+"costs": {
+"5": 5000
+},
+"level": 24,
+"name": "\uc2e0\uc131\ud55c \ubd88\uaf43",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"15263": {
+"costs": {
+"5": 5600
+},
+"level": 30,
+"name": "\uc2e0\uc131\ud55c \ubd88\uaf43",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"15264": {
+"costs": {
+"5": 10000
+},
+"level": 36,
+"name": "\uc2e0\uc131\ud55c \ubd88\uaf43",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"15265": {
+"costs": {
+"5": 14000
+},
+"level": 42,
+"name": "\uc2e0\uc131\ud55c \ubd88\uaf43",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"15266": {
+"costs": {
+"5": 18000
+},
+"level": 48,
+"name": "\uc2e0\uc131\ud55c \ubd88\uaf43",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"15267": {
+"costs": {
+"5": 25000
+},
+"level": 54,
+"name": "\uc2e0\uc131\ud55c \ubd88\uaf43",
+"rankText": "7 \ub808\ubca8",
+"skillRank": 0
+},
+"15430": {
+"costs": {
+"5": 5300
+},
+"level": 28,
+"name": "\uc2e0\uc131\ud55c \ud3ed\ubc1c",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"15431": {
+"costs": {
+"5": 10000
+},
+"level": 36,
+"name": "\uc2e0\uc131\ud55c \ud3ed\ubc1c",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"17": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \ubcf4\ud638\ub9c9",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"1706": {
+"costs": {
+"5": 9000
+},
+"level": 34,
+"name": "\uacf5\uc911 \ubd80\uc591",
+"skillRank": 0
+},
+"17311": {
+"costs": {
+"5": 5300
+},
+"level": 28,
+"name": "\uc815\uc2e0\uc758 \ucc44\ucc0d",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"17312": {
+"costs": {
+"5": 10000
+},
+"level": 36,
+"name": "\uc815\uc2e0\uc758 \ucc44\ucc0d",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"17313": {
+"costs": {
+"5": 16000
+},
+"level": 44,
+"name": "\uc815\uc2e0\uc758 \ucc44\ucc0d",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"17314": {
+"costs": {
+"5": 24000
+},
+"level": 52,
+"name": "\uc815\uc2e0\uc758 \ucc44\ucc0d",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"18807": {
+"costs": {
+"5": 28000
+},
+"level": 60,
+"name": "\uc815\uc2e0\uc758 \ucc44\ucc0d",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"19276": {
+"costs": {
+"5": 5300
+},
+"level": 28,
+"name": "\ud30c\uba78\uc758 \uc5ed\ubcd1",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"19277": {
+"costs": {
+"5": 10000
+},
+"level": 36,
+"name": "\ud30c\uba78\uc758 \uc5ed\ubcd1",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"19278": {
+"costs": {
+"5": 16000
+},
+"level": 44,
+"name": "\ud30c\uba78\uc758 \uc5ed\ubcd1",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"19279": {
+"costs": {
+"5": 24000
+},
+"level": 52,
+"name": "\ud30c\uba78\uc758 \uc5ed\ubcd1",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"19280": {
+"costs": {
+"5": 28000
+},
+"level": 60,
+"name": "\ud30c\uba78\uc758 \uc5ed\ubcd1",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"19296": {
+"costs": {
+"5": 3000
+},
+"level": 0,
+"name": "\ubcc4\uc870\uac01",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"19299": {
+"costs": {
+"5": 10000
+},
+"level": 26,
+"name": "\ubcc4\uc870\uac01",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"19302": {
+"costs": {
+"5": 16000
+},
+"level": 34,
+"name": "\ubcc4\uc870\uac01",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"19303": {
+"costs": {
+"5": 27000
+},
+"level": 42,
+"name": "\ubcc4\uc870\uac01",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"19304": {
+"costs": {
+"5": 36000
+},
+"level": 50,
+"name": "\ubcc4\uc870\uac01",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"19305": {
+"costs": {
+"5": 49000
+},
+"level": 58,
+"name": "\ubcc4\uc870\uac01",
+"rankText": "7 \ub808\ubca8",
+"skillRank": 0
+},
+"2006": {
+"costs": {
+"5": 300
+},
+"level": 0,
+"name": "\ubd80\ud65c",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"2010": {
+"costs": {
+"5": 3300
+},
+"level": 22,
+"name": "\ubd80\ud65c",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"2052": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "\ud558\uae09 \uce58\uc720",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"2053": {
+"costs": {
+"5": 300
+},
+"level": 0,
+"name": "\ud558\uae09 \uce58\uc720",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"2054": {
+"costs": {
+"5": 1400
+},
+"level": 0,
+"name": "\uce58\uc720",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"2055": {
+"costs": {
+"5": 3300
+},
+"level": 22,
+"name": "\uce58\uc720",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"2060": {
+"costs": {
+"5": 13000
+},
+"level": 40,
+"name": "\uc0c1\uae09 \uce58\uc720",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"2061": {
+"costs": {
+"5": 2100
+},
+"level": 20,
+"name": "\uc21c\uac04 \uce58\uc720",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"20770": {
+"costs": {
+"5": 27000
+},
+"level": 58,
+"name": "\ubd80\ud65c",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"2096": {
+"costs": {
+"5": 3300
+},
+"level": 22,
+"name": "\ub9c8\uc74c\uc758 \ub208",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"2767": {
+"costs": {
+"5": 9000
+},
+"level": 34,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uace0\ud1b5",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"27681": {
+"costs": {
+"5": 28000
+},
+"level": 60,
+"name": "\uc815\uc2e0\ub825\uc758 \uae30\uc6d0",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"27799": {
+"costs": {
+"5": 16000
+},
+"level": 44,
+"name": "\uc2e0\uc131\ud55c \ud3ed\ubc1c",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"27800": {
+"costs": {
+"5": 24000
+},
+"level": 52,
+"name": "\uc2e0\uc131\ud55c \ud3ed\ubc1c",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"27801": {
+"costs": {
+"5": 28000
+},
+"level": 60,
+"name": "\uc2e0\uc131\ud55c \ud3ed\ubc1c",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"27841": {
+"costs": {
+"5": 28000
+},
+"level": 60,
+"name": "\ucc9c\uc0c1\uc758 \uc815\uc2e0",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"2791": {
+"costs": {
+"5": 10000
+},
+"level": 36,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \uc778\ub0b4",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"2944": {
+"costs": {
+"5": 2100
+},
+"level": 20,
+"name": "\ud30c\uba78\uc758 \uc5ed\ubcd1",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"3747": {
+"costs": {
+"5": 5000
+},
+"level": 24,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \ubcf4\ud638\ub9c9",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"453": {
+"costs": {
+"5": 2100
+},
+"level": 20,
+"name": "\ud3c9\uc815",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"527": {
+"costs": {
+"5": 1500
+},
+"level": 0,
+"name": "\ub9c8\ubc95 \ubb34\ud6a8\ud654",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"528": {
+"costs": {
+"5": 900
+},
+"level": 0,
+"name": "\uc9c8\ubcd1 \uce58\ub8cc",
+"skillRank": 0
+},
+"552": {
+"costs": {
+"5": 8000
+},
+"level": 32,
+"name": "\uc9c8\ubcd1 \ud574\uc81c",
+"skillRank": 0
+},
+"586": {
+"costs": {
+"5": 200
+},
+"level": 0,
+"name": "\uc18c\uc2e4",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"588": {
+"costs": {
+"5": 800
+},
+"level": 0,
+"name": "\ub0b4\uba74\uc758 \uc5f4\uc815",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"589": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uace0\ud1b5",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"591": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "\uc131\uc2a4\ub7ec\uc6b4 \uc77c\uaca9",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"592": {
+"costs": {
+"5": 800
+},
+"level": 0,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \ubcf4\ud638\ub9c9",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"594": {
+"costs": {
+"5": 300
+},
+"level": 0,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uace0\ud1b5",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"596": {
+"costs": {
+"5": 5600
+},
+"level": 30,
+"name": "\uce58\uc720\uc758 \uae30\uc6d0",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"598": {
+"costs": {
+"5": 900
+},
+"level": 0,
+"name": "\uc131\uc2a4\ub7ec\uc6b4 \uc77c\uaca9",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"600": {
+"costs": {
+"5": 1500
+},
+"level": 0,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \ubcf4\ud638\ub9c9",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"602": {
+"costs": {
+"5": 5600
+},
+"level": 30,
+"name": "\ub0b4\uba74\uc758 \uc5f4\uc815",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"605": {
+"costs": {
+"5": 5600
+},
+"level": 30,
+"name": "\uc815\uc2e0 \uc9c0\ubc30",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"6060": {
+"costs": {
+"5": 12000
+},
+"level": 38,
+"name": "\uc131\uc2a4\ub7ec\uc6b4 \uc77c\uaca9",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"6063": {
+"costs": {
+"5": 5300
+},
+"level": 28,
+"name": "\uce58\uc720",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"6064": {
+"costs": {
+"5": 9000
+},
+"level": 34,
+"name": "\uce58\uc720",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"6065": {
+"costs": {
+"5": 5600
+},
+"level": 30,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \ubcf4\ud638\ub9c9",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"6066": {
+"costs": {
+"5": 10000
+},
+"level": 36,
+"name": "\uc2e0\uc758 \uad8c\ub2a5: \ubcf4\ud638\ub9c9",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"6074": {
+"costs": {
+"5": 900
+},
+"level": 0,
+"name": "\uc18c\uc0dd",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"6075": {
+"costs": {
+"5": 2100
+},
+"level": 20,
+"name": "\uc18c\uc0dd",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"6076": {
+"costs": {
+"5": 5200
+},
+"level": 26,
+"name": "\uc18c\uc0dd",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"6077": {
+"costs": {
+"5": 8000
+},
+"level": 32,
+"name": "\uc18c\uc0dd",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"6078": {
+"costs": {
+"5": 12000
+},
+"level": 38,
+"name": "\uc18c\uc0dd",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"6346": {
+"costs": {
+"5": 2100
+},
+"level": 20,
+"name": "\uacf5\ud3ec\uc758 \uc218\ud638\ubb3c",
+"skillRank": 0
+},
+"7128": {
+"costs": {
+"5": 2100
+},
+"level": 20,
+"name": "\ub0b4\uba74\uc758 \uc5f4\uc815",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"8092": {
+"costs": {
+"5": 300
+},
+"level": 0,
+"name": "\uc815\uc2e0 \ubd84\uc5f4",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"8102": {
+"costs": {
+"5": 1400
+},
+"level": 0,
+"name": "\uc815\uc2e0 \ubd84\uc5f4",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"8103": {
+"costs": {
+"5": 3300
+},
+"level": 22,
+"name": "\uc815\uc2e0 \ubd84\uc5f4",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"8104": {
+"costs": {
+"5": 5300
+},
+"level": 28,
+"name": "\uc815\uc2e0 \ubd84\uc5f4",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"8105": {
+"costs": {
+"5": 9000
+},
+"level": 34,
+"name": "\uc815\uc2e0 \ubd84\uc5f4",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"8106": {
+"costs": {
+"5": 13000
+},
+"level": 40,
+"name": "\uc815\uc2e0 \ubd84\uc5f4",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"8122": {
+"costs": {
+"5": 900
+},
+"level": 0,
+"name": "\uc601\ud63c\uc758 \uc808\uaddc",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"8124": {
+"costs": {
+"5": 5300
+},
+"level": 28,
+"name": "\uc601\ud63c\uc758 \uc808\uaddc",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"8129": {
+"costs": {
+"5": 5000
+},
+"level": 24,
+"name": "\ub9c8\ub098 \uc5f0\uc18c",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"8131": {
+"costs": {
+"5": 8000
+},
+"level": 32,
+"name": "\ub9c8\ub098 \uc5f0\uc18c",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"8192": {
+"costs": {
+"5": 10000
+},
+"level": 36,
+"name": "\ud3c9\uc815",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"9472": {
+"costs": {
+"5": 5200
+},
+"level": 26,
+"name": "\uc21c\uac04 \uce58\uc720",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"9473": {
+"costs": {
+"5": 8000
+},
+"level": 32,
+"name": "\uc21c\uac04 \uce58\uc720",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"9474": {
+"costs": {
+"5": 12000
+},
+"level": 38,
+"name": "\uc21c\uac04 \uce58\uc720",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"9484": {
+"costs": {
+"5": 2100
+},
+"level": 20,
+"name": "\uc5b8\ub370\ub4dc \uc18d\ubc15",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"9485": {
+"costs": {
+"5": 13000
+},
+"level": 40,
+"name": "\uc5b8\ub370\ub4dc \uc18d\ubc15",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"9578": {
+"costs": {
+"5": 2100
+},
+"level": 20,
+"name": "\uc18c\uc2e4",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"9579": {
+"costs": {
+"5": 5600
+},
+"level": 30,
+"name": "\uc18c\uc2e4",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"9592": {
+"costs": {
+"5": 13000
+},
+"level": 40,
+"name": "\uc18c\uc2e4",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"970": {
+"costs": {
+"5": 1500
+},
+"level": 0,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uace0\ud1b5",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"976": {
+"costs": {
+"5": 5600
+},
+"level": 30,
+"name": "\uc5b4\ub460\uc758 \ubcf4\ud638",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"984": {
+"costs": {
+"5": 3300
+},
+"level": 22,
+"name": "\uc131\uc2a4\ub7ec\uc6b4 \uc77c\uaca9",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"988": {
+"costs": {
+"5": 10000
+},
+"level": 36,
+"name": "\ub9c8\ubc95 \ubb34\ud6a8\ud654",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"992": {
+"costs": {
+"5": 5200
+},
+"level": 26,
+"name": "\uc5b4\ub460\uc758 \uad8c\ub2a5: \uace0\ud1b5",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"996": {
+"costs": {
+"5": 13000
+},
+"level": 40,
+"name": "\uce58\uc720\uc758 \uae30\uc6d0",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+}
+},
+"tradeskill": false,
+"trainerType": 0
+},
 "377": {
 "builds": [
 "1.60.1.70790",
 "1.60.1.70862",
-"1.60.1.70888"
+"1.60.1.70888",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-11",
+"lastSeen": "2026-12-03",
 "name": "Priestess Josetta",
 "positions": [
 {
-"mapX": 0.4334,
-"mapY": 0.6573,
+"mapX": 0.4335,
+"mapY": 0.6574,
 "uiMap": 1429
 }
 ],
@@ -87579,19 +95393,15 @@
 "builds": [
 "1.60.1.70425",
 "1.60.1.70790",
-"1.60.1.71091"
+"1.60.1.71091",
+"1.60.1.71309"
 ],
-"lastSeen": "2026-11-25",
+"lastSeen": "2026-12-05",
 "name": "Eunice Burch",
 "positions": [
 {
-"mapX": 0.6267,
-"mapY": 0.4505,
-"uiMap": 1458
-},
-{
-"mapX": 0.6237,
-"mapY": 0.4439,
+"mapX": 0.6238,
+"mapY": 0.4464,
 "uiMap": 1458
 }
 ],
@@ -91767,21 +99577,23 @@
 "4593": {
 "builds": [
 "1.60.1.70888",
-"1.60.1.70959"
+"1.60.1.70959",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-18",
+"lastSeen": "2026-12-04",
 "name": "Christoph Walker",
 "positions": [
 {
-"mapX": 0.4705,
-"mapY": 0.1555,
+"mapX": 0.4732,
+"mapY": 0.1553,
 "uiMap": 1458
 }
 ],
 "services": {
 "100": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "level": 0,
 "name": "Charge",
@@ -91789,25 +99601,26 @@
 },
 "11549": {
 "costs": {
-"5": 13000
+"5": 13000,
+"6": 11700
 },
 "level": 32,
 "name": "Battle Shout",
-"rankText": "Rank 4",
 "skillRank": 0
 },
 "11550": {
 "costs": {
-"5": 30000
+"5": 30000,
+"6": 27000
 },
 "level": 42,
 "name": "Battle Shout",
-"rankText": "Rank 5",
 "skillRank": 0
 },
 "11551": {
 "costs": {
-"5": 39000
+"5": 39000,
+"6": 35100
 },
 "level": 52,
 "name": "Battle Shout",
@@ -91816,25 +99629,26 @@
 },
 "11554": {
 "costs": {
-"5": 14000
+"5": 14000,
+"6": 12600
 },
 "level": 34,
 "name": "Demoralizing Shout",
-"rankText": "Rank 3",
 "skillRank": 0
 },
 "11555": {
 "costs": {
-"5": 31000
+"5": 31000,
+"6": 27900
 },
 "level": 44,
 "name": "Demoralizing Shout",
-"rankText": "Rank 4",
 "skillRank": 0
 },
 "11556": {
 "costs": {
-"5": 40000
+"5": 40000,
+"6": 36000
 },
 "level": 54,
 "name": "Demoralizing Shout",
@@ -91843,34 +99657,35 @@
 },
 "11564": {
 "costs": {
-"5": 13000
+"5": 13000,
+"6": 11700
 },
 "level": 32,
 "name": "Heroic Strike",
-"rankText": "Rank 5",
 "skillRank": 0
 },
 "11565": {
 "costs": {
-"5": 23000
+"5": 23000,
+"6": 20700
 },
 "level": 40,
 "name": "Heroic Strike",
-"rankText": "Rank 6",
 "skillRank": 0
 },
 "11566": {
 "costs": {
-"5": 33000
+"5": 33000,
+"6": 29700
 },
 "level": 48,
 "name": "Heroic Strike",
-"rankText": "Rank 7",
 "skillRank": 0
 },
 "11567": {
 "costs": {
-"5": 42000
+"5": 42000,
+"6": 37800
 },
 "level": 56,
 "name": "Heroic Strike",
@@ -91879,7 +99694,8 @@
 },
 "11572": {
 "costs": {
-"5": 23000
+"5": 23000,
+"6": 20700
 },
 "level": 40,
 "name": "Rend",
@@ -91888,7 +99704,8 @@
 },
 "11573": {
 "costs": {
-"5": 36000
+"5": 36000,
+"6": 32400
 },
 "level": 50,
 "name": "Rend",
@@ -91897,7 +99714,8 @@
 },
 "11574": {
 "costs": {
-"5": 49000
+"5": 49000,
+"6": 44100
 },
 "level": 60,
 "name": "Rend",
@@ -91906,7 +99724,8 @@
 },
 "11578": {
 "costs": {
-"5": 32000
+"5": 32000,
+"6": 28800
 },
 "level": 46,
 "name": "Charge",
@@ -91915,7 +99734,8 @@
 },
 "11580": {
 "costs": {
-"5": 33000
+"5": 33000,
+"6": 29700
 },
 "level": 48,
 "name": "Thunder Clap",
@@ -91924,7 +99744,8 @@
 },
 "11581": {
 "costs": {
-"5": 48000
+"5": 48000,
+"6": 43200
 },
 "level": 58,
 "name": "Thunder Clap",
@@ -91933,7 +99754,8 @@
 },
 "11584": {
 "costs": {
-"5": 31000
+"5": 31000,
+"6": 27900
 },
 "level": 44,
 "name": "Overpower",
@@ -91942,7 +99764,8 @@
 },
 "11585": {
 "costs": {
-"5": 49000
+"5": 49000,
+"6": 44100
 },
 "level": 60,
 "name": "Overpower",
@@ -91951,7 +99774,8 @@
 },
 "11596": {
 "costs": {
-"5": 32000
+"5": 32000,
+"6": 28800
 },
 "level": 46,
 "name": "Sunder Armor",
@@ -91960,7 +99784,8 @@
 },
 "11597": {
 "costs": {
-"5": 48000
+"5": 48000,
+"6": 43200
 },
 "level": 58,
 "name": "Sunder Armor",
@@ -91969,16 +99794,17 @@
 },
 "1160": {
 "costs": {
-"5": 1100
+"5": 1100,
+"6": 990
 },
 "level": 0,
 "name": "Demoralizing Shout",
-"rankText": "Rank 1",
 "skillRank": 0
 },
 "11600": {
 "costs": {
-"5": 31000
+"5": 31000,
+"6": 27900
 },
 "level": 44,
 "name": "Revenge",
@@ -91987,7 +99813,8 @@
 },
 "11601": {
 "costs": {
-"5": 40000
+"5": 40000,
+"6": 36000
 },
 "level": 54,
 "name": "Revenge",
@@ -91996,11 +99823,11 @@
 },
 "11604": {
 "costs": {
-"5": 32000
+"5": 32000,
+"6": 28800
 },
 "level": 46,
 "name": "Slam",
-"rankText": "Rank 4",
 "skillRank": 0
 },
 "11605": {
@@ -92014,16 +99841,17 @@
 },
 "11608": {
 "costs": {
-"5": 23000
+"5": 23000,
+"6": 20700
 },
 "level": 40,
 "name": "Cleave",
-"rankText": "Rank 3",
 "skillRank": 0
 },
 "11609": {
 "costs": {
-"5": 36000
+"5": 36000,
+"6": 32400
 },
 "level": 50,
 "name": "Cleave",
@@ -92032,7 +99860,8 @@
 },
 "1161": {
 "costs": {
-"5": 7600
+"5": 7600,
+"6": 6840
 },
 "level": 0,
 "name": "Challenging Shout",
@@ -92040,7 +99869,8 @@
 },
 "1240193": {
 "costs": {
-"5": 3400
+"5": 3400,
+"6": 3060
 },
 "level": 0,
 "name": "Slam",
@@ -92048,7 +99878,8 @@
 },
 "1310185": {
 "costs": {
-"5": 1100
+"5": 1100,
+"6": 990
 },
 "level": 0,
 "name": "Tactical Mastery",
@@ -92063,9 +99894,19 @@
 "rankText": "Rank 3",
 "skillRank": 0
 },
+"1310200": {
+"costs": {
+"6": 36000
+},
+"level": 0,
+"name": "Slam",
+"rankText": "Rank 5",
+"skillRank": 0
+},
 "1464": {
 "costs": {
-"5": 12000
+"5": 12000,
+"6": 10800
 },
 "level": 30,
 "name": "Slam",
@@ -92073,7 +99914,8 @@
 },
 "1608": {
 "costs": {
-"5": 6400
+"5": 6400,
+"6": 5760
 },
 "level": 0,
 "name": "Heroic Strike",
@@ -92081,7 +99923,8 @@
 },
 "1671": {
 "costs": {
-"5": 13000
+"5": 13000,
+"6": 11700
 },
 "level": 32,
 "name": "Shield Bash",
@@ -92090,7 +99933,8 @@
 },
 "1672": {
 "costs": {
-"5": 39000
+"5": 39000,
+"6": 35100
 },
 "level": 52,
 "name": "Shield Bash",
@@ -92099,7 +99943,8 @@
 },
 "1680": {
 "costs": {
-"5": 18000
+"5": 18000,
+"6": 16200
 },
 "level": 36,
 "name": "Whirlwind",
@@ -92107,7 +99952,8 @@
 },
 "1715": {
 "costs": {
-"5": 200
+"5": 200,
+"6": 180
 },
 "level": 0,
 "name": "Hamstring",
@@ -92115,7 +99961,8 @@
 },
 "1719": {
 "costs": {
-"5": 36000
+"5": 36000,
+"6": 32400
 },
 "level": 50,
 "name": "Recklessness",
@@ -92123,7 +99970,8 @@
 },
 "18499": {
 "costs": {
-"5": 12000
+"5": 12000,
+"6": 10800
 },
 "level": 30,
 "name": "Berserker Rage",
@@ -92131,7 +99979,8 @@
 },
 "20230": {
 "costs": {
-"5": 3400
+"5": 3400,
+"6": 3060
 },
 "level": 0,
 "name": "Retaliation",
@@ -92139,7 +99988,8 @@
 },
 "20559": {
 "costs": {
-"5": 32000
+"5": 32000,
+"6": 28800
 },
 "level": 46,
 "name": "Mocking Blow",
@@ -92148,7 +99998,8 @@
 },
 "20560": {
 "costs": {
-"5": 42000
+"5": 42000,
+"6": 37800
 },
 "level": 56,
 "name": "Mocking Blow",
@@ -92157,7 +100008,8 @@
 },
 "20569": {
 "costs": {
-"5": 49000
+"5": 49000,
+"6": 44100
 },
 "level": 60,
 "name": "Cleave",
@@ -92166,7 +100018,8 @@
 },
 "20616": {
 "costs": {
-"5": 30000
+"5": 30000,
+"6": 27000
 },
 "level": 42,
 "name": "Intercept",
@@ -92175,7 +100028,8 @@
 },
 "20617": {
 "costs": {
-"5": 39000
+"5": 39000,
+"6": 35100
 },
 "level": 52,
 "name": "Intercept",
@@ -92184,34 +100038,35 @@
 },
 "20658": {
 "costs": {
-"5": 13000
+"5": 13000,
+"6": 11700
 },
 "level": 32,
 "name": "Execute",
-"rankText": "Rank 2",
 "skillRank": 0
 },
 "20660": {
 "costs": {
-"5": 23000
+"5": 23000,
+"6": 20700
 },
 "level": 40,
 "name": "Execute",
-"rankText": "Rank 3",
 "skillRank": 0
 },
 "20661": {
 "costs": {
-"5": 33000
+"5": 33000,
+"6": 29700
 },
 "level": 48,
 "name": "Execute",
-"rankText": "Rank 4",
 "skillRank": 0
 },
 "20662": {
 "costs": {
-"5": 42000
+"5": 42000,
+"6": 37800
 },
 "level": 56,
 "name": "Execute",
@@ -92220,16 +100075,17 @@
 },
 "21551": {
 "costs": {
-"5": 33000
+"5": 33000,
+"6": 29700
 },
 "level": 48,
 "name": "Mortal Strike",
-"rankText": "Rank 2",
 "skillRank": 0
 },
 "21552": {
 "costs": {
-"5": 40000
+"5": 40000,
+"6": 36000
 },
 "level": 54,
 "name": "Mortal Strike",
@@ -92238,7 +100094,8 @@
 },
 "21553": {
 "costs": {
-"5": 49000
+"5": 49000,
+"6": 44100
 },
 "level": 60,
 "name": "Mortal Strike",
@@ -92247,25 +100104,26 @@
 },
 "23892": {
 "costs": {
-"5": 33000
+"5": 33000,
+"6": 29700
 },
 "level": 48,
 "name": "Bloodthirst",
-"rankText": "Rank 2",
 "skillRank": 0
 },
 "23893": {
 "costs": {
-"5": 40000
+"5": 40000,
+"6": 36000
 },
 "level": 54,
 "name": "Bloodthirst",
-"rankText": "Rank 3",
 "skillRank": 0
 },
 "23894": {
 "costs": {
-"5": 49000
+"5": 49000,
+"6": 44100
 },
 "level": 60,
 "name": "Bloodthirst",
@@ -92274,7 +100132,8 @@
 },
 "23923": {
 "costs": {
-"5": 33000
+"5": 33000,
+"6": 29700
 },
 "level": 48,
 "name": "Shield Slam",
@@ -92283,7 +100142,8 @@
 },
 "23924": {
 "costs": {
-"5": 40000
+"5": 40000,
+"6": 36000
 },
 "level": 54,
 "name": "Shield Slam",
@@ -92292,7 +100152,8 @@
 },
 "23925": {
 "costs": {
-"5": 49000
+"5": 49000,
+"6": 44100
 },
 "level": 60,
 "name": "Shield Slam",
@@ -92301,7 +100162,8 @@
 },
 "2565": {
 "costs": {
-"5": 1500
+"5": 1500,
+"6": 1350
 },
 "level": 0,
 "name": "Shield Block",
@@ -92309,7 +100171,8 @@
 },
 "2687": {
 "costs": {
-"5": 700
+"5": 700,
+"6": 630
 },
 "level": 0,
 "name": "Bloodrage",
@@ -92317,7 +100180,8 @@
 },
 "284": {
 "costs": {
-"5": 200
+"5": 200,
+"6": 180
 },
 "level": 0,
 "name": "Heroic Strike",
@@ -92325,7 +100189,8 @@
 },
 "285": {
 "costs": {
-"5": 1500
+"5": 1500,
+"6": 1350
 },
 "level": 0,
 "name": "Heroic Strike",
@@ -92333,7 +100198,8 @@
 },
 "3127": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "level": 6,
 "name": "Parry",
@@ -92342,7 +100208,8 @@
 },
 "402927": {
 "costs": {
-"5": 3400
+"5": 3400,
+"6": 3060
 },
 "level": 0,
 "name": "Victory Rush",
@@ -92350,7 +100217,8 @@
 },
 "5242": {
 "costs": {
-"5": 900
+"5": 900,
+"6": 810
 },
 "level": 0,
 "name": "Battle Shout",
@@ -92358,7 +100226,8 @@
 },
 "5246": {
 "costs": {
-"5": 5500
+"5": 5500,
+"6": 4950
 },
 "level": 0,
 "name": "Intimidating Shout",
@@ -92366,7 +100235,8 @@
 },
 "5308": {
 "costs": {
-"5": 6400
+"5": 6400,
+"6": 5760
 },
 "level": 0,
 "name": "Execute",
@@ -92374,25 +100244,26 @@
 },
 "6178": {
 "costs": {
-"5": 7600
+"5": 7600,
+"6": 6840
 },
 "level": 0,
 "name": "Charge",
-"rankText": "Rank 2",
 "skillRank": 0
 },
 "6190": {
 "costs": {
-"5": 6400
+"5": 6400,
+"6": 5760
 },
 "level": 24,
 "name": "Demoralizing Shout",
-"rankText": "Rank 2",
 "skillRank": 0
 },
 "6192": {
 "costs": {
-"5": 5500
+"5": 5500,
+"6": 4950
 },
 "level": 0,
 "name": "Battle Shout",
@@ -92400,7 +100271,8 @@
 },
 "6343": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "level": 0,
 "name": "Thunder Clap",
@@ -92408,7 +100280,8 @@
 },
 "6546": {
 "costs": {
-"5": 700
+"5": 700,
+"6": 630
 },
 "level": 0,
 "name": "Rend",
@@ -92417,7 +100290,8 @@
 },
 "6547": {
 "costs": {
-"5": 3400
+"5": 3400,
+"6": 3060
 },
 "level": 0,
 "name": "Rend",
@@ -92426,7 +100300,8 @@
 },
 "6548": {
 "costs": {
-"5": 12000
+"5": 12000,
+"6": 10800
 },
 "level": 0,
 "name": "Rend",
@@ -92435,16 +100310,17 @@
 },
 "6552": {
 "costs": {
-"5": 19000
+"5": 19000,
+"6": 17100
 },
 "level": 38,
 "name": "Pummel",
-"rankText": "Rank 1",
 "skillRank": 0
 },
 "6554": {
 "costs": {
-"5": 48000
+"5": 48000,
+"6": 43200
 },
 "level": 58,
 "name": "Pummel",
@@ -92453,7 +100329,8 @@
 },
 "6572": {
 "costs": {
-"5": 1100
+"5": 1100,
+"6": 990
 },
 "level": 0,
 "name": "Revenge",
@@ -92462,7 +100339,8 @@
 },
 "6574": {
 "costs": {
-"5": 6400
+"5": 6400,
+"6": 5760
 },
 "level": 24,
 "name": "Revenge",
@@ -92471,7 +100349,8 @@
 },
 "6673": {
 "costs": {
-"5": 10
+"5": 10,
+"6": 9
 },
 "level": 0,
 "name": "Battle Shout",
@@ -92479,7 +100358,8 @@
 },
 "674": {
 "costs": {
-"5": 3400
+"5": 3400,
+"6": 3060
 },
 "level": 20,
 "name": "Dual Wield",
@@ -92488,7 +100368,8 @@
 },
 "676": {
 "costs": {
-"5": 3200
+"5": 3200,
+"6": 2880
 },
 "level": 0,
 "name": "Disarm",
@@ -92496,7 +100377,8 @@
 },
 "694": {
 "costs": {
-"5": 1500
+"5": 1500,
+"6": 1350
 },
 "level": 0,
 "name": "Mocking Blow",
@@ -92505,7 +100387,8 @@
 },
 "72": {
 "costs": {
-"5": 900
+"5": 900,
+"6": 810
 },
 "level": 0,
 "name": "Shield Bash",
@@ -92514,25 +100397,26 @@
 },
 "7369": {
 "costs": {
-"5": 12000
+"5": 12000,
+"6": 10800
 },
 "level": 0,
 "name": "Cleave",
-"rankText": "Rank 2",
 "skillRank": 0
 },
 "7372": {
 "costs": {
-"5": 13000
+"5": 13000,
+"6": 11700
 },
 "level": 32,
 "name": "Hamstring",
-"rankText": "Rank 2",
 "skillRank": 0
 },
 "7373": {
 "costs": {
-"5": 40000
+"5": 40000,
+"6": 36000
 },
 "level": 54,
 "name": "Hamstring",
@@ -92541,7 +100425,8 @@
 },
 "7379": {
 "costs": {
-"5": 14000
+"5": 14000,
+"6": 12600
 },
 "level": 34,
 "name": "Revenge",
@@ -92550,7 +100435,8 @@
 },
 "7384": {
 "costs": {
-"5": 900
+"5": 900,
+"6": 810
 },
 "level": 0,
 "name": "Overpower",
@@ -92559,7 +100445,8 @@
 },
 "7400": {
 "costs": {
-"5": 7600
+"5": 7600,
+"6": 6840
 },
 "level": 26,
 "name": "Mocking Blow",
@@ -92568,7 +100455,8 @@
 },
 "7402": {
 "costs": {
-"5": 18000
+"5": 18000,
+"6": 16200
 },
 "level": 36,
 "name": "Mocking Blow",
@@ -92577,7 +100465,8 @@
 },
 "7405": {
 "costs": {
-"5": 5500
+"5": 5500,
+"6": 4950
 },
 "level": 0,
 "name": "Sunder Armor",
@@ -92585,7 +100474,8 @@
 },
 "750": {
 "costs": {
-"5": 23000
+"5": 23000,
+"6": 20700
 },
 "level": 40,
 "name": "Plate Mail",
@@ -92593,7 +100483,8 @@
 },
 "772": {
 "costs": {
-"5": 100
+"5": 100,
+"6": 90
 },
 "level": 0,
 "name": "Rend",
@@ -92602,7 +100493,8 @@
 },
 "7887": {
 "costs": {
-"5": 11000
+"5": 11000,
+"6": 9900
 },
 "level": 0,
 "name": "Overpower",
@@ -92611,7 +100503,8 @@
 },
 "8198": {
 "costs": {
-"5": 3200
+"5": 3200,
+"6": 2880
 },
 "level": 0,
 "name": "Thunder Clap",
@@ -92620,7 +100513,8 @@
 },
 "8204": {
 "costs": {
-"5": 11000
+"5": 11000,
+"6": 9900
 },
 "level": 28,
 "name": "Thunder Clap",
@@ -92629,7 +100523,8 @@
 },
 "8205": {
 "costs": {
-"5": 19000
+"5": 19000,
+"6": 17100
 },
 "level": 38,
 "name": "Thunder Clap",
@@ -92638,16 +100533,17 @@
 },
 "8380": {
 "costs": {
-"5": 14000
+"5": 14000,
+"6": 12600
 },
 "level": 34,
 "name": "Sunder Armor",
-"rankText": "Rank 3",
 "skillRank": 0
 },
 "845": {
 "costs": {
-"5": 3400
+"5": 3400,
+"6": 3060
 },
 "level": 0,
 "name": "Cleave",
@@ -92656,7 +100552,8 @@
 },
 "871": {
 "costs": {
-"5": 11000
+"5": 11000,
+"6": 9900
 },
 "level": 0,
 "name": "Shield Wall",
@@ -92664,11 +100561,11 @@
 },
 "8820": {
 "costs": {
-"5": 19000
+"5": 19000,
+"6": 17100
 },
 "level": 38,
 "name": "Slam",
-"rankText": "Rank 3",
 "skillRank": 0
 }
 },
@@ -93991,21 +101888,23 @@
 },
 "4614": {
 "builds": [
-"1.60.1.70790"
+"1.60.1.70790",
+"1.60.1.71309"
 ],
-"lastSeen": "2026-11-06",
+"lastSeen": "2026-12-05",
 "name": "Martha Alliestar",
 "positions": [
 {
-"mapX": 0.5444,
-"mapY": 0.5006,
+"mapX": 0.5426,
+"mapY": 0.4982,
 "uiMap": 1458
 }
 ],
 "services": {
 "11993": {
 "costs": {
-"4": 50000
+"4": 50000,
+"6": 45000
 },
 "level": 0,
 "name": "Artisan Herbalism",
@@ -94014,7 +101913,8 @@
 },
 "1229705": {
 "costs": {
-"4": 100
+"4": 100,
+"6": 90
 },
 "level": 0,
 "name": "Incense Candle",
@@ -94024,26 +101924,29 @@
 },
 "2366": {
 "costs": {
-"4": 10
+"4": 10,
+"6": 9
 },
 "level": 0,
 "name": "Apprentice Herbalism",
 "profession": true,
-"skillRank": 0,
-"step": true
+"skillRank": 0
 },
 "2368": {
 "costs": {
-"4": 500
+"4": 500,
+"6": 450
 },
 "level": 0,
 "name": "Journeyman Herbalism",
 "skill": "Herbalism",
-"skillRank": 50
+"skillRank": 50,
+"step": true
 },
 "3570": {
 "costs": {
-"4": 5000
+"4": 5000,
+"6": 4500
 },
 "level": 0,
 "name": "Expert Herbalism",
@@ -94885,6 +102788,885 @@
 "tradeskill": true,
 "trainerType": 2
 },
+"5479": {
+"builds": [
+"1.60.1.71309"
+],
+"lastSeen": "2026-12-05",
+"name": "\uc6b0 \uc174",
+"positions": [
+{
+"mapX": 0.8068,
+"mapY": 0.5974,
+"uiMap": 1453
+}
+],
+"services": {
+"100": {
+"costs": {
+"7": 90
+},
+"level": 0,
+"name": "\ub3cc\uc9c4",
+"skillRank": 0
+},
+"11549": {
+"costs": {
+"7": 11700
+},
+"level": 0,
+"name": "\uc804\ud22c\uc758 \uc678\uce68",
+"skillRank": 0
+},
+"11550": {
+"costs": {
+"7": 27000
+},
+"level": 0,
+"name": "\uc804\ud22c\uc758 \uc678\uce68",
+"skillRank": 0
+},
+"11551": {
+"costs": {
+"7": 35100
+},
+"level": 0,
+"name": "\uc804\ud22c\uc758 \uc678\uce68",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"11554": {
+"costs": {
+"7": 12600
+},
+"level": 0,
+"name": "\uc0ac\uae30\uc758 \uc678\uce68",
+"skillRank": 0
+},
+"11555": {
+"costs": {
+"7": 27900
+},
+"level": 0,
+"name": "\uc0ac\uae30\uc758 \uc678\uce68",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"11556": {
+"costs": {
+"7": 36000
+},
+"level": 54,
+"name": "\uc0ac\uae30\uc758 \uc678\uce68",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"11564": {
+"costs": {
+"7": 11700
+},
+"level": 0,
+"name": "\uc601\uc6c5\uc758 \uc77c\uaca9",
+"skillRank": 0
+},
+"11565": {
+"costs": {
+"7": 20700
+},
+"level": 0,
+"name": "\uc601\uc6c5\uc758 \uc77c\uaca9",
+"skillRank": 0
+},
+"11566": {
+"costs": {
+"7": 29700
+},
+"level": 0,
+"name": "\uc601\uc6c5\uc758 \uc77c\uaca9",
+"rankText": "7 \ub808\ubca8",
+"skillRank": 0
+},
+"11567": {
+"costs": {
+"7": 37800
+},
+"level": 56,
+"name": "\uc601\uc6c5\uc758 \uc77c\uaca9",
+"rankText": "8 \ub808\ubca8",
+"skillRank": 0
+},
+"11572": {
+"costs": {
+"7": 20700
+},
+"level": 0,
+"name": "\ubd84\uc1c4",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"11573": {
+"costs": {
+"7": 32400
+},
+"level": 0,
+"name": "\ubd84\uc1c4",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"11574": {
+"costs": {
+"7": 44100
+},
+"level": 60,
+"name": "\ubd84\uc1c4",
+"rankText": "7 \ub808\ubca8",
+"skillRank": 0
+},
+"11580": {
+"costs": {
+"7": 29700
+},
+"level": 0,
+"name": "\ucc9c\ub465\ubcbc\ub77d",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"11581": {
+"costs": {
+"7": 43200
+},
+"level": 58,
+"name": "\ucc9c\ub465\ubcbc\ub77d",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"11584": {
+"costs": {
+"7": 27900
+},
+"level": 0,
+"name": "\uc81c\uc555",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"11585": {
+"costs": {
+"7": 44100
+},
+"level": 60,
+"name": "\uc81c\uc555",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"11596": {
+"costs": {
+"7": 28800
+},
+"level": 0,
+"name": "\ubc29\uc5b4\uad6c \uac00\ub974\uae30",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"11597": {
+"costs": {
+"7": 43200
+},
+"level": 58,
+"name": "\ubc29\uc5b4\uad6c \uac00\ub974\uae30",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"1160": {
+"costs": {
+"7": 990
+},
+"level": 0,
+"name": "\uc0ac\uae30\uc758 \uc678\uce68",
+"skillRank": 0
+},
+"11600": {
+"costs": {
+"7": 27900
+},
+"level": 0,
+"name": "\ubcf5\uc218",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"11601": {
+"costs": {
+"7": 36000
+},
+"level": 54,
+"name": "\ubcf5\uc218",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"11604": {
+"costs": {
+"7": 28800
+},
+"level": 0,
+"name": "\uaca9\ub3cc",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"11605": {
+"costs": {
+"7": 36000
+},
+"level": 54,
+"name": "\uaca9\ub3cc",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"11608": {
+"costs": {
+"7": 20700
+},
+"level": 0,
+"name": "\ud68c\uc804\ubca0\uae30",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"11609": {
+"costs": {
+"7": 32400
+},
+"level": 50,
+"name": "\ud68c\uc804\ubca0\uae30",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"1161": {
+"costs": {
+"7": 6840
+},
+"level": 0,
+"name": "\ub3c4\uc804\uc758 \uc678\uce68",
+"skillRank": 0
+},
+"1240193": {
+"costs": {
+"7": 3060
+},
+"level": 0,
+"name": "\uaca9\ub3cc",
+"skillRank": 0
+},
+"1240289": {
+"costs": {
+"7": 28800
+},
+"level": 0,
+"name": "\ub3cc\uc9c4",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"1310185": {
+"costs": {
+"7": 990
+},
+"level": 0,
+"name": "\uc804\uc220 \uc219\ub828",
+"skillRank": 0
+},
+"1464": {
+"costs": {
+"7": 10800
+},
+"level": 0,
+"name": "\uaca9\ub3cc",
+"skillRank": 0
+},
+"1608": {
+"costs": {
+"7": 5760
+},
+"level": 0,
+"name": "\uc601\uc6c5\uc758 \uc77c\uaca9",
+"skillRank": 0
+},
+"1671": {
+"costs": {
+"7": 11700
+},
+"level": 0,
+"name": "\ubc29\ud328 \uac00\uaca9",
+"skillRank": 0
+},
+"1672": {
+"costs": {
+"7": 35100
+},
+"level": 0,
+"name": "\ubc29\ud328 \uac00\uaca9",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"1680": {
+"costs": {
+"7": 16200
+},
+"level": 0,
+"name": "\uc18c\uc6a9\ub3cc\uc774",
+"skillRank": 0
+},
+"1715": {
+"costs": {
+"7": 180
+},
+"level": 0,
+"name": "\ubb34\ub825\ud654",
+"skillRank": 0
+},
+"1719": {
+"costs": {
+"7": 32400
+},
+"level": 0,
+"name": "\ubb34\ubaa8\ud55c \ud76c\uc0dd",
+"skillRank": 0
+},
+"18499": {
+"costs": {
+"7": 10800
+},
+"level": 0,
+"name": "\uad11\uc804\uc0ac\uc758 \uaca9\ub178",
+"skillRank": 0
+},
+"20230": {
+"costs": {
+"7": 3060
+},
+"level": 0,
+"name": "\ubcf4\ubcf5",
+"skillRank": 0
+},
+"20559": {
+"costs": {
+"7": 28800
+},
+"level": 46,
+"name": "\ub3c4\ubc1c\uc758 \uc77c\uaca9",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"20560": {
+"costs": {
+"7": 37800
+},
+"level": 56,
+"name": "\ub3c4\ubc1c\uc758 \uc77c\uaca9",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"20569": {
+"costs": {
+"7": 44100
+},
+"level": 60,
+"name": "\ud68c\uc804\ubca0\uae30",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"20616": {
+"costs": {
+"7": 27000
+},
+"level": 0,
+"name": "\ubd09\uc1c4",
+"skillRank": 0
+},
+"20617": {
+"costs": {
+"7": 35100
+},
+"level": 0,
+"name": "\ubd09\uc1c4",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"20658": {
+"costs": {
+"7": 11700
+},
+"level": 0,
+"name": "\ub9c8\ubb34\ub9ac \uc77c\uaca9",
+"skillRank": 0
+},
+"20660": {
+"costs": {
+"7": 20700
+},
+"level": 0,
+"name": "\ub9c8\ubb34\ub9ac \uc77c\uaca9",
+"skillRank": 0
+},
+"20661": {
+"costs": {
+"7": 29700
+},
+"level": 0,
+"name": "\ub9c8\ubb34\ub9ac \uc77c\uaca9",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"20662": {
+"costs": {
+"7": 37800
+},
+"level": 56,
+"name": "\ub9c8\ubb34\ub9ac \uc77c\uaca9",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"21551": {
+"costs": {
+"7": 29700
+},
+"level": 48,
+"name": "\uc8fd\uc74c\uc758 \uc77c\uaca9",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"21552": {
+"costs": {
+"7": 36000
+},
+"level": 54,
+"name": "\uc8fd\uc74c\uc758 \uc77c\uaca9",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"21553": {
+"costs": {
+"7": 44100
+},
+"level": 60,
+"name": "\uc8fd\uc74c\uc758 \uc77c\uaca9",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"23892": {
+"costs": {
+"7": 29700
+},
+"level": 48,
+"name": "\ud53c\uc758 \uac08\uc99d",
+"skillRank": 0
+},
+"23893": {
+"costs": {
+"7": 36000
+},
+"level": 54,
+"name": "\ud53c\uc758 \uac08\uc99d",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"23894": {
+"costs": {
+"7": 44100
+},
+"level": 60,
+"name": "\ud53c\uc758 \uac08\uc99d",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"23923": {
+"costs": {
+"7": 29700
+},
+"level": 0,
+"name": "\ubc29\ud328 \ubc00\uccd0\ub0b4\uae30",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"23924": {
+"costs": {
+"7": 36000
+},
+"level": 54,
+"name": "\ubc29\ud328 \ubc00\uccd0\ub0b4\uae30",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"23925": {
+"costs": {
+"7": 44100
+},
+"level": 60,
+"name": "\ubc29\ud328 \ubc00\uccd0\ub0b4\uae30",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"2565": {
+"costs": {
+"7": 1350
+},
+"level": 0,
+"name": "\ubc29\ud328 \ub9c9\uae30",
+"skillRank": 0
+},
+"2687": {
+"costs": {
+"7": 630
+},
+"level": 0,
+"name": "\ud53c\uc758 \ubd84\ub178",
+"skillRank": 0
+},
+"284": {
+"costs": {
+"7": 180
+},
+"level": 0,
+"name": "\uc601\uc6c5\uc758 \uc77c\uaca9",
+"skillRank": 0
+},
+"285": {
+"costs": {
+"7": 1350
+},
+"level": 0,
+"name": "\uc601\uc6c5\uc758 \uc77c\uaca9",
+"skillRank": 0
+},
+"3127": {
+"costs": {
+"7": 90
+},
+"level": 6,
+"name": "\ubb34\uae30 \ub9c9\uae30",
+"rankText": "\uc9c0\uc18d\ud6a8\uacfc",
+"skillRank": 0
+},
+"402927": {
+"costs": {
+"7": 3060
+},
+"level": 0,
+"name": "\uc2b9\ub9ac\uc758 \ub3cc\uc9c4",
+"skillRank": 0
+},
+"5242": {
+"costs": {
+"7": 810
+},
+"level": 0,
+"name": "\uc804\ud22c\uc758 \uc678\uce68",
+"skillRank": 0
+},
+"5246": {
+"costs": {
+"7": 4950
+},
+"level": 0,
+"name": "\uc704\ud611\uc758 \uc678\uce68",
+"skillRank": 0
+},
+"5308": {
+"costs": {
+"7": 5760
+},
+"level": 0,
+"name": "\ub9c8\ubb34\ub9ac \uc77c\uaca9",
+"skillRank": 0
+},
+"6178": {
+"costs": {
+"7": 6840
+},
+"level": 0,
+"name": "\ub3cc\uc9c4",
+"skillRank": 0
+},
+"6190": {
+"costs": {
+"7": 5760
+},
+"level": 0,
+"name": "\uc0ac\uae30\uc758 \uc678\uce68",
+"skillRank": 0
+},
+"6192": {
+"costs": {
+"7": 4950
+},
+"level": 0,
+"name": "\uc804\ud22c\uc758 \uc678\uce68",
+"skillRank": 0
+},
+"6343": {
+"costs": {
+"7": 90
+},
+"level": 0,
+"name": "\ucc9c\ub465\ubcbc\ub77d",
+"skillRank": 0
+},
+"6546": {
+"costs": {
+"7": 630
+},
+"level": 0,
+"name": "\ubd84\uc1c4",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"6547": {
+"costs": {
+"7": 3060
+},
+"level": 0,
+"name": "\ubd84\uc1c4",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"6548": {
+"costs": {
+"7": 10800
+},
+"level": 0,
+"name": "\ubd84\uc1c4",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"6552": {
+"costs": {
+"7": 17100
+},
+"level": 0,
+"name": "\uc790\ub8e8 \uacf5\uaca9",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"6554": {
+"costs": {
+"7": 43200
+},
+"level": 58,
+"name": "\uc790\ub8e8 \uacf5\uaca9",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"6572": {
+"costs": {
+"7": 990
+},
+"level": 0,
+"name": "\ubcf5\uc218",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"6574": {
+"costs": {
+"7": 5760
+},
+"level": 0,
+"name": "\ubcf5\uc218",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"6673": {
+"costs": {
+"7": 9
+},
+"level": 0,
+"name": "\uc804\ud22c\uc758 \uc678\uce68",
+"skillRank": 0
+},
+"674": {
+"costs": {
+"7": 3060
+},
+"level": 20,
+"name": "\uc30d\uc218 \ubb34\uae30",
+"rankText": "\uc9c0\uc18d\ud6a8\uacfc",
+"skillRank": 0
+},
+"676": {
+"costs": {
+"7": 2880
+},
+"level": 0,
+"name": "\ubb34\uc7a5 \ud574\uc81c",
+"skillRank": 0
+},
+"694": {
+"costs": {
+"7": 1350
+},
+"level": 0,
+"name": "\ub3c4\ubc1c\uc758 \uc77c\uaca9",
+"skillRank": 0
+},
+"72": {
+"costs": {
+"7": 810
+},
+"level": 0,
+"name": "\ubc29\ud328 \uac00\uaca9",
+"skillRank": 0
+},
+"7369": {
+"costs": {
+"7": 10800
+},
+"level": 0,
+"name": "\ud68c\uc804\ubca0\uae30",
+"skillRank": 0
+},
+"7372": {
+"costs": {
+"7": 11700
+},
+"level": 0,
+"name": "\ubb34\ub825\ud654",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"7373": {
+"costs": {
+"7": 36000
+},
+"level": 54,
+"name": "\ubb34\ub825\ud654",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"7379": {
+"costs": {
+"7": 12600
+},
+"level": 0,
+"name": "\ubcf5\uc218",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"7384": {
+"costs": {
+"7": 810
+},
+"level": 0,
+"name": "\uc81c\uc555",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"7400": {
+"costs": {
+"7": 6840
+},
+"level": 0,
+"name": "\ub3c4\ubc1c\uc758 \uc77c\uaca9",
+"skillRank": 0
+},
+"7402": {
+"costs": {
+"7": 16200
+},
+"level": 0,
+"name": "\ub3c4\ubc1c\uc758 \uc77c\uaca9",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"7405": {
+"costs": {
+"7": 4950
+},
+"level": 0,
+"name": "\ubc29\uc5b4\uad6c \uac00\ub974\uae30",
+"skillRank": 0
+},
+"750": {
+"costs": {
+"7": 20700
+},
+"level": 40,
+"name": "\ud310\uae08 \uac11\uc637",
+"skillRank": 0
+},
+"772": {
+"costs": {
+"7": 90
+},
+"level": 0,
+"name": "\ubd84\uc1c4",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"7887": {
+"costs": {
+"7": 9900
+},
+"level": 0,
+"name": "\uc81c\uc555",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"8198": {
+"costs": {
+"7": 2880
+},
+"level": 0,
+"name": "\ucc9c\ub465\ubcbc\ub77d",
+"skillRank": 0
+},
+"8204": {
+"costs": {
+"7": 9900
+},
+"level": 0,
+"name": "\ucc9c\ub465\ubcbc\ub77d",
+"skillRank": 0
+},
+"8205": {
+"costs": {
+"7": 17100
+},
+"level": 0,
+"name": "\ucc9c\ub465\ubcbc\ub77d",
+"skillRank": 0
+},
+"8380": {
+"costs": {
+"7": 12600
+},
+"level": 0,
+"name": "\ubc29\uc5b4\uad6c \uac00\ub974\uae30",
+"skillRank": 0
+},
+"845": {
+"costs": {
+"7": 3060
+},
+"level": 0,
+"name": "\ud68c\uc804\ubca0\uae30",
+"rankText": "1 \ub808\ubca8",
+"skillRank": 0
+},
+"871": {
+"costs": {
+"7": 9900
+},
+"level": 0,
+"name": "\ubc29\ud328\uc758 \ubcbd",
+"skillRank": 0
+},
+"8820": {
+"costs": {
+"7": 17100
+},
+"level": 0,
+"name": "\uaca9\ub3cc",
+"skillRank": 0
+}
+},
+"tradeskill": false,
+"trainerType": 0
+},
 "5482": {
 "builds": [
 "1.60.1.70888",
@@ -95010,24 +103792,25 @@
 "5484": {
 "builds": [
 "1.60.1.70790",
-"1.60.1.70862"
+"1.60.1.70862",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-10",
+"lastSeen": "2026-12-04",
 "name": "Brother Benjamin",
 "positions": [
 {
-"mapX": 0.5153,
-"mapY": 0.4631,
+"mapX": 0.5175,
+"mapY": 0.4679,
 "uiMap": 1453
 },
 {
-"mapX": 0.5126,
-"mapY": 0.4577,
+"mapX": 0.5161,
+"mapY": 0.4635,
 "uiMap": 1453
 },
 {
-"mapX": 0.5076,
-"mapY": 0.4468,
+"mapX": 0.507,
+"mapY": 0.4472,
 "uiMap": 1453
 }
 ],
@@ -96614,6 +105397,1705 @@
 "6": 1350
 },
 "level": 18,
+"name": "Shadow Word: Pain",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"976": {
+"costs": {
+"5": 5600,
+"6": 5040
+},
+"level": 30,
+"name": "Shadow Protection",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"984": {
+"costs": {
+"5": 3300,
+"6": 2970
+},
+"level": 22,
+"name": "Smite",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"988": {
+"costs": {
+"5": 10000,
+"6": 9000
+},
+"level": 36,
+"name": "Dispel Magic",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"992": {
+"costs": {
+"5": 5200,
+"6": 4680
+},
+"level": 26,
+"name": "Shadow Word: Pain",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"996": {
+"costs": {
+"5": 13000,
+"6": 11700
+},
+"level": 40,
+"name": "Prayer of Healing",
+"rankText": "Rank 2",
+"skillRank": 0
+}
+},
+"tradeskill": false,
+"trainerType": 0
+},
+"5489": {
+"builds": [
+"1.60.1.71139",
+"1.60.1.71309"
+],
+"lastSeen": "2026-12-05",
+"name": "Brother Joshua",
+"positions": [
+{
+"mapX": 0.4978,
+"mapY": 0.4517,
+"uiMap": 1453
+}
+],
+"services": {
+"1004": {
+"costs": {
+"5": 5600,
+"6": 5040
+},
+"level": 30,
+"name": "Smite",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"1006": {
+"costs": {
+"5": 13000,
+"6": 11700
+},
+"level": 40,
+"name": "Inner Fire",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10874": {
+"costs": {
+"5": 13000,
+"6": 11700
+},
+"level": 40,
+"name": "Mana Burn",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10875": {
+"costs": {
+"5": 18000,
+"6": 16200
+},
+"level": 48,
+"name": "Mana Burn",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10876": {
+"costs": {
+"5": 26000,
+"6": 23400
+},
+"level": 56,
+"name": "Mana Burn",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10880": {
+"costs": {
+"5": 9000,
+"6": 8100
+},
+"level": 34,
+"name": "Resurrection",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10881": {
+"costs": {
+"5": 17000,
+"6": 15300
+},
+"level": 46,
+"name": "Resurrection",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10888": {
+"costs": {
+"5": 14000,
+"6": 12600
+},
+"level": 42,
+"name": "Psychic Scream",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10890": {
+"costs": {
+"5": 26000,
+"6": 23400
+},
+"level": 56,
+"name": "Psychic Scream",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10892": {
+"costs": {
+"5": 14000,
+"6": 12600
+},
+"level": 42,
+"name": "Shadow Word: Pain",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"10893": {
+"costs": {
+"5": 20000,
+"6": 18000
+},
+"level": 50,
+"name": "Shadow Word: Pain",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"10894": {
+"costs": {
+"5": 27000,
+"6": 24300
+},
+"level": 58,
+"name": "Shadow Word: Pain",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"10898": {
+"costs": {
+"5": 14000,
+"6": 12600
+},
+"level": 42,
+"name": "Power Word: Shield",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"10899": {
+"costs": {
+"5": 18000,
+"6": 16200
+},
+"level": 48,
+"name": "Power Word: Shield",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"10900": {
+"costs": {
+"5": 25000,
+"6": 22500
+},
+"level": 54,
+"name": "Power Word: Shield",
+"rankText": "Rank 9",
+"skillRank": 0
+},
+"10901": {
+"costs": {
+"5": 28000,
+"6": 25200
+},
+"level": 60,
+"name": "Power Word: Shield",
+"rankText": "Rank 10",
+"skillRank": 0
+},
+"10909": {
+"costs": {
+"5": 16000,
+"6": 14400
+},
+"level": 44,
+"name": "Mind Vision",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"10911": {
+"costs": {
+"5": 16000,
+"6": 14400
+},
+"level": 44,
+"name": "Mind Control",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"10912": {
+"costs": {
+"5": 27000,
+"6": 24300
+},
+"level": 58,
+"name": "Mind Control",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10915": {
+"costs": {
+"5": 16000,
+"6": 14400
+},
+"level": 44,
+"name": "Flash Heal",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10916": {
+"costs": {
+"5": 20000,
+"6": 18000
+},
+"level": 50,
+"name": "Flash Heal",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"10917": {
+"costs": {
+"5": 26000,
+"6": 23400
+},
+"level": 56,
+"name": "Flash Heal",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"10927": {
+"costs": {
+"5": 16000,
+"6": 14400
+},
+"level": 44,
+"name": "Renew",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"10928": {
+"costs": {
+"5": 20000,
+"6": 18000
+},
+"level": 50,
+"name": "Renew",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"10929": {
+"costs": {
+"5": 26000,
+"6": 23400
+},
+"level": 56,
+"name": "Renew",
+"rankText": "Rank 9",
+"skillRank": 0
+},
+"10933": {
+"costs": {
+"5": 17000,
+"6": 15300
+},
+"level": 46,
+"name": "Smite",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"10934": {
+"costs": {
+"5": 25000,
+"6": 22500
+},
+"level": 54,
+"name": "Smite",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"10937": {
+"costs": {
+"5": 18000,
+"6": 16200
+},
+"level": 48,
+"name": "Power Word: Fortitude",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10938": {
+"costs": {
+"5": 28000,
+"6": 25200
+},
+"level": 60,
+"name": "Power Word: Fortitude",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"10941": {
+"costs": {
+"5": 20000,
+"6": 18000
+},
+"level": 50,
+"name": "Fade",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10942": {
+"costs": {
+"5": 28000,
+"6": 25200
+},
+"level": 60,
+"name": "Fade",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"10945": {
+"costs": {
+"5": 17000,
+"6": 15300
+},
+"level": 46,
+"name": "Mind Blast",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"10946": {
+"costs": {
+"5": 24000,
+"6": 21600
+},
+"level": 52,
+"name": "Mind Blast",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"10947": {
+"costs": {
+"5": 27000,
+"6": 24300
+},
+"level": 58,
+"name": "Mind Blast",
+"rankText": "Rank 9",
+"skillRank": 0
+},
+"10951": {
+"costs": {
+"5": 20000,
+"6": 18000
+},
+"level": 50,
+"name": "Inner Fire",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10952": {
+"costs": {
+"5": 28000,
+"6": 25200
+},
+"level": 60,
+"name": "Inner Fire",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"10953": {
+"costs": {
+"5": 24000,
+"6": 21600
+},
+"level": 52,
+"name": "Mind Soothe",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10955": {
+"costs": {
+"5": 28000,
+"6": 25200
+},
+"level": 60,
+"name": "Shackle Undead",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10957": {
+"costs": {
+"5": 14000,
+"6": 12600
+},
+"level": 42,
+"name": "Shadow Protection",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"10958": {
+"costs": {
+"5": 26000,
+"6": 23400
+},
+"level": 56,
+"name": "Shadow Protection",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10960": {
+"costs": {
+"5": 20000,
+"6": 18000
+},
+"level": 50,
+"name": "Prayer of Healing",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10961": {
+"costs": {
+"5": 28000,
+"6": 25200
+},
+"level": 60,
+"name": "Prayer of Healing",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10963": {
+"costs": {
+"5": 17000,
+"6": 15300
+},
+"level": 46,
+"name": "Greater Heal",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"10964": {
+"costs": {
+"5": 24000,
+"6": 21600
+},
+"level": 52,
+"name": "Greater Heal",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10965": {
+"costs": {
+"5": 27000,
+"6": 24300
+},
+"level": 58,
+"name": "Greater Heal",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"1240720": {
+"costs": {
+"5": 13000,
+"6": 11700
+},
+"level": 40,
+"name": "Penance",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1240721": {
+"costs": {
+"5": 20000,
+"6": 18000
+},
+"level": 50,
+"name": "Penance",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"1240826": {
+"costs": {
+"5": 20000,
+"6": 18000
+},
+"level": 50,
+"name": "Prayer of Mending",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1240827": {
+"costs": {
+"5": 28000,
+"6": 25200
+},
+"level": 60,
+"name": "Prayer of Mending",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"1243": {
+"costs": {
+"5": 10,
+"6": 9
+},
+"level": 0,
+"name": "Power Word: Fortitude",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"1244": {
+"costs": {
+"5": 800,
+"6": 720
+},
+"level": 0,
+"name": "Power Word: Fortitude",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1245": {
+"costs": {
+"5": 5000,
+"6": 4500
+},
+"level": 24,
+"name": "Power Word: Fortitude",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"1277371": {
+"costs": {
+"6": 1350
+},
+"level": 0,
+"name": "Divine Grace",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1277372": {
+"costs": {
+"6": 4680
+},
+"level": 26,
+"name": "Divine Grace",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"1277374": {
+"costs": {
+"6": 8100
+},
+"level": 34,
+"name": "Divine Grace",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"1277376": {
+"costs": {
+"6": 12600
+},
+"level": 42,
+"name": "Divine Grace",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"1277377": {
+"costs": {
+"6": 18000
+},
+"level": 50,
+"name": "Divine Grace",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"1277378": {
+"costs": {
+"6": 24300
+},
+"level": 58,
+"name": "Divine Grace",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"1309595": {
+"costs": {
+"5": 8000,
+"6": 7200
+},
+"level": 32,
+"name": "Shadow Word: Death",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"1309633": {
+"costs": {
+"5": 13000,
+"6": 11700
+},
+"level": 40,
+"name": "Shadow Word: Death",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1309635": {
+"costs": {
+"5": 18000,
+"6": 16200
+},
+"level": 48,
+"name": "Shadow Word: Death",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"1309636": {
+"costs": {
+"5": 26000,
+"6": 23400
+},
+"level": 56,
+"name": "Shadow Word: Death",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"1316995": {
+"costs": {
+"5": 28000,
+"6": 25200
+},
+"level": 60,
+"name": "Penance",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"139": {
+"costs": {
+"5": 200,
+"6": 180
+},
+"level": 0,
+"name": "Renew",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"14752": {
+"costs": {
+"5": 5600,
+"6": 5040
+},
+"level": 30,
+"name": "Divine Spirit",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"14818": {
+"costs": {
+"5": 13000,
+"6": 11700
+},
+"level": 40,
+"name": "Divine Spirit",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"14819": {
+"costs": {
+"5": 20000,
+"6": 18000
+},
+"level": 50,
+"name": "Divine Spirit",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"14914": {
+"costs": {
+"5": 2100,
+"6": 1890
+},
+"level": 20,
+"name": "Holy Fire",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"15261": {
+"costs": {
+"5": 28000,
+"6": 25200
+},
+"level": 60,
+"name": "Holy Fire",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"15262": {
+"costs": {
+"5": 5000,
+"6": 4500
+},
+"level": 24,
+"name": "Holy Fire",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"15263": {
+"costs": {
+"5": 5600,
+"6": 5040
+},
+"level": 30,
+"name": "Holy Fire",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"15264": {
+"costs": {
+"5": 10000,
+"6": 9000
+},
+"level": 36,
+"name": "Holy Fire",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"15265": {
+"costs": {
+"5": 14000,
+"6": 12600
+},
+"level": 42,
+"name": "Holy Fire",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"15266": {
+"costs": {
+"5": 18000,
+"6": 16200
+},
+"level": 48,
+"name": "Holy Fire",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"15267": {
+"costs": {
+"5": 25000,
+"6": 22500
+},
+"level": 54,
+"name": "Holy Fire",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"15430": {
+"costs": {
+"5": 5300,
+"6": 4770
+},
+"level": 28,
+"name": "Holy Nova",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"15431": {
+"costs": {
+"5": 10000,
+"6": 9000
+},
+"level": 36,
+"name": "Holy Nova",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"17": {
+"costs": {
+"5": 100,
+"6": 90
+},
+"level": 0,
+"name": "Power Word: Shield",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"1706": {
+"costs": {
+"5": 9000,
+"6": 8100
+},
+"level": 34,
+"name": "Levitate",
+"skillRank": 0
+},
+"17311": {
+"costs": {
+"5": 5300,
+"6": 4770
+},
+"level": 28,
+"name": "Mind Flay",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"17312": {
+"costs": {
+"5": 10000,
+"6": 9000
+},
+"level": 36,
+"name": "Mind Flay",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"17313": {
+"costs": {
+"5": 16000,
+"6": 14400
+},
+"level": 44,
+"name": "Mind Flay",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"17314": {
+"costs": {
+"5": 24000,
+"6": 21600
+},
+"level": 52,
+"name": "Mind Flay",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"18807": {
+"costs": {
+"5": 28000,
+"6": 25200
+},
+"level": 60,
+"name": "Mind Flay",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"19271": {
+"costs": {
+"6": 5040
+},
+"level": 30,
+"name": "Feedback",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"19273": {
+"costs": {
+"6": 11700
+},
+"level": 40,
+"name": "Feedback",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"19274": {
+"costs": {
+"6": 18000
+},
+"level": 50,
+"name": "Feedback",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"19275": {
+"costs": {
+"6": 25200
+},
+"level": 60,
+"name": "Feedback",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"19276": {
+"costs": {
+"5": 5300,
+"6": 4770
+},
+"level": 28,
+"name": "Devouring Plague",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"19277": {
+"costs": {
+"5": 10000,
+"6": 9000
+},
+"level": 36,
+"name": "Devouring Plague",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"19278": {
+"costs": {
+"5": 16000,
+"6": 14400
+},
+"level": 44,
+"name": "Devouring Plague",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"19279": {
+"costs": {
+"5": 24000,
+"6": 21600
+},
+"level": 52,
+"name": "Devouring Plague",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"19280": {
+"costs": {
+"5": 28000,
+"6": 25200
+},
+"level": 60,
+"name": "Devouring Plague",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"19296": {
+"costs": {
+"5": 3000
+},
+"level": 0,
+"name": "\ubcc4\uc870\uac01",
+"rankText": "2 \ub808\ubca8",
+"skillRank": 0
+},
+"19299": {
+"costs": {
+"5": 10000
+},
+"level": 26,
+"name": "\ubcc4\uc870\uac01",
+"rankText": "3 \ub808\ubca8",
+"skillRank": 0
+},
+"19302": {
+"costs": {
+"5": 16000
+},
+"level": 34,
+"name": "\ubcc4\uc870\uac01",
+"rankText": "4 \ub808\ubca8",
+"skillRank": 0
+},
+"19303": {
+"costs": {
+"5": 27000
+},
+"level": 42,
+"name": "\ubcc4\uc870\uac01",
+"rankText": "5 \ub808\ubca8",
+"skillRank": 0
+},
+"19304": {
+"costs": {
+"5": 36000
+},
+"level": 50,
+"name": "\ubcc4\uc870\uac01",
+"rankText": "6 \ub808\ubca8",
+"skillRank": 0
+},
+"19305": {
+"costs": {
+"5": 49000
+},
+"level": 58,
+"name": "\ubcc4\uc870\uac01",
+"rankText": "7 \ub808\ubca8",
+"skillRank": 0
+},
+"2006": {
+"costs": {
+"5": 300,
+"6": 270
+},
+"level": 0,
+"name": "Resurrection",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"2010": {
+"costs": {
+"5": 3300,
+"6": 2970
+},
+"level": 22,
+"name": "Resurrection",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"2052": {
+"costs": {
+"5": 100,
+"6": 90
+},
+"level": 0,
+"name": "Lesser Heal",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"2053": {
+"costs": {
+"5": 300,
+"6": 270
+},
+"level": 0,
+"name": "Lesser Heal",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"2054": {
+"costs": {
+"5": 1400,
+"6": 1260
+},
+"level": 0,
+"name": "Heal",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"2055": {
+"costs": {
+"5": 3300,
+"6": 2970
+},
+"level": 22,
+"name": "Heal",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"2060": {
+"costs": {
+"5": 13000,
+"6": 11700
+},
+"level": 40,
+"name": "Greater Heal",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"2061": {
+"costs": {
+"5": 2100,
+"6": 1890
+},
+"level": 20,
+"name": "Flash Heal",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"20770": {
+"costs": {
+"5": 27000,
+"6": 24300
+},
+"level": 58,
+"name": "Resurrection",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"2096": {
+"costs": {
+"5": 3300,
+"6": 2970
+},
+"level": 22,
+"name": "Mind Vision",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"2767": {
+"costs": {
+"5": 9000,
+"6": 8100
+},
+"level": 34,
+"name": "Shadow Word: Pain",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"27681": {
+"costs": {
+"5": 28000,
+"6": 25200
+},
+"level": 60,
+"name": "Prayer of Spirit",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"27799": {
+"costs": {
+"5": 16000,
+"6": 14400
+},
+"level": 44,
+"name": "Holy Nova",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"27800": {
+"costs": {
+"5": 24000,
+"6": 21600
+},
+"level": 52,
+"name": "Holy Nova",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"27801": {
+"costs": {
+"5": 28000,
+"6": 25200
+},
+"level": 60,
+"name": "Holy Nova",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"27841": {
+"costs": {
+"5": 28000,
+"6": 25200
+},
+"level": 60,
+"name": "Divine Spirit",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"2791": {
+"costs": {
+"5": 10000,
+"6": 9000
+},
+"level": 36,
+"name": "Power Word: Fortitude",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"2944": {
+"costs": {
+"5": 2100,
+"6": 1890
+},
+"level": 20,
+"name": "Devouring Plague",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"3747": {
+"costs": {
+"5": 5000,
+"6": 4500
+},
+"level": 24,
+"name": "Power Word: Shield",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"453": {
+"costs": {
+"5": 2100,
+"6": 1890
+},
+"level": 20,
+"name": "Mind Soothe",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"527": {
+"costs": {
+"5": 1500,
+"6": 1350
+},
+"level": 0,
+"name": "Dispel Magic",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"528": {
+"costs": {
+"5": 900,
+"6": 810
+},
+"level": 0,
+"name": "Cure Disease",
+"skillRank": 0
+},
+"552": {
+"costs": {
+"5": 8000,
+"6": 7200
+},
+"level": 32,
+"name": "Abolish Disease",
+"skillRank": 0
+},
+"586": {
+"costs": {
+"5": 200,
+"6": 180
+},
+"level": 0,
+"name": "Fade",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"588": {
+"costs": {
+"5": 800,
+"6": 720
+},
+"level": 0,
+"name": "Inner Fire",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"589": {
+"costs": {
+"5": 100,
+"6": 90
+},
+"level": 0,
+"name": "Shadow Word: Pain",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"591": {
+"costs": {
+"5": 100,
+"6": 90
+},
+"level": 0,
+"name": "Smite",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"592": {
+"costs": {
+"5": 800,
+"6": 720
+},
+"level": 0,
+"name": "Power Word: Shield",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"594": {
+"costs": {
+"5": 300,
+"6": 270
+},
+"level": 0,
+"name": "Shadow Word: Pain",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"596": {
+"costs": {
+"5": 5600,
+"6": 5040
+},
+"level": 30,
+"name": "Prayer of Healing",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"598": {
+"costs": {
+"5": 900,
+"6": 810
+},
+"level": 0,
+"name": "Smite",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"600": {
+"costs": {
+"5": 1500,
+"6": 1350
+},
+"level": 0,
+"name": "Power Word: Shield",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"602": {
+"costs": {
+"5": 5600,
+"6": 5040
+},
+"level": 30,
+"name": "Inner Fire",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"605": {
+"costs": {
+"5": 5600,
+"6": 5040
+},
+"level": 30,
+"name": "Mind Control",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"6060": {
+"costs": {
+"5": 12000,
+"6": 10800
+},
+"level": 38,
+"name": "Smite",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"6063": {
+"costs": {
+"5": 5300,
+"6": 4770
+},
+"level": 28,
+"name": "Heal",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"6064": {
+"costs": {
+"5": 9000,
+"6": 8100
+},
+"level": 34,
+"name": "Heal",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"6065": {
+"costs": {
+"5": 5600,
+"6": 5040
+},
+"level": 30,
+"name": "Power Word: Shield",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"6066": {
+"costs": {
+"5": 10000,
+"6": 9000
+},
+"level": 36,
+"name": "Power Word: Shield",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"6074": {
+"costs": {
+"5": 900,
+"6": 810
+},
+"level": 0,
+"name": "Renew",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"6075": {
+"costs": {
+"5": 2100,
+"6": 1890
+},
+"level": 20,
+"name": "Renew",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"6076": {
+"costs": {
+"5": 5200,
+"6": 4680
+},
+"level": 26,
+"name": "Renew",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"6077": {
+"costs": {
+"5": 8000,
+"6": 7200
+},
+"level": 32,
+"name": "Renew",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"6078": {
+"costs": {
+"5": 12000,
+"6": 10800
+},
+"level": 38,
+"name": "Renew",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"6346": {
+"costs": {
+"5": 2100,
+"6": 1890
+},
+"level": 20,
+"name": "Fear Ward",
+"skillRank": 0
+},
+"7128": {
+"costs": {
+"5": 2100,
+"6": 1890
+},
+"level": 20,
+"name": "Inner Fire",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8092": {
+"costs": {
+"5": 300,
+"6": 270
+},
+"level": 0,
+"name": "Mind Blast",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8102": {
+"costs": {
+"5": 1400,
+"6": 1260
+},
+"level": 0,
+"name": "Mind Blast",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8103": {
+"costs": {
+"5": 3300,
+"6": 2970
+},
+"level": 22,
+"name": "Mind Blast",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"8104": {
+"costs": {
+"5": 5300,
+"6": 4770
+},
+"level": 28,
+"name": "Mind Blast",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"8105": {
+"costs": {
+"5": 9000,
+"6": 8100
+},
+"level": 34,
+"name": "Mind Blast",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"8106": {
+"costs": {
+"5": 13000,
+"6": 11700
+},
+"level": 40,
+"name": "Mind Blast",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"8122": {
+"costs": {
+"5": 900,
+"6": 810
+},
+"level": 0,
+"name": "Psychic Scream",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8124": {
+"costs": {
+"5": 5300,
+"6": 4770
+},
+"level": 28,
+"name": "Psychic Scream",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8129": {
+"costs": {
+"5": 5000,
+"6": 4500
+},
+"level": 24,
+"name": "Mana Burn",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8131": {
+"costs": {
+"5": 8000,
+"6": 7200
+},
+"level": 32,
+"name": "Mana Burn",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8192": {
+"costs": {
+"5": 10000,
+"6": 9000
+},
+"level": 36,
+"name": "Mind Soothe",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"9472": {
+"costs": {
+"5": 5200,
+"6": 4680
+},
+"level": 26,
+"name": "Flash Heal",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"9473": {
+"costs": {
+"5": 8000,
+"6": 7200
+},
+"level": 32,
+"name": "Flash Heal",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"9474": {
+"costs": {
+"5": 12000,
+"6": 10800
+},
+"level": 38,
+"name": "Flash Heal",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"9484": {
+"costs": {
+"5": 2100,
+"6": 1890
+},
+"level": 20,
+"name": "Shackle Undead",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"9485": {
+"costs": {
+"5": 13000,
+"6": 11700
+},
+"level": 40,
+"name": "Shackle Undead",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"9578": {
+"costs": {
+"5": 2100,
+"6": 1890
+},
+"level": 20,
+"name": "Fade",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"9579": {
+"costs": {
+"5": 5600,
+"6": 5040
+},
+"level": 30,
+"name": "Fade",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"9592": {
+"costs": {
+"5": 13000,
+"6": 11700
+},
+"level": 40,
+"name": "Fade",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"970": {
+"costs": {
+"5": 1500,
+"6": 1350
+},
+"level": 0,
 "name": "Shadow Word: Pain",
 "rankText": "Rank 3",
 "skillRank": 0
@@ -99884,6 +110366,71 @@
 "name": "Minor Troll's Blood Elixir",
 "skill": "Alchemy",
 "skillRank": 15
+}
+},
+"tradeskill": true,
+"trainerType": 2
+},
+"5502": {
+"builds": [
+"1.60.1.71309"
+],
+"lastSeen": "2026-12-05",
+"name": "\uc0e4\uc774\ub77c\ubbf8\ub974",
+"positions": [
+{
+"mapX": 0.3136,
+"mapY": 0.6295,
+"uiMap": 1453
+}
+],
+"services": {
+"11993": {
+"costs": {
+"5": 50000
+},
+"level": 0,
+"name": "\uc804\ubb38 \uc57d\ucd08\ucc44\uc9d1",
+"skill": "\uc57d\ucd08\ucc44\uc9d1",
+"skillRank": 200
+},
+"1229705": {
+"costs": {
+"5": 100
+},
+"level": 0,
+"name": "\ud5a5\uae30 \ub098\ub294 \uc591\ucd08",
+"rankText": "1 \ub808\ubca8",
+"skill": "\uc57d\ucd08\ucc44\uc9d1",
+"skillRank": 20
+},
+"2366": {
+"costs": {
+"5": 10
+},
+"level": 0,
+"name": "\ucd08\uae09 \uc57d\ucd08\ucc44\uc9d1",
+"profession": true,
+"skillRank": 0
+},
+"2368": {
+"costs": {
+"5": 500
+},
+"level": 0,
+"name": "\uc218\uc2b5 \uc57d\ucd08\ucc44\uc9d1",
+"skill": "\uc57d\ucd08\ucc44\uc9d1",
+"skillRank": 50
+},
+"3570": {
+"costs": {
+"5": 5000
+},
+"level": 0,
+"name": "\uc219\ub828 \uc57d\ucd08\ucc44\uc9d1",
+"skill": "\uc57d\ucd08\ucc44\uc9d1",
+"skillRank": 125,
+"step": true
 }
 },
 "tradeskill": true,
@@ -103961,14 +114508,15 @@
 "5759": {
 "builds": [
 "1.60.1.70450",
-"1.60.1.70938"
+"1.60.1.70938",
+"1.60.1.71139"
 ],
-"lastSeen": "2026-11-15",
+"lastSeen": "2026-12-04",
 "name": "Nurse Neela",
 "positions": [
 {
-"mapX": 0.6181,
-"mapY": 0.5278,
+"mapX": 0.618,
+"mapY": 0.5274,
 "uiMap": 1420
 }
 ],
@@ -107515,6 +118063,1488 @@
 },
 "level": 0,
 "name": "Teleport: Orgrimmar",
+"skillRank": 0
+}
+},
+"tradeskill": false,
+"trainerType": 0
+},
+"6018": {
+"builds": [
+"1.60.1.71139",
+"1.60.1.71309"
+],
+"lastSeen": "2026-12-05",
+"name": "Ur'kyo",
+"positions": [
+{
+"mapX": 0.3539,
+"mapY": 0.8768,
+"uiMap": 1454
+}
+],
+"services": {
+"1004": {
+"costs": {
+"4": 5600
+},
+"level": 30,
+"name": "Smite",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"1006": {
+"costs": {
+"4": 13000
+},
+"level": 40,
+"name": "Inner Fire",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10874": {
+"costs": {
+"4": 13000
+},
+"level": 40,
+"name": "Mana Burn",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10875": {
+"costs": {
+"4": 18000
+},
+"level": 48,
+"name": "Mana Burn",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10876": {
+"costs": {
+"4": 26000
+},
+"level": 56,
+"name": "Mana Burn",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10880": {
+"costs": {
+"4": 9000
+},
+"level": 34,
+"name": "Resurrection",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10881": {
+"costs": {
+"4": 17000
+},
+"level": 46,
+"name": "Resurrection",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10888": {
+"costs": {
+"4": 14000
+},
+"level": 42,
+"name": "Psychic Scream",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10890": {
+"costs": {
+"4": 26000
+},
+"level": 56,
+"name": "Psychic Scream",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10892": {
+"costs": {
+"4": 14000
+},
+"level": 42,
+"name": "Shadow Word: Pain",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"10893": {
+"costs": {
+"4": 20000
+},
+"level": 50,
+"name": "Shadow Word: Pain",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"10894": {
+"costs": {
+"4": 27000
+},
+"level": 58,
+"name": "Shadow Word: Pain",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"10898": {
+"costs": {
+"4": 14000
+},
+"level": 42,
+"name": "Power Word: Shield",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"10899": {
+"costs": {
+"4": 18000
+},
+"level": 48,
+"name": "Power Word: Shield",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"10900": {
+"costs": {
+"4": 25000
+},
+"level": 54,
+"name": "Power Word: Shield",
+"rankText": "Rank 9",
+"skillRank": 0
+},
+"10901": {
+"costs": {
+"4": 28000
+},
+"level": 60,
+"name": "Power Word: Shield",
+"rankText": "Rank 10",
+"skillRank": 0
+},
+"10909": {
+"costs": {
+"4": 16000
+},
+"level": 44,
+"name": "Mind Vision",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"10911": {
+"costs": {
+"4": 16000
+},
+"level": 44,
+"name": "Mind Control",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"10912": {
+"costs": {
+"4": 27000
+},
+"level": 58,
+"name": "Mind Control",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10915": {
+"costs": {
+"4": 16000
+},
+"level": 44,
+"name": "Flash Heal",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10916": {
+"costs": {
+"4": 20000
+},
+"level": 50,
+"name": "Flash Heal",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"10917": {
+"costs": {
+"4": 26000
+},
+"level": 56,
+"name": "Flash Heal",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"10927": {
+"costs": {
+"4": 16000
+},
+"level": 44,
+"name": "Renew",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"10928": {
+"costs": {
+"4": 20000
+},
+"level": 50,
+"name": "Renew",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"10929": {
+"costs": {
+"4": 26000
+},
+"level": 56,
+"name": "Renew",
+"rankText": "Rank 9",
+"skillRank": 0
+},
+"10933": {
+"costs": {
+"4": 17000
+},
+"level": 46,
+"name": "Smite",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"10934": {
+"costs": {
+"4": 25000
+},
+"level": 54,
+"name": "Smite",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"10937": {
+"costs": {
+"4": 18000
+},
+"level": 48,
+"name": "Power Word: Fortitude",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10938": {
+"costs": {
+"4": 28000
+},
+"level": 60,
+"name": "Power Word: Fortitude",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"10941": {
+"costs": {
+"4": 20000
+},
+"level": 50,
+"name": "Fade",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10942": {
+"costs": {
+"4": 28000
+},
+"level": 60,
+"name": "Fade",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"10945": {
+"costs": {
+"4": 17000
+},
+"level": 46,
+"name": "Mind Blast",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"10946": {
+"costs": {
+"4": 24000
+},
+"level": 52,
+"name": "Mind Blast",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"10947": {
+"costs": {
+"4": 27000
+},
+"level": 58,
+"name": "Mind Blast",
+"rankText": "Rank 9",
+"skillRank": 0
+},
+"10951": {
+"costs": {
+"4": 20000
+},
+"level": 50,
+"name": "Inner Fire",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"10952": {
+"costs": {
+"4": 28000
+},
+"level": 60,
+"name": "Inner Fire",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"10953": {
+"costs": {
+"4": 24000
+},
+"level": 52,
+"name": "Mind Soothe",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10955": {
+"costs": {
+"4": 28000
+},
+"level": 60,
+"name": "Shackle Undead",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10957": {
+"costs": {
+"4": 14000
+},
+"level": 42,
+"name": "Shadow Protection",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"10958": {
+"costs": {
+"4": 26000
+},
+"level": 56,
+"name": "Shadow Protection",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10960": {
+"costs": {
+"4": 20000
+},
+"level": 50,
+"name": "Prayer of Healing",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10961": {
+"costs": {
+"4": 28000
+},
+"level": 60,
+"name": "Prayer of Healing",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"10963": {
+"costs": {
+"4": 17000
+},
+"level": 46,
+"name": "Greater Heal",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"10964": {
+"costs": {
+"4": 24000
+},
+"level": 52,
+"name": "Greater Heal",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"10965": {
+"costs": {
+"4": 27000
+},
+"level": 58,
+"name": "Greater Heal",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"1240720": {
+"costs": {
+"4": 13000
+},
+"level": 40,
+"name": "Penance",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1240721": {
+"costs": {
+"4": 20000
+},
+"level": 50,
+"name": "Penance",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"1240826": {
+"costs": {
+"4": 20000
+},
+"level": 50,
+"name": "Prayer of Mending",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1240827": {
+"costs": {
+"4": 28000
+},
+"level": 60,
+"name": "Prayer of Mending",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"1243": {
+"costs": {
+"4": 10
+},
+"level": 0,
+"name": "Power Word: Fortitude",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"1244": {
+"costs": {
+"4": 800
+},
+"level": 0,
+"name": "Power Word: Fortitude",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1245": {
+"costs": {
+"4": 5000
+},
+"level": 24,
+"name": "Power Word: Fortitude",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"1277325": {
+"costs": {
+"4": 6000
+},
+"level": 30,
+"name": "Dark Sacrifice",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1277326": {
+"costs": {
+"4": 13000
+},
+"level": 40,
+"name": "Dark Sacrifice",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"1277327": {
+"costs": {
+"4": 20000
+},
+"level": 50,
+"name": "Dark Sacrifice",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"1277328": {
+"costs": {
+"4": 29000
+},
+"level": 60,
+"name": "Dark Sacrifice",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"1309595": {
+"costs": {
+"4": 8000
+},
+"level": 32,
+"name": "Shadow Word: Death",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"1309633": {
+"costs": {
+"4": 13000
+},
+"level": 40,
+"name": "Shadow Word: Death",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"1309635": {
+"costs": {
+"4": 18000
+},
+"level": 48,
+"name": "Shadow Word: Death",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"1309636": {
+"costs": {
+"4": 26000
+},
+"level": 56,
+"name": "Shadow Word: Death",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"1316995": {
+"costs": {
+"4": 28000
+},
+"level": 60,
+"name": "Penance",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"139": {
+"costs": {
+"4": 200
+},
+"level": 0,
+"name": "Renew",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"14752": {
+"costs": {
+"4": 5600
+},
+"level": 30,
+"name": "Divine Spirit",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"14818": {
+"costs": {
+"4": 13000
+},
+"level": 40,
+"name": "Divine Spirit",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"14819": {
+"costs": {
+"4": 20000
+},
+"level": 50,
+"name": "Divine Spirit",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"14914": {
+"costs": {
+"4": 2100
+},
+"level": 20,
+"name": "Holy Fire",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"15261": {
+"costs": {
+"4": 28000
+},
+"level": 60,
+"name": "Holy Fire",
+"rankText": "Rank 8",
+"skillRank": 0
+},
+"15262": {
+"costs": {
+"4": 5000
+},
+"level": 24,
+"name": "Holy Fire",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"15263": {
+"costs": {
+"4": 5600
+},
+"level": 30,
+"name": "Holy Fire",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"15264": {
+"costs": {
+"4": 10000
+},
+"level": 36,
+"name": "Holy Fire",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"15265": {
+"costs": {
+"4": 14000
+},
+"level": 42,
+"name": "Holy Fire",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"15266": {
+"costs": {
+"4": 18000
+},
+"level": 48,
+"name": "Holy Fire",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"15267": {
+"costs": {
+"4": 25000
+},
+"level": 54,
+"name": "Holy Fire",
+"rankText": "Rank 7",
+"skillRank": 0
+},
+"15430": {
+"costs": {
+"4": 5300
+},
+"level": 28,
+"name": "Holy Nova",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"15431": {
+"costs": {
+"4": 10000
+},
+"level": 36,
+"name": "Holy Nova",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"17": {
+"costs": {
+"4": 100
+},
+"level": 0,
+"name": "Power Word: Shield",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"1706": {
+"costs": {
+"4": 9000
+},
+"level": 34,
+"name": "Levitate",
+"skillRank": 0
+},
+"17311": {
+"costs": {
+"4": 5300
+},
+"level": 28,
+"name": "Mind Flay",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"17312": {
+"costs": {
+"4": 10000
+},
+"level": 36,
+"name": "Mind Flay",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"17313": {
+"costs": {
+"4": 16000
+},
+"level": 44,
+"name": "Mind Flay",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"17314": {
+"costs": {
+"4": 24000
+},
+"level": 52,
+"name": "Mind Flay",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"18807": {
+"costs": {
+"4": 28000
+},
+"level": 60,
+"name": "Mind Flay",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"19261": {
+"costs": {
+"4": 2000
+},
+"level": 20,
+"name": "Touch of Weakness",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"19262": {
+"costs": {
+"4": 6000
+},
+"level": 30,
+"name": "Touch of Weakness",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"19264": {
+"costs": {
+"4": 13000
+},
+"level": 40,
+"name": "Touch of Weakness",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"19265": {
+"costs": {
+"4": 20000
+},
+"level": 50,
+"name": "Touch of Weakness",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"19266": {
+"costs": {
+"4": 29000
+},
+"level": 60,
+"name": "Touch of Weakness",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"19276": {
+"costs": {
+"4": 5300
+},
+"level": 28,
+"name": "Devouring Plague",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"19277": {
+"costs": {
+"4": 10000
+},
+"level": 36,
+"name": "Devouring Plague",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"19278": {
+"costs": {
+"4": 16000
+},
+"level": 44,
+"name": "Devouring Plague",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"19279": {
+"costs": {
+"4": 24000
+},
+"level": 52,
+"name": "Devouring Plague",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"19280": {
+"costs": {
+"4": 28000
+},
+"level": 60,
+"name": "Devouring Plague",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"2006": {
+"costs": {
+"4": 300
+},
+"level": 0,
+"name": "Resurrection",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"2010": {
+"costs": {
+"4": 3300
+},
+"level": 22,
+"name": "Resurrection",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"2052": {
+"costs": {
+"4": 100
+},
+"level": 0,
+"name": "Lesser Heal",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"2053": {
+"costs": {
+"4": 300
+},
+"level": 0,
+"name": "Lesser Heal",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"2054": {
+"costs": {
+"4": 1400
+},
+"level": 16,
+"name": "Heal",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"2055": {
+"costs": {
+"4": 3300
+},
+"level": 22,
+"name": "Heal",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"2060": {
+"costs": {
+"4": 13000
+},
+"level": 40,
+"name": "Greater Heal",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"2061": {
+"costs": {
+"4": 2100
+},
+"level": 20,
+"name": "Flash Heal",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"20770": {
+"costs": {
+"4": 27000
+},
+"level": 58,
+"name": "Resurrection",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"2096": {
+"costs": {
+"4": 3300
+},
+"level": 22,
+"name": "Mind Vision",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"2767": {
+"costs": {
+"4": 9000
+},
+"level": 34,
+"name": "Shadow Word: Pain",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"27681": {
+"costs": {
+"4": 28000
+},
+"level": 60,
+"name": "Prayer of Spirit",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"27799": {
+"costs": {
+"4": 16000
+},
+"level": 44,
+"name": "Holy Nova",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"27800": {
+"costs": {
+"4": 24000
+},
+"level": 52,
+"name": "Holy Nova",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"27801": {
+"costs": {
+"4": 28000
+},
+"level": 60,
+"name": "Holy Nova",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"27841": {
+"costs": {
+"4": 28000
+},
+"level": 60,
+"name": "Divine Spirit",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"2791": {
+"costs": {
+"4": 10000
+},
+"level": 36,
+"name": "Power Word: Fortitude",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"2944": {
+"costs": {
+"4": 2100
+},
+"level": 20,
+"name": "Devouring Plague",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"3747": {
+"costs": {
+"4": 5000
+},
+"level": 24,
+"name": "Power Word: Shield",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"453": {
+"costs": {
+"4": 2100
+},
+"level": 20,
+"name": "Mind Soothe",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"527": {
+"costs": {
+"4": 1500
+},
+"level": 18,
+"name": "Dispel Magic",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"528": {
+"costs": {
+"4": 900
+},
+"level": 14,
+"name": "Cure Disease",
+"skillRank": 0
+},
+"552": {
+"costs": {
+"4": 8000
+},
+"level": 32,
+"name": "Abolish Disease",
+"skillRank": 0
+},
+"586": {
+"costs": {
+"4": 200
+},
+"level": 0,
+"name": "Fade",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"588": {
+"costs": {
+"4": 800
+},
+"level": 0,
+"name": "Inner Fire",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"589": {
+"costs": {
+"4": 100
+},
+"level": 0,
+"name": "Shadow Word: Pain",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"591": {
+"costs": {
+"4": 100
+},
+"level": 0,
+"name": "Smite",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"592": {
+"costs": {
+"4": 800
+},
+"level": 0,
+"name": "Power Word: Shield",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"594": {
+"costs": {
+"4": 300
+},
+"level": 0,
+"name": "Shadow Word: Pain",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"596": {
+"costs": {
+"4": 5600
+},
+"level": 30,
+"name": "Prayer of Healing",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"598": {
+"costs": {
+"4": 900
+},
+"level": 14,
+"name": "Smite",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"600": {
+"costs": {
+"4": 1500
+},
+"level": 18,
+"name": "Power Word: Shield",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"602": {
+"costs": {
+"4": 5600
+},
+"level": 30,
+"name": "Inner Fire",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"605": {
+"costs": {
+"4": 5600
+},
+"level": 30,
+"name": "Mind Control",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"6060": {
+"costs": {
+"4": 12000
+},
+"level": 38,
+"name": "Smite",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"6063": {
+"costs": {
+"4": 5300
+},
+"level": 28,
+"name": "Heal",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"6064": {
+"costs": {
+"4": 9000
+},
+"level": 34,
+"name": "Heal",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"6065": {
+"costs": {
+"4": 5600
+},
+"level": 30,
+"name": "Power Word: Shield",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"6066": {
+"costs": {
+"4": 10000
+},
+"level": 36,
+"name": "Power Word: Shield",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"6074": {
+"costs": {
+"4": 900
+},
+"level": 14,
+"name": "Renew",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"6075": {
+"costs": {
+"4": 2100
+},
+"level": 20,
+"name": "Renew",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"6076": {
+"costs": {
+"4": 5200
+},
+"level": 26,
+"name": "Renew",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"6077": {
+"costs": {
+"4": 8000
+},
+"level": 32,
+"name": "Renew",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"6078": {
+"costs": {
+"4": 12000
+},
+"level": 38,
+"name": "Renew",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"6346": {
+"costs": {
+"4": 2100
+},
+"level": 20,
+"name": "Fear Ward",
+"skillRank": 0
+},
+"7128": {
+"costs": {
+"4": 2100
+},
+"level": 20,
+"name": "Inner Fire",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8092": {
+"costs": {
+"4": 300
+},
+"level": 0,
+"name": "Mind Blast",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8102": {
+"costs": {
+"4": 1400
+},
+"level": 16,
+"name": "Mind Blast",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8103": {
+"costs": {
+"4": 3300
+},
+"level": 22,
+"name": "Mind Blast",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"8104": {
+"costs": {
+"4": 5300
+},
+"level": 28,
+"name": "Mind Blast",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"8105": {
+"costs": {
+"4": 9000
+},
+"level": 34,
+"name": "Mind Blast",
+"rankText": "Rank 5",
+"skillRank": 0
+},
+"8106": {
+"costs": {
+"4": 13000
+},
+"level": 40,
+"name": "Mind Blast",
+"rankText": "Rank 6",
+"skillRank": 0
+},
+"8122": {
+"costs": {
+"4": 900
+},
+"level": 14,
+"name": "Psychic Scream",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8124": {
+"costs": {
+"4": 5300
+},
+"level": 28,
+"name": "Psychic Scream",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8129": {
+"costs": {
+"4": 5000
+},
+"level": 24,
+"name": "Mana Burn",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"8131": {
+"costs": {
+"4": 8000
+},
+"level": 32,
+"name": "Mana Burn",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"8192": {
+"costs": {
+"4": 10000
+},
+"level": 36,
+"name": "Mind Soothe",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"9472": {
+"costs": {
+"4": 5200
+},
+"level": 26,
+"name": "Flash Heal",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"9473": {
+"costs": {
+"4": 8000
+},
+"level": 32,
+"name": "Flash Heal",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"9474": {
+"costs": {
+"4": 12000
+},
+"level": 38,
+"name": "Flash Heal",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"9484": {
+"costs": {
+"4": 2100
+},
+"level": 20,
+"name": "Shackle Undead",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"9485": {
+"costs": {
+"4": 13000
+},
+"level": 40,
+"name": "Shackle Undead",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"9578": {
+"costs": {
+"4": 2100
+},
+"level": 20,
+"name": "Fade",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"9579": {
+"costs": {
+"4": 5600
+},
+"level": 30,
+"name": "Fade",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"9592": {
+"costs": {
+"4": 13000
+},
+"level": 40,
+"name": "Fade",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"970": {
+"costs": {
+"4": 1500
+},
+"level": 18,
+"name": "Shadow Word: Pain",
+"rankText": "Rank 3",
+"skillRank": 0
+},
+"976": {
+"costs": {
+"4": 5600
+},
+"level": 30,
+"name": "Shadow Protection",
+"rankText": "Rank 1",
+"skillRank": 0
+},
+"984": {
+"costs": {
+"4": 3300
+},
+"level": 22,
+"name": "Smite",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"988": {
+"costs": {
+"4": 10000
+},
+"level": 36,
+"name": "Dispel Magic",
+"rankText": "Rank 2",
+"skillRank": 0
+},
+"992": {
+"costs": {
+"4": 5200
+},
+"level": 26,
+"name": "Shadow Word: Pain",
+"rankText": "Rank 4",
+"skillRank": 0
+},
+"996": {
+"costs": {
+"4": 13000
+},
+"level": 40,
+"name": "Prayer of Healing",
+"rankText": "Rank 2",
 "skillRank": 0
 }
 },

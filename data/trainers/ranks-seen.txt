@@ -27,7 +27,8 @@
 3008|Mak|1|Apprentice Leatherworking
 3013|Komin Winterhoof|1|Apprentice Herbalism
 3026|Aska Mistrunner|2|Journeyman Cook
-3028|Kah Mistrunner|2|Journeyman Fishing
+3028|Kah Mistrunner|1|Apprentice Fishing
+3067|Pyall Silentstride|1|Apprentice Cook
 3087|Crystal Boughman|2|Journeyman Cook
 3174|Dwukk|1|Apprentice Blacksmith
 3175|Krunn|2|Journeyman Mining
@@ -66,7 +67,7 @@
 4605|Basil Frye|1|Apprentice Blacksmith
 4609|Doctor Marsh|2|Journeyman Alchemist
 4611|Doctor Herbert Halsey|3|Expert Alchemist
-4614|Martha Alliestar|1|Apprentice Herbalism
+4614|Martha Alliestar|2|Journeyman Herbalism
 4616|Lavinia Crowe|2|Journeyman Enchanting
 5127|Fimble Finespindle|2|Journeyman Leatherworking
 5482|Stephen Ryback|2|Journeyman Cook
@@ -113,6 +114,7 @@
 11081|Faldron|2|Journeyman Leatherworking
 11084|Tarn|2|Journeyman Leatherworking
 11096|Randal Worth|1|Apprentice Leatherworking
+11097|Drakk Stonehand|4|Artisan Leatherworking
 11098|Hahrana Ironhide|4|Artisan Leatherworking
 12025|Malvor|3|Expert Herbalism
 12032|Lui'Mala|2|Journeyman Fishing
@@ -139,11 +141,13 @@
 257021|Halassa Fernbreeze|1|Apprentice Herbalism
 257024|Mendalass Tattermend|2|Journeyman Skinning
 259250|Alphonse Dumas|1|Apprentice Blacksmith
+259585|Master Mycologist Shurome|1|Apprentice Alchemist
 260558|Krix|2|Journeyman Fishing
-265944|William Pickman|1|Apprentice Cook
+265944|William Pickman|2|Journeyman Cook
 266881|Pa'zula|1|Apprentice Enchanting
 267324|Margaret Weaver|1|Apprentice Skinning
 267325|Walter Mason|1|Apprentice Mining
+267326|Florence Nightshade|1|Apprentice Herbalism
 267327|Kagil|1|Apprentice Skinning
 267329|Zor'la|1|Apprentice Herbalism
 267331|Vartha Rockmane|1|Apprentice Mining

@@ -39,6 +39,12 @@ def get(url):
         return response.read()
 
 
+def latin(text):
+    """True when `text` has no letter outside Latin script. EG Link keeps a trainer's name and its services'
+    names in the language of whoever opened it, so a Korean client's can stand where an English one was."""
+    return all(ord(c) < 0x250 or not c.isalpha() for c in text)
+
+
 def merge_trainers(folder, revision):
     """Every trainer players opened on a live build, newest build first: its name, where players stood
     when they opened it (uiMap is Forever's own map, mapX/mapY 0-1 across it), whether it teaches a
@@ -46,7 +52,9 @@ def merge_trainers(folder, revision):
     already knew it saw it), the skill it needs and its price in copper at each standing seen (4
     Neutral to 8 Exalted; a better standing is cheaper, so the full price is the one at the lowest
     standing). A class trainer lists only what players of that class saw, so services from older builds
-    are kept where the newer ones lack them."""
+    are kept where the newer ones lack them. A name, skill or rank text in another script (a Korean
+    client's) doesn't replace one already kept: the builds read them as English (a profession's services by
+    its skill's name, a trainer's name as the Training page shows it)."""
     builds = sorted((f for f in pathlib.Path(folder).glob("*.json")), key=lambda f: [int(x) for x in f.stem.split(".")])
     out = {}
     for f in builds:   # oldest first, so a newer build's value replaces an older one
@@ -54,7 +62,7 @@ def merge_trainers(folder, revision):
         for npc, t in data.get("trainers", {}).items():
             row = out.setdefault(npc, {"services": {}})
             for key in ("name", "trainerType", "tradeskill", "lastSeen"):
-                if t.get(key) is not None:
+                if t.get(key) is not None and not (key == "name" and row.get("name") and not latin(t[key])):
                     row[key] = t[key]
             if t.get("positions"):
                 row["positions"] = [{k: p[k] for k in ("uiMap", "mapX", "mapY") if k in p} for p in t["positions"]]
@@ -62,6 +70,9 @@ def merge_trainers(folder, revision):
             for spell, sv in (t.get("services") or {}).items():
                 old = row["services"].get(spell, {})
                 new = {k: sv[k] for k in ("name", "rankText", "level", "skill", "skillRank", "profession", "step") if sv.get(k) is not None}
+                for key in ("name", "rankText", "skill"):
+                    if old.get(key) and isinstance(new.get(key), str) and not latin(new[key]):
+                        new[key] = old[key]
                 if new.get("level") == 0 and old.get("level"):
                     new["level"] = old["level"]
                 costs = dict(old.get("costs", {}))
