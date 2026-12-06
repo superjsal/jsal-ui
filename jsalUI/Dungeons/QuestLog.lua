@@ -7,7 +7,8 @@
 -- green tick and who gave it ("Given by <giver>, <area>": the data has no hand-in, so never "Hand in to"). A quest
 -- that completes moves to TO HAND IN, lit with the gold edge a moment, and the heading counts one fewer. Six
 -- quests at most, then "and N more". It's gone the moment you leave the dungeon or the last of its quests is
--- handed in or dropped, and a quest picked up inside brings it up. It drags anywhere, its place kept for the
+-- handed in or dropped, and a quest picked up inside brings it up. Its close cross puts it away until you leave the
+-- dungeon. It drags anywhere, its place kept for the
 -- account, and is one of the pieces of jsal.ui's own Unlock Mode; unplaced, it starts above the quick buttons.
 --
 -- Light: outside a dungeon it hears only PLAYER_ENTERING_WORLD and ZONE_CHANGED_NEW_AREA, is hidden and holds
@@ -117,7 +118,13 @@ function Log.Frame()
     card.title:SetPoint("LEFT", card.tile, "RIGHT", 8, 0)
     card.title:SetWordWrap(false)
     card.count = Style.Text(card, 12, "muted")
-    card.count:SetPoint("RIGHT", card, "TOPRIGHT", -PAD, -23)
+    card.count:SetPoint("RIGHT", card, "TOPRIGHT", -(PAD + 24), -23)
+    -- Its close cross: put away for this visit to the dungeon (Log.Check lets it show again once you're out).
+    card.close = Style.CloseButton(card, 24, function()
+        state.closed = state.here
+        card:Hide()
+    end)
+    card.close:SetPoint("RIGHT", card, "TOPRIGHT", -(PAD - 6), -23)
     card.count:SetJustifyH("RIGHT")
     card.rule = card:CreateTexture(nil, "ARTWORK")
     card.rule:SetColorTexture(Style.Color("line"))
@@ -309,6 +316,11 @@ end
 function Log.Draw(d, sample)
     local unlocked = ns.Unlock and ns.Unlock.IsOpen and ns.Unlock.IsOpen()
     local quests = d and ns.Dungeons.Held(d) or {}
+    -- Closed with its cross: hidden until you leave this dungeon.
+    if not sample and d and state.closed == d then
+        if card and not unlocked then card:Hide() end
+        return
+    end
     if #quests == 0 and not sample then
         if card and not unlocked then card:Hide() end
         state.was = nil
@@ -330,7 +342,9 @@ function Log.Draw(d, sample)
     state.was = {}
     for _, q in ipairs(quests) do state.was[q.id] = q.ready end
     card.title:SetText(d and d.name or "Dungeon quests")
-    card.title:SetWidth(W - PAD * 2 - 28 - 70)
+    card.title:SetWidth(W - PAD * 2 - 28 - 94)
+    -- Unlock Mode's sample is placed, not closed.
+    card.close:SetShown(not sample)
     card.count:SetText(("%d to do"):format(#todo))
     card.empty:SetShown(sample and #quests == 0 or false)
     local y = TOP
@@ -381,7 +395,7 @@ end
 function Log.Check()
     if not (events and Log.running ~= false) then return end
     local d = ns.Dungeons and ns.Dungeons.Here and ns.Dungeons.Here()
-    if d ~= state.here then state.was, state.lit = nil, nil end
+    if d ~= state.here then state.was, state.lit, state.closed = nil, nil, nil end
     state.here = d
     if d then
         events:RegisterEvent("QUEST_LOG_UPDATE")
@@ -442,5 +456,5 @@ function Log:OnDisable()
     Log.running = false
     if events then events:UnregisterAllEvents() end
     if card then card:Hide() end
-    state.here, state.was, state.lit = nil, nil, nil
+    state.here, state.was, state.lit, state.closed = nil, nil, nil, nil
 end
