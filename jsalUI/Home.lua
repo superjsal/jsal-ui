@@ -14,8 +14,8 @@ local Style, Compat, Window = ns.Style, ns.Compat, ns.Window
 -- release: a few words on it, what a click on it does, and where that goes
 -- (a page's key, or "welcome"). They show once per version, until put away.
 local NEWS = {
+    { "Dungeon quest card has an X", "Open Dungeons", "dungeons" },
     { "Warlocks: a set for each build", "Open Gear plan", "gear" },
-    { "WoWSims' newest raid lists", "Open Endgame", "endgame" },
 }
 
 local function NewsWanted()
